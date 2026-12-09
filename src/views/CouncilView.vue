@@ -1,7 +1,8 @@
 <script setup>
 import { ref, computed } from 'vue'
 import PageHero from '@/components/PageHero.vue'
-import { officers, councilActivities } from '@/data/mock'
+import { councilActivities } from '@/data/mock'
+import { useOfficers } from '@/stores/content'
 import { formatFullDate } from '@/utils/date'
 
 const tab = ref('officers')
@@ -11,19 +12,19 @@ const tabs = [
   { key: 'election', label: '選舉專區' }
 ]
 
-const currentTerm = computed(() => officers.reduce((max, o) => (Number(o.term) > Number(max) ? o.term : max), '0'))
-const currentOfficers = computed(() =>
-  officers.filter((o) => o.term === currentTerm.value).sort((a, b) => a.order - b.order)
-)
+// 科幹讀 Firestore（最新一屆）；活動紀錄的資料結構第五階段再定，先用示範資料
+const { officers: currentOfficers, term: currentTerm, status: officersStatus } = useOfficers()
 const activities = computed(() => [...councilActivities].sort((a, b) => b.date - a.date))
 </script>
 
 <template>
   <main class="page">
     <PageHero title="科學會">
-      <p class="hero-lead">
+      <p v-if="currentOfficers.length" class="hero-lead">
         第 <strong class="num">{{ currentTerm }}</strong> 屆，共 <strong>{{ currentOfficers.length }} 位科幹</strong>為大家服務
       </p>
+      <p v-else-if="officersStatus === 'loading'" class="hero-lead">讀取科幹資料中…</p>
+      <p v-else class="hero-lead">科幹資料還沒建立</p>
     </PageHero>
 
     <div class="sheet">

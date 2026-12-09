@@ -1,43 +1,57 @@
 <script setup>
 // 首頁：形象官網的樣子。一整個螢幕的統測倒數，往下捲依序是
 // 近期事項 → 公告 → 科學會 → 常用連結（最後接 App.vue 裡的頁尾）
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
-import { settings, events, announcements, officers, links } from '@/data/mock'
+import { links } from '@/constants/links'
 import { EVENT_TYPES, categoryTone } from '@/constants/types'
 import { daysUntil, formatDate, formatFullDate, formatRange, eventCountdown, WEEKDAYS } from '@/utils/date'
-import { sortAnnouncements, canSeeAnnouncement } from '@/utils/announcements'
+import { sortAnnouncements } from '@/utils/announcements'
 import { splashDone } from '@/utils/splash'
 import { useAuth } from '@/stores/auth'
+import { useEvents, useAnnouncements, useSettings, useOfficers } from '@/stores/content'
 
 const { isSchoolMember } = useAuth()
+const { settings, status: settingsStatus } = useSettings()
+const { events, status: eventsStatus } = useEvents()
+const { announcements, status: newsStatus } = useAnnouncements()
+const { officers: team, term } = useOfficers()
 
 const today = new Date()
 const todayLabel = `${today.getMonth() + 1} 月 ${today.getDate()} 日 星期${WEEKDAYS[today.getDay()]}`
 
-const examDays = computed(() => daysUntil(settings.examDate))
-const examYear = settings.examDate.getFullYear()
+const examDate = computed(() => settings.value.examDate)
+const examDays = computed(() => (examDate.value ? daysUntil(examDate.value) : null))
+const examYear = computed(() => examDate.value?.getFullYear() ?? '')
 
-// 倒數數字從 0 跑到目標值（等載入畫面收起來才開始）
+// 倒數數字從 0 跑到目標值：等載入畫面收起來、Firestore 資料也到了才開始
 const shownDays = ref(0)
-onMounted(async () => {
-  const target = examDays.value
-  await splashDone()
-  if (target <= 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    shownDays.value = target
-    return
-  }
-  const start = performance.now()
-  const tick = (now) => {
-    const t = Math.min(1, (now - start) / 1600)
-    shownDays.value = Math.round(target * (1 - Math.pow(1 - t, 4)))
-    if (t < 1) requestAnimationFrame(tick)
-  }
-  requestAnimationFrame(tick)
-})
+let frame = 0
+watch(
+  examDays,
+  async (target) => {
+    if (target == null) return
+    await splashDone()
+    cancelAnimationFrame(frame)
+    const from = shownDays.value
+    if (target <= 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      shownDays.value = target
+      return
+    }
+    const start = performance.now()
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / 1600)
+      shownDays.value = Math.round(from + (target - from) * (1 - Math.pow(1 - t, 4)))
+      if (t < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+  },
+  { immediate: true }
+)
+onBeforeUnmount(() => cancelAnimationFrame(frame))
 
 const activeEvents = computed(() =>
-  events.filter((e) => eventCountdown(e).state !== 'past').sort((a, b) => a.start - b.start)
+  events.value.filter((e) => eventCountdown(e).state !== 'past').sort((a, b) => a.start - b.start)
 )
 
 // 頁首的小膠囊：下一場考試、下一次放假、下一個活動
@@ -55,14 +69,14 @@ const upcoming = computed(() =>
 )
 const within30 = computed(() => activeEvents.value.filter((e) => daysUntil(e.start) <= 30).length)
 
-const visibleNews = computed(() => announcements.filter((a) => canSeeAnnouncement(a, isSchoolMember.value)))
-const latestNews = computed(() => sortAnnouncements(visibleNews.value).slice(0, 4))
-const hiddenNews = computed(() => announcements.length - visibleNews.value.length)
+// 訪客查不到校內公告（規則擋掉），所以這裡拿到的就是「看得到的」公告
+const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0, 4))
 
-const term = computed(() => officers.reduce((max, o) => (Number(o.term) > Number(max) ? o.term : max), '0'))
-const team = computed(() => officers.filter((o) => o.term === term.value).sort((a, b) => a.order - b.order))
-
-const quickLinks = [...links.timetable, ...links.common, { label: '科學會 Instagram', url: settings.igUrl }]
+const quickLinks = computed(() => [
+  ...links.timetable,
+  ...links.common,
+  ...(settings.value.igUrl ? [{ label: '科學會 Instagram', url: settings.value.igUrl }] : [])
+])
 
 const keywords = ['程式設計', '電腦硬體', '網路', '數位電路', '專題製作', '統測加油']
 
@@ -79,13 +93,14 @@ function scrollDown() {
       <span class="hero-orb hero-orb--b" aria-hidden="true"></span>
       <div class="hero-inner full-inner">
         <p class="hero-eyebrow">台中高工資訊科・{{ todayLabel }}</p>
-        <h1 class="exam-label">距離 {{ examYear }} 統測還有</h1>
-        <p v-if="examDays > 0" class="exam-count num" :aria-label="`${examDays} 天`">
-          <span class="exam-num" aria-hidden="true">{{ shownDays }}</span><span class="exam-unit">天</span>
+        <h1 class="exam-label">距離{{ examYear ? ` ${examYear} ` : '' }}統測還有</h1>
+        <p v-if="examDays > 0 || (examDays == null && settingsStatus === 'loading')" class="exam-count num" :aria-label="examDays ? `${examDays} 天` : '載入中'">
+          <span class="exam-num" aria-hidden="true">{{ examDays == null ? '—' : shownDays }}</span><span class="exam-unit">天</span>
         </p>
         <p v-else-if="examDays === 0" class="exam-word">就是今天，加油！</p>
-        <p v-else class="exam-word">統測已結束</p>
-        <p class="exam-date num">{{ formatFullDate(settings.examDate) }}</p>
+        <p v-else-if="examDays != null" class="exam-word">統測已結束</p>
+        <p v-else class="exam-word exam-word--muted">統測日期尚未設定</p>
+        <p v-if="examDate" class="exam-date num">{{ formatFullDate(examDate) }}</p>
         <div v-if="chips.length" class="hero-chips">
           <span v-for="c in chips" :key="c.type" class="hero-chip">
             <span class="dot" :class="`dot--${c.tone}`"></span>{{ c.label }} {{ c.text }}
@@ -131,6 +146,8 @@ function scrollDown() {
             </RouterLink>
           </li>
         </ol>
+        <p v-else-if="eventsStatus === 'loading'" class="empty">載入中…</p>
+        <p v-else-if="eventsStatus === 'error'" class="empty">行事曆讀取失敗，請重新整理再試一次。</p>
         <p v-else class="empty">最近沒有排定的事項</p>
       </div>
     </section>
@@ -142,13 +159,16 @@ function scrollDown() {
           <p class="kicker">02　公告</p>
           <h2 id="news-title" class="display">最新公告</h2>
           <p class="display-lead">置頂的排在最前面。考試、活動的公告用和行事曆一樣的顏色標示。</p>
-          <p v-if="hiddenNews" class="locked">
-            <AppIcon name="lock" :size="16" />還有 {{ hiddenNews }} 則校內公告，用學校帳號登入才看得到
+          <p v-if="!isSchoolMember" class="locked">
+            <AppIcon name="lock" :size="16" />校內公告要用學校帳號登入才看得到
           </p>
           <RouterLink to="/news" class="btn news-btn">全部公告 →</RouterLink>
         </div>
 
-        <ul class="news-list">
+        <p v-if="newsStatus === 'loading' && !latestNews.length" class="empty">載入中…</p>
+        <p v-else-if="newsStatus === 'error'" class="empty">公告讀取失敗，請重新整理再試一次。</p>
+        <p v-else-if="!latestNews.length" class="empty">目前沒有公告</p>
+        <ul v-else class="news-list">
           <li v-for="(a, i) in latestNews" :key="a.id" v-reveal="i * 80">
             <RouterLink :to="`/news/${a.id}`" class="news-row">
               <span class="news-meta">
@@ -165,7 +185,7 @@ function scrollDown() {
     </section>
 
     <!-- 4. 科學會 -->
-    <section v-spotlight class="band dark" aria-labelledby="council-title">
+    <section v-if="team.length" v-spotlight class="band dark" aria-labelledby="council-title">
       <div class="container">
         <div v-reveal class="band-head">
           <div>
@@ -255,6 +275,10 @@ function scrollDown() {
   margin-top: 12px;
   font-size: clamp(2.5rem, 6vw, 5rem);
   font-weight: 800;
+}
+.exam-word--muted {
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  color: var(--on-hero-2);
 }
 .exam-date {
   margin-top: 14px;

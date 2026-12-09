@@ -1,20 +1,21 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, toRef, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
-import { announcements } from '@/data/mock'
 import { categoryTone } from '@/constants/types'
-import { canSeeAnnouncement } from '@/utils/announcements'
 import { formatFullDate } from '@/utils/date'
 import { useAuth } from '@/stores/auth'
+import { useAnnouncement } from '@/stores/content'
 
 const props = defineProps({ id: { type: String, required: true } })
 const router = useRouter()
 const { isSchoolMember } = useAuth()
 
-const item = computed(() => announcements.find((a) => a.id === props.id))
-const locked = computed(() => item.value && !canSeeAnnouncement(item.value, isSchoolMember.value))
+const { item, status } = useAnnouncement(toRef(props, 'id'), onBeforeUnmount)
+const ready = computed(() => status.value === 'ready' && item.value)
+// 訪客讀不到的公告（校內公告，或根本不存在）都會被規則拒絕，兩種情況分不出來
+const locked = computed(() => status.value === 'locked')
 
 function back() {
   if (window.history.state?.back) router.back()
@@ -24,15 +25,17 @@ function back() {
 
 <template>
   <main class="page">
-    <PageHero :title="item && !locked ? item.title : '公告'">
+    <PageHero :title="ready ? item.title : '公告'">
       <template #top>
         <button class="hero-btn back" @click="back"><AppIcon name="chevron-left" :size="18" />公告</button>
       </template>
-      <p v-if="item && !locked" class="hero-lead num">發布於 {{ formatFullDate(item.createdAt) }}</p>
+      <p v-if="ready" class="hero-lead num">發布於 {{ formatFullDate(item.createdAt) }}</p>
     </PageHero>
 
     <div class="sheet">
-    <article v-if="item && !locked" v-reveal class="article">
+    <p v-if="status === 'loading'" class="empty">載入中…</p>
+
+    <article v-else-if="ready" v-reveal class="article">
       <p class="meta">
         <span v-if="item.pinned" class="pinned"><AppIcon name="pin" :size="14" />置頂</span>
         <span class="tag" :class="categoryTone(item.category) && `tag--${categoryTone(item.category)}`">{{ item.category }}</span>
@@ -43,8 +46,13 @@ function back() {
 
     <div v-else-if="locked" class="empty">
       <AppIcon name="lock" :size="32" />
-      <p>這是校內公告，請用學校帳號登入後查看。</p>
-      <RouterLink to="/more" class="btn btn--ghost login-link">前往登入</RouterLink>
+      <p v-if="isSchoolMember">你沒有權限看這則公告。</p>
+      <p v-else>這則公告只給校內同學看（也可能已經被刪除），請用學校帳號登入後再看一次。</p>
+      <RouterLink v-if="!isSchoolMember" to="/more" class="btn btn--ghost login-link">前往登入</RouterLink>
+    </div>
+
+    <div v-else-if="status === 'error'" class="empty">
+      <p>公告讀取失敗，請重新整理再試一次。</p>
     </div>
 
     <div v-else class="empty">

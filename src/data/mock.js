@@ -1,5 +1,6 @@
-// 第一階段的假資料。欄位名稱跟 CLAUDE.md 的 Firestore 結構一致，
-// 第三階段只要把這裡換成 Firestore 讀取即可。
+// 示範資料。欄位名稱跟 CLAUDE.md 的 Firestore 結構一致。用在兩個地方：
+//   1. 還沒填 Firebase 設定時，src/stores/content.js 用它顯示畫面
+//   2. `npm run seed:emu` 把它寫進本機的 Firebase Emulator
 // 日期都以「今天」往前後推算，所以任何時候打開畫面都看得到近期事項。
 
 function day(offset, hour = 8) {
@@ -11,7 +12,7 @@ function day(offset, hour = 8) {
 
 // settings/site
 export const settings = {
-  examDate: day(136), // 假的統測日期，第三階段改讀 Firestore
+  examDate: day(136), // 假的統測日期
   igUrl: 'https://www.instagram.com/'
 }
 
@@ -115,17 +116,3 @@ export const councilActivities = [
   { id: 'c2', title: '科際盃籃球賽', date: day(-50), summary: '資訊科拿下第二名。' },
   { id: 'c3', title: '科學會幹部大會', date: day(-3), summary: '討論成果展分工與期末活動。' }
 ]
-
-// 「更多」頁的連結（之後可改成存在 settings/site）
-export const links = {
-  timetable: [
-    { label: '高一課表', url: 'https://example.com/' },
-    { label: '高二課表', url: 'https://example.com/' },
-    { label: '高三課表', url: 'https://example.com/' }
-  ],
-  common: [
-    { label: '學校首頁', url: 'https://example.com/' },
-    { label: '校務系統（成績查詢）', url: 'https://example.com/' },
-    { label: '教務處公告', url: 'https://example.com/' }
-  ]
-}

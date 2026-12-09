@@ -2,12 +2,14 @@
 import { useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
-import { links, settings } from '@/data/mock'
+import { links } from '@/constants/links'
+import { useSettings } from '@/stores/content'
 import { useAuth, signIn, signOut } from '@/stores/auth'
 import { SCHOOL_DOMAIN } from '@/constants/school'
 
 const route = useRoute()
 const { state, isAvailable, isSignedIn, isOfficer } = useAuth()
+const { settings } = useSettings()
 
 const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
 </script>
@@ -72,7 +74,7 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
             <span>{{ l.label }}</span><AppIcon name="external" :size="16" class="row-end" />
           </a>
         </li>
-        <li>
+        <li v-if="settings.igUrl">
           <a :href="settings.igUrl" target="_blank" rel="noopener" class="row">
             <span>科學會 Instagram</span><AppIcon name="external" :size="16" class="row-end" />
           </a>

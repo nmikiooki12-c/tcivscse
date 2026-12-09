@@ -1,7 +1,11 @@
 <script setup>
-import { links, settings } from '@/data/mock'
+import { links } from '@/constants/links'
+import { useSettings, isDemo } from '@/stores/content'
+
+const { settings } = useSettings()
 
 const year = new Date().getFullYear()
+const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
 const site = [
   { to: '/', label: '首頁' },
   { to: '/calendar', label: '行事曆' },
@@ -33,13 +37,13 @@ const site = [
         <nav class="col" aria-label="常用連結">
           <p class="col-title">常用連結</p>
           <a v-for="l in links.common" :key="l.label" :href="l.url" target="_blank" rel="noopener">{{ l.label }} ↗</a>
-          <a :href="settings.igUrl" target="_blank" rel="noopener">科學會 Instagram ↗</a>
+          <a v-if="settings.igUrl" :href="settings.igUrl" target="_blank" rel="noopener">科學會 Instagram ↗</a>
         </nav>
       </div>
 
       <div class="bottom">
-        <span>© {{ year }} 台中高工資訊科科學會</span>
-        <a href="#" @click.prevent="scrollTo({ top: 0, behavior: 'smooth' })">回到頂端 ↑</a>
+        <span>© {{ year }} 台中高工資訊科科學會<template v-if="isDemo">・目前顯示示範資料（尚未設定 Firebase）</template></span>
+        <a href="#" @click.prevent="toTop">回到頂端 ↑</a>
       </div>
     </div>
   </footer>

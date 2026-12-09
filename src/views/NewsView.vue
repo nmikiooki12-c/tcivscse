@@ -3,27 +3,29 @@ import { ref, computed } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AnnouncementCard from '@/components/AnnouncementCard.vue'
 import PageHero from '@/components/PageHero.vue'
-import { announcements } from '@/data/mock'
 import { ANNOUNCEMENT_CATEGORIES } from '@/constants/types'
-import { sortAnnouncements, canSeeAnnouncement } from '@/utils/announcements'
+import { sortAnnouncements } from '@/utils/announcements'
 import { useAuth } from '@/stores/auth'
+import { useAnnouncements } from '@/stores/content'
 
 const { isSchoolMember } = useAuth()
+// 訪客的查詢只會拿到公開公告（規則規定），所以這裡不用再過濾
+const { announcements, status } = useAnnouncements()
 const filter = ref('全部')
 const filters = ['全部', ...ANNOUNCEMENT_CATEGORIES.map((c) => c.value)]
 
-const visible = computed(() => announcements.filter((a) => canSeeAnnouncement(a, isSchoolMember.value)))
-const hiddenCount = computed(() => announcements.length - visible.value.length)
-
 const list = computed(() =>
-  sortAnnouncements(filter.value === '全部' ? visible.value : visible.value.filter((a) => a.category === filter.value))
+  sortAnnouncements(
+    filter.value === '全部' ? announcements.value : announcements.value.filter((a) => a.category === filter.value)
+  )
 )
 </script>
 
 <template>
   <main class="page">
     <PageHero title="公告">
-      <p class="hero-lead">
+      <p v-if="status === 'loading'" class="hero-lead">讀取公告中…</p>
+      <p v-else class="hero-lead">
         共 <strong class="num">{{ list.length }}</strong> 則{{ filter === '全部' ? '' : `「${filter}」` }}公告，置頂的排在最前面
       </p>
     </PageHero>
@@ -33,15 +35,17 @@ const list = computed(() =>
       <button v-for="f in filters" :key="f" class="chip" :aria-pressed="filter === f" @click="filter = f">{{ f }}</button>
     </div>
 
-    <p v-if="hiddenCount" class="notice hint">
+    <p v-if="!isSchoolMember" class="notice hint">
       <AppIcon name="lock" :size="18" />
-      <span>還有 {{ hiddenCount }} 則校內公告，用學校帳號登入後才看得到。</span>
+      <span>有些公告只給校內同學看，用學校帳號登入後才看得到。</span>
     </p>
 
     <TransitionGroup v-if="list.length" tag="ul" name="card" class="card-grid news-list">
       <li v-for="(a, i) in list" :key="a.id" :style="{ '--i': i }"><AnnouncementCard :item="a" /></li>
     </TransitionGroup>
-    <p v-else class="empty">這個分類目前沒有公告</p>
+    <p v-else-if="status === 'loading'" class="empty">載入中…</p>
+    <p v-else-if="status === 'error'" class="empty">公告讀取失敗，請重新整理再試一次。</p>
+    <p v-else class="empty">{{ filter === '全部' ? '目前沒有公告' : '這個分類目前沒有公告' }}</p>
     </div>
   </main>
 </template>

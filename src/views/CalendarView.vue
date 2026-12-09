@@ -3,9 +3,11 @@ import { ref, computed } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
 import EventList from '@/components/EventList.vue'
-import { events } from '@/data/mock'
+import { useEvents } from '@/stores/content'
 import { EVENT_TYPES, EVENT_TYPE_KEYS } from '@/constants/types'
 import { WEEKDAYS, startOfDay, isSameDay, eventCoversDay, formatFullDate, eventCountdown } from '@/utils/date'
+
+const { events, status } = useEvents()
 
 const mode = ref('month') // 'month' | 'list'
 const today = startOfDay(new Date())
@@ -34,8 +36,8 @@ const cells = computed(() => {
       date,
       inMonth: date.getMonth() === first.getMonth(),
       isToday: isSameDay(date, today),
-      types: EVENT_TYPE_KEYS.filter((t) => events.some((e) => e.type === t && eventCoversDay(e, date))),
-      items: events.filter((e) => eventCoversDay(e, date)).sort((a, b) => a.start - b.start)
+      types: EVENT_TYPE_KEYS.filter((t) => events.value.some((e) => e.type === t && eventCoversDay(e, date))),
+      items: events.value.filter((e) => eventCoversDay(e, date)).sort((a, b) => a.start - b.start)
     }
   })
 })
@@ -46,7 +48,7 @@ const monthEvents = computed(() => {
   const m = cursor.value.getMonth()
   const monthStart = new Date(y, m, 1)
   const monthEnd = new Date(y, m + 1, 0)
-  return events.filter((e) => startOfDay(e.start) <= monthEnd && startOfDay(e.end ?? e.start) >= monthStart)
+  return events.value.filter((e) => startOfDay(e.start) <= monthEnd && startOfDay(e.end ?? e.start) >= monthStart)
 })
 // 放假用「天數」計算：數這個月有幾天被放假事項蓋到
 function countHolidayDays(type) {
@@ -56,7 +58,7 @@ function countHolidayDays(type) {
   let count = 0
   for (let d = 1; d <= last; d++) {
     const day = new Date(y, m, d)
-    if (events.some((e) => e.type === type && eventCoversDay(e, day))) count++
+    if (events.value.some((e) => e.type === type && eventCoversDay(e, day))) count++
   }
   return count
 }
@@ -72,13 +74,13 @@ const monthSummary = computed(() => {
 })
 
 const selectedEvents = computed(() =>
-  events.filter((e) => eventCoversDay(e, selected.value)).sort((a, b) => a.start - b.start)
+  events.value.filter((e) => eventCoversDay(e, selected.value)).sort((a, b) => a.start - b.start)
 )
 
 // 清單：今天以後的事項，依月份分組
 const listGroups = computed(() => {
   const groups = []
-  events
+  events.value
     .filter((e) => eventCountdown(e).state !== 'past')
     .sort((a, b) => a.start - b.start)
     .forEach((e) => {
@@ -99,6 +101,8 @@ const listGroups = computed(() => {
           {{ cursor.getMonth() + 1 }} 月有
           <template v-for="(p, i) in monthSummary" :key="p.type"><template v-if="i > 0">、</template><strong>{{ p.text }}</strong></template>
         </template>
+        <template v-else-if="status === 'loading'">讀取行事曆中…</template>
+        <template v-else-if="status === 'error'">行事曆讀取失敗，請重新整理再試一次</template>
         <template v-else>{{ cursor.getMonth() + 1 }} 月沒有排定的事</template>
       </p>
     </PageHero>
