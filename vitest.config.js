@@ -1,0 +1,12 @@
+import { defineConfig } from 'vitest/config'
+
+// 規則測試要在 Firestore Emulator 裡跑：npm run test:rules
+export default defineConfig({
+  test: {
+    include: ['tests/**/*.test.js'],
+    environment: 'node',
+    testTimeout: 20000,
+    hookTimeout: 30000,
+    fileParallelism: false
+  }
+})

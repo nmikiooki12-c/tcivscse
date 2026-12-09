@@ -1,0 +1,154 @@
+rules_version = '2';
+
+// 台中高工資訊科 科網：真正的權限限制都在這裡，前端的檢查只負責畫面。
+// 角色存在 users/{uid}.role：student（預設）、officer（科幹）、admin（管理員）。
+// 修改後要先跑 `npm run test:rules`，部署前要先經過負責人同意。
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- 身分 ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // 只有學校網域、且 Google 已驗證的 email 才算校內成員。
+    // 網域也寫在 src/constants/school.js，改的時候兩邊要一起改。
+    function isSchool() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('.*@tcivs[.]tc[.]edu[.]tw$');
+    }
+
+    function myUserPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function myRole() {
+      return exists(myUserPath()) ? get(myUserPath()).data.role : 'none';
+    }
+
+    function isOfficer() {
+      return isSchool() && myRole() in ['officer', 'admin'];
+    }
+
+    function isAdmin() {
+      return isSchool() && myRole() == 'admin';
+    }
+
+    // ---------- 資料格式 ----------
+
+    function validText(value, maxLength) {
+      return value is string && value.size() <= maxLength;
+    }
+
+    function validTitle(value) {
+      return value is string && value.size() > 0 && value.size() <= 100;
+    }
+
+    function validAnnouncement(d) {
+      return d.keys().hasOnly(['title', 'body', 'category', 'pinned', 'audience', 'createdAt', 'updatedAt', 'authorUid'])
+        && d.keys().hasAll(['title', 'body', 'category', 'pinned', 'audience', 'createdAt', 'updatedAt', 'authorUid'])
+        && validTitle(d.title)
+        && validText(d.body, 20000)
+        && d.category in ['活動', '考試', '行政', '其他']
+        && d.pinned is bool
+        && d.audience in ['public', 'school']
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp
+        && d.authorUid is string;
+    }
+
+    function validEvent(d) {
+      return d.keys().hasOnly(['title', 'type', 'start', 'end', 'note'])
+        && d.keys().hasAll(['title', 'type', 'start'])
+        && validTitle(d.title)
+        && d.type in ['exam', 'activity', 'holiday']
+        && d.start is timestamp
+        && (d.get('end', null) == null || (d.end is timestamp && d.end >= d.start))
+        && (d.get('note', null) == null || validText(d.note, 500));
+    }
+
+    function validOfficer(d) {
+      return d.keys().hasOnly(['name', 'position', 'duty', 'photo', 'order', 'term'])
+        && d.keys().hasAll(['name', 'position', 'order', 'term'])
+        && validTitle(d.name)
+        && validTitle(d.position)
+        && (d.get('duty', null) == null || validText(d.duty, 200))
+        && (d.get('photo', '') == '' || (d.photo is string && d.photo.matches('^/images/.+')))
+        && d.order is number
+        && d.term is string && d.term.matches('^[0-9]+$');
+    }
+
+    function validSettings(d) {
+      return d.keys().hasOnly(['examDate', 'igUrl'])
+        && (d.get('examDate', null) == null || d.examDate is timestamp)
+        && (d.get('igUrl', null) == null || (d.igUrl is string && d.igUrl.matches('^https://.+')));
+    }
+
+    // ---------- 公告 ----------
+    // 訪客只能讀 audience == 'public' 的公告；
+    // 列表查詢時，訪客一定要加 where('audience', '==', 'public')，否則整個查詢會被拒絕。
+    match /announcements/{id} {
+      allow read: if resource.data.audience == 'public' || isSchool();
+      allow create: if isOfficer()
+        && validAnnouncement(request.resource.data)
+        && request.resource.data.authorUid == request.auth.uid;
+      allow update: if isOfficer()
+        && validAnnouncement(request.resource.data)
+        && request.resource.data.authorUid == resource.data.authorUid
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOfficer();
+    }
+
+    // ---------- 行事曆、科幹、網站設定：大家都能看，科幹以上能改 ----------
+    match /events/{id} {
+      allow read: if true;
+      allow create, update: if isOfficer() && validEvent(request.resource.data);
+      allow delete: if isOfficer();
+    }
+
+    match /officers/{id} {
+      allow read: if true;
+      allow create, update: if isOfficer() && validOfficer(request.resource.data);
+      allow delete: if isOfficer();
+    }
+
+    match /settings/{docId} {
+      allow read: if true;
+      allow create, update: if docId == 'site' && isOfficer() && validSettings(request.resource.data);
+      allow delete: if false;
+    }
+
+    // ---------- 使用者 ----------
+    match /users/{uid} {
+      // 自己看自己；admin 可以看所有人（權限頁用 email 搜尋）
+      allow get: if isSchool() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      // 第一次登入時自己建立，role 一定是 student
+      allow create: if isSchool()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt'])
+        && request.resource.data.role == 'student'
+        && request.resource.data.email == request.auth.token.email
+        && validTitle(request.resource.data.displayName)
+        && request.resource.data.createdAt == request.time;
+
+      // 自己只能改 displayName；只有 admin 能改「別人」的 role（避免最後一位 admin 把自己降級）
+      allow update: if (
+          isSchool()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+          && validTitle(request.resource.data.displayName)
+        ) || (
+          isAdmin()
+          && request.auth.uid != uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+          && request.resource.data.role in ['student', 'officer', 'admin']
+        );
+
+      allow delete: if false;
+    }
+  }
+}

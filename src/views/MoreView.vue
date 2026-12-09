@@ -2,10 +2,11 @@
 import { useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import { links, settings } from '@/data/mock'
-import { useAuth } from '@/stores/auth'
+import { useAuth, signIn, signOut } from '@/stores/auth'
+import { SCHOOL_DOMAIN } from '@/constants/school'
 
 const route = useRoute()
-const { state, isSignedIn, isOfficer } = useAuth()
+const { state, isAvailable, isSignedIn, isOfficer } = useAuth()
 
 const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
 </script>
@@ -16,7 +17,11 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
 
     <p v-if="route.query.denied" class="notice denied" role="alert">
       <AppIcon name="lock" :size="18" />
-      <span>後台只有科幹和管理員可以進入，請先用有權限的帳號登入。</span>
+      <span>後台只有科幹和管理員可以進入{{ isSignedIn ? '，你的帳號目前沒有權限。' : '，請先用有權限的帳號登入。' }}</span>
+    </p>
+    <p v-if="state.error" class="notice denied" role="alert">
+      <AppIcon name="lock" :size="18" />
+      <span>{{ state.error }}</span>
     </p>
 
     <!-- 帳號 -->
@@ -25,14 +30,19 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
       <div class="account-text">
         <template v-if="isSignedIn">
           <p class="account-name">{{ state.user.displayName }}</p>
-          <p class="muted small">{{ state.user.email }}・{{ ROLE_LABEL[state.role] }}</p>
+          <p class="muted small">{{ state.user.email }}<template v-if="state.role">・{{ ROLE_LABEL[state.role] }}</template></p>
         </template>
         <template v-else>
           <p class="account-name">尚未登入</p>
-          <p class="muted small">用學校 Google 帳號登入，可以看校內公告</p>
+          <p class="muted small">
+            {{ isAvailable ? `用 @${SCHOOL_DOMAIN} 學校帳號登入，可以看校內公告` : '登入功能尚未設定（缺少 Firebase 設定）' }}
+          </p>
         </template>
       </div>
-      <button class="btn" disabled title="第二階段串接 Google 登入">{{ isSignedIn ? '登出' : '登入' }}</button>
+      <button v-if="isSignedIn" class="btn btn--ghost" @click="signOut">登出</button>
+      <button v-else class="btn" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
+        {{ state.busy ? '登入中…' : '登入' }}
+      </button>
     </section>
 
     <RouterLink v-if="isOfficer" to="/admin" class="card row admin-link">

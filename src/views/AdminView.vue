@@ -1,8 +1,15 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 
-const { isAdmin } = useAuth()
+const router = useRouter()
+const { isAdmin, isOfficer } = useAuth()
+
+// 在後台時登出或被降級，就離開後台
+watch(isOfficer, (ok) => {
+  if (!ok) router.replace({ name: 'more', query: { denied: '1' } })
+})
 const tab = ref('announcements')
 const tabs = computed(() => [
   { key: 'announcements', label: '公告' },

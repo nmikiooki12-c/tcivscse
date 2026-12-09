@@ -1,0 +1,277 @@
+import { readFileSync } from 'node:fs'
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
+import {
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  collection,
+  getDocs,
+  query,
+  where,
+  serverTimestamp,
+  Timestamp
+} from 'firebase/firestore'
+
+const PROJECT_ID = 'demo-tcivs-cse'
+let testEnv
+
+// ---------- 測試用身分 ----------
+const school = (email) => ({ email, email_verified: true })
+
+const users = {
+  student: { uid: 'student1', token: school('student1@tcivs.tc.edu.tw'), role: 'student' },
+  officer: { uid: 'officer1', token: school('officer1@tcivs.tc.edu.tw'), role: 'officer' },
+  admin: { uid: 'admin1', token: school('admin1@tcivs.tc.edu.tw'), role: 'admin' },
+  outsider: { uid: 'outsider1', token: { email: 'someone@gmail.com', email_verified: true } },
+  lookalike: { uid: 'lookalike1', token: { email: 'x@tcivs.tc.edu.tw.evil.com', email_verified: true } },
+  unverified: { uid: 'unverified1', token: { email: 'fake@tcivs.tc.edu.tw', email_verified: false } },
+  newbie: { uid: 'newbie1', token: school('newbie1@tcivs.tc.edu.tw') }
+}
+
+function dbAs(name) {
+  const u = users[name]
+  return testEnv.authenticatedContext(u.uid, u.token).firestore()
+}
+const guestDb = () => testEnv.unauthenticatedContext().firestore()
+
+const now = () => Timestamp.now()
+
+function announcement(overrides = {}) {
+  return {
+    title: '測試公告',
+    body: '內容',
+    category: '行政',
+    pinned: false,
+    audience: 'public',
+    createdAt: now(),
+    updatedAt: now(),
+    authorUid: 'officer1',
+    ...overrides
+  }
+}
+
+beforeAll(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: { rules: readFileSync('firestore.rules', 'utf8') }
+  })
+})
+
+afterAll(async () => {
+  await testEnv?.cleanup()
+})
+
+// 每個測試前重設資料：三種角色的 users 文件、一則公開公告、一則校內公告
+beforeEach(async () => {
+  await testEnv.clearFirestore()
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore()
+    for (const key of ['student', 'officer', 'admin']) {
+      const u = users[key]
+      await setDoc(doc(db, 'users', u.uid), {
+        email: u.token.email,
+        displayName: key,
+        role: u.role,
+        createdAt: now()
+      })
+    }
+    // 校外帳號就算有人偷塞 admin 文件，也不能有任何權限
+    await setDoc(doc(db, 'users', users.outsider.uid), {
+      email: users.outsider.token.email,
+      displayName: 'outsider',
+      role: 'admin',
+      createdAt: now()
+    })
+    await setDoc(doc(db, 'announcements', 'public1'), announcement({ audience: 'public' }))
+    await setDoc(doc(db, 'announcements', 'school1'), announcement({ audience: 'school' }))
+    await setDoc(doc(db, 'events', 'e1'), { title: '段考', type: 'exam', start: now() })
+  })
+})
+
+describe('校外帳號被擋', () => {
+  it('gmail 帳號不能建立 users 文件', async () => {
+    const db = dbAs('outsider')
+    await assertFails(
+      setDoc(doc(db, 'users', 'outsider2'), {
+        email: 'someone@gmail.com',
+        displayName: 'x',
+        role: 'student',
+        createdAt: serverTimestamp()
+      })
+    )
+  })
+
+  it('gmail 帳號讀不到校內公告', async () => {
+    await assertFails(getDoc(doc(dbAs('outsider'), 'announcements', 'school1')))
+  })
+
+  it('gmail 帳號就算 users 文件寫著 admin，也不能寫入或改權限', async () => {
+    const db = dbAs('outsider')
+    await assertFails(setDoc(doc(db, 'announcements', 'x'), announcement({ authorUid: users.outsider.uid })))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { role: 'admin' }))
+  })
+
+  it('假冒網域（tcivs.tc.edu.tw.evil.com）被擋', async () => {
+    await assertFails(getDoc(doc(dbAs('lookalike'), 'announcements', 'school1')))
+  })
+
+  it('email 未驗證的帳號被擋', async () => {
+    await assertFails(getDoc(doc(dbAs('unverified'), 'announcements', 'school1')))
+  })
+})
+
+describe('訪客', () => {
+  it('可以讀公開公告、行事曆', async () => {
+    await assertSucceeds(getDoc(doc(guestDb(), 'announcements', 'public1')))
+    await assertSucceeds(getDoc(doc(guestDb(), 'events', 'e1')))
+  })
+
+  it('讀不到校內公告', async () => {
+    await assertFails(getDoc(doc(guestDb(), 'announcements', 'school1')))
+  })
+
+  it('列表查詢要加 audience == public 才會成功', async () => {
+    const col = collection(guestDb(), 'announcements')
+    await assertSucceeds(getDocs(query(col, where('audience', '==', 'public'))))
+    await assertFails(getDocs(col))
+  })
+
+  it('不能寫入任何東西', async () => {
+    await assertFails(setDoc(doc(guestDb(), 'events', 'x'), { title: 'x', type: 'exam', start: now() }))
+  })
+})
+
+describe('第一次登入建立 users 文件', () => {
+  it('學校帳號可以建立自己的文件，role 是 student', async () => {
+    const db = dbAs('newbie')
+    await assertSucceeds(
+      setDoc(doc(db, 'users', 'newbie1'), {
+        email: 'newbie1@tcivs.tc.edu.tw',
+        displayName: '新同學',
+        role: 'student',
+        createdAt: serverTimestamp()
+      })
+    )
+  })
+
+  it('建立時不能把自己設成 officer 或 admin', async () => {
+    const db = dbAs('newbie')
+    for (const role of ['officer', 'admin']) {
+      await assertFails(
+        setDoc(doc(db, 'users', 'newbie1'), {
+          email: 'newbie1@tcivs.tc.edu.tw',
+          displayName: '新同學',
+          role,
+          createdAt: serverTimestamp()
+        })
+      )
+    }
+  })
+
+  it('不能替別人建立文件', async () => {
+    await assertFails(
+      setDoc(doc(dbAs('newbie'), 'users', 'someone-else'), {
+        email: 'newbie1@tcivs.tc.edu.tw',
+        displayName: 'x',
+        role: 'student',
+        createdAt: serverTimestamp()
+      })
+    )
+  })
+})
+
+describe('學生', () => {
+  it('可以讀校內公告', async () => {
+    await assertSucceeds(getDoc(doc(dbAs('student'), 'announcements', 'school1')))
+  })
+
+  it('不能寫入公告、行事曆、科幹、網站設定', async () => {
+    const db = dbAs('student')
+    await assertFails(setDoc(doc(db, 'announcements', 'x'), announcement({ authorUid: 'student1' })))
+    await assertFails(updateDoc(doc(db, 'announcements', 'public1'), { pinned: true }))
+    await assertFails(deleteDoc(doc(db, 'announcements', 'public1')))
+    await assertFails(setDoc(doc(db, 'events', 'x'), { title: 'x', type: 'exam', start: now() }))
+    await assertFails(setDoc(doc(db, 'officers', 'x'), { name: 'x', position: 'x', order: 1, term: '115' }))
+    await assertFails(setDoc(doc(db, 'settings', 'site'), { examDate: now() }))
+  })
+
+  it('不能改自己的 role', async () => {
+    const db = dbAs('student')
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { role: 'officer' }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { role: 'admin' }))
+  })
+
+  it('不能用整份覆寫的方式偷改 role', async () => {
+    await assertFails(
+      setDoc(doc(dbAs('student'), 'users', 'student1'), {
+        email: 'student1@tcivs.tc.edu.tw',
+        displayName: 'student',
+        role: 'admin',
+        createdAt: now()
+      })
+    )
+  })
+
+  it('可以改自己的 displayName', async () => {
+    await assertSucceeds(updateDoc(doc(dbAs('student'), 'users', 'student1'), { displayName: '新名字' }))
+  })
+
+  it('看不到別人的 users 文件', async () => {
+    await assertFails(getDoc(doc(dbAs('student'), 'users', 'officer1')))
+  })
+})
+
+describe('科幹', () => {
+  it('可以新增、修改、刪除公告', async () => {
+    const db = dbAs('officer')
+    await assertSucceeds(setDoc(doc(db, 'announcements', 'new1'), announcement({ authorUid: 'officer1' })))
+    await assertSucceeds(updateDoc(doc(db, 'announcements', 'new1'), { pinned: true, updatedAt: now() }))
+    await assertSucceeds(deleteDoc(doc(db, 'announcements', 'new1')))
+  })
+
+  it('公告的分類、對象必須是允許的值', async () => {
+    const db = dbAs('officer')
+    await assertFails(setDoc(doc(db, 'announcements', 'bad1'), announcement({ category: '八卦' })))
+    await assertFails(setDoc(doc(db, 'announcements', 'bad2'), announcement({ audience: 'everyone' })))
+  })
+
+  it('可以新增行事曆和科幹資料', async () => {
+    const db = dbAs('officer')
+    await assertSucceeds(setDoc(doc(db, 'events', 'e2'), { title: '成果展', type: 'activity', start: now(), end: null, note: '' }))
+    await assertSucceeds(
+      setDoc(doc(db, 'officers', 'o1'), { name: '王小明', position: '會長', duty: '', photo: '/images/a.jpg', order: 1, term: '115' })
+    )
+  })
+
+  it('不能改任何人的 role', async () => {
+    const db = dbAs('officer')
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { role: 'officer' }))
+    await assertFails(updateDoc(doc(db, 'users', 'officer1'), { role: 'admin' }))
+  })
+})
+
+describe('管理員', () => {
+  it('可以改別人的 role', async () => {
+    await assertSucceeds(updateDoc(doc(dbAs('admin'), 'users', 'student1'), { role: 'officer' }))
+  })
+
+  it('role 只能是三種值之一', async () => {
+    await assertFails(updateDoc(doc(dbAs('admin'), 'users', 'student1'), { role: 'superuser' }))
+  })
+
+  it('不能改自己的 role（避免把自己降級後沒有管理員）', async () => {
+    await assertFails(updateDoc(doc(dbAs('admin'), 'users', 'admin1'), { role: 'student' }))
+  })
+
+  it('可以用 email 搜尋使用者', async () => {
+    const col = collection(dbAs('admin'), 'users')
+    await assertSucceeds(getDocs(query(col, where('email', '==', 'student1@tcivs.tc.edu.tw'))))
+  })
+
+  it('學生不能列出使用者', async () => {
+    await assertFails(getDocs(collection(dbAs('student'), 'users')))
+  })
+})

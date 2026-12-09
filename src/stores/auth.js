@@ -1,13 +1,129 @@
 import { reactive, computed } from 'vue'
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth'
+import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
+import { auth, db, isFirebaseReady } from '@/firebase'
+import { SCHOOL_DOMAIN, isSchoolEmail } from '@/constants/school'
 
-// 第一階段的假登入狀態，第二階段改成 Firebase Authentication。
 // 這裡的檢查只影響畫面，真正的權限一律由 firestore.rules 決定。
 const state = reactive({
   user: null, // { uid, email, displayName }
-  role: null // 'student' | 'officer' | 'admin'；未登入為 null
+  role: null, // 'student' | 'officer' | 'admin'；未登入為 null
+  ready: false, // 第一次確認登入狀態完成
+  busy: false,
+  error: ''
 })
 
 const RANK = { student: 1, officer: 2, admin: 3 }
+
+let resolveReady
+const readyPromise = new Promise((resolve) => (resolveReady = resolve))
+let unsubscribeUserDoc = null
+
+function markReady() {
+  if (!state.ready) {
+    state.ready = true
+    resolveReady()
+  }
+}
+
+// 第一次登入時建立 users/{uid}，role 固定是 student（規則也會檢查）
+async function ensureUserDoc(user) {
+  const ref = doc(db, 'users', user.uid)
+  const snap = await getDoc(ref)
+  if (!snap.exists()) {
+    await setDoc(ref, {
+      email: user.email,
+      displayName: user.displayName || user.email,
+      role: 'student',
+      createdAt: serverTimestamp()
+    })
+  }
+}
+
+// 持續監聽自己的 users 文件，管理員改了 role 會即時反映
+function watchRole(uid) {
+  return new Promise((resolve) => {
+    unsubscribeUserDoc = onSnapshot(
+      doc(db, 'users', uid),
+      (snap) => {
+        state.role = snap.data()?.role ?? null
+        resolve()
+      },
+      (err) => {
+        console.error(err)
+        state.role = null
+        resolve()
+      }
+    )
+  })
+}
+
+export function initAuth() {
+  if (!isFirebaseReady) {
+    markReady()
+    return
+  }
+  onAuthStateChanged(auth, async (user) => {
+    unsubscribeUserDoc?.()
+    unsubscribeUserDoc = null
+
+    if (!user) {
+      state.user = null
+      state.role = null
+      markReady()
+      return
+    }
+
+    // 網域不對就馬上登出（登出後會再觸發一次，走上面 !user 的分支）
+    if (!isSchoolEmail(user.email)) {
+      state.error = `只能用 @${SCHOOL_DOMAIN} 的學校帳號登入，請換一個帳號。`
+      await firebaseSignOut(auth)
+      return
+    }
+
+    state.error = ''
+    state.user = { uid: user.uid, email: user.email, displayName: user.displayName || user.email }
+    try {
+      await ensureUserDoc(user)
+      await watchRole(user.uid)
+    } catch (err) {
+      console.error(err)
+      state.error = '讀取帳號資料失敗，請重新整理再試一次。'
+    }
+    markReady()
+  })
+}
+
+export async function signIn() {
+  if (!isFirebaseReady || state.busy) return
+  state.error = ''
+  state.busy = true
+  try {
+    const provider = new GoogleAuthProvider()
+    // hd 只是讓 Google 優先顯示學校帳號，不是安全檢查
+    provider.setCustomParameters({ hd: SCHOOL_DOMAIN, prompt: 'select_account' })
+    await signInWithPopup(auth, provider)
+  } catch (err) {
+    if (err.code === 'auth/popup-blocked') {
+      state.error = '登入視窗被瀏覽器擋住了，請允許彈出視窗後再試一次。'
+    } else if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
+      console.error(err)
+      state.error = '登入失敗，請稍後再試。'
+    }
+  } finally {
+    state.busy = false
+  }
+}
+
+export async function signOut() {
+  if (!isFirebaseReady) return
+  state.error = ''
+  await firebaseSignOut(auth)
+}
+
+export function authReady() {
+  return readyPromise
+}
 
 export function hasRole(min) {
   return (RANK[state.role] ?? 0) >= (RANK[min] ?? 99)
@@ -16,8 +132,9 @@ export function hasRole(min) {
 export function useAuth() {
   return {
     state,
+    isAvailable: isFirebaseReady,
     isSignedIn: computed(() => !!state.user),
-    isSchoolMember: computed(() => hasRole('student')),
+    isSchoolMember: computed(() => !!state.user),
     isOfficer: computed(() => hasRole('officer')),
     isAdmin: computed(() => hasRole('admin'))
   }

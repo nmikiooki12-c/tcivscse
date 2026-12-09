@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { hasRole } from '@/stores/auth'
+import { hasRole, authReady } from '@/stores/auth'
 import HomeView from '@/views/HomeView.vue'
 
 const routes = [
@@ -27,8 +27,10 @@ const router = createRouter({
   }
 })
 
-router.beforeEach((to) => {
-  if (to.meta.minRole && !hasRole(to.meta.minRole)) {
+router.beforeEach(async (to) => {
+  if (!to.meta.minRole) return
+  await authReady() // 等 Firebase 確認登入狀態，避免重新整理時被誤擋
+  if (!hasRole(to.meta.minRole)) {
     return { name: 'more', query: { denied: '1' } }
   }
 })

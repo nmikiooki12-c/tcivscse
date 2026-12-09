@@ -13,7 +13,7 @@
 - 不做 Online Judge
 
 ## 登入與權限
-- 只有學校 Google Workspace 網域 `@SCHOOL_DOMAIN` 的帳號可以登入。前端要加 `hd` 參數，並在登入後檢查 email，網域不對就馬上登出
+- 只有學校 Google Workspace 網域 `@tcivs.tc.edu.tw` 的帳號可以登入。前端要加 `hd` 參數，並在登入後檢查 email，網域不對就馬上登出
 - **真正的權限限制一律寫在 `firestore.rules`**，前端的檢查只負責使用者體驗
 - 角色存在 `users/{uid}.role`，分成三種：`student`（預設）、`officer`（科幹）、`admin`（管理員）
 
