@@ -1,7 +1,14 @@
 import { reactive, computed } from 'vue'
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth'
+import {
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  signOut as firebaseSignOut
+} from 'firebase/auth'
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
-import { auth, db, isFirebaseReady } from '@/firebase'
+import { auth, db, isFirebaseReady, useEmulator } from '@/firebase'
 import { SCHOOL_DOMAIN, isSchoolEmail } from '@/constants/school'
 
 // 這裡的檢查只影響畫面，真正的權限一律由 firestore.rules 決定。
@@ -63,6 +70,13 @@ export function initAuth() {
     markReady()
     return
   }
+  // emulator 用轉址登入（見 signIn）；轉址回來後如果登入失敗，錯誤只會從這裡拿到
+  if (useEmulator) {
+    getRedirectResult(auth).catch((err) => {
+      console.error(err)
+      state.error = '登入失敗，請稍後再試。'
+    })
+  }
   onAuthStateChanged(auth, async (user) => {
     unsubscribeUserDoc?.()
     unsubscribeUserDoc = null
@@ -102,6 +116,14 @@ export async function signIn() {
     const provider = new GoogleAuthProvider()
     // hd 只是讓 Google 優先顯示學校帳號，不是安全檢查
     provider.setCustomParameters({ hd: SCHOOL_DOMAIN, prompt: 'select_account' })
+    if (useEmulator) {
+      // emulator 模式用轉址登入：Claude 內建瀏覽器、部分瀏覽器的彈出視窗找不到原本的網頁
+      // （window.opener 是 null），emulator 會顯示「No matching frame」。
+      // 正式站維持彈出視窗：網站（web.app）和登入網域（firebaseapp.com）不同站，
+      // 轉址登入會被 Chrome／Safari 的第三方儲存限制擋掉。
+      await signInWithRedirect(auth, provider)
+      return
+    }
     await signInWithPopup(auth, provider)
   } catch (err) {
     if (err.code === 'auth/popup-blocked') {

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:emu": "vite --mode emulator",
+    "dev:emu": "vite --mode emulator --host 127.0.0.1",
     "emulators": "firebase emulators:start --project demo-tcivs-cse --only auth,firestore",
     "seed:emu": "node scripts/seed-emulator.mjs",
     "build": "vite build",

@@ -6,6 +6,13 @@ import { firebaseConfig } from './firebase-config'
 // `npm run dev:emu` 會用 emulator 模式：連到本機的 Firebase Emulator，不碰正式資料
 export const useEmulator = import.meta.env.MODE === 'emulator'
 
+// emulator 模式一定要用 127.0.0.1 開網站，不能用 localhost。
+// 登入彈出視窗在 127.0.0.1:9099，網站如果在 localhost，瀏覽器會把兩邊當成不同網站、資料分開存，
+// 彈出視窗就找不到網站裡的 emulator 框架，出現「Auth Emulator Internal Error: No matching frame」。
+if (useEmulator && location.hostname === 'localhost') {
+  location.replace(location.href.replace('//localhost', '//127.0.0.1'))
+}
+
 const DEMO_CONFIG = {
   apiKey: 'demo-key',
   authDomain: 'demo-tcivs-cse.firebaseapp.com',
