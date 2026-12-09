@@ -24,10 +24,12 @@ export const events = [
   { id: 'e4', title: '程式設計校內賽', type: 'activity', start: day(9), end: null, note: '報名截止前一週' },
   { id: 'e5', title: '元旦連假', type: 'holiday', start: day(22), end: day(24), note: '' },
   { id: 'e6', title: '統測第三次模擬考', type: 'exam', start: day(30), end: day(31), note: '' },
-  { id: 'e7', title: '科學會幹部大會', type: 'activity', start: day(-3), end: null, note: '' },
+  { id: 'e7', title: '科學會幹部大會', type: 'activity', start: day(-3), end: null, note: '討論成果展分工與期末活動' },
   { id: 'e8', title: '期末考', type: 'exam', start: day(40), end: day(42), note: '' },
   { id: 'e9', title: '寒假開始', type: 'holiday', start: day(45), end: day(60), note: '' },
-  { id: 'e10', title: '電腦硬體裝修丙級術科', type: 'exam', start: day(-10), end: day(-9), note: '' }
+  { id: 'e10', title: '電腦硬體裝修丙級術科', type: 'exam', start: day(-10), end: day(-9), note: '' },
+  { id: 'e11', title: '科際盃籃球賽', type: 'activity', start: day(-50), end: null, note: '資訊科拿下第二名' },
+  { id: 'e12', title: '迎新茶會', type: 'activity', start: day(-90), end: null, note: '帶新生認識資訊大樓與各實習工場' }
 ]
 
 // announcements/{id}
@@ -111,8 +113,3 @@ export const officers = [
 ]
 
 // 科學會活動紀錄（資料結構第五階段再定）
-export const councilActivities = [
-  { id: 'c1', title: '迎新茶會', date: day(-90), summary: '帶新生認識資訊大樓與各實習工場。' },
-  { id: 'c2', title: '科際盃籃球賽', date: day(-50), summary: '資訊科拿下第二名。' },
-  { id: 'c3', title: '科學會幹部大會', date: day(-3), summary: '討論成果展分工與期末活動。' }
-]

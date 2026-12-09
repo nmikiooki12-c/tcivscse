@@ -10,7 +10,7 @@
  *   綠色（--activity）  ：活動
  *   橘色（--holiday）   ：放假
  *   黑白灰             ：一般文字、行政／其他等不需要強調的分類
- * 深色模式在第五階段補上，只要覆寫這些變數即可。
+ * 深色模式：跟著系統設定，只覆寫下面這些變數（顏色代表的意思不變，只是調亮一點讓深底上看得清楚）。
  *
  * 斷點：900px 以上是電腦版（上方導覽列），以下是手機版（底部導覽列）。
  */
@@ -52,6 +52,7 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
+  color-scheme: light dark;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei UI',
     'Microsoft JhengHei', sans-serif;
   font-size: 16px;
@@ -66,6 +67,31 @@
   :root {
     --gutter: 48px;
     --topnav-h: 72px;
+  }
+}
+
+/* 深色模式 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand: #7656ff; /* 白字放在上面仍看得清楚，也能當深底上的文字色 */
+    --brand-light: #a28bff;
+    --brand-soft: rgb(139 108 255 / 0.18);
+
+    --exam: #ff6b81;
+    --exam-soft: rgb(255 107 129 / 0.16);
+    --activity: #3cc9a8;
+    --activity-soft: rgb(60 201 168 / 0.16);
+    --holiday: #f2a33a;
+    --holiday-soft: rgb(242 163 58 / 0.16);
+
+    --ink: #f1eff8;
+    --ink-2: #b6b1c9;
+    --ink-3: #847f99;
+    --line: rgb(255 255 255 / 0.09);
+    --line-strong: rgb(255 255 255 / 0.18);
+    --bg: #110e22;
+    --surface: #17132c;
+    --surface-2: #1d1936;
   }
 }
 
@@ -678,7 +704,7 @@ button {
 .chip[aria-pressed='true'] {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--bg);
 }
 
 .segmented {
@@ -785,7 +811,7 @@ button {
 .textarea:focus {
   outline: none;
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgb(75 43 209 / 0.15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent);
 }
 .check {
   display: inline-flex;

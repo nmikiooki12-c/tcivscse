@@ -54,6 +54,7 @@ function onCancel(e) {
   border: 0;
   border-radius: 20px;
   box-shadow: 0 40px 80px -20px rgb(11 8 32 / 0.45);
+  background: var(--surface);
   color: var(--ink);
 }
 .editor[open] {

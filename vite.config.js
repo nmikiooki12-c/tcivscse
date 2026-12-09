@@ -8,7 +8,7 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'images/**/*'],
+      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png', 'images/**/*'],
       manifest: {
         name: '台中高工資訊科',
         short_name: '中工資訊',
@@ -17,13 +17,13 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        orientation: 'portrait',
         theme_color: '#0b0820',
         background_color: '#0b0820',
-        // 第五階段會換成正式的 PNG icon（192、512、maskable）
+        // 圖檔由 Pillow 產生；maskable 是滿版、圖案在中間安全區，給 Android 裁成各種形狀
         icons: [
-          { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-          { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' }
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
       workbox: {
