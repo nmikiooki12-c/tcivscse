@@ -149,9 +149,10 @@ const actsLead = computed(() => {
   }
 }
 .position {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--brand);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-3);
 }
 .name {
   font-size: 1.375rem;

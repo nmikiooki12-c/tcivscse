@@ -1,13 +1,13 @@
 <script setup>
 // 首頁：形象官網的樣子。一整個螢幕的統測倒數，往下捲依序是
 // 近期事項 → 公告 → 科學會 → 常用連結（最後接 App.vue 裡的頁尾）
-import { computed, ref, watch, onBeforeUnmount } from 'vue'
+import { computed } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { links } from '@/constants/links'
 import { EVENT_TYPES, categoryTone } from '@/constants/types'
 import { daysUntil, formatDate, formatFullDate, formatRange, eventCountdown, WEEKDAYS } from '@/utils/date'
 import { sortAnnouncements } from '@/utils/announcements'
-import { splashDone } from '@/utils/splash'
+import RollingNumber from '@/components/RollingNumber.vue'
 import { useAuth } from '@/stores/auth'
 import { useEvents, useAnnouncements, useSettings, useOfficers } from '@/stores/content'
 
@@ -24,31 +24,6 @@ const examDate = computed(() => settings.value.examDate)
 const examDays = computed(() => (examDate.value ? daysUntil(examDate.value) : null))
 const examYear = computed(() => examDate.value?.getFullYear() ?? '')
 
-// 倒數數字從 0 跑到目標值：等載入畫面收起來、Firestore 資料也到了才開始
-const shownDays = ref(0)
-let frame = 0
-watch(
-  examDays,
-  async (target) => {
-    if (target == null) return
-    await splashDone()
-    cancelAnimationFrame(frame)
-    const from = shownDays.value
-    if (target <= 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      shownDays.value = target
-      return
-    }
-    const start = performance.now()
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / 1600)
-      shownDays.value = Math.round(from + (target - from) * (1 - Math.pow(1 - t, 4)))
-      if (t < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-  },
-  { immediate: true }
-)
-onBeforeUnmount(() => cancelAnimationFrame(frame))
 
 const activeEvents = computed(() =>
   events.value.filter((e) => eventCountdown(e).state !== 'past').sort((a, b) => a.start - b.start)
@@ -89,11 +64,11 @@ function scrollDown() {
     <header v-spotlight class="hero hero--full">
       <span class="hero-orb hero-orb--a" aria-hidden="true"></span>
       <span class="hero-orb hero-orb--b" aria-hidden="true"></span>
-      <div class="hero-inner full-inner">
+      <div class="hero-inner full-inner hero-scroll-out">
         <p class="hero-eyebrow">台中高工資訊科・{{ todayLabel }}</p>
         <h1 class="exam-label">距離{{ examYear ? ` ${examYear} ` : '' }}統測還有</h1>
         <p v-if="examDays > 0 || (examDays == null && settingsStatus === 'loading')" class="exam-count num" :aria-label="examDays ? `${examDays} 天` : '載入中'">
-          <span class="exam-num" aria-hidden="true">{{ examDays == null ? '—' : shownDays }}</span><span class="exam-unit">天</span>
+          <span class="exam-num"><span v-if="examDays == null" aria-hidden="true">—</span><RollingNumber v-else :value="examDays" /></span><span class="exam-unit">天</span>
         </p>
         <p v-else-if="examDays === 0" class="exam-word">就是今天，加油！</p>
         <p v-else-if="examDays != null" class="exam-word">統測已結束</p>
@@ -116,7 +91,7 @@ function scrollDown() {
       <div class="container">
         <div v-reveal class="band-head">
           <div>
-            <p class="kicker">01　近期事項</p>
+            <p v-scramble class="kicker">01　近期事項</p>
             <h2 id="upcoming-title" class="display">
               接下來 <em>30 天</em>，<br />有 {{ within30 }} 件事要注意
             </h2>
@@ -126,7 +101,7 @@ function scrollDown() {
 
         <ol v-if="upcoming.length" class="entries entries--ruled">
           <li v-for="(e, i) in upcoming" :key="e.id" v-reveal="i * 70">
-            <RouterLink to="/calendar" class="entry" :class="`tone-${e.tone}`">
+            <RouterLink to="/calendar" class="entry" :class="`tone-${e.tone}`" data-cursor="行事曆">
               <span class="entry-meta num">
                 <span class="entry-type"><span class="dot" :class="`dot--${e.tone}`"></span>{{ EVENT_TYPES[e.type].label }}</span>
                 <span>{{ formatRange(e.start, e.end) }}</span>
@@ -150,13 +125,13 @@ function scrollDown() {
     <section class="band band--tint" aria-labelledby="news-title">
       <div class="container news-layout">
         <div v-reveal class="news-intro">
-          <p class="kicker">02　公告</p>
+          <p v-scramble class="kicker">02　公告</p>
           <h2 id="news-title" class="display">最新公告</h2>
           <p class="display-lead">置頂的排在最前面。考試、活動的公告用和行事曆一樣的顏色標示。</p>
           <p v-if="!isSchoolMember" class="locked">
             <AppIcon name="lock" :size="16" />校內公告要用學校帳號登入才看得到
           </p>
-          <RouterLink to="/news" class="btn news-btn">全部公告 →</RouterLink>
+          <RouterLink v-magnetic to="/news" class="btn news-btn"><span class="roll"><span>全部公告 →</span></span></RouterLink>
         </div>
 
         <p v-if="newsStatus === 'loading' && !latestNews.length" class="empty">載入中…</p>
@@ -164,7 +139,7 @@ function scrollDown() {
         <p v-else-if="!latestNews.length" class="empty">目前沒有公告</p>
         <ul v-else class="entries entries--ruled news-list">
           <li v-for="(a, i) in latestNews" :key="a.id" v-reveal="i * 70">
-            <RouterLink :to="`/news/${a.id}`" class="entry">
+            <RouterLink :to="`/news/${a.id}`" class="entry" data-cursor="閱讀">
               <span class="entry-meta num">
                 <span v-if="a.pinned" class="pin"><AppIcon name="pin" :size="13" />置頂</span>
                 <span class="tag" :class="categoryTone(a.category) && `tag--${categoryTone(a.category)}`">{{ a.category }}</span>
@@ -183,12 +158,12 @@ function scrollDown() {
       <div class="container">
         <div v-reveal class="band-head">
           <div>
-            <p class="kicker">03　科學會</p>
+            <p v-scramble class="kicker">03　科學會</p>
             <h2 id="council-title" class="display">
               第 <em>{{ term }}</em> 屆科學會，<br />{{ team.length }} 位科幹為大家服務
             </h2>
           </div>
-          <RouterLink v-magnetic to="/council" class="btn btn--light">認識科學會 →</RouterLink>
+          <RouterLink v-magnetic to="/council" class="btn btn--light"><span class="roll"><span>認識科學會 →</span></span></RouterLink>
         </div>
         <ul class="team">
           <li v-for="(o, i) in team" :key="o.id" v-reveal="i * 70" class="member">
@@ -206,13 +181,13 @@ function scrollDown() {
       <div class="container">
         <div v-reveal class="band-head">
           <div>
-            <p class="kicker">04　常用連結</p>
+            <p v-scramble class="kicker">04　常用連結</p>
             <h2 id="links-title" class="display">課表和常用連結</h2>
           </div>
         </div>
         <ul class="link-list link-list--2">
           <li v-for="(l, i) in quickLinks" :key="l.label" v-reveal="i * 40">
-            <a :href="l.url" target="_blank" rel="noopener" class="link-row">
+            <a :href="l.url" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
               <span>{{ l.label }}</span>
               <AppIcon name="external" :size="18" class="link-go" />
             </a>
@@ -257,10 +232,11 @@ function scrollDown() {
 .exam-num {
   font-size: clamp(6.5rem, 22vw, 17rem);
   letter-spacing: -0.05em;
-  background: linear-gradient(180deg, #fff 30%, #a993ff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+}
+/* 倒數數字：純白，不加漸層 */
+.exam-num > span[aria-hidden],
+.exam-num :deep(.digit) {
+  color: #fff;
 }
 .exam-unit {
   font-size: clamp(1.5rem, 3vw, 2.75rem);
@@ -416,7 +392,7 @@ function scrollDown() {
 .face--initial {
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, #5a3bf0, #241070);
+  background: var(--night-2);
   border: 1px solid var(--night-line);
   font-size: 1.25rem;
   font-weight: 800;
@@ -424,14 +400,13 @@ function scrollDown() {
 @media (hover: hover) {
   .member:hover .face {
     transform: translateY(-4px);
-    box-shadow: 0 16px 40px -12px rgb(139 108 255 / 0.7);
   }
 }
 .member-pos {
   margin-top: 14px;
   font-size: 0.8125rem;
-  color: var(--brand-light);
-  font-weight: 700;
+  color: var(--on-hero-2);
+  font-weight: 500;
 }
 .member-name {
   font-size: 1.0625rem;

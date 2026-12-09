@@ -9,41 +9,20 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 
-// icon（24×24）分三層：
-//   shape：外框，被選到時填滿
-//   lines：一直都是線條的部分（例如聲波）
-//   inner：畫在實心形狀「上面」的細節，被選到時改成紫色才看得到
+// icon 是自己畫的（24×24，線寬 1.75，圓角端點），每一個「選到」時都會換一種樣子，不只是填滿：
+//   首頁：屋頂往上抬、房子變實心、門變成紫色
+//   行事曆：格點變成今天的日期
+//   公告：對話框變實心，右上角冒出三道光
+//   科學會：三個人中間那位站起來、變實心
+//   更多：四個方塊裡右上那個轉 45 度變成菱形
 const tabs = [
-  {
-    to: '/',
-    label: '首頁',
-    shape: 'M4 10.2 12 3.8l8 6.4V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z'
-  },
-  {
-    to: '/calendar',
-    label: '行事曆',
-    shape: 'M4.5 7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z',
-    lines: 'M8.5 3.5v3M15.5 3.5v3',
-    inner: 'M4.5 10h15M8 13.5h2M14 13.5h2M8 16.5h2'
-  },
-  {
-    to: '/news',
-    label: '公告',
-    shape: 'M4 10.5v3a1 1 0 0 0 1 1h2.5L13 18.5v-13L7.5 9.5H5a1 1 0 0 0-1 1z',
-    lines: 'M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11'
-  },
-  {
-    to: '/council',
-    label: '科學會',
-    shape: 'M9.5 11a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5zM3.5 19.5v-.75A4.25 4.25 0 0 1 7.75 14.5h3.5a4.25 4.25 0 0 1 4.25 4.25v.75z',
-    lines: 'M16 4.8a3.25 3.25 0 0 1 0 6.1M18.5 14.7a4.25 4.25 0 0 1 2 3.6v1.2'
-  },
-  {
-    to: '/more',
-    label: '更多',
-    shape: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z'
-  }
+  { key: 'home', to: '/', label: '首頁' },
+  { key: 'calendar', to: '/calendar', label: '行事曆' },
+  { key: 'news', to: '/news', label: '公告' },
+  { key: 'council', to: '/council', label: '科學會' },
+  { key: 'more', to: '/more', label: '更多' }
 ]
+const today = new Date().getDate()
 
 // /news/:id 也算在「公告」；後台等其他頁面沒有對應的分頁，膠囊就淡掉
 const activeIndex = computed(() =>
@@ -79,10 +58,34 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         :aria-current="i === activeIndex ? 'page' : undefined"
         @click="hidden = false"
       >
-        <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-          <path class="shape" :d="tab.shape" />
-          <path v-if="tab.lines" class="lines" :d="tab.lines" />
-          <path v-if="tab.inner" class="inner" :d="tab.inner" />
+        <svg class="ico" :class="`ico--${tab.key}`" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+          <template v-if="tab.key === 'home'">
+            <path class="roof" d="M3 11.2 12 3.8l9 7.4" />
+            <path class="body" d="M6 10.4 12 5.6l6 4.8V19a1.2 1.2 0 0 1-1.2 1.2H7.2A1.2 1.2 0 0 1 6 19z" />
+            <path class="door accent" d="M10.2 20.2v-4.4h3.6v4.4" />
+          </template>
+          <template v-else-if="tab.key === 'calendar'">
+            <rect class="body" x="4" y="5.5" width="16" height="15" rx="3" />
+            <path class="rings" d="M8.5 3.5v4M15.5 3.5v4" />
+            <path class="grid" d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01" />
+            <text class="date accent" x="12" y="17.6" text-anchor="middle">{{ today }}</text>
+          </template>
+          <template v-else-if="tab.key === 'news'">
+            <path class="body" d="M5 5h11a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 16 16h-5.5L6.5 19.5V16H5a2.5 2.5 0 0 1-2.5-2.5v-6A2.5 2.5 0 0 1 5 5z" />
+            <path class="lines accent" d="M6.5 9.2h7M6.5 12.2h4.5" />
+            <path class="rays" d="M20.3 4.6l1.4-1.4M21 8h1.8M17.6 2.4v1.6" />
+          </template>
+          <template v-else-if="tab.key === 'council'">
+            <g class="side side--l"><circle cx="5.2" cy="10.2" r="2.1" /><path d="M1.8 18.5a3.4 3.4 0 0 1 5.6-2.6" /></g>
+            <g class="side side--r"><circle cx="18.8" cy="10.2" r="2.1" /><path d="M22.2 18.5a3.4 3.4 0 0 0-5.6-2.6" /></g>
+            <g class="lead"><circle class="body" cx="12" cy="8.6" r="3" /><path class="body" d="M6.8 19.5a5.2 5.2 0 0 1 10.4 0z" /></g>
+          </template>
+          <template v-else>
+            <rect class="body" x="4" y="4" width="6.5" height="6.5" rx="1.8" />
+            <rect class="body turn" x="13.5" y="4" width="6.5" height="6.5" rx="1.8" />
+            <rect class="body" x="4" y="13.5" width="6.5" height="6.5" rx="1.8" />
+            <rect class="body" x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
+          </template>
         </svg>
         <span class="label">{{ tab.label }}</span>
       </RouterLink>
@@ -174,35 +177,97 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   overflow: visible;
   transition: transform var(--dur-1) var(--ease-out);
 }
-.ico path {
-  fill: none;
+.ico :is(path, rect, circle) {
+  fill: transparent;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    fill 0.35s var(--ease-out),
+    stroke 0.35s var(--ease-out),
+    transform 0.55s var(--ease-spring),
+    opacity 0.35s var(--ease-out);
 }
-/* 被選到：外框變實心，上面的細節改成紫色，整個 icon 輕輕彈一下 */
-.tab[aria-current='page'] .shape {
+/* 選到時：主體變實心，畫在上面的細節改成紫色（目前所在＝紫色） */
+.tab[aria-current='page'] .body {
   fill: currentColor;
 }
-.tab[aria-current='page'] .inner {
+.tab[aria-current='page'] .accent {
   stroke: var(--brand);
-  stroke-width: 2;
 }
-.tab[aria-current='page'] .ico {
-  animation: nav-pop 0.55s var(--ease-out);
+
+/* 首頁：屋頂往上抬一點 */
+.tab[aria-current='page'] .roof {
+  transform: translateY(-1.5px);
 }
-@keyframes nav-pop {
-  0% {
-    transform: scale(0.8) translateY(2px);
-  }
-  55% {
-    transform: scale(1.08);
-  }
+
+/* 行事曆：沒選到是格點，選到變成今天的日期 */
+.date {
+  fill: var(--brand);
+  stroke: none !important;
+  font-family: var(--font-sans);
+  font-size: 7.5px;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateY(3px);
 }
+.grid {
+  stroke-width: 2.2 !important;
+}
+.tab[aria-current='page'] .grid {
+  opacity: 0;
+  transform: translateY(-3px);
+}
+.tab[aria-current='page'] .date {
+  opacity: 1;
+  transform: none;
+}
+
+/* 公告：右上角冒出三道光 */
+.rays {
+  opacity: 0;
+  transform: scale(0.3);
+}
+.tab[aria-current='page'] .rays {
+  opacity: 1;
+  transform: none;
+}
+
+/* 科學會：兩旁的人退後變淡，中間那位站起來 */
+.side :is(circle, path) {
+  stroke-width: 1.5;
+}
+.tab[aria-current='page'] .side {
+  opacity: 0.45;
+}
+.side {
+  transition: opacity 0.35s var(--ease-out), transform 0.55s var(--ease-spring);
+  transform-box: fill-box;
+}
+.tab[aria-current='page'] .side--l {
+  transform: translateX(-1px);
+}
+.tab[aria-current='page'] .side--r {
+  transform: translateX(1px);
+}
+.lead {
+  transition: transform 0.55s var(--ease-spring);
+}
+.tab[aria-current='page'] .lead {
+  transform: translateY(-1.5px);
+}
+
+/* 更多：右上的方塊轉成菱形 */
+.tab[aria-current='page'] .turn {
+  transform: rotate(45deg) scale(0.92);
+}
+
 /* 手指按下去時縮一點，放開彈回來 */
 .tab:active .ico {
-  transform: scale(0.86);
+  transform: scale(0.84);
 }
 
 .label {

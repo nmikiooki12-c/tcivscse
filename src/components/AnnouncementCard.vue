@@ -14,7 +14,7 @@ const tone = computed(() => categoryTone(props.item.category))
 
 <template>
   <!-- 公告的一列：分類、日期 → 標題 → 摘要，右邊箭頭（共用 base.css 的 .entry） -->
-  <RouterLink :to="`/news/${item.id}`" class="entry ann">
+  <RouterLink :to="`/news/${item.id}`" class="entry ann" data-cursor="閱讀">
     <span class="entry-meta num">
       <span v-if="item.pinned" class="flag"><AppIcon name="pin" :size="13" />置頂</span>
       <span class="tag" :class="tone && `tag--${tone}`">{{ item.category }}</span>

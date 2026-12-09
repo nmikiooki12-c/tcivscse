@@ -5,18 +5,19 @@
  *   深色區塊有跟著滑鼠的光暈和網格。手機上同樣的版面變成單欄，另外加底部導覽列。
  *
  * 色彩規則：同一種顏色在整個網站只代表一種意思
- *   紫色（--brand）     ：科網本身、現在（今天）、可以點的操作、目前所在的分頁
- *   紅色（--exam）      ：考試
- *   綠色（--activity）  ：活動
- *   橘色（--holiday）   ：放假
- *   黑白灰             ：一般文字、行政／其他等不需要強調的分類
+ *   紫色（--brand）     ：只用在「主要按鈕」「目前所在／今天」「游標」。文字連結不用紫色
+ *   紅色（--exam）      ：考試 ┐
+ *   綠色（--activity）  ：活動 ├ 只出現在小圓點、細線和「剩幾天」的數字，不做大面積色塊
+ *   橘色（--holiday）   ：放假 ┘
+ *   黑白灰             ：其他全部（標題、內文、標籤、分隔線、滑過效果）
+ *   顏色一律用下面的變數，元件裡不要再寫新的色碼。
  * 深色模式：跟著系統設定，只覆寫下面這些變數（顏色代表的意思不變，只是調亮一點讓深底上看得清楚）。
  *
  * 版面語言：像編排過的刊物，不用卡片框。區塊用「粗線＋標題」開頭，內容用細線分隔的條列（.entries），
  *   靠字級、粗細和留白分出層級。全站只有這幾種樣式，新頁面請沿用，不要再發明新的。
  *
  * 動畫：全站共用同一組時間與曲線（--dur-*、--ease-*）。進場一律是「往上浮＋淡入」，
- *   換頁用 View Transitions（舊頁淡出、新頁浮上來，標題會接續移動）。都尊重「減少動態效果」。
+ *   換頁用 View Transitions（新頁從點擊位置圓形擴散開來）。都尊重「減少動態效果」。
  *
  * 斷點：900px 以下是單欄。底部導覽列只出現在「900px 以下的觸控裝置」（手機、平板），
  *   電腦就算把視窗拉窄也維持上方導覽列。
@@ -65,8 +66,12 @@
   --ease-spring: cubic-bezier(0.3, 1.25, 0.5, 1); /* 只在導覽列指示器這種「被甩過去」的東西用，回彈很小 */
 
   color-scheme: light dark;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei UI',
-    'Microsoft JhengHei', sans-serif;
+  /* 字型：英文和數字用 Space Grotesk，中文用 Noto Sans TC（字型清單是一個字一個字往下找，
+   * 所以英數字會用第一套、中文字自動落到第二套）。程式碼風格的小標用 --font-mono。 */
+  --font-sans: 'Space Grotesk', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Noto Sans TC', ui-monospace, monospace;
+  font-family: var(--font-sans);
+  font-feature-settings: 'palt'; /* 中文標點收緊一點，標題比較好看 */
   font-size: 16px;
   line-height: 1.6;
   color: var(--ink);
@@ -219,8 +224,8 @@ button {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(520px circle at var(--mx) var(--my), rgb(139 108 255 / 0.22), transparent 60%),
-    radial-gradient(70% 60% at 50% 115%, rgb(75 43 209 / 0.6), transparent 70%);
+  background: radial-gradient(520px circle at var(--mx) var(--my), color-mix(in srgb, var(--brand-light) 22%, transparent), transparent 60%),
+    radial-gradient(70% 60% at 50% 115%, color-mix(in srgb, var(--brand) 60%, transparent), transparent 70%);
   pointer-events: none;
 }
 
@@ -238,7 +243,7 @@ button {
   height: 460px;
   right: -140px;
   top: -180px;
-  background: #6a4bff;
+  background: var(--brand-light);
   animation: drift-a 18s ease-in-out infinite alternate;
 }
 .hero-orb--b {
@@ -246,7 +251,7 @@ button {
   height: 380px;
   left: -160px;
   bottom: -220px;
-  background: #3a1fb0;
+  background: var(--hero-1);
   animation: drift-b 22s ease-in-out infinite alternate;
 }
 @keyframes drift-a {
@@ -285,9 +290,10 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   color: var(--on-hero-2);
 }
 .hero-eyebrow::before,
@@ -298,10 +304,10 @@ button {
   background: currentColor;
 }
 .kicker {
-  color: var(--brand);
+  color: var(--ink-3);
 }
 .dark .kicker {
-  color: var(--brand-light);
+  color: var(--on-hero-2);
 }
 
 .hero-title {
@@ -315,13 +321,6 @@ button {
 .hero-title > span {
   display: inline-block;
   animation: title-in var(--dur-3) var(--ease-out) backwards;
-}
-.page-title {
-  view-transition-name: page-title;
-}
-.is-view-transition .hero-inner > .page-title,
-.is-view-transition .page-title > span {
-  animation: none;
 }
 @keyframes title-in {
   from {
@@ -451,12 +450,13 @@ button {
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
+/* 強調字：不換顏色，用灰階拉開層次 */
 .display em {
   font-style: normal;
-  color: var(--brand);
+  color: var(--ink-3);
 }
 .dark .display em {
-  color: var(--brand-light);
+  color: var(--on-hero-2);
 }
 .display-lead {
   margin-top: 12px;
@@ -508,8 +508,8 @@ button {
 .section-link {
   position: relative;
   font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--brand);
+  font-weight: 700;
+  color: var(--ink);
 }
 .section-link::after {
   content: ' →';
@@ -584,6 +584,8 @@ button {
 }
 .entry-meta {
   grid-area: meta;
+  font-family: var(--font-mono);
+  letter-spacing: -0.01em;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -618,7 +620,7 @@ button {
 }
 .entry-aside b {
   font-size: clamp(1.75rem, 3vw, 2.5rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
   margin-right: 2px;
@@ -634,7 +636,7 @@ button {
     background-size: 100% 1.5px;
   }
   a.entry:hover .entry-go {
-    color: var(--brand);
+    color: var(--ink);
     transform: translateX(6px);
   }
 }
@@ -686,11 +688,14 @@ a.entry:active {
   transition: transform var(--dur-2) var(--ease-out), color var(--dur-1);
 }
 @media (hover: hover) {
-  .link-row:hover {
-    color: var(--brand);
+  .link-row > span {
+    transition: transform var(--dur-2) var(--ease-out);
+  }
+  .link-row:hover > span {
+    transform: translateX(8px);
   }
   .link-row:hover .link-go {
-    color: var(--brand);
+    color: var(--ink);
     transform: translate(3px, -3px);
   }
 }
@@ -751,18 +756,8 @@ a.entry:active {
 }
 
 /* 換頁：支援 View Transitions 的瀏覽器（Chrome、Edge、Safari 18）——
- *   舊頁往上淡出，新頁從下面浮上來；頁首標題（page-title）會從舊位置接續移到新位置；
+ *   新頁從點擊位置圓形擴散開來（動畫在檔案最後）；
  *   上方導覽列和底部導覽列不參與，所以換頁時它們穩穩不動，只有指示器滑過去。 */
-::view-transition-old(root) {
-  animation: vt-out 0.22s var(--ease-in-out) both;
-}
-::view-transition-new(root) {
-  animation: vt-in 0.6s var(--ease-out) 0.06s both;
-}
-::view-transition-group(page-title) {
-  animation-duration: 0.6s;
-  animation-timing-function: var(--ease-out);
-}
 ::view-transition-old(site-header),
 ::view-transition-old(bottom-nav) {
   display: none;
@@ -775,19 +770,6 @@ a.entry:active {
 ::view-transition-group(bottom-nav) {
   animation: none;
 }
-@keyframes vt-out {
-  to {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-}
-@keyframes vt-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-}
-
 /* 不支援 View Transitions 的瀏覽器：用 Vue 的 <Transition> 做一樣的效果 */
 .page-enter-active {
   transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
@@ -819,22 +801,32 @@ a.entry:active {
 }
 
 /* ---------- 標籤（顏色只照上面的規則用） ---------- */
+/* 分類標籤：一律黑白灰的細框，類型只用前面的小圓點表示 */
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: 999px;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.75;
   white-space: nowrap;
-  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--ink-2);
 }
-.tag--exam { background: var(--exam-soft); color: var(--exam); }
-.tag--activity { background: var(--activity-soft); color: var(--activity); }
-.tag--holiday { background: var(--holiday-soft); color: var(--holiday); }
+.tag--exam::before,
+.tag--activity::before,
+.tag--holiday::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.tag--exam { --tone: var(--exam); }
+.tag--activity { --tone: var(--activity); }
+.tag--holiday { --tone: var(--holiday); }
 
 /* 類型圓點 */
 .dot {
@@ -1077,4 +1069,158 @@ a.entry:active {
 .admin-actions {
   display: flex;
   gap: 8px;
+}
+
+/* ==========================================================================
+ * 質感與招牌互動
+ * ========================================================================== */
+
+/* 底片顆粒：整個畫面蓋一層很淡的雜訊，讓大片顏色不會看起來太「平」 */
+body::after {
+  content: '';
+  position: fixed;
+  inset: -50%;
+  z-index: 90;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.045;
+  animation: grain 0.9s steps(3) infinite;
+}
+@media (prefers-color-scheme: dark) {
+  body::after {
+    opacity: 0.07;
+  }
+}
+@keyframes grain {
+  33% {
+    transform: translate(-3%, 2%);
+  }
+  66% {
+    transform: translate(2%, -3%);
+  }
+}
+
+/* 條列滑過（有滑鼠才有）：顏色從底線往上「漲」滿整列，文字反白，內容往右推一點。
+ */
+/* 一律用墨色（黑白灰），類型顏色只留在小圓點和數字上 */
+.entry {
+  --fill: var(--ink);
+  --on-fill: var(--bg);
+}
+@media (hover: hover) and (pointer: fine) {
+  a.entry {
+    position: relative;
+    isolation: isolate;
+  }
+  a.entry::before {
+    content: '';
+    position: absolute;
+    inset: -1px -20px;
+    z-index: -1;
+    background: var(--fill);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.55s var(--ease-out);
+  }
+  a.entry > * {
+    transition: transform 0.55s var(--ease-out), color 0.3s var(--ease-out);
+  }
+  a.entry:hover::before {
+    transform: scaleY(1);
+  }
+  a.entry:hover {
+    color: var(--on-fill);
+  }
+  a.entry:hover > * {
+    color: var(--on-fill);
+    transform: translateX(14px);
+  }
+  a.entry:hover .entry-aside {
+    transform: translateX(-6px);
+  }
+  a.entry:hover .entry-go {
+    color: var(--on-fill);
+  }
+  a.entry:hover .tag {
+    background: transparent;
+    color: inherit;
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  a.entry:hover .dot {
+    box-shadow: 0 0 0 2px var(--fill);
+  }
+  a.entry:hover .entry-type,
+  a.entry:hover .entry-meta,
+  a.entry:hover .entry-sub {
+    color: inherit;
+  }
+  a.entry:hover .entry-title {
+    background-size: 0 1.5px; /* 已經整列反白了，就不用底線 */
+  }
+}
+
+/* 文字翻轉：滑過時文字往上捲，下面一份一樣的字接上來（導覽列、按鈕） */
+.roll {
+  display: inline-block;
+  overflow: hidden;
+  height: 1.5em;
+  line-height: 1.5;
+  vertical-align: middle;
+}
+.roll > span {
+  display: block;
+  text-shadow: 0 1.5em currentColor;
+  transition: transform 0.5s var(--ease-out);
+}
+@media (hover: hover) {
+  a:hover > .roll > span,
+  button:hover > .roll > span {
+    transform: translateY(-1.5em);
+  }
+}
+
+/* 換頁：新頁面從點擊的位置「圓形擴散」蓋上來，舊頁面同時往後退、變暗 */
+::view-transition-old(root) {
+  animation: vt-sink 0.75s var(--ease-in-out) both;
+}
+::view-transition-new(root) {
+  animation: vt-reveal 0.75s var(--ease-in-out) both;
+}
+@keyframes vt-sink {
+  to {
+    transform: scale(0.94);
+    filter: brightness(0.55);
+  }
+}
+@keyframes vt-reveal {
+  from {
+    clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+/* 首頁頁首：往下捲時倒數縮小、往上飄、變模糊（瀏覽器支援捲動動畫才有） */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-scroll-out {
+      animation: hero-out linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 90%;
+    }
+    @keyframes hero-out {
+      to {
+        opacity: 0;
+        transform: translateY(-12vh) scale(0.9);
+        filter: blur(8px);
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::after {
+    animation: none;
+  }
 }

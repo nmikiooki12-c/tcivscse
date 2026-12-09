@@ -60,7 +60,7 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
       <div class="section-head"><h2 class="section-title">課表</h2></div>
       <ul class="link-list">
         <li v-for="l in links.timetable" :key="l.label">
-          <a :href="l.url" target="_blank" rel="noopener" class="link-row">
+          <a :href="l.url" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
             <span>{{ l.label }}</span><AppIcon name="external" :size="16" class="link-go" />
           </a>
         </li>
@@ -71,12 +71,12 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
       <div class="section-head"><h2 class="section-title">常用連結</h2></div>
       <ul class="link-list">
         <li v-for="l in links.common" :key="l.label">
-          <a :href="l.url" target="_blank" rel="noopener" class="link-row">
+          <a :href="l.url" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
             <span>{{ l.label }}</span><AppIcon name="external" :size="16" class="link-go" />
           </a>
         </li>
         <li v-if="settings.igUrl">
-          <a :href="settings.igUrl" target="_blank" rel="noopener" class="link-row">
+          <a :href="settings.igUrl" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
             <span>科學會 Instagram</span><AppIcon name="external" :size="16" class="link-go" />
           </a>
         </li>
@@ -178,7 +178,7 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
 }
 
 .admin-link {
-  color: var(--brand);
+  color: var(--ink);
   font-weight: 700;
   border-bottom: 1px solid var(--line);
   margin-bottom: 8px;
@@ -212,7 +212,7 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
   font-size: 1.75rem;
   font-weight: 800;
   line-height: 1;
-  color: var(--brand);
+  color: var(--ink);
 }
 .step-title {
   font-weight: 700;
@@ -230,7 +230,9 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
   font: inherit;
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--brand);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .step-link:disabled {
   opacity: 0.45;

@@ -1,7 +1,7 @@
 <script setup>
 // 每頁上方的紫色頁首：小標、頁名、一句結論（預設插槽）
 // 背景的網格和光暈會跟著滑鼠移動（v-spotlight）
-// 標題有 view-transition-name，換頁時會從上一頁標題的位置接續過來
+// 標題進場時會「解碼」：先是亂碼，再一個字一個字變成真正的標題（v-scramble）
 defineProps({
   title: { type: String, default: '' },
   eyebrow: { type: String, default: '台中高工資訊科' }
@@ -17,7 +17,7 @@ defineProps({
         <slot name="top"><p class="hero-eyebrow">{{ eyebrow }}</p></slot>
         <slot name="action" />
       </div>
-      <h1 v-if="title" class="hero-title page-title"><span>{{ title }}</span></h1>
+      <h1 v-if="title" class="hero-title"><span v-scramble>{{ title }}</span></h1>
       <slot />
     </div>
   </header>

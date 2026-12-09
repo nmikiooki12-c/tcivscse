@@ -44,9 +44,22 @@ export const supportsViewTransition =
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 let finishTransition = null
 
+// 記住最後一次點擊的位置，新頁面從那裡圓形擴散開來（沒有點擊，例如按上一頁，就從畫面中間）
+let lastPointer = null
+if (supportsViewTransition) {
+  window.addEventListener('pointerdown', (e) => (lastPointer = { x: e.clientX, y: e.clientY, t: Date.now() }), {
+    capture: true,
+    passive: true
+  })
+}
+
 router.beforeResolve((to, from) => {
   // 第一次載入、只換 query（例如後台切分頁）都不做換頁動畫
   if (!supportsViewTransition || !from.matched.length || to.path === from.path) return
+  const root = document.documentElement
+  const fresh = lastPointer && Date.now() - lastPointer.t < 1500
+  root.style.setProperty('--vt-x', fresh ? `${lastPointer.x}px` : '50%')
+  root.style.setProperty('--vt-y', fresh ? `${lastPointer.y}px` : '50%')
   return new Promise((resolve) => {
     const transition = document.startViewTransition(
       () =>
@@ -55,8 +68,6 @@ router.beforeResolve((to, from) => {
           resolve()
         })
     )
-    // 換頁期間標題由瀏覽器接續移動，頁面自己的標題進場動畫先關掉，避免兩個動畫疊在一起
-    const root = document.documentElement
     root.classList.add('is-view-transition')
     transition.finished.finally(() => root.classList.remove('is-view-transition'))
   })

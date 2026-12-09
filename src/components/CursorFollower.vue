@@ -1,11 +1,13 @@
 <script setup>
 // 游標：一個小點緊跟著滑鼠，外圈慢一點跟上（像有重量）。
 // 移到可以點的東西上，外圈放大、小點消失；移到輸入框上整個隱藏，不擋住文字游標。
+// 元素有 data-cursor="閱讀" 時，外圈變成一顆實心紫色圓，中間寫著那個字（告訴你點下去會做什麼）。
 // 只在有滑鼠的電腦上出現；手機、觸控和「減少動態效果」都不顯示。
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 
 const ring = ref(null)
 const dot = ref(null)
+const label = ref('')
 const enabled = ref(false)
 
 let x = -100
@@ -15,7 +17,7 @@ let ry = -100
 let scale = 1
 let frame = 0
 let last = 0
-let state = 'idle' // idle | hover | text
+let state = 'idle' // idle | hover | label | text
 let pressed = false
 let visible = false
 
@@ -43,7 +45,8 @@ const wake = () => {
   if (!frame) frame = requestAnimationFrame(loop)
 }
 
-function setState(next) {
+function setState(next, text = '') {
+  if (text) label.value = text
   if (next === state || !ring.value) return
   state = next
   ring.value.dataset.state = next
@@ -72,6 +75,8 @@ const move = (e) => {
 }
 const over = (e) => {
   const t = e.target
+  const labeled = t.closest?.('[data-cursor]')
+  if (labeled) return setState('label', labeled.dataset.cursor)
   setState(t.closest?.(TEXT) ? 'text' : t.closest?.(CLICKABLE) ? 'hover' : 'idle')
 }
 const down = () => {
@@ -109,7 +114,7 @@ onBeforeUnmount(() => {
 
 <template>
   <template v-if="enabled">
-    <div ref="ring" class="cursor-ring" aria-hidden="true"></div>
+    <div ref="ring" class="cursor-ring" aria-hidden="true"><span class="cursor-label">{{ label }}</span></div>
     <div ref="dot" class="cursor-dot" aria-hidden="true"></div>
   </template>
 </template>
@@ -124,13 +129,41 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
-  transition: opacity var(--dur-1), background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+  transition:
+    opacity var(--dur-1),
+    width 0.5s var(--ease-out),
+    height 0.5s var(--ease-out),
+    background-color var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out);
 }
 /* 淡紫色：在深色頁首和白色內容上都看得到，也維持「紫色＝可以點」的意思 */
 .cursor-ring {
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
-  border: 1.5px solid rgb(139 108 255 / 0.6);
+  border: 1.5px solid color-mix(in srgb, var(--brand-light) 60%, transparent);
+}
+.cursor-label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.25s, transform 0.5s var(--ease-out);
+}
+/* 有字的狀態：實心紫色圓，字從中間放大出現 */
+.cursor-ring[data-state='label'] {
+  width: 84px;
+  height: 84px;
+  border-color: transparent;
+  background: var(--brand);
+  box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--brand) 70%, transparent);
+}
+.cursor-ring[data-state='label'] .cursor-label {
+  opacity: 1;
+  transform: none;
 }
 .cursor-dot {
   width: 5px;
@@ -141,10 +174,11 @@ onBeforeUnmount(() => {
   opacity: 1;
 }
 .cursor-ring[data-state='hover'] {
-  border-color: rgb(139 108 255 / 0.35);
-  background: rgb(139 108 255 / 0.12);
+  border-color: color-mix(in srgb, var(--brand-light) 35%, transparent);
+  background: color-mix(in srgb, var(--brand-light) 12%, transparent);
 }
 .cursor-dot[data-state='hover'],
+.cursor-dot[data-state='label'],
 .cursor-ring[data-state='text'],
 .cursor-dot[data-state='text'] {
   opacity: 0;

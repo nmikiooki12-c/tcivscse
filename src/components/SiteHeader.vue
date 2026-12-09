@@ -48,13 +48,13 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
           class="link"
           :aria-current="isActive(l.to) ? 'page' : undefined"
         >
-          {{ l.label }}
+          <span class="roll"><span>{{ l.label }}</span></span>
         </RouterLink>
       </nav>
 
       <RouterLink v-magnetic to="/more" class="account" :aria-label="isSignedIn ? '帳號' : '登入'">
         <span v-if="isSignedIn" class="avatar">{{ initial }}</span>
-        <span v-else>登入</span>
+        <span v-else class="roll"><span>登入</span></span>
       </RouterLink>
     </div>
   </header>
@@ -113,7 +113,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   border-radius: 10px;
   background: #fff;
   color: var(--night);
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 800;
   transition: transform var(--dur-2) var(--ease-out);
@@ -189,7 +189,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   transition: box-shadow var(--dur-2) var(--ease-out);
 }
 .account:hover {
-  box-shadow: 0 0 0 4px rgb(139 108 255 / 0.35);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-light) 35%, transparent);
 }
 .avatar {
   margin: 0 -10px;
