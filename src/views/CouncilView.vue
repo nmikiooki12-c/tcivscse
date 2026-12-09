@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
+import PageHero from '@/components/PageHero.vue'
 import { officers, councilActivities } from '@/data/mock'
 import { formatFullDate } from '@/utils/date'
 
@@ -19,21 +20,25 @@ const activities = computed(() => [...councilActivities].sort((a, b) => b.date -
 
 <template>
   <main class="page">
-    <h1 class="page-title">科學會</h1>
-    <p class="page-lead">第 <span class="num">{{ currentTerm }}</span> 屆，共 {{ currentOfficers.length }} 位科幹為大家服務</p>
+    <PageHero title="科學會">
+      <p class="hero-lead">
+        第 <strong class="num">{{ currentTerm }}</strong> 屆，共 <strong>{{ currentOfficers.length }} 位科幹</strong>為大家服務
+      </p>
+    </PageHero>
 
+    <div class="sheet">
     <div class="segmented" role="tablist" aria-label="科學會分頁">
       <button v-for="t in tabs" :key="t.key" role="tab" :aria-selected="tab === t.key" @click="tab = t.key">
         {{ t.label }}
       </button>
     </div>
 
-    <section v-if="tab === 'officers'" class="section">
-      <ul class="list officers">
-        <li v-for="o in currentOfficers" :key="o.id" class="officer card">
-          <img v-if="o.photo" :src="o.photo" :alt="o.name" class="avatar" loading="lazy" />
-          <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
-          <div>
+    <section v-if="tab === 'officers'">
+      <ul class="card-grid officers">
+        <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="i * 70">
+          <div v-tilt v-spotlight class="officer glow">
+            <img v-if="o.photo" :src="o.photo" :alt="o.name" class="avatar" loading="lazy" />
+            <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
             <p class="position">{{ o.position }}</p>
             <p class="name">{{ o.name }}</p>
             <p class="duty">{{ o.duty }}</p>
@@ -42,75 +47,74 @@ const activities = computed(() => [...councilActivities].sort((a, b) => b.date -
       </ul>
     </section>
 
-    <section v-else-if="tab === 'activities'" class="section">
-      <ol class="list timeline">
-        <li v-for="a in activities" :key="a.id" class="card act">
+    <section v-else-if="tab === 'activities'">
+      <ul class="rows acts">
+        <li v-for="(a, i) in activities" :key="a.id" v-reveal="i * 70" class="act">
           <p class="act-date num">{{ formatFullDate(a.date) }}</p>
           <h2 class="act-title">{{ a.title }}</h2>
           <p class="act-summary">{{ a.summary }}</p>
         </li>
-      </ol>
+      </ul>
     </section>
 
-    <section v-else class="section election">
-      <div class="card status">
-        <p class="status-main">目前沒有進行中的選舉</p>
-        <p class="muted">選舉公告後，這裡會列出時程、候選人和投票方式。</p>
-      </div>
-      <div v-for="block in ['選舉時程', '候選人', '投票方式', '開票結果']" :key="block" class="card placeholder">
-        <h2 class="section-title">{{ block }}</h2>
-        <p class="muted">尚未公布</p>
-      </div>
+    <section v-else class="election">
+      <p class="status-main">目前沒有進行中的選舉</p>
+      <p class="muted">選舉公告後，這裡會列出時程、候選人和投票方式。</p>
+      <ul class="rows placeholders">
+        <li v-for="block in ['選舉時程', '候選人', '投票方式', '開票結果']" :key="block">
+          <span>{{ block }}</span><span class="muted">尚未公布</span>
+        </li>
+      </ul>
     </section>
+    </div>
   </main>
 </template>
 
 <style scoped>
 .officers {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 10px;
+  margin-top: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
 }
 .officer {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  padding: 14px;
+  height: 100%;
+  padding: 24px;
 }
 .avatar {
-  flex: none;
-  width: 56px;
-  height: 56px;
+  display: block;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   object-fit: cover;
 }
 .avatar--initial {
   display: grid;
   place-items: center;
-  background: var(--surface-2);
-  color: var(--ink-2);
-  font-weight: 700;
+  background: linear-gradient(145deg, #5a3bf0, #241070);
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 800;
 }
 .position {
+  margin-top: 18px;
   font-size: 0.8125rem;
-  color: var(--ink-2);
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--brand);
 }
 .name {
-  font-size: 1.0625rem;
-  font-weight: 700;
+  font-size: 1.375rem;
+  font-weight: 800;
 }
 .duty {
-  font-size: 0.8125rem;
-  color: var(--ink-3);
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.acts {
+  max-width: 760px;
 }
 
-.timeline {
-  display: grid;
-  gap: 10px;
-}
 .act {
-  padding: 14px 16px;
+  padding: 14px 0;
 }
 .act-date {
   font-size: 0.8125rem;
@@ -126,19 +130,19 @@ const activities = computed(() => [...councilActivities].sort((a, b) => b.date -
 }
 
 .election {
-  display: grid;
-  gap: 10px;
-}
-.status {
-  padding: 18px 16px;
+  padding-top: 20px;
 }
 .status-main {
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   font-weight: 700;
 }
-.placeholder {
-  padding: 14px 16px;
-  border: 1px dashed var(--line);
-  box-shadow: none;
+.placeholders {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.placeholders li {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 0;
 }
 </style>

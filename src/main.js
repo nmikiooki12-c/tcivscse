@@ -1,8 +1,14 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
+import motion from './directives/motion'
 import { initAuth } from './stores/auth'
+import { hideSplash } from './utils/splash'
 import './styles/base.css'
 
 initAuth()
-createApp(App).use(router).mount('#app')
+const app = createApp(App).use(router).use(motion)
+router.isReady().then(() => {
+  app.mount('#app')
+  hideSplash()
+})

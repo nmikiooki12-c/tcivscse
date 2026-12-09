@@ -1,26 +1,18 @@
 <script setup>
+import SiteHeader from './components/SiteHeader.vue'
+import SiteFooter from './components/SiteFooter.vue'
 import BottomNav from './components/BottomNav.vue'
+import CursorFollower from './components/CursorFollower.vue'
 </script>
 
 <template>
-  <div class="app-shell">
-    <RouterView />
-  </div>
+  <SiteHeader />
+  <RouterView v-slot="{ Component, route }">
+    <Transition name="page" mode="out-in">
+      <component :is="Component" :key="route.path" />
+    </Transition>
+  </RouterView>
+  <SiteFooter />
   <BottomNav />
+  <CursorFollower />
 </template>
-
-<style>
-.app-shell {
-  min-height: 100dvh;
-  max-width: var(--content-max);
-  margin: 0 auto;
-}
-
-/* 桌機：內容置中，兩側留白 */
-@media (min-width: 601px) {
-  .app-shell {
-    border-left: 1px solid var(--line);
-    border-right: 1px solid var(--line);
-  }
-}
-</style>

@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
+import PageHero from '@/components/PageHero.vue'
 
 const router = useRouter()
 const { isAdmin, isOfficer } = useAuth()
@@ -21,12 +22,14 @@ const tabs = computed(() => [
 
 <template>
   <main class="page">
-    <h1 class="page-title">後台</h1>
-    <div class="segmented" role="tablist" aria-label="後台分頁">
-      <button v-for="t in tabs" :key="t.key" role="tab" :aria-selected="tab === t.key" @click="tab = t.key">
-        {{ t.label }}
-      </button>
+    <PageHero title="後台" />
+    <div class="sheet">
+      <div class="segmented" role="tablist" aria-label="後台分頁">
+        <button v-for="t in tabs" :key="t.key" role="tab" :aria-selected="tab === t.key" @click="tab = t.key">
+          {{ t.label }}
+        </button>
+      </div>
+      <p class="empty">第四階段實作</p>
     </div>
-    <p class="card empty section">第四階段實作</p>
   </main>
 </template>

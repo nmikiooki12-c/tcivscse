@@ -1,7 +1,8 @@
 <script setup>
 import { ref, computed } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
-import EventRow from '@/components/EventRow.vue'
+import PageHero from '@/components/PageHero.vue'
+import EventList from '@/components/EventList.vue'
 import { events } from '@/data/mock'
 import { EVENT_TYPES, EVENT_TYPE_KEYS } from '@/constants/types'
 import { WEEKDAYS, startOfDay, isSameDay, eventCoversDay, formatFullDate, eventCountdown } from '@/utils/date'
@@ -33,7 +34,8 @@ const cells = computed(() => {
       date,
       inMonth: date.getMonth() === first.getMonth(),
       isToday: isSameDay(date, today),
-      types: EVENT_TYPE_KEYS.filter((t) => events.some((e) => e.type === t && eventCoversDay(e, date)))
+      types: EVENT_TYPE_KEYS.filter((t) => events.some((e) => e.type === t && eventCoversDay(e, date))),
+      items: events.filter((e) => eventCoversDay(e, date)).sort((a, b) => a.start - b.start)
     }
   })
 })
@@ -46,10 +48,25 @@ const monthEvents = computed(() => {
   const monthEnd = new Date(y, m + 1, 0)
   return events.filter((e) => startOfDay(e.start) <= monthEnd && startOfDay(e.end ?? e.start) >= monthStart)
 })
+// 放假用「天數」計算：數這個月有幾天被放假事項蓋到
+function countHolidayDays(type) {
+  const y = cursor.value.getFullYear()
+  const m = cursor.value.getMonth()
+  const last = new Date(y, m + 1, 0).getDate()
+  let count = 0
+  for (let d = 1; d <= last; d++) {
+    const day = new Date(y, m, d)
+    if (events.some((e) => e.type === type && eventCoversDay(e, day))) count++
+  }
+  return count
+}
+
 const monthSummary = computed(() => {
   const parts = EVENT_TYPE_KEYS.map((t) => {
     const n = monthEvents.value.filter((e) => e.type === t).length
-    return n ? { type: t, text: `${EVENT_TYPES[t].label} ${n}` } : null
+    const unit = { exam: '場考試', activity: '個活動', holiday: '天放假' }[t]
+    const days = t === 'holiday' ? countHolidayDays(t) : n
+    return n ? { type: t, text: `${days} ${unit}` } : null
   }).filter(Boolean)
   return parts
 })
@@ -76,34 +93,37 @@ const listGroups = computed(() => {
 
 <template>
   <main class="page">
-    <h1 class="page-title">行事曆</h1>
+    <PageHero title="行事曆">
+      <p class="hero-lead">
+        <template v-if="monthSummary.length">
+          {{ cursor.getMonth() + 1 }} 月有
+          <template v-for="(p, i) in monthSummary" :key="p.type"><template v-if="i > 0">、</template><strong>{{ p.text }}</strong></template>
+        </template>
+        <template v-else>{{ cursor.getMonth() + 1 }} 月沒有排定的事</template>
+      </p>
+    </PageHero>
 
+    <div class="sheet">
     <div class="toolbar">
       <div class="segmented" role="tablist" aria-label="檢視方式">
         <button role="tab" :aria-selected="mode === 'month'" @click="mode = 'month'">月曆</button>
         <button role="tab" :aria-selected="mode === 'list'" @click="mode = 'list'">清單</button>
       </div>
+
+      <!-- 色塊說明 -->
+      <ul class="legend list" aria-label="顏色說明">
+        <li v-for="t in EVENT_TYPE_KEYS" :key="t">
+          <span class="swatch" :class="`swatch--${EVENT_TYPES[t].tone}`"></span>{{ EVENT_TYPES[t].label }}
+        </li>
+      </ul>
     </div>
 
-    <!-- 色塊說明 -->
-    <ul class="legend list" aria-label="顏色說明">
-      <li v-for="t in EVENT_TYPE_KEYS" :key="t">
-        <span class="swatch" :class="`swatch--${EVENT_TYPES[t].tone}`"></span>{{ EVENT_TYPES[t].label }}
-      </li>
-    </ul>
-
-    <template v-if="mode === 'month'">
-      <section class="card month">
+    <div v-if="mode === 'month'" class="cal-layout">
+      <section v-reveal class="month">
         <header class="month-head">
           <button class="icon-btn" aria-label="上個月" @click="shiftMonth(-1)"><AppIcon name="chevron-left" /></button>
           <div class="month-title">
             <h2 class="num">{{ monthLabel }}</h2>
-            <p class="month-summary">
-              <template v-if="monthSummary.length">
-                <span v-for="p in monthSummary" :key="p.type" class="tag" :class="`tag--${EVENT_TYPES[p.type].tone}`">{{ p.text }}</span>
-              </template>
-              <span v-else class="muted">這個月沒有排定事項</span>
-            </p>
           </div>
           <button class="icon-btn" aria-label="下個月" @click="shiftMonth(1)"><AppIcon name="chevron-right" /></button>
         </header>
@@ -122,46 +142,61 @@ const listGroups = computed(() => {
             @click="selected = c.date"
           >
             <span class="day-num num">{{ c.date.getDate() }}</span>
+            <!-- 手機：圓點；電腦：直接寫事項名稱 -->
             <span class="dots">
               <span v-for="t in c.types" :key="t" class="dot" :class="`swatch--${EVENT_TYPES[t].tone}`"></span>
+            </span>
+            <span class="day-items">
+              <span v-for="e in c.items.slice(0, 2)" :key="e.id" class="day-item" :class="`day-item--${EVENT_TYPES[e.type].tone}`">{{ e.title }}</span>
+              <span v-if="c.items.length > 2" class="day-more">還有 {{ c.items.length - 2 }} 件</span>
             </span>
           </button>
         </div>
         <button v-if="!isSameDay(cursor, new Date(today.getFullYear(), today.getMonth(), 1))" class="today-link" @click="goToday">回到今天</button>
       </section>
 
-      <section class="section">
-        <h2 class="section-title day-title num">{{ formatFullDate(selected) }}</h2>
-        <ul v-if="selectedEvents.length" class="list card stack">
-          <li v-for="e in selectedEvents" :key="e.id"><EventRow :event="e" /></li>
-        </ul>
-        <p v-else class="card empty">這天沒有事項</p>
-      </section>
-    </template>
+      <aside v-reveal="120" class="day-panel" aria-live="polite">
+        <div class="section-head">
+          <h2 class="section-title num">{{ formatFullDate(selected) }}</h2>
+        </div>
+        <EventList v-if="selectedEvents.length" :events="selectedEvents" />
+        <p v-else class="empty">這天沒有事項</p>
+      </aside>
+    </div>
 
-    <template v-else>
-      <section v-for="g in listGroups" :key="g.key" class="section">
-        <h2 class="section-title group-title num">{{ g.key }}</h2>
-        <ul class="list card stack">
-          <li v-for="e in g.items" :key="e.id"><EventRow :event="e" /></li>
-        </ul>
+    <div v-else class="list-groups">
+      <section v-for="(g, i) in listGroups" :key="g.key" v-reveal="i * 80">
+        <div class="section-head">
+          <h2 class="section-title num">{{ g.key }}</h2>
+        </div>
+        <EventList :events="g.items" />
       </section>
-      <p v-if="!listGroups.length" class="card empty section">接下來沒有排定的事項</p>
-    </template>
+      <p v-if="!listGroups.length" class="empty">接下來沒有排定的事項</p>
+    </div>
+    </div>
   </main>
 </template>
 
 <style scoped>
 .toolbar {
-  margin: 8px 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.toolbar .segmented {
+  border-bottom: 0;
 }
 
 .legend {
   display: flex;
   gap: 16px;
-  font-size: 0.8125rem;
+  padding-bottom: 10px;
+  font-size: 0.875rem;
   color: var(--ink-2);
-  margin-bottom: 12px;
 }
 .legend li {
   display: flex;
@@ -170,16 +205,16 @@ const listGroups = computed(() => {
 }
 .swatch {
   display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 .swatch--exam { background: var(--exam); }
 .swatch--activity { background: var(--activity); }
 .swatch--holiday { background: var(--holiday); }
 
 .month {
-  padding: 12px 10px 10px;
+  padding: 4px 0 0;
 }
 .month-head {
   display: flex;
@@ -194,14 +229,6 @@ const listGroups = computed(() => {
 .month-title h2 {
   font-size: 1.125rem;
   font-weight: 700;
-}
-.month-summary {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 2px;
-  font-size: 0.8125rem;
 }
 .icon-btn {
   display: grid;
@@ -219,7 +246,8 @@ const listGroups = computed(() => {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  /* minmax(0, 1fr)：七欄一樣寬，不會被長的事項名稱撐開 */
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .weekdays span {
   text-align: center;
@@ -271,6 +299,112 @@ const listGroups = computed(() => {
   border-radius: 50%;
 }
 
+.day-items {
+  display: none;
+}
+
+/* ---------- 電腦版：大月曆 + 右側當天事項 ---------- */
+.cal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+.list-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 36px;
+}
+@media (min-width: 900px) {
+  .cal-layout {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 48px;
+    align-items: start;
+  }
+  .day-panel {
+    position: sticky;
+    top: calc(var(--topnav-h) + 24px);
+  }
+  .list-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 56px;
+  }
+
+  .month-head {
+    justify-content: flex-start;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .month-title {
+    flex: none;
+    order: -1;
+    margin-right: auto;
+    text-align: left;
+  }
+  .month-title h2 {
+    font-size: 1.5rem;
+    font-weight: 800;
+  }
+  .weekdays span {
+    text-align: left;
+    padding: 6px 10px;
+  }
+  .days {
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .day {
+    align-items: stretch;
+    gap: 4px;
+    min-height: 108px;
+    padding: 8px;
+    border-radius: 0;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    transition: background 0.2s;
+  }
+  .day:hover {
+    background: var(--surface-2);
+  }
+  .day.is-selected {
+    background: var(--brand-soft);
+  }
+  .day-num {
+    width: 28px;
+    height: 28px;
+    font-size: 0.875rem;
+  }
+  .dots {
+    display: none;
+  }
+  .day-items {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .day-item {
+    padding: 1px 7px;
+    border-radius: 5px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .day-item--exam { background: var(--exam-soft); color: var(--exam); }
+  .day-item--activity { background: var(--activity-soft); color: var(--activity); }
+  .day-item--holiday { background: var(--holiday-soft); color: var(--holiday); }
+  .day-more {
+    padding-left: 7px;
+    font-size: 0.6875rem;
+    color: var(--ink-3);
+  }
+}
+
 .today-link {
   display: block;
   margin: 6px auto 0;
@@ -282,15 +416,4 @@ const listGroups = computed(() => {
   padding: 6px 12px;
 }
 
-.day-title,
-.group-title {
-  margin-bottom: 10px;
-}
-
-.stack {
-  overflow: hidden;
-}
-.stack li + li {
-  border-top: 1px solid var(--line);
-}
 </style>

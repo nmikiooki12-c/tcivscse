@@ -18,8 +18,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#5b3fd0',
-        background_color: '#f6f5fa',
+        theme_color: '#0b0820',
+        background_color: '#0b0820',
         // 第五階段會換成正式的 PNG icon（192、512、maskable）
         icons: [
           { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
@@ -28,7 +28,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2}']
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp}']
       }
     })
   ],

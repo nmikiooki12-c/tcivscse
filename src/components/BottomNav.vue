@@ -42,19 +42,17 @@ function isActive(to) {
   z-index: 10;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  max-width: var(--content-max);
-  margin: 0 auto;
   height: calc(var(--nav-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(12px);
+  background: rgb(255 255 255 / 0.9);
+  backdrop-filter: saturate(180%) blur(16px);
   border-top: 1px solid var(--line);
 }
 
-@media (min-width: 601px) {
+/* 電腦版改用上方導覽列（SiteHeader）的文字連結 */
+@media (min-width: 900px) {
   .bottom-nav {
-    border-left: 1px solid var(--line);
-    border-right: 1px solid var(--line);
+    display: none;
   }
 }
 
@@ -66,9 +64,8 @@ function isActive(to) {
   gap: 2px;
   font-size: 0.6875rem;
   color: var(--ink-3);
-  min-height: 48px;
+  transition: color 0.2s;
 }
-
 .tab[aria-current='page'] {
   color: var(--brand);
   font-weight: 700;
