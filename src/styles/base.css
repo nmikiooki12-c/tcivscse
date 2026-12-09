@@ -744,3 +744,136 @@ button {
   color: var(--ink-2);
   font-size: 0.875rem;
 }
+
+/* ---------- 後台：表單與清單 ---------- */
+.field {
+  display: grid;
+  gap: 6px;
+}
+.field-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.field-hint {
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.field-row {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+.input,
+.select,
+.textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: inherit;
+  color: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.textarea {
+  min-height: 180px;
+  resize: vertical;
+  line-height: 1.7;
+}
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgb(75 43 209 / 0.15);
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+}
+.radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.form-error {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border-left: 3px solid var(--ink);
+  font-size: 0.875rem;
+}
+.spacer {
+  flex: 1;
+}
+
+/* 危險操作（刪除）：不用紅色，紅色在全站代表「考試」 */
+.btn--plain {
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.btn--plain:hover:not(:disabled) {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.btn--sm {
+  padding: 6px 14px;
+  font-size: 0.875rem;
+}
+
+/* 後台清單 */
+.admin-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0 8px;
+}
+.admin-bar p {
+  color: var(--ink-2);
+}
+.admin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.admin-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.admin-main {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.admin-title {
+  font-weight: 700;
+  line-height: 1.45;
+}
+.admin-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.admin-actions {
+  display: flex;
+  gap: 8px;
+}

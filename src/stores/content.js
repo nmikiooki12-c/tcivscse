@@ -146,13 +146,13 @@ const officersSource = shared((data, status) => {
   listen(collection(db, 'officers'), (snap) => snap.docs.map(mapOfficer), data, status)
 })
 
-/** 只回傳最新一屆，依 order 排好 */
+/** officers：最新一屆，依 order 排好；all：所有屆（後台用） */
 export function useOfficers() {
   const { data, status } = officersSource()
   const all = computed(() => data.value ?? [])
   const term = computed(() => all.value.reduce((max, o) => (Number(o.term) > Number(max) ? o.term : max), ''))
   const officers = computed(() => all.value.filter((o) => o.term === term.value).sort((a, b) => a.order - b.order))
-  return { officers, term, status }
+  return { officers, all, term, status }
 }
 
 // ---------- 公告列表 ----------

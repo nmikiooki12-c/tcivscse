@@ -1,0 +1,204 @@
+<script setup>
+import { ref, computed, inject, reactive } from 'vue'
+import EditorDialog from './EditorDialog.vue'
+import { useOfficers } from '@/stores/content'
+import { saveOfficer, deleteOfficer, errorMessage } from '@/stores/admin'
+
+const notify = inject('notify')
+const { all, term: latestTerm, status } = useOfficers()
+
+// 依屆別分組，新的在上面。網站只顯示最新一屆，舊的留著當紀錄
+const groups = computed(() => {
+  const map = new Map()
+  for (const o of all.value) {
+    if (!map.has(o.term)) map.set(o.term, [])
+    map.get(o.term).push(o)
+  }
+  return [...map.entries()]
+    .sort((a, b) => Number(b[0]) - Number(a[0]))
+    .map(([term, list]) => ({ term, list: list.sort((a, b) => a.order - b.order) }))
+})
+
+const empty = () => {
+  const sameTerm = all.value.filter((o) => o.term === latestTerm.value)
+  return {
+    name: '',
+    position: '',
+    duty: '',
+    photo: '',
+    order: sameTerm.length ? Math.max(...sameTerm.map((o) => o.order)) + 1 : 1,
+    term: latestTerm.value || ''
+  }
+}
+const form = reactive(empty())
+const editingId = ref(null)
+const open = ref(false)
+const busy = ref(false)
+const error = ref('')
+
+function startNew() {
+  Object.assign(form, empty())
+  editingId.value = null
+  error.value = ''
+  open.value = true
+}
+function startEdit(o) {
+  Object.assign(form, { name: o.name, position: o.position, duty: o.duty, photo: o.photo, order: o.order, term: o.term })
+  editingId.value = o.id
+  error.value = ''
+  open.value = true
+}
+
+async function submit() {
+  if (!form.name.trim()) return (error.value = '請輸入姓名')
+  if (!form.position.trim()) return (error.value = '請輸入職位')
+  if (!/^[0-9]+$/.test(String(form.term).trim())) return (error.value = '屆別只能填數字，例如 115')
+  if (form.order === '' || Number.isNaN(Number(form.order))) return (error.value = '排序請填數字')
+  if (form.photo.trim() && !form.photo.trim().startsWith('/images/')) {
+    return (error.value = '照片路徑要用 /images/ 開頭，例如 /images/officers/115-wang.jpg')
+  }
+  busy.value = true
+  error.value = ''
+  try {
+    await saveOfficer(editingId.value, form)
+    notify(editingId.value ? '科幹資料已更新' : '已新增科幹')
+    open.value = false
+  } catch (err) {
+    error.value = errorMessage(err)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function remove() {
+  if (!confirm(`確定要刪除「${form.name}」嗎？刪除後無法復原。`)) return
+  busy.value = true
+  try {
+    await deleteOfficer(editingId.value)
+    notify('科幹資料已刪除')
+    open.value = false
+  } catch (err) {
+    error.value = errorMessage(err)
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <section aria-label="科幹資料管理">
+    <div class="admin-bar">
+      <p>網站只顯示最新一屆（第 {{ latestTerm || '—' }} 屆）。換屆時新增新一屆的科幹即可，舊資料會自動不顯示。</p>
+      <button class="btn" @click="startNew">＋ 新增科幹</button>
+    </div>
+
+    <p v-if="status === 'loading'" class="empty">載入中…</p>
+    <p v-else-if="!groups.length" class="empty">還沒有科幹資料。</p>
+    <section v-for="g in groups" :key="g.term" class="term">
+      <h2 class="term-title">
+        第 {{ g.term }} 屆<span v-if="g.term === latestTerm" class="current">網站顯示中</span>
+      </h2>
+      <ul class="admin-list">
+        <li v-for="o in g.list" :key="o.id" class="admin-item">
+          <img v-if="o.photo" :src="o.photo" :alt="''" class="avatar" />
+          <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
+          <div class="admin-main">
+            <p class="admin-title">{{ o.name }}<span class="position">{{ o.position }}</span></p>
+            <p class="admin-meta">
+              <span>排序 {{ o.order }}</span><span v-if="o.duty">{{ o.duty }}</span>
+            </p>
+          </div>
+          <button class="btn btn--ghost btn--sm" @click="startEdit(o)">編輯</button>
+        </li>
+      </ul>
+    </section>
+
+    <EditorDialog :open="open" :title="editingId ? '編輯科幹' : '新增科幹'" :busy="busy" @close="open = false" @submit="submit">
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">姓名</span>
+          <input v-model="form.name" class="input" maxlength="100" required />
+        </label>
+        <label class="field">
+          <span class="field-label">職位</span>
+          <input v-model="form.position" class="input" maxlength="100" placeholder="例如：會長" required />
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="field-label">負責事項（選填）</span>
+        <input v-model="form.duty" class="input" maxlength="200" placeholder="例如：統籌科學會事務、對外聯絡" />
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">屆別</span>
+          <input v-model="form.term" class="input" inputmode="numeric" placeholder="115" required />
+        </label>
+        <label class="field">
+          <span class="field-label">排序</span>
+          <input v-model.number="form.order" type="number" class="input" required />
+          <span class="field-hint">數字小的排前面</span>
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="field-label">照片路徑（選填）</span>
+        <input v-model="form.photo" class="input" placeholder="/images/officers/115-wang.jpg" />
+        <span class="field-hint">照片要先放進專案的 public/images/ 資料夾並部署；留空會顯示名字</span>
+      </label>
+
+      <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+
+      <template #actions>
+        <button v-if="editingId" type="button" class="btn btn--plain" :disabled="busy" @click="remove">刪除</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--plain" :disabled="busy" @click="open = false">取消</button>
+        <button type="submit" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存' }}</button>
+      </template>
+    </EditorDialog>
+  </section>
+</template>
+
+<style scoped>
+.term {
+  margin-top: 28px;
+}
+.term-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+.current {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.avatar--initial {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.position {
+  margin-left: 8px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+</style>

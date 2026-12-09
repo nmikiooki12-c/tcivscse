@@ -1,35 +1,105 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, provide, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import PageHero from '@/components/PageHero.vue'
+import AdminAnnouncements from '@/components/admin/AdminAnnouncements.vue'
+import AdminEvents from '@/components/admin/AdminEvents.vue'
+import AdminOfficers from '@/components/admin/AdminOfficers.vue'
+import AdminRoles from '@/components/admin/AdminRoles.vue'
 
+// 路由守衛（router/index.js）先擋一次；真正的限制在 firestore.rules
+const route = useRoute()
 const router = useRouter()
-const { isAdmin, isOfficer } = useAuth()
+const { state, isAdmin, isOfficer } = useAuth()
 
 // 在後台時登出或被降級，就離開後台
 watch(isOfficer, (ok) => {
   if (!ok) router.replace({ name: 'more', query: { denied: '1' } })
 })
-const tab = ref('announcements')
+
 const tabs = computed(() => [
-  { key: 'announcements', label: '公告' },
-  { key: 'events', label: '行事曆' },
-  { key: 'officers', label: '科幹資料' },
-  ...(isAdmin.value ? [{ key: 'roles', label: '權限' }] : [])
+  { key: 'announcements', label: '公告', component: AdminAnnouncements },
+  { key: 'events', label: '行事曆', component: AdminEvents },
+  { key: 'officers', label: '科幹資料', component: AdminOfficers },
+  ...(isAdmin.value ? [{ key: 'roles', label: '權限', component: AdminRoles }] : [])
 ])
+// 分頁記在網址（?tab=events），重新整理後還在同一頁
+const tab = computed(() => tabs.value.find((t) => t.key === route.query.tab) ?? tabs.value[0])
+function select(key) {
+  router.replace({ query: { ...route.query, tab: key } })
+}
+
+// 畫面下方的小提示（「公告已發布」之類），各分頁用 inject('notify') 呼叫
+const toast = ref('')
+let timer = 0
+provide('notify', (msg) => {
+  toast.value = msg
+  clearTimeout(timer)
+  timer = setTimeout(() => (toast.value = ''), 3200)
+})
+
+const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[state.role] ?? '')
 </script>
 
 <template>
   <main class="page">
-    <PageHero title="後台" />
+    <PageHero title="後台">
+      <p class="hero-lead">
+        你是<strong>{{ roleLabel }}</strong>，可以編輯公告、行事曆和科幹資料<template v-if="isAdmin">，也可以設定其他人的權限</template>。
+        存檔後網站會馬上更新。
+      </p>
+    </PageHero>
     <div class="sheet">
       <div class="segmented" role="tablist" aria-label="後台分頁">
-        <button v-for="t in tabs" :key="t.key" role="tab" :aria-selected="tab === t.key" @click="tab = t.key">
+        <button
+          v-for="t in tabs"
+          :key="t.key"
+          role="tab"
+          :aria-selected="tab.key === t.key"
+          @click="select(t.key)"
+        >
           {{ t.label }}
         </button>
       </div>
-      <p class="empty">第四階段實作</p>
+      <KeepAlive>
+        <component :is="tab.component" :key="tab.key" />
+      </KeepAlive>
     </div>
+
+    <Transition name="toast">
+      <p v-if="toast" class="toast" role="status">{{ toast }}</p>
+    </Transition>
   </main>
 </template>
+
+<style scoped>
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);
+  z-index: 30;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--night);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 16px 40px -12px rgb(11 8 32 / 0.5);
+  transform: translateX(-50%);
+}
+@media (min-width: 900px) {
+  .toast {
+    bottom: 32px;
+  }
+}
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 0.3s, transform 0.4s var(--ease-spring);
+}
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 12px);
+}
+</style>

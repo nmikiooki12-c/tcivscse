@@ -1,0 +1,123 @@
+// 後台的寫入。真正的權限和資料格式檢查都在 firestore.rules，
+// 這裡只負責把表單整理成規則要求的格式。
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where
+} from 'firebase/firestore'
+import { db } from '@/firebase'
+import { useAuth } from './auth'
+
+/** 把 Firebase 的錯誤轉成看得懂的中文 */
+export function errorMessage(err) {
+  console.error(err)
+  if (err?.code === 'permission-denied') return '沒有權限，或資料格式不符合規定（可能你的角色剛被改掉，請重新整理）。'
+  if (err?.code === 'unavailable') return '連不上資料庫，請檢查網路後再試一次。'
+  return '儲存失敗，請稍後再試。'
+}
+
+// ---------- 公告 ----------
+// 規則要求：建立時 authorUid 是自己；更新時 authorUid、createdAt 不能變
+export async function saveAnnouncement(id, form) {
+  const data = {
+    title: form.title.trim(),
+    body: form.body.trim(),
+    category: form.category,
+    pinned: !!form.pinned,
+    audience: form.audience,
+    updatedAt: serverTimestamp()
+  }
+  if (id) {
+    await updateDoc(doc(db, 'announcements', id), data)
+    return id
+  }
+  const ref = await addDoc(collection(db, 'announcements'), {
+    ...data,
+    createdAt: serverTimestamp(),
+    authorUid: useAuth().state.user.uid
+  })
+  return ref.id
+}
+
+export function setAnnouncementPinned(id, pinned) {
+  return updateDoc(doc(db, 'announcements', id), { pinned, updatedAt: serverTimestamp() })
+}
+
+export function deleteAnnouncement(id) {
+  return deleteDoc(doc(db, 'announcements', id))
+}
+
+// ---------- 行事曆 ----------
+// 整份覆寫（setDoc），這樣「拿掉結束日期、備註」時欄位會真的被移除
+export async function saveEvent(id, form) {
+  const data = { title: form.title.trim(), type: form.type, start: form.start }
+  if (form.end) data.end = form.end
+  if (form.note.trim()) data.note = form.note.trim()
+  if (id) {
+    await setDoc(doc(db, 'events', id), data)
+    return id
+  }
+  return (await addDoc(collection(db, 'events'), data)).id
+}
+
+export function deleteEvent(id) {
+  return deleteDoc(doc(db, 'events', id))
+}
+
+// ---------- 網站設定 ----------
+export function saveSettings(form) {
+  const data = {}
+  if (form.examDate) data.examDate = form.examDate
+  if (form.igUrl.trim()) data.igUrl = form.igUrl.trim()
+  return setDoc(doc(db, 'settings', 'site'), data)
+}
+
+// ---------- 科幹 ----------
+export async function saveOfficer(id, form) {
+  const data = {
+    name: form.name.trim(),
+    position: form.position.trim(),
+    duty: form.duty.trim(),
+    photo: form.photo.trim(),
+    order: Number(form.order),
+    term: String(form.term).trim()
+  }
+  if (id) {
+    await setDoc(doc(db, 'officers', id), data)
+    return id
+  }
+  return (await addDoc(collection(db, 'officers'), data)).id
+}
+
+export function deleteOfficer(id) {
+  return deleteDoc(doc(db, 'officers', id))
+}
+
+// ---------- 權限（admin） ----------
+function mapUser(snap) {
+  const d = snap.data()
+  return { uid: snap.id, email: d.email ?? '', displayName: d.displayName ?? '', role: d.role ?? 'student' }
+}
+
+/** 用 email 找使用者（完全相同才找得到；Google 的 email 都是小寫） */
+export async function findUserByEmail(email) {
+  const snap = await getDocs(query(collection(db, 'users'), where('email', '==', email.trim().toLowerCase())))
+  return snap.docs.map(mapUser)
+}
+
+/** 目前所有科幹和管理員 */
+export async function listStaff() {
+  const snap = await getDocs(query(collection(db, 'users'), where('role', 'in', ['officer', 'admin'])))
+  return snap.docs.map(mapUser).sort((a, b) => a.email.localeCompare(b.email))
+}
+
+export function setUserRole(uid, role) {
+  return updateDoc(doc(db, 'users', uid), { role })
+}

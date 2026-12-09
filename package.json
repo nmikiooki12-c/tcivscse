@@ -8,6 +8,7 @@
     "dev:emu": "vite --mode emulator --host 127.0.0.1",
     "emulators": "firebase emulators:start --project demo-tcivs-cse --only auth,firestore",
     "seed:emu": "node scripts/seed-emulator.mjs",
+    "emu:role": "node scripts/set-role-emulator.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "test:rules": "firebase emulators:exec --project demo-tcivs-cse --only firestore \"vitest run\""
