@@ -1,0 +1,67 @@
+# 台中高工資訊科 科網（tcivs-cse）
+
+科學會維護的資訊科網站。做成像 App 一樣的 PWA，可以加到手機主畫面。使用者主要是學生和科幹，以手機瀏覽為主。
+
+## 技術選擇（不要自行更換）
+- 前端：Vite + Vue 3（Composition API）+ Vue Router + vite-plugin-pwa
+- 後端：Firebase（不另外架伺服器）
+  - Firebase Hosting：放網站，網址 `tcivs-cse.web.app`
+  - Firebase Authentication：只開 Google 登入
+  - Firestore：地區 `asia-east1`
+- 不使用 Firebase Storage。圖片（例如科幹照片）放在 `public/images/`
+- 部署：GitHub Actions，push 到 main 就自動部署（用 `firebase init hosting:github` 產生）
+- 不做 Online Judge
+
+## 登入與權限
+- 只有學校 Google Workspace 網域 `@SCHOOL_DOMAIN` 的帳號可以登入。前端要加 `hd` 參數，並在登入後檢查 email，網域不對就馬上登出
+- **真正的權限限制一律寫在 `firestore.rules`**，前端的檢查只負責使用者體驗
+- 角色存在 `users/{uid}.role`，分成三種：`student`（預設）、`officer`（科幹）、`admin`（管理員）
+
+| 角色 | 公開頁面 | 學生限定內容 | 編輯內容 | 設定權限 |
+|---|---|---|---|---|
+| 訪客（未登入） | ✓ | — | — | — |
+| student | ✓ | ✓ | — | — |
+| officer | ✓ | ✓ | ✓ | — |
+| admin | ✓ | ✓ | ✓ | ✓ |
+
+- 使用者第一次登入時建立 `users/{uid}`，`role` 固定為 `student`。規則必須禁止使用者自己修改 role
+
+## Firestore 資料結構
+- `announcements/{id}`：title, body, category（活動/考試/行政/其他）, pinned (bool), audience（public / school）, createdAt, updatedAt, authorUid
+- `events/{id}`：title, type（exam / activity / holiday）, start (timestamp), end (timestamp，可省略), note
+- `officers/{id}`：name, position, duty, photo（`/images/...` 路徑）, order (number), term（例如 "115"）
+- `settings/site`：examDate（統測日期，首頁倒數用）, igUrl
+- `users/{uid}`：email, displayName, role, createdAt
+
+## 頁面
+手機底部導覽列固定 5 格：首頁、行事曆、公告、科學會、更多
+
+- **首頁** `/`：統測倒數（最上方，數字要大）→ 近期事項 3 到 5 則（每則顯示「剩 N 天」）→ 置頂公告
+- **行事曆** `/calendar`：可切換月曆和清單；考試、活動、放假用三種顏色區分，畫面上要有色塊說明
+- **公告** `/news`，以及單篇公告 `/news/:id`：有分類篩選，置頂的排最前面
+- **科學會** `/council`：科幹介紹、活動紀錄、選舉專區（先放空白版型）
+- **更多** `/more`：課表連結、常用連結、新生專區、科系簡介、登入／登出
+- **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）
+  - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象）、行事曆、科幹資料
+  - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role
+
+## 設計原則
+- 整體設計一定要靠設計巧思做到一眼就看懂：資訊有清楚的層級，每個區塊先講結論，例如「距離二段還有 12 天」
+- 主色用資訊科的紫色視覺系統；同一種顏色在整個網站只代表一種意思
+- 手機優先（寬度 360 到 430），桌機版置中，最大寬度 480 到 720
+- 支援深色模式（跟著系統設定）
+- 文字一律用繁體中文
+
+## 工作方式
+- 照下面的階段一步一步做，每完成一個階段就停下來，說明做了什麼、我要怎麼測試
+- 執行 `firebase deploy`、修改 `firestore.rules`，或任何正式環境的變更之前，都要先問我
+- 不要 commit 任何服務帳號金鑰或 `.env` 秘密檔（Firebase 前端的 web config 不算秘密，可以 commit）
+- 用 Firebase Emulator 在本機測試登入和規則；替規則寫測試（`@firebase/rules-unit-testing`），至少要測：校外帳號被擋、學生不能寫入、學生不能改自己的 role
+
+## 階段
+1. 建立專案骨架、路由、底部導覽列、PWA 設定，各頁先放假資料
+2. 串接 Firebase：Google 登入（限學校網域）、建立 users 文件、firestore.rules 和規則測試
+3. 首頁、行事曆、公告改成讀 Firestore
+4. 後台：公告、行事曆、科幹資料的 CRUD，以及 admin 的權限頁
+5. 科學會頁、更多頁、深色模式、PWA icon
+6. 設定 GitHub Actions 自動部署，寫交接文件 `HANDOVER.md`（帳號在哪、怎麼新增科幹、怎麼部署、怎麼換屆）

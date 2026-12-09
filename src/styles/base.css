@@ -1,0 +1,250 @@
+/*
+ * 色彩規則：同一種顏色在整個網站只代表一種意思
+ *   紫色（--brand）     ：科網本身、可以點的主要操作、目前所在的分頁
+ *   紅色（--exam）      ：考試
+ *   綠色（--activity）  ：活動
+ *   橘色（--holiday）   ：放假
+ *   灰階（--ink / --line）：一般文字、行政／其他等不需要強調的分類
+ * 深色模式在第五階段補上，只要覆寫這些變數即可。
+ */
+:root {
+  --brand: #5b3fd0;
+  --brand-strong: #4a2fb5;
+  --brand-soft: #efebfd;
+  --on-brand: #ffffff;
+
+  --exam: #c8304a;
+  --exam-soft: #fde8ec;
+  --activity: #0b8273;
+  --activity-soft: #ddf4ef;
+  --holiday: #b36b00;
+  --holiday-soft: #fdf0d9;
+
+  --ink: #1d1a2b;
+  --ink-2: #55516a;
+  --ink-3: #85829a;
+  --line: #e6e3ef;
+  --bg: #f6f5fa;
+  --surface: #ffffff;
+  --surface-2: #f1f0f6;
+
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgb(29 26 43 / 0.06), 0 2px 8px rgb(29 26 43 / 0.04);
+
+  --nav-h: 64px;
+  --content-max: 600px;
+
+  font-family: system-ui, -apple-system, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+/* ---------- 版面 ---------- */
+.page {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 16px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px);
+}
+
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: calc(env(safe-area-inset-top) + 8px) 0 4px;
+}
+
+.page-lead {
+  color: var(--ink-2);
+  margin-bottom: 16px;
+}
+
+.section {
+  margin-top: 28px;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.section-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.section-link {
+  font-size: 0.875rem;
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.muted {
+  color: var(--ink-3);
+}
+
+.empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+/* ---------- 標籤（顏色只照上面的規則用） ---------- */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.tag--exam { background: var(--exam-soft); color: var(--exam); }
+.tag--activity { background: var(--activity-soft); color: var(--activity); }
+.tag--holiday { background: var(--holiday-soft); color: var(--holiday); }
+
+/* ---------- 篩選、分段切換 ---------- */
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+
+.chip {
+  flex: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.chip[aria-pressed='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+}
+
+.segmented {
+  display: flex;
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 3px;
+}
+.segmented button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+.segmented button[aria-selected='true'] {
+  background: var(--surface);
+  color: var(--brand);
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 18px;
+  font-weight: 600;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn--ghost {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+.notice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
