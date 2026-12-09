@@ -121,7 +121,7 @@ async function remove() {
   <section aria-label="行事曆管理">
     <!-- 網站設定 -->
     <form class="site-form" @submit.prevent="submitSite">
-      <h2 class="section-title">首頁設定</h2>
+      <div class="section-head"><h2 class="section-title">首頁設定</h2></div>
       <div class="field-row">
         <label class="field">
           <span class="field-label">統測日期</span>
@@ -230,10 +230,8 @@ async function remove() {
 .site-form {
   display: grid;
   gap: 16px;
-  margin-top: 24px;
-  padding: 24px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
+  margin-top: 32px;
+  padding-bottom: 32px;
 }
 .plain {
   margin: 0;

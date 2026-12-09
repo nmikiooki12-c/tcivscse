@@ -1,44 +1,88 @@
 <script setup>
-// 跟著滑鼠、稍微延遲的圓圈。移到可以點的東西上會變大。
+// 游標：一個小點緊跟著滑鼠，外圈慢一點跟上（像有重量）。
+// 移到可以點的東西上，外圈放大、小點消失；移到輸入框上整個隱藏，不擋住文字游標。
 // 只在有滑鼠的電腦上出現；手機、觸控和「減少動態效果」都不顯示。
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 
 const ring = ref(null)
+const dot = ref(null)
 const enabled = ref(false)
 
 let x = -100
 let y = -100
 let rx = -100
 let ry = -100
+let scale = 1
 let frame = 0
-let hovering = false
+let last = 0
+let state = 'idle' // idle | hover | text
 let pressed = false
 let visible = false
 
-function loop() {
-  rx += (x - rx) * 0.2
-  ry += (y - ry) * 0.2
-  const scale = (hovering ? 1.9 : 1) * (pressed ? 0.8 : 1)
-  if (ring.value) {
-    ring.value.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%) scale(${scale})`
-    ring.value.style.opacity = visible ? 1 : 0
-  }
-  frame = requestAnimationFrame(loop)
+// 依照經過的時間計算跟上的比例：60Hz、120Hz 螢幕看起來一樣快
+const follow = (dt, speed) => 1 - Math.exp(-speed * dt)
+
+function loop(now) {
+  if (!ring.value) return (frame = 0)
+  const dt = Math.min(0.05, (now - (last || now)) / 1000)
+  last = now
+  rx += (x - rx) * follow(dt, 16)
+  ry += (y - ry) * follow(dt, 16)
+  const target = (state === 'hover' ? 1.8 : 1) * (pressed ? 0.85 : 1)
+  scale += (target - scale) * follow(dt, 14)
+
+  ring.value.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%) scale(${scale})`
+  dot.value.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`
+
+  // 追上了就先停，下次滑鼠動再開始（省電）
+  const settled = Math.abs(x - rx) < 0.1 && Math.abs(y - ry) < 0.1 && Math.abs(target - scale) < 0.001
+  frame = settled ? 0 : requestAnimationFrame(loop)
+  if (settled) last = 0
+}
+const wake = () => {
+  if (!frame) frame = requestAnimationFrame(loop)
 }
 
-const CLICKABLE = 'a, button, [role="tab"], label, select, input, textarea, .glow'
+function setState(next) {
+  if (next === state || !ring.value) return
+  state = next
+  ring.value.dataset.state = next
+  dot.value.dataset.state = next
+  wake()
+}
+function setVisible(v) {
+  if (v === visible || !ring.value) return
+  visible = v
+  ring.value.classList.toggle('is-visible', v)
+  dot.value.classList.toggle('is-visible', v)
+}
+
+const CLICKABLE = 'a, button, [role="tab"], label, select, summary'
+const TEXT = 'input:not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]'
+
 const move = (e) => {
   x = e.clientX
   y = e.clientY
-  visible = true
+  if (!visible) {
+    rx = x
+    ry = y
+  }
+  setVisible(true)
+  wake()
 }
 const over = (e) => {
-  hovering = !!e.target.closest?.(CLICKABLE)
-  ring.value?.classList.toggle('is-hover', hovering)
+  const t = e.target
+  setState(t.closest?.(TEXT) ? 'text' : t.closest?.(CLICKABLE) ? 'hover' : 'idle')
 }
-const down = () => (pressed = true)
-const up = () => (pressed = false)
-const leave = () => (visible = false)
+const down = () => {
+  pressed = true
+  wake()
+}
+const up = () => {
+  pressed = false
+  wake()
+}
+const leave = () => setVisible(false)
 
 onMounted(() => {
   const ok =
@@ -51,7 +95,6 @@ onMounted(() => {
   window.addEventListener('pointerdown', down)
   window.addEventListener('pointerup', up)
   document.documentElement.addEventListener('pointerleave', leave)
-  frame = requestAnimationFrame(loop)
 })
 
 onBeforeUnmount(() => {
@@ -65,27 +108,45 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="enabled" ref="ring" class="cursor-ring" aria-hidden="true"></div>
+  <template v-if="enabled">
+    <div ref="ring" class="cursor-ring" aria-hidden="true"></div>
+    <div ref="dot" class="cursor-dot" aria-hidden="true"></div>
+  </template>
 </template>
 
 <style scoped>
-.cursor-ring {
+.cursor-ring,
+.cursor-dot {
   position: fixed;
   left: 0;
   top: 0;
   z-index: 100;
-  width: 30px;
-  height: 30px;
   border-radius: 50%;
-  /* 淡紫色：在紫色頁首和白色內容上都看得到，也維持「紫色＝可以點／現在」的意思 */
-  border: 1.5px solid var(--brand-light);
-  background: rgb(139 108 255 / 0.08);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.3s, background-color 0.25s, border-color 0.25s;
+  transition: opacity var(--dur-1), background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
 }
-.cursor-ring.is-hover {
-  background: rgb(139 108 255 / 0.18);
-  border-color: rgb(139 108 255 / 0.5);
+/* 淡紫色：在深色頁首和白色內容上都看得到，也維持「紫色＝可以點」的意思 */
+.cursor-ring {
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid rgb(139 108 255 / 0.6);
+}
+.cursor-dot {
+  width: 5px;
+  height: 5px;
+  background: var(--brand-light);
+}
+.is-visible {
+  opacity: 1;
+}
+.cursor-ring[data-state='hover'] {
+  border-color: rgb(139 108 255 / 0.35);
+  background: rgb(139 108 255 / 0.12);
+}
+.cursor-dot[data-state='hover'],
+.cursor-ring[data-state='text'],
+.cursor-dot[data-state='text'] {
+  opacity: 0;
 }
 </style>

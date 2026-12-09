@@ -69,7 +69,7 @@ async function changeRole(user, role) {
 
 <template>
   <section aria-label="權限管理">
-    <ul class="role-legend list">
+    <ul class="role-legend list notice">
       <li v-for="r in ROLES" :key="r.value"><strong>{{ r.label }}</strong>：{{ r.hint }}</li>
     </ul>
 
@@ -135,12 +135,7 @@ async function changeRole(user, role) {
 .role-legend {
   display: grid;
   gap: 4px;
-  margin-top: 24px;
-  padding: 16px 20px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  font-size: 0.875rem;
-  color: var(--ink-2);
+  margin-top: 28px;
 }
 .search {
   display: flex;

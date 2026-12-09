@@ -53,7 +53,7 @@ const site = [
 .inner {
   max-width: calc(var(--content-max) + var(--gutter) * 2);
   margin: 0 auto;
-  padding: 64px var(--gutter) calc(32px + var(--nav-h) + env(safe-area-inset-bottom));
+  padding: 64px var(--gutter) calc(32px + var(--nav-space));
 }
 @media (min-width: 900px) {
   .inner {

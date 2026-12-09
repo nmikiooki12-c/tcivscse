@@ -1,11 +1,10 @@
 // 互動動畫用的 Vue 指令。全部都只改 CSS 變數或 transform，不會觸發重新排版。
-//   v-reveal="延遲毫秒"  捲到畫面裡才淡入
-//   v-spotlight        把游標位置寫進 --mx / --my（光暈、發光邊框用）
-//   v-tilt             滑鼠移動時卡片微微傾斜（3D）
-//   v-magnetic         按鈕被游標「吸」過去一點
+//   v-reveal="延遲毫秒"  捲到畫面裡才往上浮＋淡入（動畫在 base.css 的 .reveal）
+//   v-spotlight        把游標位置寫進 --mx / --my（深色區塊的光暈和網格用）
+//   v-magnetic         按鈕被游標輕輕「吸」過去一點
+// 跟著游標的效果只在有滑鼠的電腦上做；「減少動態效果」打開時全部不做。
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-// 只有滑鼠（不是觸控）才做跟著游標的效果
 const finePointer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches
 
 let observer
@@ -20,7 +19,7 @@ function getObserver() {
           }
         }
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.05 }
+      { rootMargin: '0px 0px -10% 0px', threshold: 0.01 }
     )
   }
   return observer
@@ -29,7 +28,8 @@ function getObserver() {
 export const reveal = {
   mounted(el, binding) {
     if (reducedMotion() || !('IntersectionObserver' in window)) return
-    if (binding.value) el.style.setProperty('--d', `${binding.value}ms`)
+    // 延遲最多 400ms：清單很長時，後面的不會等太久
+    if (binding.value) el.style.setProperty('--d', `${Math.min(binding.value, 400)}ms`)
     el.classList.add('reveal')
     getObserver().observe(el)
   },
@@ -71,45 +71,21 @@ export const spotlight = {
   }
 }
 
-export const tilt = {
-  mounted(el, binding) {
-    if (!finePointer() || reducedMotion()) return
-    const max = binding.value ?? 7
-    el.style.transformStyle = 'preserve-3d'
-    el.style.willChange = 'transform'
-    const off = onPointer(el, (e, r) => {
-      const x = (e.clientX - r.left) / r.width - 0.5
-      const y = (e.clientY - r.top) / r.height - 0.5
-      el.style.transition = 'transform 0.12s ease-out'
-      el.style.transform = `perspective(900px) rotateX(${(-y * max).toFixed(2)}deg) rotateY(${(x * max).toFixed(2)}deg)`
-    })
-    const leave = () => {
-      el.style.transition = 'transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)'
-      el.style.transform = ''
-    }
-    el.addEventListener('pointerleave', leave)
-    el._offTilt = () => {
-      off()
-      el.removeEventListener('pointerleave', leave)
-    }
-  },
-  unmounted(el) {
-    el._offTilt?.()
-  }
-}
+const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
 export const magnetic = {
   mounted(el, binding) {
     if (!finePointer() || reducedMotion()) return
-    const strength = binding.value ?? 0.3
+    const strength = binding.value ?? 0.25
     const off = onPointer(el, (e, r) => {
       const x = e.clientX - (r.left + r.width / 2)
       const y = e.clientY - (r.top + r.height / 2)
-      el.style.transition = 'transform 0.15s ease-out'
+      el.style.transition = `transform 0.3s ${EASE_OUT}`
       el.style.transform = `translate(${x * strength}px, ${y * strength}px)`
     })
+    // 放開時慢慢回到原位（不回彈），比較像真的東西
     const leave = () => {
-      el.style.transition = 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)'
+      el.style.transition = `transform 0.7s ${EASE_OUT}`
       el.style.transform = ''
     }
     el.addEventListener('pointerleave', leave)
@@ -127,7 +103,6 @@ export default {
   install(app) {
     app.directive('reveal', reveal)
     app.directive('spotlight', spotlight)
-    app.directive('tilt', tilt)
     app.directive('magnetic', magnetic)
   }
 }

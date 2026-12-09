@@ -244,8 +244,12 @@ const listGroups = computed(() => {
   background: transparent;
   color: var(--ink-2);
 }
+.icon-btn {
+  transition: background var(--dur-1), color var(--dur-1);
+}
 .icon-btn:hover {
   background: var(--surface-2);
+  color: var(--ink);
 }
 
 .grid {
@@ -352,11 +356,9 @@ const listGroups = computed(() => {
     text-align: left;
     padding: 6px 10px;
   }
+  /* 像紙本月曆：只有格線，沒有外框圓角 */
   .days {
-    border-top: 1px solid var(--line);
-    border-left: 1px solid var(--line);
-    border-radius: 16px;
-    overflow: hidden;
+    border-top: 2px solid var(--ink);
   }
   .day {
     align-items: stretch;
@@ -364,10 +366,12 @@ const listGroups = computed(() => {
     min-height: 108px;
     padding: 8px;
     border-radius: 0;
-    border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
     text-align: left;
-    transition: background 0.2s;
+    transition: background var(--dur-1);
+  }
+  .day:not(:nth-child(7n)) {
+    border-right: 1px solid var(--line);
   }
   .day:hover {
     background: var(--surface-2);
@@ -389,19 +393,21 @@ const listGroups = computed(() => {
     gap: 3px;
     min-width: 0;
   }
+  /* 事項：左邊一條類型顏色的短線＋文字，不用色塊 */
   .day-item {
-    padding: 1px 7px;
-    border-radius: 5px;
+    padding-left: 7px;
+    border-left: 2px solid var(--tone);
     font-size: 0.75rem;
     font-weight: 600;
-    line-height: 1.6;
+    line-height: 1.5;
+    color: var(--ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .day-item--exam { background: var(--exam-soft); color: var(--exam); }
-  .day-item--activity { background: var(--activity-soft); color: var(--activity); }
-  .day-item--holiday { background: var(--holiday-soft); color: var(--holiday); }
+  .day-item--exam { --tone: var(--exam); }
+  .day-item--activity { --tone: var(--activity); }
+  .day-item--holiday { --tone: var(--holiday); }
   .day-more {
     padding-left: 7px;
     font-size: 0.6875rem;

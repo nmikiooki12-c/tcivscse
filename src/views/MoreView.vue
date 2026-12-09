@@ -49,19 +49,19 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
       <span>{{ state.error }}</span>
     </p>
 
-    <RouterLink v-if="isOfficer" to="/admin" class="row admin-link">
+    <RouterLink v-if="isOfficer" to="/admin" class="link-row admin-link">
       <span>後台管理</span>
-      <AppIcon name="chevron-right" :size="18" class="row-end" />
+      <AppIcon name="chevron-right" :size="18" class="link-go" />
     </RouterLink>
 
     <div class="split">
     <div>
     <section v-reveal class="section">
       <div class="section-head"><h2 class="section-title">課表</h2></div>
-      <ul class="rows">
+      <ul class="link-list">
         <li v-for="l in links.timetable" :key="l.label">
-          <a :href="l.url" target="_blank" rel="noopener" class="row">
-            <span>{{ l.label }}</span><AppIcon name="external" :size="16" class="row-end" />
+          <a :href="l.url" target="_blank" rel="noopener" class="link-row">
+            <span>{{ l.label }}</span><AppIcon name="external" :size="16" class="link-go" />
           </a>
         </li>
       </ul>
@@ -69,15 +69,15 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
 
     <section v-reveal="80" class="section">
       <div class="section-head"><h2 class="section-title">常用連結</h2></div>
-      <ul class="rows">
+      <ul class="link-list">
         <li v-for="l in links.common" :key="l.label">
-          <a :href="l.url" target="_blank" rel="noopener" class="row">
-            <span>{{ l.label }}</span><AppIcon name="external" :size="16" class="row-end" />
+          <a :href="l.url" target="_blank" rel="noopener" class="link-row">
+            <span>{{ l.label }}</span><AppIcon name="external" :size="16" class="link-go" />
           </a>
         </li>
         <li v-if="settings.igUrl">
-          <a :href="settings.igUrl" target="_blank" rel="noopener" class="row">
-            <span>科學會 Instagram</span><AppIcon name="external" :size="16" class="row-end" />
+          <a :href="settings.igUrl" target="_blank" rel="noopener" class="link-row">
+            <span>科學會 Instagram</span><AppIcon name="external" :size="16" class="link-go" />
           </a>
         </li>
       </ul>
@@ -122,7 +122,7 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
         </li>
       </ul>
       <h3 class="mini-title">畢業以後</h3>
-      <ul class="rows future">
+      <ul class="future">
         <li v-for="f in departmentIntro.future" :key="f.title">
           <span class="future-title">{{ f.title }}</span><span class="future-desc">{{ f.desc }}</span>
         </li>
@@ -177,38 +177,11 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
   font-size: 0.8125rem;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 0;
-  min-height: 48px;
-}
-.row:active {
-  opacity: 0.6;
-}
-.row-end {
-  margin-left: auto;
-  color: var(--ink-3);
-  transition: transform 0.3s var(--ease-out), color 0.2s;
-}
-a.row {
-  transition: color 0.2s, padding 0.3s var(--ease-out);
-}
-@media (hover: hover) {
-  a.row:hover {
-    color: var(--brand);
-    padding-left: 8px;
-  }
-  a.row:hover .row-end {
-    color: var(--brand);
-    transform: translate(2px, -2px);
-  }
-}
 .admin-link {
   color: var(--brand);
   font-weight: 700;
   border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
 }
 
 .split > div > .section:first-child {
@@ -222,30 +195,24 @@ a.row {
   line-height: 1.5;
 }
 .steps {
-  display: grid;
-  gap: 10px;
-  margin: 14px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
+/* 一步一列：左邊大號數字，細線分隔，不用色塊 */
 .step {
   display: flex;
-  gap: 14px;
-  padding: 16px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  gap: 18px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
 }
 .step-no {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--brand);
-  color: var(--on-brand);
-  font-size: 0.875rem;
+  width: 1.6em;
+  font-size: 1.75rem;
   font-weight: 800;
+  line-height: 1;
+  color: var(--brand);
 }
 .step-title {
   font-weight: 700;
@@ -293,16 +260,15 @@ a.row {
 }
 .topics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0 32px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .topics li {
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
 }
 .topic-title {
   font-weight: 700;
@@ -311,7 +277,13 @@ a.row {
   font-size: 0.875rem;
   color: var(--ink-2);
 }
+.future {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .future li {
+  border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: 4em minmax(0, 1fr);
   gap: 12px;

@@ -77,7 +77,7 @@ const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[sta
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);
+  bottom: calc(var(--nav-space) + 16px);
   z-index: 30;
   max-width: calc(100vw - 32px);
   padding: 12px 20px;

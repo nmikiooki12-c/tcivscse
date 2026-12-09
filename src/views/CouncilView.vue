@@ -7,8 +7,7 @@ import { formatDate, formatRange, eventCountdown } from '@/utils/date'
 const tab = ref('officers')
 const tabs = [
   { key: 'officers', label: '科幹介紹' },
-  { key: 'activities', label: '活動紀錄' },
-  { key: 'election', label: '選舉專區' }
+  { key: 'activities', label: '活動紀錄' }
 ]
 
 // 科幹讀 Firestore（最新一屆）
@@ -40,14 +39,6 @@ const actsLead = computed(() => {
   return '還沒有活動紀錄'
 })
 
-// 選舉專區：先放版型，選舉公告後再填
-const electionSteps = [
-  { title: '選舉公告', desc: '公布選舉時程與參選資格' },
-  { title: '登記參選', desc: '候選人登記與資格審查' },
-  { title: '政見發表', desc: '候選人介紹與政見發表會' },
-  { title: '投票', desc: '投票時間、地點與方式' },
-  { title: '開票結果', desc: '公布當選名單' }
-]
 </script>
 
 <template>
@@ -68,89 +59,96 @@ const electionSteps = [
     </div>
 
     <section v-if="tab === 'officers'">
-      <ul class="card-grid officers">
-        <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="i * 70">
-          <div v-tilt v-spotlight class="officer glow">
-            <img v-if="o.photo" :src="o.photo" :alt="o.name" class="avatar" loading="lazy" />
-            <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
+      <ul class="people">
+        <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="i * 60" class="person">
+          <img v-if="o.photo" :src="o.photo" :alt="o.name" class="avatar" loading="lazy" />
+          <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
+          <div>
             <p class="position">{{ o.position }}</p>
             <p class="name">{{ o.name }}</p>
-            <p class="duty">{{ o.duty }}</p>
+            <p v-if="o.duty" class="duty">{{ o.duty }}</p>
           </div>
         </li>
       </ul>
     </section>
 
-    <section v-else-if="tab === 'activities'" class="acts">
+    <section v-else class="acts">
       <p class="tab-lead">{{ eventsStatus === 'loading' ? '讀取中…' : actsLead }}</p>
 
-      <template v-if="upcomingActs.length">
-        <h2 class="group-title">即將舉辦</h2>
-        <ul class="timeline">
-          <li v-for="(a, i) in upcomingActs" :key="a.id" v-reveal="i * 70" class="act act--next">
-            <span class="act-dot" aria-hidden="true"></span>
-            <p class="act-date num">{{ formatRange(a.start, a.end) }}<span class="act-count">{{ eventCountdown(a).text }}</span></p>
-            <h3 class="act-title">{{ a.title }}</h3>
-            <p v-if="a.note" class="act-summary">{{ a.note }}</p>
+      <section v-if="upcomingActs.length" v-reveal class="section">
+        <div class="section-head"><h2 class="section-title">即將舉辦</h2></div>
+        <ul class="entries">
+          <li v-for="a in upcomingActs" :key="a.id">
+            <div class="entry tone-activity">
+              <span class="entry-meta num">{{ formatRange(a.start, a.end) }}</span>
+              <span class="entry-title">{{ a.title }}</span>
+              <span v-if="a.note" class="entry-sub">{{ a.note }}</span>
+              <span class="entry-aside num">
+                <template v-if="eventCountdown(a).state === 'future'"><b>{{ eventCountdown(a).days }}</b>天後</template>
+                <template v-else>{{ eventCountdown(a).text }}</template>
+              </span>
+            </div>
           </li>
         </ul>
-      </template>
+      </section>
 
-      <template v-for="g in pastGroups" :key="g.year">
-        <h2 class="group-title num">{{ g.year }}</h2>
-        <ul class="timeline">
-          <li v-for="(a, i) in g.list" :key="a.id" v-reveal="i * 70" class="act">
-            <span class="act-dot" aria-hidden="true"></span>
-            <p class="act-date num">{{ formatDate(a.start) }}</p>
-            <h3 class="act-title">{{ a.title }}</h3>
-            <p v-if="a.note" class="act-summary">{{ a.note }}</p>
+      <section v-for="g in pastGroups" :key="g.year" v-reveal class="section">
+        <div class="section-head"><h2 class="section-title num">{{ g.year }} 年</h2><span class="muted">{{ g.list.length }} 場</span></div>
+        <ul class="entries">
+          <li v-for="a in g.list" :key="a.id">
+            <div class="entry">
+              <span class="entry-meta num">{{ formatDate(a.start) }}</span>
+              <span class="entry-title">{{ a.title }}</span>
+              <span v-if="a.note" class="entry-sub">{{ a.note }}</span>
+            </div>
           </li>
         </ul>
-      </template>
-    </section>
-
-    <section v-else class="election">
-      <p class="tab-lead">目前沒有進行中的選舉</p>
-      <p class="muted">選舉公告後，這裡會依照下面的流程公布時程、候選人和投票方式。</p>
-      <ol class="steps">
-        <li v-for="(s, i) in electionSteps" :key="s.title" v-reveal="i * 70" class="step">
-          <span class="step-no num">{{ String(i + 1).padStart(2, '0') }}</span>
-          <p class="step-title">{{ s.title }}</p>
-          <p class="step-desc">{{ s.desc }}</p>
-          <p class="step-status">尚未公布</p>
-        </li>
-      </ol>
+      </section>
     </section>
     </div>
   </main>
 </template>
 
 <style scoped>
-.officers {
-  margin-top: 24px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+/* 科幹：沒有框，一個人一格，上面一條細線 */
+.people {
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0 40px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
 }
-.officer {
-  height: 100%;
-  padding: 24px;
+.person {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 22px 0 26px;
+  border-top: 1px solid var(--line-strong);
 }
 .avatar {
+  flex: none;
   display: block;
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   object-fit: cover;
+  transition: transform var(--dur-2) var(--ease-out);
 }
 .avatar--initial {
   display: grid;
   place-items: center;
-  background: linear-gradient(145deg, #5a3bf0, #241070);
+  background: var(--night);
   color: #fff;
-  font-size: 1.0625rem;
+  font-size: 0.9375rem;
   font-weight: 800;
 }
+@media (hover: hover) {
+  .person:hover .avatar {
+    transform: rotate(-6deg);
+  }
+}
 .position {
-  margin-top: 18px;
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--brand);
@@ -158,103 +156,23 @@ const electionSteps = [
 .name {
   font-size: 1.375rem;
   font-weight: 800;
+  line-height: 1.3;
 }
 .duty {
   margin-top: 4px;
   font-size: 0.875rem;
   color: var(--ink-2);
 }
+
 .tab-lead {
-  margin-top: 24px;
-  font-size: 1.25rem;
+  margin-top: 28px;
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
   font-weight: 800;
 }
 .acts {
-  max-width: 760px;
+  max-width: 880px;
 }
-.group-title {
-  margin: 32px 0 8px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--ink-3);
-  letter-spacing: 0.06em;
-}
-.timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0 24px;
-  border-left: 2px solid var(--line);
-}
-.act {
-  position: relative;
-  padding: 10px 0 18px;
-}
-.act-dot {
-  position: absolute;
-  left: -31px;
-  top: 16px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--bg);
-  border: 2px solid var(--activity);
-}
-.act--next .act-dot {
-  background: var(--activity);
-  box-shadow: 0 0 0 4px var(--activity-soft);
-}
-.act-date {
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-}
-.act-count {
-  margin-left: 10px;
-  font-weight: 700;
-  color: var(--activity);
-}
-.act-title {
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-.act-summary {
-  font-size: 0.875rem;
-  color: var(--ink-2);
-}
-
-.election .muted {
-  margin-top: 4px;
-}
-.steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  gap: 12px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: none;
-}
-.step {
-  padding: 20px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius);
-}
-.step-no {
-  font-size: 0.8125rem;
-  font-weight: 800;
-  color: var(--ink-3);
-}
-.step-title {
-  margin-top: 8px;
-  font-size: 1.0625rem;
-  font-weight: 800;
-}
-.step-desc {
-  font-size: 0.875rem;
-  color: var(--ink-2);
-}
-.step-status {
-  margin-top: 12px;
-  font-size: 0.8125rem;
-  color: var(--ink-3);
+.acts .section {
+  margin-top: 40px;
 }
 </style>

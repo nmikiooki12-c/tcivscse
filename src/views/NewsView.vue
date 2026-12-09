@@ -40,7 +40,7 @@ const list = computed(() =>
       <span>有些公告只給校內同學看，用學校帳號登入後才看得到。</span>
     </p>
 
-    <TransitionGroup v-if="list.length" tag="ul" name="card" class="card-grid news-list">
+    <TransitionGroup v-if="list.length" tag="ul" name="row" class="entries entries--ruled news-list">
       <li v-for="(a, i) in list" :key="a.id" :style="{ '--i': i }"><AnnouncementCard :item="a" /></li>
     </TransitionGroup>
     <p v-else-if="status === 'loading'" class="empty">載入中…</p>
@@ -52,24 +52,24 @@ const list = computed(() =>
 
 <style scoped>
 .hint {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 .news-list {
-  margin-top: 20px;
+  margin-top: 28px;
 }
-/* 切換分類時，卡片依序彈進來 */
-.card-enter-active {
-  transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out);
-  transition-delay: calc(var(--i) * 50ms);
+/* 切換分類時，新出現的公告一列接一列浮上來；位置改變的會滑到新位置 */
+.row-enter-active {
+  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+  transition-delay: calc(min(var(--i), 8) * 40ms);
 }
-.card-enter-from {
+.row-enter-from {
   opacity: 0;
-  transform: translateY(16px) scale(0.98);
+  transform: translateY(14px);
 }
-.card-leave-active {
+.row-leave-active {
   display: none;
 }
-.card-move {
-  transition: transform 0.45s var(--ease-out);
+.row-move {
+  transition: transform 0.6s var(--ease-out);
 }
 </style>

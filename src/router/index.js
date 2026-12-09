@@ -1,3 +1,4 @@
+import { nextTick } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { hasRole, authReady } from '@/stores/auth'
 import HomeView from '@/views/HomeView.vue'
@@ -35,8 +36,40 @@ router.beforeEach(async (to) => {
   }
 })
 
-router.afterEach((to) => {
+// 換頁動畫：瀏覽器支援 View Transitions 就用它（動畫寫在 base.css 的 ::view-transition-*）。
+// 做法：先讓瀏覽器拍下舊畫面，等 Vue 把新頁面畫好之後才告訴瀏覽器「可以開始動了」。
+export const supportsViewTransition =
+  typeof document !== 'undefined' &&
+  'startViewTransition' in document &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+let finishTransition = null
+
+router.beforeResolve((to, from) => {
+  // 第一次載入、只換 query（例如後台切分頁）都不做換頁動畫
+  if (!supportsViewTransition || !from.matched.length || to.path === from.path) return
+  return new Promise((resolve) => {
+    const transition = document.startViewTransition(
+      () =>
+        new Promise((done) => {
+          finishTransition = done
+          resolve()
+        })
+    )
+    // 換頁期間標題由瀏覽器接續移動，頁面自己的標題進場動畫先關掉，避免兩個動畫疊在一起
+    const root = document.documentElement
+    root.classList.add('is-view-transition')
+    transition.finished.finally(() => root.classList.remove('is-view-transition'))
+  })
+})
+
+router.afterEach(async (to) => {
   document.title = to.meta.title && to.name !== 'home' ? `${to.meta.title}｜台中高工資訊科` : '台中高工資訊科'
+  if (finishTransition) {
+    const done = finishTransition
+    finishTransition = null
+    await nextTick() // 新頁面畫好了
+    done()
+  }
 })
 
 export default router

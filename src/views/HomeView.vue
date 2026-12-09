@@ -78,8 +78,6 @@ const quickLinks = computed(() => [
   ...(settings.value.igUrl ? [{ label: '科學會 Instagram', url: settings.value.igUrl }] : [])
 ])
 
-const keywords = ['程式設計', '電腦硬體', '網路', '數位電路', '專題製作', '統測加油']
-
 function scrollDown() {
   document.getElementById('upcoming')?.scrollIntoView({ behavior: 'smooth' })
 }
@@ -113,13 +111,6 @@ function scrollDown() {
       </button>
     </header>
 
-    <!-- 跑馬燈 -->
-    <div class="marquee" aria-hidden="true">
-      <div class="marquee-track">
-        <span v-for="(k, i) in [...keywords, ...keywords]" :key="i">{{ k }}</span>
-      </div>
-    </div>
-
     <!-- 2. 近期事項 -->
     <section id="upcoming" class="band" aria-labelledby="upcoming-title">
       <div class="container">
@@ -133,15 +124,18 @@ function scrollDown() {
           <RouterLink to="/calendar" class="section-link">看完整行事曆</RouterLink>
         </div>
 
-        <ol v-if="upcoming.length" class="ev-grid">
-          <li v-for="(e, i) in upcoming" :key="e.id" v-reveal="i * 90">
-            <RouterLink v-tilt="6" v-spotlight to="/calendar" class="ev glow" :class="`ev--${e.tone}`">
-              <span class="ev-type"><span class="dot" :class="`dot--${e.tone}`"></span>{{ EVENT_TYPES[e.type].label }}</span>
-              <span class="ev-title">{{ e.title }}</span>
-              <span class="ev-date num">{{ formatRange(e.start, e.end) }}</span>
-              <span class="ev-count num">
-                <template v-if="e.count.state === 'future'"><b>{{ e.count.days }}</b> 天後</template>
-                <b v-else>{{ e.count.text }}</b>
+        <ol v-if="upcoming.length" class="entries entries--ruled">
+          <li v-for="(e, i) in upcoming" :key="e.id" v-reveal="i * 70">
+            <RouterLink to="/calendar" class="entry" :class="`tone-${e.tone}`">
+              <span class="entry-meta num">
+                <span class="entry-type"><span class="dot" :class="`dot--${e.tone}`"></span>{{ EVENT_TYPES[e.type].label }}</span>
+                <span>{{ formatRange(e.start, e.end) }}</span>
+              </span>
+              <span class="entry-title">{{ e.title }}</span>
+              <span v-if="e.note" class="entry-sub">{{ e.note }}</span>
+              <span class="entry-aside num">
+                <template v-if="e.count.state === 'future'"><b>{{ e.count.days }}</b>天後</template>
+                <template v-else>{{ e.count.text }}</template>
               </span>
             </RouterLink>
           </li>
@@ -168,16 +162,16 @@ function scrollDown() {
         <p v-if="newsStatus === 'loading' && !latestNews.length" class="empty">載入中…</p>
         <p v-else-if="newsStatus === 'error'" class="empty">公告讀取失敗，請重新整理再試一次。</p>
         <p v-else-if="!latestNews.length" class="empty">目前沒有公告</p>
-        <ul v-else class="news-list">
-          <li v-for="(a, i) in latestNews" :key="a.id" v-reveal="i * 80">
-            <RouterLink :to="`/news/${a.id}`" class="news-row">
-              <span class="news-meta">
+        <ul v-else class="entries entries--ruled news-list">
+          <li v-for="(a, i) in latestNews" :key="a.id" v-reveal="i * 70">
+            <RouterLink :to="`/news/${a.id}`" class="entry">
+              <span class="entry-meta num">
                 <span v-if="a.pinned" class="pin"><AppIcon name="pin" :size="13" />置頂</span>
                 <span class="tag" :class="categoryTone(a.category) && `tag--${categoryTone(a.category)}`">{{ a.category }}</span>
-                <span class="num">{{ formatDate(a.createdAt) }}</span>
+                <span>{{ formatDate(a.createdAt) }}</span>
               </span>
-              <span class="news-title">{{ a.title }}</span>
-              <span class="news-arrow" aria-hidden="true">→</span>
+              <span class="entry-title">{{ a.title }}</span>
+              <span class="entry-aside"><span class="entry-go" aria-hidden="true">→</span></span>
             </RouterLink>
           </li>
         </ul>
@@ -216,11 +210,11 @@ function scrollDown() {
             <h2 id="links-title" class="display">課表和常用連結</h2>
           </div>
         </div>
-        <ul class="link-grid">
-          <li v-for="(l, i) in quickLinks" :key="l.label" v-reveal="i * 50">
-            <a v-spotlight :href="l.url" target="_blank" rel="noopener" class="link-tile glow">
+        <ul class="link-list link-list--2">
+          <li v-for="(l, i) in quickLinks" :key="l.label" v-reveal="i * 40">
+            <a :href="l.url" target="_blank" rel="noopener" class="link-row">
               <span>{{ l.label }}</span>
-              <AppIcon name="external" :size="18" class="link-icon" />
+              <AppIcon name="external" :size="18" class="link-go" />
             </a>
           </li>
         </ul>
@@ -335,67 +329,8 @@ function scrollDown() {
     transform: translateY(9px);
   }
 }
-@media (max-width: 899.98px) {
-  .scroll-cue {
-    margin-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
-  }
-}
-
-/* ---------- 近期事項 ---------- */
-.ev-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-}
-@media (min-width: 1100px) {
-  .ev-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-.ev {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 220px;
-  padding: 22px;
-}
-.ev--exam { --tone: var(--exam); }
-.ev--activity { --tone: var(--activity); }
-.ev--holiday { --tone: var(--holiday); }
-.ev-type {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--tone);
-}
-.ev-title {
-  margin-top: 14px;
-  font-size: 1.1875rem;
-  font-weight: 800;
-  line-height: 1.35;
-}
-.ev-date {
-  margin-top: 4px;
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-}
-.ev-count {
-  margin-top: auto;
-  padding-top: 20px;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--tone);
-}
-.ev-count b {
-  font-size: 2.75rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.03em;
+.scroll-cue {
+  margin-bottom: calc(32px + var(--nav-space));
 }
 
 /* ---------- 公告 ---------- */
@@ -431,28 +366,7 @@ function scrollDown() {
 }
 
 .news-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line-strong);
-}
-.news-list li {
-  border-bottom: 1px solid var(--line-strong);
-}
-.news-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 24px;
-  align-items: center;
-  padding: 24px 0;
-}
-.news-meta {
-  grid-column: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.8125rem;
-  color: var(--ink-3);
+  align-self: start;
 }
 .pin {
   display: inline-flex;
@@ -461,38 +375,16 @@ function scrollDown() {
   font-weight: 700;
   color: var(--ink-2);
 }
-.news-title {
-  grid-column: 1;
-  font-size: clamp(1.125rem, 1.8vw, 1.5rem);
-  font-weight: 800;
-  line-height: 1.4;
-  background: linear-gradient(currentColor, currentColor) left bottom / 0 2px no-repeat;
-  transition: background-size 0.45s var(--ease-out), color 0.2s;
-  justify-self: start;
+/* 公告標題比較長：電腦版日期和分類放在標題上面，不用左邊那一欄 */
+.news-list .entry {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'meta aside' 'title aside';
 }
-.news-arrow {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--line-strong);
-  font-size: 1.125rem;
-  transition: background 0.3s, color 0.3s, border-color 0.3s, transform 0.4s var(--ease-spring);
-}
-@media (hover: hover) {
-  .news-row:hover .news-title {
-    background-size: 100% 2px;
-    color: var(--brand);
-  }
-  .news-row:hover .news-arrow {
-    background: var(--brand);
-    border-color: var(--brand);
-    color: #fff;
-    transform: rotate(-45deg);
-  }
+.entries.news-list .entry-meta {
+  flex-direction: row;
+  align-items: center;
+  padding-top: 0;
+  margin-bottom: 4px;
 }
 
 /* ---------- 科學會 ---------- */
@@ -519,7 +411,7 @@ function scrollDown() {
   height: 96px;
   border-radius: 50%;
   object-fit: cover;
-  transition: transform 0.5s var(--ease-spring), box-shadow 0.4s;
+  transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
 }
 .face--initial {
   display: grid;
@@ -531,7 +423,7 @@ function scrollDown() {
 }
 @media (hover: hover) {
   .member:hover .face {
-    transform: translateY(-6px) scale(1.05);
+    transform: translateY(-4px);
     box-shadow: 0 16px 40px -12px rgb(139 108 255 / 0.7);
   }
 }
@@ -546,33 +438,4 @@ function scrollDown() {
   font-weight: 800;
 }
 
-/* ---------- 常用連結 ---------- */
-.link-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-}
-.link-tile {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 100%;
-  padding: 22px 24px;
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-.link-icon {
-  color: var(--ink-3);
-  transition: transform 0.35s var(--ease-out), color 0.2s;
-}
-@media (hover: hover) {
-  .link-tile:hover .link-icon {
-    color: var(--brand);
-    transform: translate(3px, -3px);
-  }
-}
 </style>

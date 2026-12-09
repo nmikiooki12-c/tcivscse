@@ -1,5 +1,5 @@
 <script setup>
-// 網站上方的導覽列。電腦：Logo＋文字連結＋登入；手機：只有 Logo＋登入（分頁在底部導覽列）
+// 網站上方的導覽列。電腦：Logo＋文字連結＋登入；觸控手機：只有 Logo＋登入（分頁在底部導覽列）
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/stores/auth'
@@ -67,7 +67,8 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   z-index: 20;
   padding-top: env(safe-area-inset-top);
   color: #fff;
-  transition: background 0.35s, box-shadow 0.35s;
+  view-transition-name: site-header; /* 換頁時不跟著頁面淡出，穩穩待在上面 */
+  transition: background var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
 }
 .site-header.is-scrolled {
   background: rgb(11 8 32 / 0.78);
@@ -84,7 +85,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   max-width: calc(var(--content-max) + var(--gutter) * 2);
   margin: 0 auto;
   padding: 0 var(--gutter);
-  animation: nav-in 0.8s var(--ease-out) backwards;
+  animation: nav-in var(--dur-3) var(--ease-out) backwards;
 }
 .is-loading .inner {
   animation-play-state: paused;
@@ -115,15 +116,29 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
   font-size: 0.75rem;
   font-weight: 800;
-  transition: transform 0.5s var(--ease-spring);
+  transition: transform var(--dur-2) var(--ease-out);
 }
 .brand:hover .mark {
-  transform: rotate(-8deg) scale(1.06);
+  transform: rotate(-6deg);
 }
 
 .links {
   display: flex;
   gap: 32px;
+}
+/* 電腦把視窗拉窄時：連結排緊一點，太窄就收掉網站名稱 */
+@media (max-width: 899.98px) {
+  .inner {
+    gap: 20px;
+  }
+  .links {
+    gap: 18px;
+  }
+}
+@media (max-width: 639.98px) and (hover: hover) {
+  .brand-text {
+    display: none;
+  }
 }
 /* 文字連結：底線從左邊長出來 */
 .link {
@@ -132,7 +147,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   font-size: 0.9375rem;
   font-weight: 600;
   color: rgb(255 255 255 / 0.7);
-  transition: color 0.25s;
+  transition: color var(--dur-1);
 }
 .link::after {
   content: '';
@@ -145,7 +160,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   background: currentColor;
   transform: scaleX(0);
   transform-origin: right;
-  transition: transform 0.35s var(--ease-out);
+  transition: transform var(--dur-2) var(--ease-out);
 }
 .link:hover,
 .link[aria-current='page'] {
@@ -171,7 +186,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   color: var(--night);
   font-weight: 700;
   font-size: 0.875rem;
-  transition: box-shadow 0.3s;
+  transition: box-shadow var(--dur-2) var(--ease-out);
 }
 .account:hover {
   box-shadow: 0 0 0 4px rgb(139 108 255 / 0.35);
