@@ -32,6 +32,15 @@ export default defineConfig({
         // Google Fonts 存到手機裡，離線打開也是同樣的字
         runtimeCaching: [
           {
+            // 台北黑體切成很多小檔，用到哪份才下載哪份，下載過就存起來
+            urlPattern: ({ url }) => url.pathname.startsWith('/fonts/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'site-fonts',
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 365 }
+            }
+          },
+          {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/,
             handler: 'CacheFirst',
             options: {

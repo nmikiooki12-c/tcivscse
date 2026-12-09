@@ -5,6 +5,7 @@ import motion from './directives/motion'
 import { initAuth } from './stores/auth'
 import { hideSplash } from './utils/splash'
 import './styles/base.css'
+import './styles/fonts.css'
 
 initAuth()
 const app = createApp(App).use(router).use(motion)

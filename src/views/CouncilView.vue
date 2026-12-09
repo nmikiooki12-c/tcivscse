@@ -1,14 +1,8 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import PageHero from '@/components/PageHero.vue'
 import { useOfficers, useEvents } from '@/stores/content'
 import { formatDate, formatRange, eventCountdown } from '@/utils/date'
-
-const tab = ref('officers')
-const tabs = [
-  { key: 'officers', label: '科幹介紹' },
-  { key: 'activities', label: '活動紀錄' }
-]
 
 // 科幹讀 Firestore（最新一屆）
 const { officers: currentOfficers, term: currentTerm, status: officersStatus } = useOfficers()
@@ -51,129 +45,110 @@ const actsLead = computed(() => {
       <p v-else class="hero-lead">科幹資料還沒建立</p>
     </PageHero>
 
+    <!-- 和其他頁一樣：區塊用「粗線＋標題」開頭，內容用細線分隔的條列 -->
     <div class="sheet">
-    <div class="segmented" role="tablist" aria-label="科學會分頁">
-      <button v-for="t in tabs" :key="t.key" role="tab" :aria-selected="tab === t.key" @click="tab = t.key">
-        {{ t.label }}
-      </button>
-    </div>
-
-    <section v-if="tab === 'officers'">
-      <ul class="people">
-        <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="i * 60" class="person">
-          <img v-if="o.photo" :src="o.photo" :alt="o.name" class="avatar" loading="lazy" />
-          <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
-          <div>
-            <p class="position">{{ o.position }}</p>
-            <p class="name">{{ o.name }}</p>
-            <p v-if="o.duty" class="duty">{{ o.duty }}</p>
-          </div>
-        </li>
-      </ul>
-    </section>
-
-    <section v-else class="acts">
-      <p class="tab-lead">{{ eventsStatus === 'loading' ? '讀取中…' : actsLead }}</p>
-
-      <section v-if="upcomingActs.length" v-reveal class="section">
-        <div class="section-head"><h2 class="section-title">即將舉辦</h2></div>
-        <ul class="entries">
-          <li v-for="a in upcomingActs" :key="a.id">
-            <div class="entry tone-activity">
-              <span class="entry-meta num">{{ formatRange(a.start, a.end) }}</span>
-              <span class="entry-title">{{ a.title }}</span>
-              <span v-if="a.note" class="entry-sub">{{ a.note }}</span>
-              <span class="entry-aside num">
-                <template v-if="eventCountdown(a).state === 'future'"><b>{{ eventCountdown(a).days }}</b>天後</template>
-                <template v-else>{{ eventCountdown(a).text }}</template>
+      <section v-reveal class="section">
+        <div class="section-head">
+          <h2 class="section-title">科幹介紹</h2>
+          <span v-if="currentTerm" class="head-note num">第 {{ currentTerm }} 屆・{{ currentOfficers.length }} 位</span>
+        </div>
+        <p v-if="officersStatus === 'loading'" class="empty">載入中…</p>
+        <p v-else-if="!currentOfficers.length" class="empty">科幹資料還沒建立</p>
+        <ul v-else class="entries">
+          <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="i * 50">
+            <div class="entry officer">
+              <span class="entry-meta">{{ o.position }}</span>
+              <span class="entry-title">{{ o.name }}</span>
+              <span v-if="o.duty" class="entry-sub">{{ o.duty }}</span>
+              <span class="entry-aside">
+                <img v-if="o.photo" :src="o.photo" :alt="''" class="avatar" loading="lazy" />
+                <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
               </span>
             </div>
           </li>
         </ul>
       </section>
 
-      <section v-for="g in pastGroups" :key="g.year" v-reveal class="section">
-        <div class="section-head"><h2 class="section-title num">{{ g.year }} 年</h2><span class="muted">{{ g.list.length }} 場</span></div>
-        <ul class="entries">
-          <li v-for="a in g.list" :key="a.id">
-            <div class="entry">
-              <span class="entry-meta num">{{ formatDate(a.start) }}</span>
-              <span class="entry-title">{{ a.title }}</span>
-              <span v-if="a.note" class="entry-sub">{{ a.note }}</span>
-            </div>
-          </li>
-        </ul>
+      <section v-reveal class="section">
+        <div class="section-head">
+          <h2 class="section-title">活動紀錄</h2>
+          <RouterLink to="/calendar" class="section-link">看行事曆</RouterLink>
+        </div>
+        <p class="lead">{{ eventsStatus === 'loading' ? '讀取中…' : actsLead }}</p>
+
+        <template v-if="upcomingActs.length">
+          <p class="group-label">即將舉辦</p>
+          <ul class="entries">
+            <li v-for="a in upcomingActs" :key="a.id">
+              <RouterLink to="/calendar" class="entry tone-activity" data-cursor="行事曆">
+                <span class="entry-meta num">
+                  <span class="entry-type"><span class="dot dot--activity"></span>活動</span>
+                  <span>{{ formatRange(a.start, a.end) }}</span>
+                </span>
+                <span class="entry-title">{{ a.title }}</span>
+                <span v-if="a.note" class="entry-sub">{{ a.note }}</span>
+                <span class="entry-aside num">
+                  <template v-if="eventCountdown(a).state === 'future'"><b>{{ eventCountdown(a).days }}</b>天後</template>
+                  <template v-else>{{ eventCountdown(a).text }}</template>
+                </span>
+              </RouterLink>
+            </li>
+          </ul>
+        </template>
+
+        <template v-for="g in pastGroups" :key="g.year">
+          <p class="group-label num">{{ g.year }}・{{ g.list.length }} 場</p>
+          <ul class="entries">
+            <li v-for="a in g.list" :key="a.id">
+              <div class="entry">
+                <span class="entry-meta num">{{ formatDate(a.start) }}</span>
+                <span class="entry-title">{{ a.title }}</span>
+                <span v-if="a.note" class="entry-sub">{{ a.note }}</span>
+              </div>
+            </li>
+          </ul>
+        </template>
       </section>
-    </section>
     </div>
   </main>
 </template>
 
 <style scoped>
-/* 科幹：沒有框，一個人一格，上面一條細線 */
-.people {
-  list-style: none;
-  margin: 32px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0 40px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+.head-note {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-3);
 }
-.person {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 22px 0 26px;
-  border-top: 1px solid var(--line-strong);
+.officer .entry-title {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: 900;
 }
 .avatar {
-  flex: none;
   display: block;
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   object-fit: cover;
-  transition: transform var(--dur-2) var(--ease-out);
 }
 .avatar--initial {
   display: grid;
   place-items: center;
   background: var(--night);
   color: #fff;
-  font-size: 0.9375rem;
-  font-weight: 800;
+  font-size: 0.875rem;
+  font-weight: 700;
 }
-@media (hover: hover) {
-  .person:hover .avatar {
-    transform: rotate(-6deg);
-  }
+.lead {
+  margin: 12px 0 8px;
+  font-size: clamp(1.125rem, 1.8vw, 1.375rem);
+  font-weight: 700;
 }
-.position {
+.group-label {
+  margin-top: 28px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-strong);
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  font-weight: 500;
   color: var(--ink-3);
-}
-.name {
-  font-size: 1.375rem;
-  font-weight: 800;
-  line-height: 1.3;
-}
-.duty {
-  margin-top: 4px;
-  font-size: 0.875rem;
-  color: var(--ink-2);
-}
-
-.tab-lead {
-  margin-top: 28px;
-  font-size: clamp(1.25rem, 2vw, 1.625rem);
-  font-weight: 800;
-}
-.acts {
-  max-width: 880px;
-}
-.acts .section {
-  margin-top: 40px;
 }
 </style>

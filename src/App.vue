@@ -3,6 +3,7 @@ import SiteHeader from './components/SiteHeader.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import BottomNav from './components/BottomNav.vue'
 import CursorFollower from './components/CursorFollower.vue'
+import SelectionToolbar from './components/SelectionToolbar.vue'
 import { supportsViewTransition } from './router'
 </script>
 
@@ -17,4 +18,5 @@ import { supportsViewTransition } from './router'
   <SiteFooter />
   <BottomNav />
   <CursorFollower />
+  <SelectionToolbar />
 </template>

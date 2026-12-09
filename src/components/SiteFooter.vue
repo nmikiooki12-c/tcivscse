@@ -85,7 +85,7 @@ const site = [
   letter-spacing: -0.02em;
 }
 .cursor {
-  color: var(--brand-light);
+  color: #fff;
   animation: blink 1.1s steps(1) infinite;
 }
 @keyframes blink {

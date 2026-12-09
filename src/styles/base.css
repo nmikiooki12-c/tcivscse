@@ -28,7 +28,7 @@
   --night-line: rgb(255 255 255 / 0.1);
   --hero-1: #3a1fb0;
   --hero-2: #150a4a;
-  --on-hero-2: #d8d0ff; /* 頁首上的次要文字 */
+  --on-hero-2: rgb(255 255 255 / 0.66); /* 頁首上的次要文字：白色降透明度，不帶紫色 */
   --brand: #4b2bd1;
   --brand-light: #8b6cff;
   --brand-soft: #efebfd;
@@ -66,10 +66,10 @@
   --ease-spring: cubic-bezier(0.3, 1.25, 0.5, 1); /* 只在導覽列指示器這種「被甩過去」的東西用，回彈很小 */
 
   color-scheme: light dark;
-  /* 字型：英文和數字用 Space Grotesk，中文用 Noto Sans TC（字型清單是一個字一個字往下找，
+  /* 字型：英文和數字用 Space Grotesk，中文用台北黑體（字型清單是一個字一個字往下找，
    * 所以英數字會用第一套、中文字自動落到第二套）。程式碼風格的小標用 --font-mono。 */
-  --font-sans: 'Space Grotesk', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei UI', sans-serif;
-  --font-mono: 'JetBrains Mono', 'Noto Sans TC', ui-monospace, monospace;
+  --font-sans: 'Space Grotesk', 'Taipei Sans TC', 'PingFang TC', 'Microsoft JhengHei UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Taipei Sans TC', ui-monospace, monospace;
   font-family: var(--font-sans);
   font-feature-settings: 'palt'; /* 中文標點收緊一點，標題比較好看 */
   font-size: 16px;
@@ -157,7 +157,20 @@ button {
   outline-offset: 2px;
 }
 
+/* 選取文字：內容區是紫底白字（「你現在選的」＝紫色），深色區塊反過來變成白底深字 */
 ::selection {
+  background: var(--brand);
+  color: #fff;
+  text-shadow: none;
+}
+.hero ::selection,
+.dark ::selection,
+.site-footer ::selection {
+  background: #fff;
+  color: var(--night);
+}
+/* 從「分享這段」連結打開時，瀏覽器標起來的那段文字 */
+::target-text {
   background: var(--brand);
   color: #fff;
 }
