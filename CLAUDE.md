@@ -5,7 +5,7 @@
 ## 技術選擇（不要自行更換）
 - 前端：Vite + Vue 3（Composition API）+ Vue Router + vite-plugin-pwa
 - 後端：Firebase（不另外架伺服器）
-  - Firebase Hosting：放網站，網址 `tcivscse.web.app`
+  - Firebase Hosting：放網站，網址 `tcivs-cse.web.app`
   - Firebase Authentication：只開 Google 登入
   - Firestore：地區 `asia-east1`
 - 不使用 Firebase Storage。圖片（例如科幹照片）放在 `public/images/`
