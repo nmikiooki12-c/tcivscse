@@ -12,11 +12,16 @@ const notify = inject('notify')
 const { stored: all, usingDefault, status } = useOfficers()
 const latestTerm = computed(() => all.value.reduce((max, o) => (Number(o.term) > Number(max) ? o.term : max), ''))
 
+// 預設名單裡還沒存進資料庫的人（同屆同職位同名算已經在了）
+const missingDefaults = computed(() => {
+  const have = new Set(all.value.map((o) => `${o.term}|${o.position}|${o.name}`))
+  return defaultOfficers.filter((o) => !have.has(`${o.term}|${o.position}|${o.name}`))
+})
 const importing = ref(false)
 async function runImport() {
   importing.value = true
   try {
-    const n = await addOfficers(defaultOfficers, defaultOfficers[0].term, all.value)
+    const n = await addOfficers(missingDefaults.value, defaultOfficers[0].term, all.value)
     notify(`已匯入第 ${defaultOfficers[0].term} 屆 ${n} 位科幹，之後都在這裡改`)
   } catch (err) {
     notify(errorMessage(err))
@@ -142,12 +147,18 @@ async function submitPaste() {
 
 <template>
   <section aria-label="科幹資料管理">
-    <div v-if="usingDefault" class="default-note">
-      <p>
+    <div v-if="status !== 'loading' && missingDefaults.length" class="default-note">
+      <p v-if="usingDefault">
         資料庫裡還沒有科幹資料，網站現在顯示的是預設的第 {{ defaultOfficers[0].term }} 屆名單（{{ defaultOfficers.length }} 位，幹介連結來自<a :href="OFFICERS_IG" target="_blank" rel="noopener">科學會 IG</a>）。
         先按「匯入預設名單」存進資料庫，之後就能在這裡補照片、負責事項。
       </p>
-      <button class="btn" :disabled="importing" @click="runImport">{{ importing ? '匯入中…' : '匯入預設名單' }}</button>
+      <p v-else>
+        預設的第 {{ defaultOfficers[0].term }} 屆名單（幹介連結來自<a :href="OFFICERS_IG" target="_blank" rel="noopener">科學會 IG</a>）還有 {{ missingDefaults.length }} 位不在資料庫：{{ missingDefaults.map((o) => o.name).join('、') }}。
+        按下面的按鈕補進來，已經在的不會重複。
+      </p>
+      <button class="btn" :disabled="importing" @click="runImport">
+        {{ importing ? '匯入中…' : usingDefault ? '匯入預設名單' : `匯入其餘 ${missingDefaults.length} 位` }}
+      </button>
     </div>
 
     <div class="admin-bar">
