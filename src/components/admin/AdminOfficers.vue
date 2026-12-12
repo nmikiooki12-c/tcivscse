@@ -4,9 +4,26 @@ import EditorDialog from './EditorDialog.vue'
 import { useOfficers } from '@/stores/content'
 import { saveOfficer, deleteOfficer, addOfficers, errorMessage } from '@/stores/admin'
 import { parseOfficerList } from '@/utils/officerList'
+import PhotoField from './PhotoField.vue'
+import { defaultOfficers, OFFICERS_IG } from '@/constants/officers'
 
 const notify = inject('notify')
-const { all, term: latestTerm, status } = useOfficers()
+// 後台只處理資料庫裡真正的資料（stored）；資料庫還是空的時候，前台顯示的是預設名單
+const { stored: all, usingDefault, status } = useOfficers()
+const latestTerm = computed(() => all.value.reduce((max, o) => (Number(o.term) > Number(max) ? o.term : max), ''))
+
+const importing = ref(false)
+async function runImport() {
+  importing.value = true
+  try {
+    const n = await addOfficers(defaultOfficers, defaultOfficers[0].term, all.value)
+    notify(`已匯入第 ${defaultOfficers[0].term} 屆 ${n} 位科幹，之後都在這裡改`)
+  } catch (err) {
+    notify(errorMessage(err))
+  } finally {
+    importing.value = false
+  }
+}
 
 // 依屆別分組，新的在上面。網站只顯示最新一屆，舊的留著當紀錄
 const groups = computed(() => {
@@ -56,8 +73,8 @@ async function submit() {
   if (!form.position.trim()) return (error.value = '請輸入職位')
   if (!/^[0-9]+$/.test(String(form.term).trim())) return (error.value = '屆別只能填數字，例如 115')
   if (form.order === '' || Number.isNaN(Number(form.order))) return (error.value = '排序請填數字')
-  if (form.photo.trim() && !form.photo.trim().startsWith('/images/')) {
-    return (error.value = '照片路徑要用 /images/ 開頭，例如 /images/officers/115-wang.jpg')
+  if (form.photo.trim() && !form.photo.startsWith('data:image/') && !form.photo.trim().startsWith('/images/')) {
+    return (error.value = '照片路徑要用 /images/ 開頭，或直接按「上傳照片」')
   }
   if (form.postUrl.trim() && !/^https:\/\/.+/.test(form.postUrl.trim())) {
     return (error.value = '幹介貼文連結要用 https:// 開頭')
@@ -125,6 +142,14 @@ async function submitPaste() {
 
 <template>
   <section aria-label="科幹資料管理">
+    <div v-if="usingDefault" class="default-note">
+      <p>
+        資料庫裡還沒有科幹資料，網站現在顯示的是預設的第 {{ defaultOfficers[0].term }} 屆名單（{{ defaultOfficers.length }} 位，幹介連結來自<a :href="OFFICERS_IG" target="_blank" rel="noopener">科學會 IG</a>）。
+        先按「匯入預設名單」存進資料庫，之後就能在這裡補照片、負責事項。
+      </p>
+      <button class="btn" :disabled="importing" @click="runImport">{{ importing ? '匯入中…' : '匯入預設名單' }}</button>
+    </div>
+
     <div class="admin-bar">
       <p>網站只顯示最新一屆（第 {{ latestTerm || '—' }} 屆）。換屆時新增新一屆的科幹即可，舊資料會自動不顯示。</p>
       <div class="bar-actions">
@@ -134,7 +159,7 @@ async function submitPaste() {
     </div>
 
     <p v-if="status === 'loading'" class="empty">載入中…</p>
-    <p v-else-if="!groups.length" class="empty">還沒有科幹資料。</p>
+    <p v-else-if="!groups.length && !usingDefault" class="empty">還沒有科幹資料。</p>
     <section v-for="g in groups" :key="g.term" class="term">
       <h2 class="term-title">
         第 {{ g.term }} 屆<span v-if="g.term === latestTerm" class="current">網站顯示中</span>
@@ -213,11 +238,7 @@ async function submitPaste() {
         </label>
       </div>
 
-      <label class="field">
-        <span class="field-label">照片路徑（選填）</span>
-        <input v-model="form.photo" class="input" placeholder="/images/officers/115-wang.jpg" />
-        <span class="field-hint">照片要先放進專案的 public/images/ 資料夾並部署；留空會顯示名字</span>
-      </label>
+      <PhotoField v-model="form.photo" :fallback="form.name.trim().slice(-2)" />
 
       <label class="field">
         <span class="field-label">幹介貼文連結（選填）</span>
@@ -238,6 +259,23 @@ async function submitPaste() {
 </template>
 
 <style scoped>
+.default-note {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-top: 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.default-note a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .bar-actions {
   display: flex;
   gap: 8px;

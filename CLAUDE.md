@@ -8,7 +8,7 @@
   - Firebase Hosting：放網站，網址 `tcivs-cse.web.app`
   - Firebase Authentication：只開 Google 登入
   - Firestore：地區 `asia-east1`
-- 不使用 Firebase Storage。圖片（例如科幹照片）放在 `public/images/`
+- 不使用 Firebase Storage。圖片放在 `public/images/`；後台上傳的科幹／老師照片在瀏覽器壓成 400×400 JPEG，以 data 網址存在該文件的 photo 欄位（規則限制 120,000 字元）
 - 部署：GitHub Actions，push 到 main 就自動部署（用 `firebase init hosting:github` 產生）
 - 不做 Online Judge
 
@@ -29,9 +29,9 @@
 ## Firestore 資料結構
 - `announcements/{id}`：title, body, category（活動/考試/行政/其他）, pinned (bool), audience（public / school）, createdAt, updatedAt, authorUid
 - `events/{id}`：title, type（exam / activity / holiday）, start (timestamp), end (timestamp，可省略), note
-- `officers/{id}`：name, position, duty, photo（`/images/...` 路徑）, order (number), term（例如 "115"）, postUrl（幹介貼文連結，https，可省略）
+- `officers/{id}`：name, position, duty, photo（`/images/...` 路徑或上傳的 data:image 網址）, order (number), term（例如 "115"）, postUrl（幹介貼文連結，https，可省略）
 - `settings/site`：examDate（統測日期，首頁倒數用；沒填就用學校行事曆的「統一入學測驗」）, igUrl
-- `teachers/{id}`：name, title（職稱）, education, certificates, photo（`/images/...`）, order, retired (bool)。沒有資料時前台顯示 `src/constants/teachers.js`（資訊科官網抄來的）
+- `teachers/{id}`：name, title（職稱）, education, certificates, photo（`/images/...` 或 data:image）, order, retired (bool)。沒有資料時前台顯示 `src/constants/teachers.js`（資訊科官網抄來的）
 - `content/{section}`：section 是 bell（作息）/ links（常用連結）/ freshman（新生專區：steps, faq）/ building（資訊大樓）/ intro（科系簡介：lead, topics, certificates, future）；另有 updatedAt, updatedBy。沒有資料時用 `src/constants` 的預設內容
 - 學校行事曆不在 Firestore：`scripts/fetch-calendar.mjs` 從教務處公開 Google 日曆（reg@tcivs.tc.edu.tw）抓下來存成 `src/data/school-calendar.json`，每天部署時更新，前台和後台新增的 events 合併顯示（同一天同名以後台的為準）
 - `users/{uid}`：email, displayName, role, createdAt

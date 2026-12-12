@@ -108,11 +108,11 @@ export async function addOfficers(list, term, existing = []) {
     batch.set(doc(collection(db, 'officers')), {
       name: o.name.trim(),
       position: o.position.trim(),
-      duty: '',
+      duty: (o.duty ?? '').trim(),
       photo: '',
       order: Number(o.order),
       term,
-      postUrl: ''
+      postUrl: (o.postUrl ?? '').trim()
     })
     added++
   }

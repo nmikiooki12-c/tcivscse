@@ -4,6 +4,7 @@ import EditorDialog from './EditorDialog.vue'
 import { useTeachers } from '@/stores/content'
 import { saveTeacher, deleteTeacher, importTeachers, errorMessage } from '@/stores/admin'
 import { defaultTeachers, TEACHERS_SOURCE } from '@/constants/teachers'
+import PhotoField from './PhotoField.vue'
 
 // 老師介紹：「更多」頁的教師團隊。Firestore 還沒有資料時，網站顯示資訊科官網抄來的預設名單
 const notify = inject('notify')
@@ -40,8 +41,8 @@ function startEdit(t) {
 async function submit() {
   if (!form.name.trim()) return (error.value = '請輸入姓名')
   if (form.order === '' || Number.isNaN(Number(form.order))) return (error.value = '排序請填數字')
-  if (form.photo.trim() && !form.photo.trim().startsWith('/images/')) {
-    return (error.value = '照片路徑要用 /images/ 開頭，例如 /images/teachers/liu.jpg')
+  if (form.photo.trim() && !form.photo.startsWith('data:image/') && !form.photo.trim().startsWith('/images/')) {
+    return (error.value = '照片路徑要用 /images/ 開頭，或直接按「上傳照片」')
   }
   busy.value = true
   error.value = ''
@@ -147,12 +148,8 @@ const groups = computed(() => [
           <input v-model.number="form.order" type="number" class="input" required />
           <span class="field-hint">數字小的排前面</span>
         </label>
-        <label class="field">
-          <span class="field-label">照片（選填）</span>
-          <input v-model="form.photo" class="input" placeholder="/images/teachers/liu.jpg" />
-          <span class="field-hint">照片放在 public/images/ 底下</span>
-        </label>
       </div>
+      <PhotoField v-model="form.photo" :fallback="form.name.trim().slice(-2)" />
       <label class="check">
         <input v-model="form.retired" type="checkbox" />
         已退休／離校（會移到教師團隊最下面的「退休、已離校」）

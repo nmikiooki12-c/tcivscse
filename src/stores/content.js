@@ -11,6 +11,7 @@ import { EVENT_TYPE_KEYS } from '@/constants/types'
 import * as mock from '@/data/mock'
 import schoolCalendar from '@/data/school-calendar.json'
 import { defaultTeachers } from '@/constants/teachers'
+import { defaultOfficers } from '@/constants/officers'
 import { links as defaultLinks } from '@/constants/links'
 import { BELL } from '@/constants/schedule'
 import { freshmanSteps, freshmanFaq, buildingGuide, departmentIntro } from '@/constants/about'
@@ -201,10 +202,15 @@ const officersSource = shared((data, status) => {
 /** officers：最新一屆，依 order 排好；all：所有屆（後台用） */
 export function useOfficers() {
   const { data, status } = officersSource()
-  const all = computed(() => data.value ?? [])
+  // stored：Firestore 裡真正的資料（後台用）。還沒有任何資料時，前台先顯示 src/constants/officers.js 的名單
+  const stored = computed(() => data.value ?? [])
+  const usingDefault = computed(() => !isDemo && status.value !== 'loading' && !stored.value.length)
+  const all = computed(() =>
+    usingDefault.value ? defaultOfficers.map((o, i) => ({ id: `default-${i + 1}`, ...o })) : stored.value
+  )
   const term = computed(() => all.value.reduce((max, o) => (Number(o.term) > Number(max) ? o.term : max), ''))
   const officers = computed(() => all.value.filter((o) => o.term === term.value).sort((a, b) => a.order - b.order))
-  return { officers, all, term, status }
+  return { officers, all, stored, usingDefault, term, status }
 }
 
 // ---------- 老師 ----------

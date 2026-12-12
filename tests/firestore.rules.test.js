@@ -351,3 +351,29 @@ describe('老師介紹與網站內容', () => {
     await assertFails(setDoc(doc(db, 'content', 'links'), content(uid, { updatedBy: 'admin1' })))
   })
 })
+
+// ---------- 後台上傳的照片（瀏覽器壓縮後存成 data:image/...;base64） ----------
+describe('上傳的照片', () => {
+  const officerBase = { name: '江丞宇', position: '總幹', duty: '', order: 1, term: '115', postUrl: '' }
+  const smallJpeg = 'data:image/jpeg;base64,' + 'A'.repeat(40000)
+
+  it('科幹可以存壓縮過的照片，也可以存 /images/ 路徑', async () => {
+    const db = dbAs('officer')
+    await assertSucceeds(setDoc(doc(db, 'officers', 'ph1'), { ...officerBase, photo: smallJpeg }))
+    await assertSucceeds(setDoc(doc(db, 'officers', 'ph2'), { ...officerBase, photo: '/images/officers/a.jpg' }))
+    await assertSucceeds(setDoc(doc(db, 'teachers', 'ph3'), teacher({ photo: smallJpeg })))
+  })
+
+  it('太大的照片、不是圖片的 data 網址、外部網址都被擋', async () => {
+    const db = dbAs('officer')
+    const tooBig = 'data:image/jpeg;base64,' + 'A'.repeat(130000)
+    await assertFails(setDoc(doc(db, 'officers', 'ph4'), { ...officerBase, photo: tooBig }))
+    await assertFails(setDoc(doc(db, 'officers', 'ph5'), { ...officerBase, photo: 'data:text/html;base64,PHNjcmlwdD4=' }))
+    await assertFails(setDoc(doc(db, 'officers', 'ph6'), { ...officerBase, photo: 'https://evil.com/a.jpg' }))
+    await assertFails(setDoc(doc(db, 'teachers', 'ph7'), teacher({ photo: tooBig })))
+  })
+
+  it('學生不能上傳照片', async () => {
+    await assertFails(setDoc(doc(dbAs('student'), 'officers', 'ph8'), { ...officerBase, photo: smallJpeg }))
+  })
+})

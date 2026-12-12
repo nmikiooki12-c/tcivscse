@@ -42,6 +42,14 @@ service cloud.firestore {
       return value is string && value.size() <= maxLength;
     }
 
+    // 照片：放在網站裡的檔案（/images/...），或後台上傳時在瀏覽器壓縮好的圖（data:image/...;base64,）。
+    // 上傳的圖已經縮成約 400×400，限制在 120,000 字元（約 90 KB）以內，避免文件太大拖慢網站。
+    function validPhoto(value) {
+      return value == ''
+        || (value is string && value.matches('^/images/.+') && value.size() <= 300)
+        || (value is string && value.size() <= 120000 && value.matches('^data:image/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$'));
+    }
+
     function validTitle(value) {
       return value is string && value.size() > 0 && value.size() <= 100;
     }
@@ -75,7 +83,7 @@ service cloud.firestore {
         && validTitle(d.name)
         && validTitle(d.position)
         && (d.get('duty', null) == null || validText(d.duty, 200))
-        && (d.get('photo', '') == '' || (d.photo is string && d.photo.matches('^/images/.+')))
+        && validPhoto(d.get('photo', ''))
         // 幹介貼文連結（例如 IG 貼文），可以不填；填的話一定要是 https 網址
         && (d.get('postUrl', '') == '' || (validText(d.postUrl, 500) && d.postUrl.matches('^https://.+')))
         && d.order is number
@@ -90,7 +98,7 @@ service cloud.firestore {
         && (d.get('title', '') == '' || validText(d.title, 50))
         && (d.get('education', '') == '' || validText(d.education, 500))
         && (d.get('certificates', '') == '' || validText(d.certificates, 300))
-        && (d.get('photo', '') == '' || (d.photo is string && d.photo.matches('^/images/.+')))
+        && validPhoto(d.get('photo', ''))
         && d.order is number
         && (d.get('retired', false) is bool);
     }

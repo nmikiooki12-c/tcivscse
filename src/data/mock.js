@@ -1,3 +1,4 @@
+import { defaultOfficers } from '../constants/officers.js'
 // 示範資料。欄位名稱跟 CLAUDE.md 的 Firestore 結構一致。用在兩個地方：
 //   1. 還沒填 Firebase 設定時，src/stores/content.js 用它顯示畫面
 //   2. `npm run seed:emu` 把它寫進本機的 Firebase Emulator
@@ -102,22 +103,7 @@ export const announcements = [
   }
 ]
 
-// officers/{id}：第 115 屆科學會（名單來自科學會 IG 幹介貼文；負責事項、照片、貼文連結請在後台補）
-export const officers = [
-  { id: 'o1', name: '江丞宇', position: '總幹', duty: '', photo: '', order: 1, term: '115' },
-  { id: 'o2', name: '王筌功', position: '副幹', duty: '', photo: '', order: 2, term: '115' },
-  { id: 'o3', name: '陳子齊', position: '總務', duty: '', photo: '', order: 3, term: '115' },
-  { id: 'o4', name: '余宇倫', position: '文美', duty: '', photo: '', order: 4, term: '115' },
-  { id: 'o5', name: '黃宥忻', position: '文美', duty: '', photo: '', order: 5, term: '115' },
-  { id: 'o6', name: '張俊瑋', position: '攝影', duty: '', photo: '', order: 6, term: '115' },
-  { id: 'o7', name: '陳浚朋', position: '公關', duty: '', photo: '', order: 7, term: '115' },
-  { id: 'o8', name: '曾子瑜', position: '公關', duty: '', photo: '', order: 8, term: '115' },
-  { id: 'o9', name: '許祐禎', position: '活動', duty: '', photo: '', order: 9, term: '115' },
-  { id: 'o10', name: '曾筑筠', position: '活動', duty: '', photo: '', order: 10, term: '115' },
-  { id: 'o11', name: '詹曜嘉', position: '器材', duty: '', photo: '', order: 11, term: '115' },
-  { id: 'o12', name: '邱年均', position: '器材', duty: '', photo: '', order: 12, term: '115' },
-  { id: 'o13', name: '陳泓鈞', position: '機動', duty: '', photo: '', order: 13, term: '115' },
-  { id: 'o14', name: '呂碩沂', position: '機動', duty: '', photo: '', order: 14, term: '115' }
-]
+// officers/{id}：示範模式也用 src/constants/officers.js 的第 115 屆名單
+export const officers = defaultOfficers.map((o, i) => ({ id: `o${i + 1}`, ...o }))
 
 // 科學會活動紀錄（資料結構第五階段再定）
