@@ -2,7 +2,7 @@
 
 給下一屆負責科網的人。從頭讀一遍大概 10 分鐘，之後遇到事情再回來查對應的段落。
 
-- 正式網址：https://tcivs-cse.web.app
+- 正式網址：https://tcivscse.web.app
 - 原始碼：這個 GitHub repo（`main` 分支就是正式站）
 - 技術：Vite + Vue 3、Firebase（Hosting、Authentication、Firestore），沒有自己的伺服器
 
@@ -12,7 +12,7 @@
 
 | 東西 | 在哪裡 | 誰要有權限 |
 |---|---|---|
-| Firebase 專案 `tcivs-cse` | https://console.firebase.google.com | 資訊長（擁有者）＋指導老師（擁有者，避免學生畢業後沒人能進） |
+| Firebase 專案 `tcivs-cse`（網站叫 `tcivscse`，網址 https://tcivscse.web.app ） | https://console.firebase.google.com | 資訊長（擁有者）＋指導老師（擁有者，避免學生畢業後沒人能進） |
 | GitHub repo | GitHub → 這個 repo → Settings → Collaborators | 資訊長、要改網站的人 |
 | 部署用的金鑰 | GitHub repo → Settings → Secrets and variables → Actions → `FIREBASE_SERVICE_ACCOUNT_TCIVS_CSE` | 不用碰，`firebase init hosting:github` 自動建立的 |
 | 科學會 Instagram | 網址存在網站後台「行事曆」分頁下面的「網站設定」 | 帳密由科學會自己保管，**不要寫進這個 repo** |
@@ -48,7 +48,7 @@
 
 ## 3. 日常維護（都在網站後台，不用寫程式）
 
-網站上**沒有登入按鈕**（一般同學不用登入）。科幹直接打開 https://tcivs-cse.web.app/admin ，沒登入會被帶到科幹登入頁 `/login`，登入後回到後台。登入後上方導覽列和「更多」頁才會出現「後台」。
+網站上**沒有登入按鈕**（一般同學不用登入）。科幹直接打開 https://tcivscse.web.app/admin ，沒登入會被帶到科幹登入頁 `/login`，登入後回到後台。登入後上方導覽列和「更多」頁才會出現「後台」。
 
 - **發公告**：後台 → 公告 → 新增。可以選「置頂」和「顯示對象」（所有人／只給校內）
 - **行事曆**：後台 → 行事曆。類型選考試、活動、放假，顏色會自動對應。科學會頁的「活動紀錄」就是從這裡類型為「活動」的事項來的，不用另外維護
@@ -92,7 +92,7 @@
 ### 網站：push 到 main 就自動部署
 
 ```
-改程式 → git push 到 main → GitHub Actions 先跑規則測試 → 通過就建置並部署到 tcivs-cse.web.app
+改程式 → git push 到 main → GitHub Actions 先跑規則測試 → 通過就建置並部署到 tcivscse.web.app
 ```
 
 - 進度在 GitHub repo 的 **Actions** 分頁看，綠色勾勾＝部署完成，通常 3–5 分鐘
@@ -125,6 +125,17 @@ npx firebase init hosting:github
 
 它會要你登入 GitHub、輸入 repo 名稱（`帳號/repo名`），然後**自動建立部署用的 service account 並存進 GitHub secret**。
 問到 workflow 檔案已經存在、要不要覆蓋（overwrite）時，**選 No**，保留 repo 裡已經寫好的版本（裡面有規則測試）。
+
+### 第一次上線：Google 登入要用的網址（已經設定過就跳過）
+
+專案 ID 是 `tcivs-cse`，但 Hosting 網站的名字是 `tcivscse`（建立時 `tcivs-cse` 已經被用掉）。
+`src/firebase-config.js` 的 `authDomain` 用網站自己的網址 `tcivscse.web.app`，所以要在兩個地方加上它，不然登入會失敗：
+
+1. Firebase Console → Authentication → 設定 → **授權網域** → 新增 `tcivscse.web.app`（已經有就不用）
+2. Google Cloud Console（https://console.cloud.google.com ，選專案 `tcivs-cse`）→ API 和服務 → 憑證 →
+   OAuth 2.0 用戶端 ID 裡的「Web client (auto created by Google Service)」→ **已授權的重新導向 URI** → 新增
+   `https://tcivscse.web.app/__/auth/handler`
+3. 同一個地方的「OAuth 同意畫面」→ 發布狀態改成「**正式版**」（只用到 email 和名字，不需要 Google 審核）。還在「測試」的話只有測試名單裡的人能登入
 
 ---
 
@@ -186,7 +197,7 @@ npm run test:rules
 
 ## 8. 常見問題
 
-**登入按了沒反應／說網域不對**：只有 `@tcivs.tc.edu.tw` 帳號可以登入；如果用學校帳號也不行，到 Firebase Console → Authentication → Settings → 授權網域，確認 `tcivs-cse.web.app` 在清單裡。
+**登入按了沒反應／說網域不對**：只有 `@tcivs.tc.edu.tw` 帳號可以登入；如果用學校帳號也不行，到 Firebase Console → Authentication → Settings → 授權網域，確認 `tcivscse.web.app` 在清單裡。
 
 **後台進不去**：先確認是開 `/admin` 並在 `/login` 用學校帳號登入；登入了還是進不去，代表帳號的 role 不是 officer 或 admin。請 admin 在後台「權限」分頁幫你改，改完重新整理。
 
