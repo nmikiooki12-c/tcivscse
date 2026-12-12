@@ -18,7 +18,10 @@
     />
     <title>台中高工資訊科</title>
     <!-- 載入畫面：寫在這裡，JS 還沒下載完就會出現。src/utils/splash.js 負責收起來。
-         黑底：logo 的輪廓先「畫」出來、再填滿白色；下面是等寬字的 000 → 100；最後整片黑幕往上收 -->
+         黑底，整段約 2.3 秒（含最後停一下）、每次都完整跑完（src/utils/splash.js 的 SPLASH_MS 要和這裡一致）：
+           0–0.9s   logo 的輪廓沿著形狀「畫」一圈        0.9–1.3s  填滿白色
+           1.2–1.8s 「台中高工資訊科」一個字一個字升上來   0–1.8s    等寬字 000 → 100，底部細線跟著長
+           之後停一下，整片黑幕往上收、logo 往上飄走 -->
     <style>
       @property --sp-n {
         syntax: '<integer>';
@@ -46,7 +49,7 @@
         transition: transform 0.9s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.5s;
       }
       #splash.done .sp {
-        transform: translateY(-18vh);
+        transform: translateY(-22vh) scale(0.92);
         opacity: 0;
       }
       #splash .sp-mark {
@@ -64,12 +67,33 @@
         stroke-dasharray: 1;
         stroke-dashoffset: 1;
         animation:
-          sp-draw 0.9s 0.1s cubic-bezier(0.65, 0, 0.35, 1) forwards,
-          sp-fill 0.4s 0.95s ease forwards;
+          sp-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards,
+          sp-fill 0.4s 0.9s ease forwards;
       }
       #splash .sp-mark circle {
-        animation-delay: 0.7s, 1.05s;
+        animation-delay: 0.6s, 0.95s;
       }
+      /* 科名：每個字從下面的遮罩裡升上來，一個晚 60ms */
+      #splash .sp-name {
+        display: flex;
+        margin: -8px 0 0;
+        overflow: hidden;
+        font: 800 22px/1.3 'Taipei Sans TC', 'PingFang TC', 'Microsoft JhengHei UI', sans-serif;
+        letter-spacing: 0.32em;
+        margin-right: -0.32em;
+      }
+      #splash .sp-name span {
+        display: inline-block;
+        transform: translateY(110%);
+        animation: sp-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      #splash .sp-name span:nth-child(1) { animation-delay: 1.2s; }
+      #splash .sp-name span:nth-child(2) { animation-delay: 1.26s; }
+      #splash .sp-name span:nth-child(3) { animation-delay: 1.32s; }
+      #splash .sp-name span:nth-child(4) { animation-delay: 1.38s; }
+      #splash .sp-name span:nth-child(5) { animation-delay: 1.44s; }
+      #splash .sp-name span:nth-child(6) { animation-delay: 1.5s; }
+      #splash .sp-name span:nth-child(7) { animation-delay: 1.56s; }
       #splash .sp-meta {
         display: flex;
         align-items: baseline;
@@ -82,7 +106,7 @@
         min-width: 3ch;
         color: #fff;
         counter-reset: n var(--sp-n);
-        animation: sp-count 1.3s cubic-bezier(0.5, 0, 0.2, 1) forwards;
+        animation: sp-count 1.8s cubic-bezier(0.5, 0, 0.2, 1) forwards;
       }
       #splash .sp-count::after {
         content: counter(n, decimal-leading-zero);
@@ -97,7 +121,12 @@
         background: linear-gradient(90deg, #fff calc(100% - 24px), #8b3dff 0);
         transform-origin: left;
         transform: scaleX(0);
-        animation: sp-line 1.3s cubic-bezier(0.5, 0, 0.2, 1) forwards;
+        animation: sp-line 1.8s cubic-bezier(0.5, 0, 0.2, 1) forwards;
+      }
+      @keyframes sp-up {
+        to {
+          transform: none;
+        }
       }
       @keyframes sp-draw {
         to {
@@ -136,10 +165,15 @@
     <div id="splash" aria-hidden="true">
       <div class="sp">
         <svg class="sp-mark" viewBox="176 176 648 648"><g transform="matrix(0.871502,0,0,0.871502,91.765511,81.455014)"><path pathLength="1" d="M482.803,715.272C482.803,715.272 521.611,568.825 484.099,557.776C473.404,554.626 444.341,555.536 423.409,554.655C312.982,550.008 414.368,364.385 478.326,356.452C206.318,517.568 223.046,262.215 440.649,120.27C416.806,154.134 381.258,245.016 420.712,284.775C440.966,305.185 534.486,284.212 557.809,278.434C695.143,244.415 669.953,249.373 573.07,336.829C485.946,415.476 554.875,454.982 619.482,460.4C646.62,462.676 670.617,499.111 657.234,531.336C623.127,613.461 482.803,715.272 482.803,715.272Z"/></g><g transform="matrix(0.871502,0,0,0.871502,87.93938,78.91511)"><circle pathLength="1" cx="504.39" cy="807.194" r="35.964"/></g></svg>
+        <p class="sp-name"><span>台</span><span>中</span><span>高</span><span>工</span><span>資</span><span>訊</span><span>科</span></p>
         <div class="sp-meta"><span>TCIVS / CSE</span><span class="sp-count"></span></div>
       </div>
       <span class="sp-line"></span>
     </div>
+    <script>
+      // 記下載入動畫真正開始的時間：src/utils/splash.js 等整段動畫跑完才收起來
+      window.__splashStart = performance.now()
+    </script>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
