@@ -24,7 +24,10 @@ const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior(to, from, saved) {
-    return saved ?? { top: 0 }
+    if (saved) return saved
+    // 例如首頁的「作息時間 →」連到 /more#bell：捲到那一段，留出上方導覽列的高度
+    if (to.hash) return new Promise((r) => setTimeout(() => r({ el: to.hash, top: 96 }), 120))
+    return { top: 0 }
   }
 })
 

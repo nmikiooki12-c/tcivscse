@@ -1,8 +1,8 @@
 /*
- * 視覺方向：「形象官網」
- *   首頁是一整個螢幕的統測倒數，往下捲一段一段介紹（近期事項、公告、科學會、常用連結），最後是頁尾。
- *   其他頁的開頭是深色橫幅（大標題＋一句結論），下面是白色內容。
- *   深色區塊有跟著滑鼠的光暈和網格。手機上同樣的版面變成單欄，另外加底部導覽列。
+ * 視覺方向：「科辦的布告欄／校刊」
+ *   淺色為主，像排過版的刊物：報頭（日期、頁名、大標題）→ 粗線＋標題的區塊 → 細線分隔的條列。
+ *   首頁上方是統測倒數和「今天」（現在第幾節、今天有什麼事），接著是這週的七天。
+ *   只有頁尾是深色。不用光暈、漂浮光球、毛玻璃膠囊這類裝飾。手機上同樣的版面變成單欄，另外加底部導覽列。
  *
  * 色彩規則：同一種顏色在整個網站只代表一種意思
  *   紫色（--brand）     ：只用在「主要按鈕」「目前所在／今天」「游標」。文字連結不用紫色
@@ -163,7 +163,6 @@ button {
   color: #fff;
   text-shadow: none;
 }
-.hero ::selection,
 .dark ::selection,
 .site-footer ::selection {
   background: #fff;
@@ -203,91 +202,32 @@ button {
   padding: 0 var(--gutter);
 }
 
-/* ---------- 深色頁首帶 ---------- */
-.hero,
+/* ---------- 頁首（淺色，像刊物的報頭） ----------
+ * 每頁開頭：上面一行小字（科名／頁名），大標題，一句結論，底下一條細線收尾。
+ * 不用深色底、光暈、漂浮光球；頁尾才是深色。 */
+.hero {
+  position: relative;
+  color: var(--ink);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-strong);
+}
+/* 深色區塊（頁尾） */
 .dark {
   position: relative;
-  overflow: hidden;
-  isolation: isolate;
   color: #fff;
   background: var(--night);
-  --mx: 70%;
-  --my: 40%;
-}
-
-/* 網格：只在滑鼠附近亮起來 */
-.hero::before,
-.dark::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image: linear-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.08) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-position: -1px -1px;
-  -webkit-mask-image: radial-gradient(440px circle at var(--mx) var(--my), #000 0%, rgb(0 0 0 / 0.2) 45%, transparent 75%);
-  mask-image: radial-gradient(440px circle at var(--mx) var(--my), #000 0%, rgb(0 0 0 / 0.2) 45%, transparent 75%);
-  pointer-events: none;
-}
-/* 跟著滑鼠的光暈 + 底部固定的紫色光 */
-.hero::after,
-.dark::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(520px circle at var(--mx) var(--my), color-mix(in srgb, var(--brand-light) 22%, transparent), transparent 60%),
-    radial-gradient(70% 60% at 50% 115%, color-mix(in srgb, var(--brand) 60%, transparent), transparent 70%);
-  pointer-events: none;
-}
-
-/* 慢慢漂動的模糊光球 */
-.hero-orb {
-  position: absolute;
-  z-index: -2;
-  border-radius: 50%;
-  filter: blur(70px);
-  opacity: 0.4;
-  pointer-events: none;
-}
-.hero-orb--a {
-  width: 460px;
-  height: 460px;
-  right: -140px;
-  top: -180px;
-  background: var(--brand-light);
-  animation: drift-a 18s ease-in-out infinite alternate;
-}
-.hero-orb--b {
-  width: 380px;
-  height: 380px;
-  left: -160px;
-  bottom: -220px;
-  background: var(--hero-1);
-  animation: drift-b 22s ease-in-out infinite alternate;
-}
-@keyframes drift-a {
-  to {
-    transform: translate(-180px, 140px) scale(1.15);
-  }
-}
-@keyframes drift-b {
-  to {
-    transform: translate(220px, -90px) scale(0.9);
-  }
 }
 
 .hero-inner {
   position: relative;
   max-width: calc(var(--content-max) + var(--gutter) * 2);
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + var(--topnav-h) + 36px) var(--gutter) 48px;
+  padding: calc(env(safe-area-inset-top) + var(--topnav-h) + 28px) var(--gutter) 28px;
 }
 @media (min-width: 900px) {
   .hero-inner {
-    padding-top: calc(var(--topnav-h) + 88px);
-    padding-bottom: 88px;
+    padding-top: calc(var(--topnav-h) + 56px);
+    padding-bottom: 40px;
   }
 }
 
@@ -295,9 +235,10 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   min-height: 34px;
 }
-/* 小標：前面一條短線 */
+/* 小標：等寬字，前面一條短線 */
 .hero-eyebrow,
 .kicker {
   display: inline-flex;
@@ -306,26 +247,22 @@ button {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  color: var(--on-hero-2);
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
 }
-.hero-eyebrow::before,
 .kicker::before {
   content: '';
   width: 24px;
   height: 1px;
   background: currentColor;
 }
-.kicker {
-  color: var(--ink-3);
-}
 .dark .kicker {
   color: var(--on-hero-2);
 }
 
 .hero-title {
-  margin-top: 14px;
-  font-size: clamp(2.25rem, 6vw, 5rem);
+  margin-top: 10px;
+  font-size: clamp(2.125rem, 5vw, 4rem);
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: -0.02em;
@@ -343,56 +280,54 @@ button {
 
 /* 頁首的結論句 */
 .hero-lead {
-  margin-top: 12px;
+  margin-top: 10px;
   max-width: 40em;
-  font-size: clamp(1rem, 1.6vw, 1.375rem);
-  color: var(--on-hero-2);
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  color: var(--ink-2);
 }
 .hero-lead strong {
-  color: #fff;
+  color: var(--ink);
 }
 
-/* 頁首裡的小膠囊（例如「段考 剩 5 天」） */
+/* 頁首裡的一排小字（例如「● 考試 剩 5 天」），用細直線隔開，不做膠囊 */
 .hero-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 20px;
+  gap: 6px 0;
+  margin-top: 16px;
 }
 .hero-chip {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.06);
-  border: 1px solid var(--night-line);
-  backdrop-filter: blur(8px);
+  padding: 0 14px;
+  border-left: 1px solid var(--line-strong);
   font-size: 0.875rem;
-  color: #fff;
+  color: var(--ink-2);
   white-space: nowrap;
 }
-.hero-chip .dot {
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9);
+.hero-chip:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
 
-/* 頁首上的圓形按鈕（返回） */
+/* 頁首上的小按鈕（返回） */
 .hero-btn {
-  display: inline-grid;
-  place-items: center;
-  min-width: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   height: 34px;
-  padding: 0 4px;
-  border: 1px solid var(--night-line);
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.06);
-  color: #fff;
+  background: transparent;
+  color: var(--ink);
   font-size: 0.875rem;
   font-weight: 700;
-  transition: background 0.2s;
+  transition: border-color var(--dur-1);
 }
 .hero-btn:hover {
-  background: rgb(255 255 255 / 0.16);
+  border-color: var(--ink);
 }
 
 /* 頁首依序進場：每一層晚 80ms，像一層一層疊上來 */

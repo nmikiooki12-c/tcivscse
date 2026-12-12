@@ -6,7 +6,11 @@ import { links } from '@/constants/links'
 import { useSettings } from '@/stores/content'
 import { useAuth, signIn, signOut } from '@/stores/auth'
 import { SCHOOL_DOMAIN } from '@/constants/school'
-import { freshmanSteps, freshmanFaq, departmentIntro } from '@/constants/about'
+import { freshmanSteps, freshmanFaq, departmentIntro, buildingGuide } from '@/constants/about'
+import { BELL, bellStatus } from '@/constants/schedule'
+
+const bellNow = bellStatus()
+const currentSlot = bellNow.state === 'slot' ? bellNow.slot.label : null
 
 const route = useRoute()
 const { state, isAvailable, isSignedIn, isOfficer } = useAuth()
@@ -32,8 +36,8 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
             </p>
           </template>
         </div>
-        <button v-if="isSignedIn" class="hero-btn account-btn" @click="signOut">登出</button>
-        <button v-else class="account-btn account-btn--primary" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
+        <button v-if="isSignedIn" class="btn btn--plain" @click="signOut">登出</button>
+        <button v-else class="btn" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
           {{ state.busy ? '登入中…' : '登入' }}
         </button>
       </div>
@@ -83,6 +87,36 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
       </ul>
     </section>
 
+    <section id="bell" v-reveal="120" class="section">
+      <div class="section-head">
+        <h2 class="section-title">作息時間</h2>
+        <span class="head-note">以學校公告為準</span>
+      </div>
+      <table class="bell-table num">
+        <tbody>
+          <tr v-for="b in BELL" :key="b.label" :class="{ 'is-class': b.kind === 'class', 'is-now': b.label === currentSlot }">
+            <th scope="row">{{ b.label }}</th>
+            <td>{{ b.start }} – {{ b.end }}</td>
+            <td class="bell-note">{{ b.label === currentSlot ? '現在' : b.note || '' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="building" v-reveal="160" class="section">
+      <div class="section-head"><h2 class="section-title">資訊大樓</h2></div>
+      <p class="sub-lead">科辦在 1F，電腦教室在 3F</p>
+      <ul class="floors">
+        <li v-for="f in buildingGuide" :key="f.floor">
+          <span class="floor num">{{ f.floor }}</span>
+          <span>
+            <span class="floor-rooms">{{ f.rooms }}</span>
+            <span class="floor-note">{{ f.note }}</span>
+          </span>
+        </li>
+      </ul>
+    </section>
+
     </div>
     <div>
     <section id="freshman" v-reveal="120" class="section">
@@ -121,6 +155,17 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
           <p class="topic-desc">{{ t.desc }}</p>
         </li>
       </ul>
+      <h3 class="mini-title">在校可以考的證照</h3>
+      <table class="cert-table">
+        <thead>
+          <tr><th scope="col">職類</th><th scope="col">級別</th><th scope="col">大概什麼時候</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in departmentIntro.certificates" :key="c.name + c.level">
+            <td>{{ c.name }}</td><td>{{ c.level }}</td><td class="muted">{{ c.when }}</td>
+          </tr>
+        </tbody>
+      </table>
       <h3 class="mini-title">畢業以後</h3>
       <ul class="future">
         <li v-for="f in departmentIntro.future" :key="f.title">
@@ -153,28 +198,100 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
   font-size: 1.0625rem;
   font-weight: 700;
 }
+.account {
+  max-width: 560px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
 .account-sub {
   font-size: 0.8125rem;
-  color: var(--on-hero-2);
+  color: var(--ink-3);
 }
-.account-btn {
-  flex: none;
-  padding: 0 16px;
-  height: 36px;
-  border: 0;
-  border-radius: 999px;
+.head-note {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+/* 作息表：上課的列是黑字，其他時段灰字；現在這一節前面一條紫線 */
+.bell-table,
+.cert-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.bell-table th,
+.bell-table td,
+.cert-table th,
+.cert-table td {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+}
+.bell-table tr {
+  color: var(--ink-3);
+}
+.bell-table tr.is-class {
+  color: var(--ink);
+}
+.bell-table th {
+  width: 6em;
   font-weight: 700;
 }
-.account-btn--primary {
-  background: #fff;
-  color: var(--night);
+.bell-table td:nth-child(2) {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
 }
-.account-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-.small {
+.bell-note {
+  text-align: right !important;
   font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.bell-table tr.is-now th {
+  box-shadow: inset 3px 0 0 var(--brand);
+  padding-left: 12px;
+}
+.bell-table tr.is-now .bell-note {
+  color: var(--brand);
+  font-weight: 700;
+}
+.cert-table th {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  border-bottom-color: var(--line-strong);
+}
+.cert-table td:first-child {
+  font-weight: 700;
+}
+
+/* 樓層：大號樓層數字在左，由上往下是 4F → 1F，跟真的大樓一樣 */
+.floors {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.floors li {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.floor {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.floor-rooms {
+  display: block;
+  font-weight: 700;
+}
+.floor-note {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--ink-2);
 }
 
 .admin-link {

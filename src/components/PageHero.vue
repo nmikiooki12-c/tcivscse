@@ -1,6 +1,5 @@
 <script setup>
-// 每頁上方的紫色頁首：小標、頁名、一句結論（預設插槽）
-// 背景的網格和光暈會跟著滑鼠移動（v-spotlight）
+// 每頁上方的報頭：小字（科名／頁名）、大標題、一句結論（預設插槽）
 // 標題進場時會「解碼」：先是亂碼，再一個字一個字變成真正的標題（v-scramble）
 defineProps({
   title: { type: String, default: '' },
@@ -9,9 +8,7 @@ defineProps({
 </script>
 
 <template>
-  <header v-spotlight class="hero">
-    <span class="hero-orb hero-orb--a" aria-hidden="true"></span>
-    <span class="hero-orb hero-orb--b" aria-hidden="true"></span>
+  <header class="hero">
     <div class="hero-inner">
       <div class="hero-top">
         <slot name="top"><p class="hero-eyebrow">{{ eyebrow }}</p></slot>

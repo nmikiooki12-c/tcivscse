@@ -1,11 +1,18 @@
 <script setup>
 import { computed } from 'vue'
 import PageHero from '@/components/PageHero.vue'
-import { useOfficers, useEvents } from '@/stores/content'
+import { useOfficers, useEvents, useSettings } from '@/stores/content'
+import { councilAsk, councilContact } from '@/constants/about'
 import { formatDate, formatRange, eventCountdown } from '@/utils/date'
 
 // 科幹讀 Firestore（最新一屆）
 const { officers: currentOfficers, term: currentTerm, status: officersStatus } = useOfficers()
+const { settings } = useSettings()
+
+// 有事找誰：用職位對到這一屆的科幹
+const askList = computed(() =>
+  councilAsk.map((a) => ({ ...a, who: currentOfficers.value.find((o) => o.position === a.position)?.name ?? '' }))
+)
 
 // 活動紀錄 = 行事曆裡類型是「活動」的事項：過去的是紀錄，還沒到的列在「即將舉辦」。
 // 科幹在後台的行事曆新增活動，這裡就會自動出現，不用另外維護。
@@ -39,7 +46,7 @@ const actsLead = computed(() => {
   <main class="page">
     <PageHero title="科學會">
       <p v-if="currentOfficers.length" class="hero-lead">
-        第 <strong class="num">{{ currentTerm }}</strong> 屆，共 <strong>{{ currentOfficers.length }} 位科幹</strong>為大家服務
+        第 <strong class="num">{{ currentTerm }}</strong> 屆，<strong>{{ currentOfficers.length }} 位科幹</strong>。有事不知道找誰，看下面就對了
       </p>
       <p v-else-if="officersStatus === 'loading'" class="hero-lead">讀取科幹資料中…</p>
       <p v-else class="hero-lead">科幹資料還沒建立</p>
@@ -67,6 +74,32 @@ const actsLead = computed(() => {
             </div>
           </li>
         </ul>
+      </section>
+
+      <section v-reveal class="section">
+        <div class="section-head">
+          <h2 class="section-title">有事找誰</h2>
+        </div>
+        <div class="split ask-split">
+          <ul class="entries">
+            <li v-for="a in askList" :key="a.topic">
+              <div class="entry ask">
+                <span class="entry-title">{{ a.topic }}</span>
+                <span class="entry-aside"><span class="ask-pos">{{ a.position }}</span>{{ a.who }}</span>
+              </div>
+            </li>
+          </ul>
+          <dl class="contact">
+            <dt>在哪裡</dt>
+            <dd>{{ councilContact.place }}</dd>
+            <dt>什麼時候</dt>
+            <dd>{{ councilContact.meeting }}</dd>
+            <template v-if="settings.igUrl">
+              <dt>線上</dt>
+              <dd><a :href="settings.igUrl" target="_blank" rel="noopener" class="contact-link">IG 私訊科學會 ↗</a></dd>
+            </template>
+          </dl>
+        </div>
       </section>
 
       <section v-reveal class="section">
@@ -137,6 +170,38 @@ const actsLead = computed(() => {
   color: #fff;
   font-size: 0.875rem;
   font-weight: 700;
+}
+.ask .entry-title {
+  font-size: 1.0625rem;
+}
+.ask .entry-aside {
+  font-size: 1rem;
+  color: var(--ink);
+}
+.ask-pos {
+  margin-right: 10px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.contact {
+  margin: 0;
+  padding-top: 8px;
+}
+.contact dt {
+  margin-top: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.contact dd {
+  margin: 2px 0 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.contact-link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .lead {
   margin: 12px 0 8px;

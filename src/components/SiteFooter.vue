@@ -16,14 +16,14 @@ const site = [
 </script>
 
 <template>
-  <footer v-spotlight class="site-footer dark">
+  <footer class="site-footer dark">
     <div class="inner">
       <div class="top">
         <div class="about">
           <p class="big">
             台中高工<br />資訊科<span class="cursor" aria-hidden="true">_</span>
           </p>
-          <p class="muted-dark">科學會維護的科網。統測倒數、行事曆、公告都在這裡。</p>
+          <p class="muted-dark">科學會自己做、自己維護的科網。<br />內容有錯或有建議，歡迎來科辦或 IG 跟我們說。</p>
         </div>
 
         <nav class="col" aria-label="網站">

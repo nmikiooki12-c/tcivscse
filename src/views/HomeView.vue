@@ -1,11 +1,22 @@
 <script setup>
-// 首頁：形象官網的樣子。一整個螢幕的統測倒數，往下捲依序是
-// 近期事項 → 公告 → 科學會 → 常用連結（最後接 App.vue 裡的頁尾）
-import { computed } from 'vue'
+// 首頁：像布告欄。最上面是報頭（日期）→ 左邊統測倒數、右邊「今天」（現在第幾節、今天的事）
+// → 這週七天 → 近期事項 → 公告 → 科學會 → 常用連結（最後接 App.vue 裡的頁尾）
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { links } from '@/constants/links'
 import { EVENT_TYPES, categoryTone } from '@/constants/types'
-import { daysUntil, formatDate, formatFullDate, formatRange, eventCountdown, WEEKDAYS } from '@/utils/date'
+import { bellStatus } from '@/constants/schedule'
+import {
+  daysUntil,
+  formatDate,
+  formatFullDate,
+  formatRange,
+  eventCountdown,
+  eventCoversDay,
+  isSameDay,
+  startOfDay,
+  WEEKDAYS
+} from '@/utils/date'
 import { sortAnnouncements } from '@/utils/announcements'
 import RollingNumber from '@/components/RollingNumber.vue'
 import { useAuth } from '@/stores/auth'
@@ -17,28 +28,91 @@ const { events, status: eventsStatus } = useEvents()
 const { announcements, status: newsStatus } = useAnnouncements()
 const { officers: team, term } = useOfficers()
 
-const today = new Date()
-const todayLabel = `${today.getMonth() + 1} 月 ${today.getDate()} 日 星期${WEEKDAYS[today.getDay()]}`
+// 時間每 20 秒更新一次（「現在第幾節」和時鐘用）
+const now = ref(new Date())
+let timer
+onMounted(() => (timer = setInterval(() => (now.value = new Date()), 20000)))
+onBeforeUnmount(() => clearInterval(timer))
+
+const today = computed(() => startOfDay(now.value))
+const clock = computed(() => now.value.toTimeString().slice(0, 5))
+// 學年度：8 月開始是新學年，2 月到 7 月是下學期
+const schoolTerm = computed(() => {
+  const y = now.value.getFullYear() - 1911
+  const m = now.value.getMonth() + 1
+  return m >= 8 ? `${y} 學年度上學期` : m === 1 ? `${y - 1} 學年度上學期` : `${y - 1} 學年度下學期`
+})
 
 const examDate = computed(() => settings.value.examDate)
-const examDays = computed(() => (examDate.value ? daysUntil(examDate.value) : null))
+const examDays = computed(() => (examDate.value ? daysUntil(examDate.value, now.value) : null))
 const examYear = computed(() => examDate.value?.getFullYear() ?? '')
-
+const examWeeks = computed(() => (examDays.value > 0 ? Math.floor(examDays.value / 7) : 0))
 
 const activeEvents = computed(() =>
   events.value.filter((e) => eventCountdown(e).state !== 'past').sort((a, b) => a.start - b.start)
 )
 
-// 頁首的小膠囊：下一場考試、下一次放假、下一個活動
+// 倒數下面那一排：下一場考試、下一次放假、下一個活動
 const chips = computed(() =>
   ['exam', 'holiday', 'activity']
     .map((t) => {
       const e = activeEvents.value.find((x) => x.type === t)
-      return e && { type: t, tone: EVENT_TYPES[t].tone, label: EVENT_TYPES[t].label, text: eventCountdown(e).text }
+      return e && { type: t, tone: EVENT_TYPES[t].tone, title: e.title, text: eventCountdown(e).text }
     })
     .filter(Boolean)
 )
 
+// ---------- 今天 ----------
+const todayEvents = computed(() => events.value.filter((e) => eventCoversDay(e, today.value)))
+const isHolidayToday = computed(() => todayEvents.value.some((e) => e.type === 'holiday'))
+const bell = computed(() => bellStatus(now.value, { isHoliday: isHolidayToday.value }))
+const bellText = computed(() => {
+  const b = bell.value
+  switch (b.state) {
+    case 'weekend':
+      return { big: `星期${WEEKDAYS[now.value.getDay()]}`, small: '今天不用上課' }
+    case 'holiday':
+      return { big: '放假', small: '今天不用上課' }
+    case 'before':
+      return { big: '還沒上課', small: `${b.left} 分鐘後${b.next.label}` }
+    case 'slot':
+      return {
+        big: b.slot.label,
+        small: `${b.slot.start}–${b.slot.end}・還有 ${b.left} 分鐘${b.slot.kind === 'class' ? '下課' : '結束'}`
+      }
+    case 'gap':
+      return { big: '下課', small: `${b.left} 分鐘後${b.next.label}（${b.next.start}）` }
+    default:
+      return { big: '放學了', small: '明天見' }
+  }
+})
+
+// ---------- 這週（星期一到星期日） ----------
+const week = computed(() => {
+  const d = today.value
+  const monday = new Date(d)
+  monday.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(monday)
+    day.setDate(monday.getDate() + i)
+    const list = events.value.filter((e) => eventCoversDay(e, day))
+    return {
+      key: day.getTime(),
+      date: day.getDate(),
+      weekday: WEEKDAYS[day.getDay()],
+      isToday: isSameDay(day, d),
+      isPast: day < d,
+      isWeekend: i >= 5,
+      list
+    }
+  })
+})
+const weekCount = computed(() => {
+  const ids = new Set(week.value.flatMap((d) => d.list.map((e) => e.id)))
+  return ids.size
+})
+
+// ---------- 往下的區塊 ----------
 const upcoming = computed(() =>
   activeEvents.value.slice(0, 5).map((e) => ({ ...e, count: eventCountdown(e), tone: EVENT_TYPES[e.type].tone }))
 )
@@ -52,46 +126,96 @@ const quickLinks = computed(() => [
   ...links.common,
   ...(settings.value.igUrl ? [{ label: '科學會 Instagram', url: settings.value.igUrl }] : [])
 ])
-
-function scrollDown() {
-  document.getElementById('upcoming')?.scrollIntoView({ behavior: 'smooth' })
-}
 </script>
 
 <template>
   <main class="page home">
-    <!-- 1. 一整個螢幕的統測倒數 -->
-    <header v-spotlight class="hero hero--full">
-      <span class="hero-orb hero-orb--a" aria-hidden="true"></span>
-      <span class="hero-orb hero-orb--b" aria-hidden="true"></span>
-      <div class="hero-inner full-inner hero-scroll-out">
-        <p class="hero-eyebrow">台中高工資訊科・{{ todayLabel }}</p>
-        <h1 class="exam-label">距離{{ examYear ? ` ${examYear} ` : '' }}統測還有</h1>
-        <p v-if="examDays > 0 || (examDays == null && settingsStatus === 'loading')" class="exam-count num" :aria-label="examDays ? `${examDays} 天` : '載入中'">
-          <span class="exam-num"><span v-if="examDays == null" aria-hidden="true">—</span><RollingNumber v-else :value="examDays" /></span><span class="exam-unit">天</span>
-        </p>
-        <p v-else-if="examDays === 0" class="exam-word">就是今天，加油！</p>
-        <p v-else-if="examDays != null" class="exam-word">統測已結束</p>
-        <p v-else class="exam-word exam-word--muted">統測日期尚未設定</p>
-        <p v-if="examDate" class="exam-date num">{{ formatFullDate(examDate) }}</p>
-        <div v-if="chips.length" class="hero-chips">
-          <span v-for="c in chips" :key="c.type" class="hero-chip">
-            <span class="dot" :class="`dot--${c.tone}`"></span>{{ c.label }} {{ c.text }}
-          </span>
+    <!-- 報頭 + 倒數 + 今天 -->
+    <header class="masthead">
+      <div class="container">
+        <div class="dateline num">
+          <span>{{ formatFullDate(now) }}</span>
+          <span class="desktop-only">{{ schoolTerm }}</span>
         </div>
+
+        <div class="top-grid">
+          <!-- 統測倒數 -->
+          <section class="countdown" aria-labelledby="exam-label">
+            <h1 id="exam-label" class="exam-label">距離{{ examYear ? ` ${examYear} ` : '' }}統測還有</h1>
+            <p
+              v-if="examDays > 0 || (examDays == null && settingsStatus === 'loading')"
+              class="exam-count num"
+              :aria-label="examDays ? `${examDays} 天` : '載入中'"
+            >
+              <span class="exam-num"><span v-if="examDays == null" aria-hidden="true">—</span><RollingNumber v-else :value="examDays" /></span><span class="exam-unit">天</span>
+            </p>
+            <p v-else-if="examDays === 0" class="exam-word">就是今天，加油！</p>
+            <p v-else-if="examDays != null" class="exam-word">統測已結束</p>
+            <p v-else class="exam-word exam-word--muted">統測日期尚未設定</p>
+            <p v-if="examDate" class="exam-date num">
+              {{ formatFullDate(examDate) }}<template v-if="examWeeks">・大約還有 {{ examWeeks }} 週</template>
+            </p>
+            <ul v-if="chips.length" class="hero-chips" aria-label="下一個事項">
+              <li v-for="c in chips" :key="c.type" class="hero-chip">
+                <span class="dot" :class="`dot--${c.tone}`"></span>{{ c.title }}
+                <b class="chip-days num" :class="`tone-${c.tone}`">{{ c.text }}</b>
+              </li>
+            </ul>
+          </section>
+
+          <!-- 今天 -->
+          <section class="today" aria-labelledby="today-title">
+            <div class="section-head">
+              <h2 id="today-title" class="section-title">今天</h2>
+              <span class="clock num" aria-label="現在時間">{{ clock }}</span>
+            </div>
+            <div class="bell" aria-live="polite">
+              <p class="bell-big">{{ bellText.big }}</p>
+              <p class="bell-small num">{{ bellText.small }}</p>
+              <span v-if="bell.progress != null" class="bell-bar" aria-hidden="true">
+                <span :style="{ transform: `scaleX(${bell.progress})` }"></span>
+              </span>
+            </div>
+            <ul v-if="todayEvents.length" class="today-list">
+              <li v-for="e in todayEvents" :key="e.id">
+                <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>
+                <span>{{ e.title }}</span>
+              </li>
+            </ul>
+            <p v-else class="today-none">今天行事曆上沒有事情</p>
+            <RouterLink to="/more#bell" class="today-link">作息時間 →</RouterLink>
+          </section>
+        </div>
+
+        <!-- 這週 -->
+        <section class="week" aria-labelledby="week-title">
+          <h2 id="week-title" class="week-title">
+            這週<span class="muted">{{ weekCount ? `有 ${weekCount} 件事` : '沒有排定的事' }}</span>
+          </h2>
+          <RouterLink to="/calendar" class="week-grid" data-cursor="行事曆">
+            <div
+              v-for="d in week"
+              :key="d.key"
+              class="wday"
+              :class="{ 'is-today': d.isToday, 'is-past': d.isPast, 'is-weekend': d.isWeekend }"
+            >
+              <span class="wday-head num"><b>{{ d.date }}</b>{{ d.weekday }}</span>
+              <span v-for="e in d.list.slice(0, 2)" :key="e.id" class="wday-ev">
+                <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>{{ e.title }}
+              </span>
+              <span v-if="d.list.length > 2" class="wday-more">還有 {{ d.list.length - 2 }} 件</span>
+            </div>
+          </RouterLink>
+        </section>
       </div>
-      <button class="scroll-cue" aria-label="往下看近期事項" @click="scrollDown">
-        <span class="mouse" aria-hidden="true"><span class="wheel"></span></span>
-        <span>往下捲</span>
-      </button>
     </header>
 
-    <!-- 2. 近期事項 -->
+    <!-- 近期事項 -->
     <section id="upcoming" class="band" aria-labelledby="upcoming-title">
       <div class="container">
         <div v-reveal class="band-head">
           <div>
-            <p v-scramble class="kicker">01　近期事項</p>
+            <p class="kicker">近期事項</p>
             <h2 id="upcoming-title" class="display">
               接下來 <em>30 天</em>，<br />有 {{ within30 }} 件事要注意
             </h2>
@@ -121,11 +245,11 @@ function scrollDown() {
       </div>
     </section>
 
-    <!-- 3. 公告 -->
+    <!-- 公告 -->
     <section class="band band--tint" aria-labelledby="news-title">
       <div class="container news-layout">
         <div v-reveal class="news-intro">
-          <p v-scramble class="kicker">02　公告</p>
+          <p class="kicker">公告</p>
           <h2 id="news-title" class="display">最新公告</h2>
           <p class="display-lead">置頂的排在最前面。考試、活動的公告用和行事曆一樣的顏色標示。</p>
           <p v-if="!isSchoolMember" class="locked">
@@ -153,37 +277,40 @@ function scrollDown() {
       </div>
     </section>
 
-    <!-- 4. 科學會 -->
-    <section v-if="team.length" v-spotlight class="band dark" aria-labelledby="council-title">
+    <!-- 科學會 -->
+    <section v-if="team.length" class="band" aria-labelledby="council-title">
       <div class="container">
         <div v-reveal class="band-head">
           <div>
-            <p v-scramble class="kicker">03　科學會</p>
+            <p class="kicker">科學會</p>
             <h2 id="council-title" class="display">
-              第 <em>{{ term }}</em> 屆科學會，<br />{{ team.length }} 位科幹為大家服務
+              第 <em>{{ term }}</em> 屆科學會，<br />有事可以找這 {{ team.length }} 個人
             </h2>
           </div>
-          <RouterLink v-magnetic to="/council" class="btn btn--light"><span class="roll"><span>認識科學會 →</span></span></RouterLink>
+          <RouterLink to="/council" class="section-link">每個人負責什麼</RouterLink>
         </div>
         <ul class="team">
-          <li v-for="(o, i) in team" :key="o.id" v-reveal="i * 70" class="member">
+          <li v-for="(o, i) in team" :key="o.id" v-reveal="i * 50" class="member">
             <img v-if="o.photo" :src="o.photo" :alt="o.name" class="face" loading="lazy" />
             <span v-else class="face face--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
-            <span class="member-pos">{{ o.position }}</span>
-            <span class="member-name">{{ o.name }}</span>
+            <span class="member-text">
+              <span class="member-name">{{ o.name }}</span>
+              <span class="member-pos">{{ o.position }}</span>
+            </span>
           </li>
         </ul>
       </div>
     </section>
 
-    <!-- 5. 常用連結 -->
-    <section class="band" aria-labelledby="links-title">
+    <!-- 常用連結 -->
+    <section class="band band--tint" aria-labelledby="links-title">
       <div class="container">
         <div v-reveal class="band-head">
           <div>
-            <p v-scramble class="kicker">04　常用連結</p>
+            <p class="kicker">常用連結</p>
             <h2 id="links-title" class="display">課表和常用連結</h2>
           </div>
+          <RouterLink to="/more" class="section-link">新生專區、科系簡介</RouterLink>
         </div>
         <ul class="link-list link-list--2">
           <li v-for="(l, i) in quickLinks" :key="l.label" v-reveal="i * 40">
@@ -199,114 +326,302 @@ function scrollDown() {
 </template>
 
 <style scoped>
-/* ---------- 全螢幕倒數 ---------- */
-.hero--full {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+/* ---------- 報頭 ---------- */
+.masthead {
+  padding-top: calc(env(safe-area-inset-top) + var(--topnav-h) + 12px);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-strong);
 }
-.full-inner {
-  flex: 1;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+.masthead .container > * {
+  animation: rise var(--dur-3) var(--ease-out) backwards;
 }
+.masthead .container > :nth-child(2) { animation-delay: 0.08s; }
+.masthead .container > :nth-child(3) { animation-delay: 0.16s; }
+.is-loading .masthead .container > * {
+  animation-play-state: paused;
+}
+
+/* 日期列：上下兩條線夾住，像報紙的報頭 */
+.dateline {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  padding: 28px 0 36px;
+}
+@media (min-width: 900px) {
+  .top-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    gap: 64px;
+    padding: 48px 0 56px;
+  }
+  .today {
+    padding-left: 40px;
+    border-left: 1px solid var(--line);
+  }
+}
+
+/* 倒數 */
 .exam-label {
-  margin-top: 28px;
-  font-size: clamp(1.125rem, 2vw, 1.75rem);
-  font-weight: 600;
-  color: var(--on-hero-2);
+  font-size: clamp(1.0625rem, 1.6vw, 1.375rem);
+  font-weight: 700;
+  color: var(--ink-2);
 }
 .exam-count {
   display: flex;
   align-items: baseline;
-  justify-content: center;
-  gap: 0.15em;
-  margin-top: 4px;
+  gap: 0.12em;
+  margin-top: 2px;
+  margin-left: -0.04em;
   font-weight: 800;
-  line-height: 0.9;
+  line-height: 0.88;
 }
 .exam-num {
-  font-size: clamp(6.5rem, 22vw, 17rem);
-  letter-spacing: -0.05em;
-}
-/* 倒數數字：純白，不加漸層 */
-.exam-num > span[aria-hidden],
-.exam-num :deep(.digit) {
-  color: #fff;
+  font-size: clamp(6rem, 19vw, 13.5rem);
+  letter-spacing: -0.055em;
 }
 .exam-unit {
-  font-size: clamp(1.5rem, 3vw, 2.75rem);
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
 }
 .exam-word {
-  margin-top: 12px;
-  font-size: clamp(2.5rem, 6vw, 5rem);
+  margin-top: 8px;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
   font-weight: 800;
 }
 .exam-word--muted {
-  font-size: clamp(1.75rem, 4vw, 3rem);
-  color: var(--on-hero-2);
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  color: var(--ink-3);
 }
 .exam-date {
   margin-top: 14px;
   font-size: 0.9375rem;
-  color: var(--on-hero-2);
+  color: var(--ink-2);
 }
-.full-inner .hero-chips {
-  justify-content: center;
-  margin-top: 28px;
+.countdown .hero-chips {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 599.98px) {
+  .countdown .hero-chips {
+    flex-direction: column;
+  }
+  .countdown .hero-chip {
+    padding: 0;
+    border-left: 0;
+  }
+}
+.chip-days {
+  margin-left: 2px;
+  color: var(--tone);
+  font-weight: 700;
 }
 
-.scroll-cue {
+/* 今天 */
+.clock {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+.bell {
+  padding: 18px 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.bell-big {
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.bell-small {
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+/* 這一節過了多少：一條細線，紫色＝「現在」 */
+.bell-bar {
+  display: block;
+  height: 2px;
+  margin-top: 14px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bell-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  transform-origin: left;
+  transition: transform 1s linear;
+}
+.today-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.today-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+}
+.today-none {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 0.9375rem;
+}
+.today-link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.today-link:hover {
+  color: var(--ink);
+}
+
+/* 這週：七格，今天上面一條紫線 */
+.week {
+  padding-bottom: 28px;
+}
+.week-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.week-title .muted {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--ink);
+}
+.wday {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin: 0 auto 32px;
-  border: 0;
-  background: none;
-  color: rgb(255 255 255 / 0.55);
+  gap: 4px;
+  min-height: 108px;
+  padding: 10px 10px 12px;
+  border-right: 1px solid var(--line);
+  transition: background var(--dur-1);
+}
+.wday:first-child {
+  padding-left: 0;
+}
+.wday:last-child {
+  border-right: 0;
+}
+.wday-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.wday-head b {
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.wday.is-weekend .wday-head b {
+  color: var(--ink-3);
+}
+.wday.is-past {
+  opacity: 0.45;
+}
+.wday.is-today::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -2px;
+  height: 3px;
+  background: var(--brand);
+}
+.wday.is-today .wday-head b {
+  color: var(--brand);
+}
+.wday-ev {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.wday-ev .dot {
+  width: 6px;
+  height: 6px;
+  transform: translateY(-1px);
+}
+.wday-more {
   font-size: 0.75rem;
-  letter-spacing: 0.2em;
-  animation: rise 0.8s 0.6s var(--ease-out) backwards;
+  color: var(--ink-3);
 }
-.scroll-cue:hover {
-  color: #fff;
-}
-.mouse {
-  display: grid;
-  justify-items: center;
-  width: 22px;
-  height: 34px;
-  padding-top: 6px;
-  border: 1.5px solid currentColor;
-  border-radius: 12px;
-}
-.wheel {
-  width: 3px;
-  height: 7px;
-  border-radius: 2px;
-  background: currentColor;
-  animation: wheel 1.6s ease-in-out infinite;
-}
-@keyframes wheel {
-  0% {
-    opacity: 0;
-    transform: translateY(-3px);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(9px);
+@media (hover: hover) and (pointer: fine) {
+  .week-grid:hover .wday {
+    background: var(--surface-2);
   }
 }
-.scroll-cue {
-  margin-bottom: calc(32px + var(--nav-space));
+/* 手機：七格太擠，改成直的一天一列，只列有事的日子和今天 */
+@media (max-width: 719.98px) {
+  .week-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wday {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    min-height: 0;
+    padding: 10px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .wday-head {
+    width: 4.2em;
+  }
+  .wday-head b {
+    font-size: 1.125rem;
+  }
+  .wday:not(.is-today):not(:has(.wday-ev)) {
+    display: none;
+  }
+  .wday.is-today::before {
+    top: 0;
+    bottom: 0;
+    left: -12px;
+    right: auto;
+    width: 3px;
+    height: auto;
+  }
+  .wday.is-today:not(:has(.wday-ev))::after {
+    content: '今天沒事';
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
 }
 
 /* ---------- 公告 ---------- */
@@ -340,7 +655,6 @@ function scrollDown() {
 .news-btn {
   margin-top: 28px;
 }
-
 .news-list {
   align-self: start;
 }
@@ -363,54 +677,53 @@ function scrollDown() {
   margin-bottom: 4px;
 }
 
-/* ---------- 科學會 ---------- */
-.btn--light {
-  background: #fff;
-  color: var(--night);
-}
+/* ---------- 科學會：一排名牌，像辦公室門口的值日表 ---------- */
 .team {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 32px 16px;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  border-top: 1px solid var(--line-strong);
 }
 .member {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
 }
 .face {
-  width: 96px;
-  height: 96px;
+  flex: none;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   object-fit: cover;
-  transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+  transition: transform var(--dur-2) var(--ease-out);
 }
 .face--initial {
   display: grid;
   place-items: center;
-  background: var(--night-2);
-  border: 1px solid var(--night-line);
-  font-size: 1.25rem;
-  font-weight: 800;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 @media (hover: hover) {
   .member:hover .face {
-    transform: translateY(-4px);
+    transform: rotate(-6deg);
   }
 }
-.member-pos {
-  margin-top: 14px;
-  font-size: 0.8125rem;
-  color: var(--on-hero-2);
-  font-weight: 500;
+.member-text {
+  display: flex;
+  flex-direction: column;
 }
 .member-name {
   font-size: 1.0625rem;
   font-weight: 800;
 }
-
+.member-pos {
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
 </style>

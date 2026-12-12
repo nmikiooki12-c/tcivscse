@@ -22,7 +22,7 @@ function isActive(to) {
 
 const initial = computed(() => (state.user?.displayName || '').slice(0, 1))
 
-// 每頁開頭都是深色區塊，所以導覽列一開始透明；往下捲之後才加上毛玻璃底
+// 一開始和頁面同底色、沒有線；往下捲之後才在下面加一條細線，讓它和內容分開
 const scrolled = ref(false)
 const onScroll = () => (scrolled.value = window.scrollY > 24)
 onMounted(() => {
@@ -66,15 +66,13 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   inset: 0 0 auto;
   z-index: 20;
   padding-top: env(safe-area-inset-top);
-  color: #fff;
+  color: var(--ink);
+  background: var(--bg);
   view-transition-name: site-header; /* 換頁時不跟著頁面淡出，穩穩待在上面 */
-  transition: background var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+  transition: box-shadow var(--dur-2) var(--ease-out);
 }
 .site-header.is-scrolled {
-  background: rgb(11 8 32 / 0.78);
-  backdrop-filter: saturate(160%) blur(18px);
-  -webkit-backdrop-filter: saturate(160%) blur(18px);
-  box-shadow: 0 1px 0 var(--night-line);
+  box-shadow: 0 1px 0 var(--line-strong);
 }
 
 .inner {
@@ -110,9 +108,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
-  background: #fff;
-  color: var(--night);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 800;
@@ -146,7 +144,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   padding: 6px 0;
   font-size: 0.9375rem;
   font-weight: 600;
-  color: rgb(255 255 255 / 0.7);
+  color: var(--ink-2);
   transition: color var(--dur-1);
 }
 .link::after {
@@ -164,7 +162,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 }
 .link:hover,
 .link[aria-current='page'] {
-  color: #fff;
+  color: var(--ink);
 }
 .link:hover::after,
 .link[aria-current='page']::after {
@@ -172,7 +170,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   transform-origin: left;
 }
 .link[aria-current='page']::after {
-  background: var(--brand-light);
+  background: var(--brand);
 }
 
 .account {
@@ -182,14 +180,14 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   height: 38px;
   padding: 0 18px;
   border-radius: 999px;
-  background: #fff;
-  color: var(--night);
+  background: var(--brand);
+  color: var(--on-brand);
   font-weight: 700;
   font-size: 0.875rem;
-  transition: box-shadow var(--dur-2) var(--ease-out);
+  transition: background var(--dur-1);
 }
 .account:hover {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-light) 35%, transparent);
+  background: color-mix(in srgb, var(--brand) 86%, var(--ink));
 }
 .avatar {
   margin: 0 -10px;
