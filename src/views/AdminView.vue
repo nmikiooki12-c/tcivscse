@@ -71,7 +71,7 @@ const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[sta
         </button>
       </div>
       <KeepAlive>
-        <component :is="tab.component" :key="tab.key" />
+        <Transition name="swap" mode="out-in"><component :is="tab.component" :key="tab.key" /></Transition>
       </KeepAlive>
     </div>
 

@@ -33,6 +33,8 @@
 - `settings/site`：examDate（統測日期，首頁倒數用；沒填就用學校行事曆的「統一入學測驗」）, igUrl
 - `teachers/{id}`：name, title（職稱）, education, certificates, photo（`/images/...` 或 data:image）, order, retired (bool)。沒有資料時前台顯示 `src/constants/teachers.js`（資訊科官網抄來的）
 - `content/{section}`：section 是 bell（作息）/ links（常用連結）/ freshman（新生專區：steps, faq）/ building（資訊大樓）/ intro（科系簡介：lead, topics, certificates, future）；另有 updatedAt, updatedBy。沒有資料時用 `src/constants` 的預設內容
+- 資訊科官網消息不在 Firestore：`scripts/fetch-dept-news.mjs` 從資訊科官網消息公佈欄抓標題和連結存成 `src/data/dept-news.json`，每天部署時更新，公告頁列在「資訊科官網」
+- 歷屆科幹、團體照不在 Firestore：寫在 `src/constants/officers.js`（取自科學會 IG 幹介），照片在 `public/images/officers/`、`public/images/council/`
 - 學校行事曆不在 Firestore：`scripts/fetch-calendar.mjs` 從教務處公開 Google 日曆（reg@tcivs.tc.edu.tw）抓下來存成 `src/data/school-calendar.json`，每天部署時更新，前台和後台新增的 events 合併顯示（同一天同名以後台的為準）
 - `users/{uid}`：email, displayName, role, createdAt
 
@@ -42,7 +44,7 @@
 - **首頁** `/`：統測倒數（最上方，數字要大）→ 近期事項 3 到 5 則（每則顯示「剩 N 天」）→ 置頂公告
 - **行事曆** `/calendar`：可切換月曆和清單；考試、活動、放假用三種顏色區分，畫面上要有色塊說明
 - **公告** `/news`，以及單篇公告 `/news/:id`：有分類篩選，置頂的排最前面
-- **科學會** `/council`：科幹介紹（每位都點得進去 `/council/:id`，有幹介貼文連結）、活動紀錄（行事曆裡類型是「活動」且已結束的事項，依學年度分組）。選舉專區暫時不做
+- **科學會** `/council`：最上面是團體照，下面用分頁切換「本屆科幹／活動紀錄／歷屆科幹」（記在 `?tab=`）。科幹每位都點得進去 `/council/:id`（去背大頭照、幹介貼文連結）；活動紀錄是行事曆裡類型是「活動」且已結束的事項，依學年度分組；歷屆科幹是 IG 幹介封面。選舉專區暫時不做
 - **更多** `/more`：作息時間、常用連結（不放課表和校務系統）、資訊大樓、新生專區、科系簡介、教師團隊
 - **登入**：網站上暫時不放登入入口（一般同學不用登入）。科幹打開 `/admin`，沒權限會被帶到 `/login`（沒有連結的隱藏頁）
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）

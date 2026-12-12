@@ -6,6 +6,7 @@ import { useSettings, useSiteContent, useTeachers } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
 import { bellStatus } from '@/constants/schedule'
 import { TEACHERS_SOURCE } from '@/constants/teachers'
+import { departmentHistory } from '@/constants/about'
 import { safeUrl } from '@/utils/safeUrl'
 
 // 網站暫時沒有登入入口；科幹登入後這裡會多一個「後台管理」
@@ -141,6 +142,18 @@ const freshmanSteps = computed(() =>
           </tr>
         </tbody>
       </table>
+      <h3 class="mini-title">科史</h3>
+      <p class="history-summary">{{ departmentHistory.summary }}</p>
+      <ol class="heads" aria-label="歷任科主任">
+        <li v-for="(h, i) in departmentHistory.heads" :key="h.name" :class="{ 'is-now': !h.to }">
+          <span class="head-no num">第 {{ i + 1 }} 任</span>
+          <span class="head-name">{{ h.name }}</span>
+          <span class="head-years num">{{ h.from }}–{{ h.to || '現在' }}</span>
+        </li>
+      </ol>
+      <p class="exam-sites">
+        資訊科也是這些技術士檢定的術科考場：<strong>{{ departmentHistory.examSites.join('、') }}</strong>，術科在自己熟悉的教室考。
+      </p>
       <h3 class="mini-title">畢業以後</h3>
       <ul class="future">
         <li v-for="f in departmentIntro.future" :key="f.title">
@@ -423,6 +436,53 @@ const freshmanSteps = computed(() =>
 .topic-desc {
   font-size: 0.875rem;
   color: var(--ink-2);
+}
+/* 科史：歷任科主任排成一條時間軸（電腦橫的、手機直的），現任那格用「目前所在」的紫色細線 */
+.history-summary {
+  margin-top: 8px;
+  color: var(--ink-2);
+  line-height: 1.8;
+}
+.heads {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line-strong);
+}
+.heads li {
+  display: grid;
+  gap: 2px;
+  padding: 12px 10px 12px 0;
+  border-top: 2px solid transparent;
+  margin-top: -1px;
+}
+.heads li.is-now {
+  border-top-color: var(--brand);
+}
+.head-no,
+.head-years {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--ink-3);
+}
+.head-name {
+  font-weight: 700;
+}
+@media (max-width: 719.98px) {
+  .heads {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+}
+.exam-sites {
+  margin-top: 16px;
+  color: var(--ink-2);
+  line-height: 1.8;
+}
+.exam-sites strong {
+  color: var(--ink);
 }
 .future {
   margin: 0;

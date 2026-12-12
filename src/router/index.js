@@ -34,6 +34,8 @@ const router = createRouter({
   routes,
   scrollBehavior(to, from, saved) {
     if (saved) return saved
+    // 同一頁只換分頁（?tab=，例如科學會、後台），不要跳回最上面
+    if (to.path === from.path && !to.hash) return false
     // 例如首頁的「作息時間 →」連到 /more#bell：捲到那一段，留出上方導覽列的高度
     if (to.hash) return new Promise((r) => setTimeout(() => r({ el: to.hash, top: 96 }), 120))
     return { top: 0 }

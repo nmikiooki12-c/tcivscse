@@ -40,8 +40,13 @@ function back() {
 
     <div v-if="officer" class="sheet">
       <div class="profile">
-        <figure v-reveal class="portrait">
-          <img v-if="officer.photo" :src="officer.photo" :alt="officer.name" />
+        <figure v-reveal class="portrait" :class="{ 'portrait--cut': officer.portrait }">
+          <template v-if="officer.portrait">
+            <!-- 去背照站在淺灰底上，後面壓一個很大的職位字 -->
+            <span class="portrait-word" aria-hidden="true">{{ officer.position }}</span>
+            <img :key="officer.portrait" :src="officer.portrait" :alt="officer.name" class="portrait-cut" />
+          </template>
+          <img v-else-if="officer.photo" :src="officer.photo" :alt="officer.name" />
           <span v-else class="portrait-initial" aria-hidden="true">{{ officer.name.slice(-2) }}</span>
           <figcaption class="num">{{ officer.position }}・第 {{ officer.term }} 屆</figcaption>
         </figure>
@@ -138,6 +143,58 @@ function back() {
   font-size: clamp(4rem, 12vw, 8rem);
   font-weight: 800;
   letter-spacing: -0.04em;
+}
+.portrait--cut {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  background: var(--surface-2);
+}
+.portrait-word {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: clamp(6rem, 16vw, 11rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--bg);
+  user-select: none;
+}
+.portrait .portrait-cut {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 94%;
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: 50% 100%;
+  /* 去背照兩側、底部淡出，裁切的邊才不會硬生生切掉 */
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--night) 9%, var(--night) 91%, transparent), linear-gradient(to top, transparent, var(--night) 14%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, var(--night) 9%, var(--night) 91%, transparent), linear-gradient(to top, transparent, var(--night) 14%);
+  mask-composite: intersect;
+  animation: cut-in var(--dur-3) var(--ease-out) both;
+}
+.portrait--cut figcaption {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  margin: 0;
+}
+@keyframes cut-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait .portrait-cut {
+    animation: none;
+  }
 }
 .portrait figcaption {
   margin-top: 10px;

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import LogoMark from '@/components/LogoMark.vue'
 import { useSettings, useSiteContent, isDemo } from '@/stores/content'
 import { safeUrl } from '@/utils/safeUrl'
+import { departmentHistory } from '@/constants/about'
 
 const { settings } = useSettings()
 const { content } = useSiteContent()
@@ -28,6 +29,7 @@ const site = [
           <RouterLink to="/" class="foot-logo" aria-label="回首頁"><LogoMark :size="64" /></RouterLink>
           <p class="foot-name">台中高工資訊科科學會</p>
           <p class="muted-dark">科學會自己做、自己維護的科網。<br />內容有錯或有建議，歡迎來科辦或 IG 跟我們說。</p>
+          <p class="muted-dark foot-contact num">資訊科辦公室　{{ departmentHistory.contact.phone }}<br />{{ departmentHistory.contact.address }}</p>
         </div>
 
         <nav class="col" aria-label="網站">
@@ -50,6 +52,10 @@ const site = [
 </template>
 
 <style scoped>
+.foot-contact {
+  margin-top: 10px;
+  font-size: 0.8125rem;
+}
 .inner {
   max-width: calc(var(--content-max) + var(--gutter) * 2);
   margin: 0 auto;

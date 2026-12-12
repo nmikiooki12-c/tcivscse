@@ -313,7 +313,7 @@ const quickLinks = computed(() => [
           <RouterLink to="/council" class="section-link">每個人負責什麼</RouterLink>
         </div>
         <ul class="team">
-          <li v-for="(o, i) in team" :key="o.id" v-reveal="i * 50">
+          <li v-for="(o, i) in team" :key="o.id" v-reveal="(i % 6) * 50">
             <RouterLink :to="`/council/${o.id}`" class="member" data-cursor="認識">
               <img v-if="o.photo" :src="o.photo" :alt="o.name" class="face" loading="lazy" />
               <span v-else class="face face--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
@@ -753,6 +753,7 @@ const quickLinks = computed(() => [
   height: 52px;
   border-radius: 50%;
   object-fit: cover;
+  background: var(--surface-2);
 }
 .face--initial {
   display: grid;

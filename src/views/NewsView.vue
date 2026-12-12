@@ -5,26 +5,38 @@ import AnnouncementCard from '@/components/AnnouncementCard.vue'
 import PageHero from '@/components/PageHero.vue'
 import { ANNOUNCEMENT_CATEGORIES } from '@/constants/types'
 import { sortAnnouncements } from '@/utils/announcements'
-import { useAuth } from '@/stores/auth'
 import { useAnnouncements } from '@/stores/content'
+import deptNews from '@/data/dept-news.json'
 
-const { isSchoolMember } = useAuth()
 // 訪客的查詢只會拿到公開公告（規則規定），所以這裡不用再過濾
 const { announcements, status } = useAnnouncements()
 const filter = ref('全部')
-const filters = ['全部', ...ANNOUNCEMENT_CATEGORIES.map((c) => c.value)]
+// 「資訊科官網」：scripts/fetch-dept-news.mjs 每天從資訊科官網的消息公佈欄抓下來的（競賽成績、升學、營隊…），點了開官網原文
+const DEPT = '資訊科官網'
+const filters = ['全部', ...ANNOUNCEMENT_CATEGORIES.map((c) => c.value), DEPT]
+const dept = deptNews.items ?? []
+const deptPreview = dept.slice(0, 5)
 
 const list = computed(() =>
-  sortAnnouncements(
-    filter.value === '全部' ? announcements.value : announcements.value.filter((a) => a.category === filter.value)
-  )
+  filter.value === DEPT
+    ? []
+    : sortAnnouncements(
+        filter.value === '全部' ? announcements.value : announcements.value.filter((a) => a.category === filter.value)
+      )
 )
+function showDept() {
+  filter.value = DEPT
+  window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+}
 </script>
 
 <template>
   <main class="page">
     <PageHero title="公告">
       <p v-if="status === 'loading'" class="hero-lead">讀取公告中…</p>
+      <p v-else-if="filter === DEPT" class="hero-lead">
+        資訊科官網的最新 <strong class="num">{{ dept.length }}</strong> 則消息，點了開官網原文
+      </p>
       <p v-else class="hero-lead">
         共 <strong class="num">{{ list.length }}</strong> 則{{ filter === '全部' ? '' : `「${filter}」` }}公告，置頂的排在最前面
       </p>
@@ -35,22 +47,56 @@ const list = computed(() =>
       <button v-for="f in filters" :key="f" class="chip" :aria-pressed="filter === f" @click="filter = f">{{ f }}</button>
     </div>
 
-    <p v-if="!isSchoolMember" class="notice hint">
-      <AppIcon name="lock" :size="18" />
-      <span>有些公告只給校內同學看，用學校帳號登入後才看得到。</span>
-    </p>
 
-    <TransitionGroup v-if="list.length" tag="ul" name="row" class="entries entries--ruled news-list">
+    <TransitionGroup v-if="filter === DEPT" tag="ul" name="row" class="entries entries--ruled news-list">
+      <li v-for="(n, i) in dept" :key="n.id" :style="{ '--i': i }">
+        <a :href="n.url" target="_blank" rel="noopener" class="entry" data-cursor="官網 ↗">
+          <span class="entry-meta num">{{ n.date.replaceAll('-', '/') }}</span>
+          <span class="entry-title">{{ n.title }}</span>
+          <span class="entry-aside"><AppIcon name="external" :size="16" class="entry-go" /></span>
+        </a>
+      </li>
+    </TransitionGroup>
+    <TransitionGroup v-else-if="list.length" tag="ul" name="row" class="entries entries--ruled news-list">
       <li v-for="(a, i) in list" :key="a.id" :style="{ '--i': i }"><AnnouncementCard :item="a" /></li>
     </TransitionGroup>
     <p v-else-if="status === 'loading'" class="empty">載入中…</p>
     <p v-else-if="status === 'error'" class="empty">公告讀取失敗，請重新整理再試一次。</p>
     <p v-else class="empty">{{ filter === '全部' ? '目前沒有公告' : '這個分類目前沒有公告' }}</p>
+
+    <!-- 「全部」的最下面：資訊科官網最近的消息 -->
+    <section v-if="filter === '全部' && deptPreview.length" v-reveal class="section">
+      <div class="section-head">
+        <h2 class="section-title">資訊科官網消息</h2>
+        <button class="head-link" data-cursor="看全部" @click="showDept">全部 {{ dept.length }} 則 →</button>
+      </div>
+      <ul class="entries">
+        <li v-for="(n, i) in deptPreview" :key="n.id" v-reveal="i * 50">
+          <a :href="n.url" target="_blank" rel="noopener" class="entry" data-cursor="官網 ↗">
+            <span class="entry-meta num">{{ n.date.replaceAll('-', '/') }}</span>
+            <span class="entry-title">{{ n.title }}</span>
+            <span class="entry-aside"><AppIcon name="external" :size="16" class="entry-go" /></span>
+          </a>
+        </li>
+      </ul>
+    </section>
     </div>
   </main>
 </template>
 
 <style scoped>
+.head-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+  transition: color var(--dur-1);
+}
+.head-link:hover {
+  color: var(--ink);
+}
 .hint {
   margin-top: 16px;
 }

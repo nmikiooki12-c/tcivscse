@@ -29,8 +29,18 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp}'],
+        // 照片（科幹、團體照、歷屆幹介）不預先下載，看到才下載、下載過就存起來，第一次安裝才不會一次抓好幾 MB
+        globIgnores: ['images/**'],
         // Google Fonts 存到手機裡，離線打開也是同樣的字
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/images/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'site-images',
+              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 60 }
+            }
+          },
           {
             // 台北黑體切成很多小檔，用到哪份才下載哪份，下載過就存起來
             urlPattern: ({ url }) => url.pathname.startsWith('/fonts/'),

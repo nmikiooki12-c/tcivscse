@@ -17,6 +17,12 @@ const ready = computed(() => status.value === 'ready' && item.value)
 // 訪客讀不到的公告（校內公告，或根本不存在）都會被規則拒絕，兩種情況分不出來
 const locked = computed(() => status.value === 'locked')
 
+// 內文裡的網址變成可以點的連結（只認 http/https；用文字節點組出來，不用 v-html）
+const URL_RE = /(https?:\/\/[^\s<>「」（）()，。、]+)/g
+const bodyParts = computed(() =>
+  (item.value?.body ?? '').split(URL_RE).map((text, i) => ({ text, link: i % 2 === 1 }))
+)
+
 function back() {
   if (window.history.state?.back) router.back()
   else router.push('/news')
@@ -41,7 +47,7 @@ function back() {
         <span class="tag" :class="categoryTone(item.category) && `tag--${categoryTone(item.category)}`">{{ item.category }}</span>
         <span v-if="item.audience === 'school'" class="pinned"><AppIcon name="lock" :size="13" />校內</span>
       </p>
-      <div class="body">{{ item.body }}</div>
+      <div class="body"><template v-for="(p, i) in bodyParts" :key="i"><a v-if="p.link" :href="p.text" target="_blank" rel="noopener" class="body-link">{{ p.text }}</a><template v-else>{{ p.text }}</template></template></div>
     </article>
 
     <div v-else-if="locked" class="empty">
@@ -84,6 +90,11 @@ function back() {
 }
 .article {
   max-width: 760px;
+}
+.body-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-all;
 }
 .body {
   margin-top: 14px;

@@ -108,7 +108,7 @@ const listGroups = computed(() => {
     </PageHero>
 
     <div class="sheet">
-    <div class="toolbar">
+    <div v-reveal class="toolbar">
       <div class="segmented" role="tablist" aria-label="檢視方式">
         <button role="tab" :aria-selected="mode === 'month'" @click="mode = 'month'">月曆</button>
         <button role="tab" :aria-selected="mode === 'list'" @click="mode = 'list'">清單</button>
@@ -122,7 +122,8 @@ const listGroups = computed(() => {
       </ul>
     </div>
 
-    <div v-if="mode === 'month'" class="cal-layout">
+    <Transition name="swap" mode="out-in">
+    <div v-if="mode === 'month'" key="month" class="cal-layout">
       <section v-reveal class="month">
         <header class="month-head">
           <button class="icon-btn" aria-label="上個月" @click="shiftMonth(-1)"><AppIcon name="chevron-left" /></button>
@@ -135,7 +136,8 @@ const listGroups = computed(() => {
         <div class="grid weekdays" aria-hidden="true">
           <span v-for="w in WEEKDAYS" :key="w">{{ w }}</span>
         </div>
-        <div class="grid days">
+        <Transition name="swap" mode="out-in">
+        <div :key="monthLabel" class="grid days">
           <button
             v-for="c in cells"
             :key="c.date.getTime()"
@@ -156,6 +158,7 @@ const listGroups = computed(() => {
             </span>
           </button>
         </div>
+        </Transition>
         <button v-if="!isSameDay(cursor, new Date(today.getFullYear(), today.getMonth(), 1))" class="today-link" @click="goToday">回到今天</button>
       </section>
 
@@ -163,13 +166,15 @@ const listGroups = computed(() => {
         <div class="section-head">
           <h2 class="section-title num">{{ formatFullDate(selected) }}</h2>
         </div>
-        <EventList v-if="selectedEvents.length" :events="selectedEvents" />
-        <p v-else class="empty">這天沒有事項</p>
+        <Transition name="swap" mode="out-in">
+          <EventList v-if="selectedEvents.length" :key="selected.getTime()" :events="selectedEvents" />
+          <p v-else :key="`empty-${selected.getTime()}`" class="empty">這天沒有事項</p>
+        </Transition>
       </aside>
     </div>
 
-    <div v-else class="list-groups">
-      <section v-for="(g, i) in listGroups" :key="g.key" v-reveal="i * 80">
+    <div v-else key="list" class="list-groups">
+      <section v-for="(g, i) in listGroups" :key="g.key" v-reveal="(i % 6) * 60">
         <div class="section-head">
           <h2 class="section-title num">{{ g.key }}</h2>
         </div>
@@ -177,6 +182,7 @@ const listGroups = computed(() => {
       </section>
       <p v-if="!listGroups.length" class="empty">接下來沒有排定的事項</p>
     </div>
+    </Transition>
     </div>
   </main>
 </template>

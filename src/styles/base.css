@@ -56,6 +56,8 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-2: #f6f6f8;
+  --band-bg: var(--ink); /* 跑馬燈這種黑白反轉的帶子 */
+  --band-fg: var(--bg);
 
   --radius: 16px;
   --radius-sm: 10px;
@@ -109,26 +111,34 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --brand: #9d5cff; /* 調亮一點，深底上看得清楚；白字放在上面仍看得清楚 */
-  --brand-light: #c3a3ff;
-  --brand-soft: rgb(139 61 255 / 0.18);
+  /* 黑底不是純黑：帶一點點冷色的深灰，字也不是純白，看久了眼睛比較舒服。
+   * 層次由深到淺：頁尾（--night）→ 頁面（--bg）→ 區塊（--surface、--surface-2）。 */
+  --night: #09090b;
+  --brand: #a06bff; /* 調亮一點，深底上看得清楚；白字放在上面仍看得清楚 */
+  --brand-light: #c6a8ff;
+  --brand-soft: rgb(160 107 255 / 0.16);
   --logo-ink: #ffffff;
 
-  --exam: #ff6b81;
-  --exam-soft: rgb(255 107 129 / 0.16);
-  --activity: #3cc9a8;
-  --activity-soft: rgb(60 201 168 / 0.16);
-  --holiday: #f2a33a;
-  --holiday-soft: rgb(242 163 58 / 0.16);
+  /* 類型色：比淺色模式亮，但降一點飽和度，不要像霓虹燈 */
+  --exam: #ef7d8c;
+  --exam-soft: rgb(239 125 140 / 0.14);
+  --activity: #52c2a5;
+  --activity-soft: rgb(82 194 165 / 0.14);
+  --holiday: #eba54f;
+  --holiday-soft: rgb(235 165 79 / 0.14);
 
-  --ink: #f2f2f2;
-  --ink-2: #b4b4b4;
-  --ink-3: #828282;
-  --line: rgb(255 255 255 / 0.09);
-  --line-strong: rgb(255 255 255 / 0.18);
-  --bg: #0e0e0e;
-  --surface: #151515;
-  --surface-2: #1b1b1b;
+  --ink: #ececee;
+  --ink-2: #a7a7ae;
+  --ink-3: #76767e;
+  --line: rgb(255 255 255 / 0.075);
+  --line-strong: rgb(255 255 255 / 0.15);
+  --bg: #121214;
+  --surface: #18181b;
+  --surface-2: #1f1f23;
+
+  /* 跑馬燈：淺色模式是黑底白字，深色模式改成深灰底，不要一條刺眼的白帶 */
+  --band-bg: var(--surface-2);
+  --band-fg: var(--ink);
 }
 
 *,
@@ -750,6 +760,21 @@ a.entry:active {
 .page-leave-to {
   opacity: 0;
   transform: translateY(-10px);
+}
+/* 同一頁裡換內容（分頁、月曆／清單、換月份、選別天）：全站共用 <Transition name="swap" mode="out-in">。
+ * 跟進場一樣「往上浮＋淡入」，只是距離短、舊的直接淡出，切換才不會拖泥帶水。 */
+.swap-enter-active {
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+.swap-leave-active {
+  transition: opacity var(--dur-1) linear;
+}
+.swap-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.swap-leave-to {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

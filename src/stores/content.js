@@ -11,7 +11,7 @@ import { EVENT_TYPE_KEYS } from '@/constants/types'
 import * as mock from '@/data/mock'
 import schoolCalendar from '@/data/school-calendar.json'
 import { defaultTeachers } from '@/constants/teachers'
-import { defaultOfficers } from '@/constants/officers'
+import { defaultOfficers, defaultPhotoFor, portraitOf } from '@/constants/officers'
 import { links as defaultLinks } from '@/constants/links'
 import { BELL } from '@/constants/schedule'
 import { freshmanSteps, freshmanFaq, buildingGuide, departmentIntro } from '@/constants/about'
@@ -206,7 +206,11 @@ export function useOfficers() {
   const stored = computed(() => data.value ?? [])
   const usingDefault = computed(() => !isDemo && status.value !== 'loading' && !stored.value.length)
   const all = computed(() =>
-    usingDefault.value ? defaultOfficers.map((o, i) => ({ id: `default-${i + 1}`, ...o })) : stored.value
+    (usingDefault.value ? defaultOfficers.map((o, i) => ({ id: `default-${i + 1}`, ...o })) : stored.value).map((o) => {
+      // 後台還沒上傳照片的，先用科學會提供的個人照；portrait 是個人頁用的大張去背照
+      const photo = o.photo || defaultPhotoFor(o)
+      return { ...o, photo, portrait: portraitOf(photo) }
+    })
   )
   const term = computed(() => all.value.reduce((max, o) => (Number(o.term) > Number(max) ? o.term : max), ''))
   const officers = computed(() => all.value.filter((o) => o.term === term.value).sort((a, b) => a.order - b.order))

@@ -9,7 +9,7 @@ on:
     branches: [main]
   workflow_dispatch: # 也可以在 GitHub 的 Actions 頁面手動按「Run workflow」
   schedule:
-    # 每天台灣時間凌晨 3:00 重新部署一次，順便更新學校行事曆（scripts/fetch-calendar.mjs）
+    # 每天台灣時間凌晨 3:00 重新部署一次，順便更新學校行事曆（scripts/fetch-calendar.mjs）和資訊科官網消息（scripts/fetch-dept-news.mjs）
     - cron: '0 19 * * *'
 
 concurrency:
@@ -46,6 +46,7 @@ jobs:
       - run: npm ci
       # 從教務處的公開 Google 日曆抓最新的學校行事曆；抓不到會保留 repo 裡的舊資料，不會讓部署失敗
       - run: npm run calendar
+      - run: npm run dept-news
       - run: npm run build
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:

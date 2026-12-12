@@ -1,14 +1,18 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import { useOfficers, useEvents } from '@/stores/content'
+import { pastTerms, groupPhotos } from '@/constants/officers'
 import { formatDate, eventCountdown, schoolYear } from '@/utils/date'
+
+const route = useRoute()
+const router = useRouter()
 
 // 科幹讀 Firestore（最新一屆），每一位都點得進去看個人頁（/council/:id）
 const { officers: currentOfficers, term: currentTerm, status: officersStatus } = useOfficers()
 
 // 活動紀錄 = 行事曆裡類型是「活動」、而且已經結束的事項，依學年度分組（新的在上面）。
-// 科幹在後台的行事曆新增活動，結束後這裡就會自動出現，不用另外維護。
 // 只算後台新增的（科學會自己的活動）；學校行事曆同步來的（社團、運動會…）不算科學會的活動紀錄。
 const { own, status: eventsStatus } = useEvents()
 const pastGroups = computed(() => {
@@ -24,6 +28,24 @@ const pastGroups = computed(() => {
   return [...map.entries()].map(([year, list]) => ({ year, list }))
 })
 const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.length, 0))
+
+// 歷屆科幹（取自 IG 幹介貼文）；本屆已經在第一個分頁，所以不重複列
+const history = computed(() => pastTerms.filter((t) => t.term !== currentTerm.value))
+const historyPeople = computed(() => history.value.reduce((n, t) => n + t.posts.reduce((m, p) => m + p.names.length, 0), 0))
+
+// 最上面的分頁：本屆科幹／活動紀錄／歷屆科幹，記在網址（?tab=），重新整理或分享連結都會停在同一頁
+const tabs = computed(() => [
+  { key: 'officers', label: '本屆科幹', count: currentOfficers.value.length },
+  { key: 'activities', label: '活動紀錄', count: pastCount.value },
+  { key: 'history', label: '歷屆科幹', count: historyPeople.value }
+])
+const tab = computed(() => tabs.value.find((t) => t.key === route.query.tab)?.key ?? 'officers')
+function setTab(key) {
+  router.replace({ query: { ...route.query, tab: key === 'officers' ? undefined : key } })
+}
+
+// 團體照：三張可以切換，第一張預設
+const shot = ref(0)
 </script>
 
 <template>
@@ -37,55 +59,132 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
     </PageHero>
 
     <div class="sheet">
-      <section v-reveal class="section">
-        <div class="section-head">
-          <h2 class="section-title">科幹介紹</h2>
-          <span v-if="currentTerm" class="head-note num">第 {{ currentTerm }} 屆・{{ currentOfficers.length }} 位</span>
+      <!-- 團體照：像雜誌的跨頁照片，左下角壓一行屆別，右下角三張小圖切換 -->
+      <figure v-reveal class="group">
+        <div class="group-frame">
+          <Transition name="shot">
+            <img
+              :key="shot"
+              :src="groupPhotos[shot].small"
+              :srcset="`${groupPhotos[shot].small} 1000w, ${groupPhotos[shot].src} 2000w`"
+              sizes="(min-width: 1296px) 1200px, 100vw"
+              :alt="`第 ${currentTerm || 115} 屆資訊科學會團體照`"
+              class="group-img"
+              :fetchpriority="shot === 0 ? 'high' : 'auto'"
+            />
+          </Transition>
+          <figcaption class="group-cap">
+            <span class="group-term num">{{ currentTerm || '115' }}</span>
+            <span class="group-label">
+              <span class="mono">TCIVS / CSE STAFF</span>
+              <strong>資訊科學會</strong>
+            </span>
+          </figcaption>
         </div>
-        <p v-if="officersStatus === 'loading'" class="empty">載入中…</p>
-        <p v-else-if="!currentOfficers.length" class="empty">科幹資料還沒建立</p>
-        <ul v-else class="entries">
-          <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="i * 50">
-            <RouterLink :to="`/council/${o.id}`" class="entry officer" data-cursor="認識">
-              <span class="entry-meta">{{ o.position }}</span>
-              <span class="entry-title">{{ o.name }}</span>
-              <span v-if="o.duty" class="entry-sub">{{ o.duty }}</span>
-              <span class="entry-aside">
-                <img v-if="o.photo" :src="o.photo" alt="" class="avatar" loading="lazy" />
-                <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
-                <span class="entry-go" aria-hidden="true">→</span>
-              </span>
-            </RouterLink>
-          </li>
-        </ul>
-      </section>
-
-      <section v-reveal class="section">
-        <div class="section-head">
-          <h2 class="section-title">活動紀錄</h2>
-          <span v-if="pastCount" class="head-note num">共 {{ pastCount }} 場</span>
+        <div class="group-thumbs" role="group" aria-label="切換團體照">
+          <button
+            v-for="(g, i) in groupPhotos"
+            :key="g.src"
+            class="thumb"
+            :aria-pressed="shot === i"
+            :aria-label="`第 ${i + 1} 張團體照`"
+            data-cursor="換一張"
+            @click="shot = i"
+          >
+            <img :src="g.small" alt="" loading="lazy" />
+          </button>
         </div>
-        <p v-if="eventsStatus === 'loading' && !pastCount" class="empty">讀取中…</p>
-        <p v-else-if="!pastCount" class="empty">還沒有活動紀錄</p>
+      </figure>
 
-        <div v-for="g in pastGroups" :key="g.year" class="year">
-          <h3 class="year-title num">
-            <span class="year-num">{{ g.year }}</span>學年度<span class="year-count">{{ g.list.length }} 場</span>
-          </h3>
-          <ul class="entries">
-            <li v-for="(a, i) in g.list" :key="a.id" v-reveal="i * 60">
-              <div class="entry">
-                <span class="entry-meta num">
-                  <span class="entry-type"><span class="dot dot--activity"></span>活動</span>
-                  <span>{{ formatDate(a.start) }}</span>
+      <div class="segmented council-tabs" role="tablist" aria-label="科學會內容">
+        <button
+          v-for="t in tabs"
+          :key="t.key"
+          role="tab"
+          :aria-selected="tab === t.key"
+          :aria-controls="`panel-${t.key}`"
+          @click="setTab(t.key)"
+        >
+          {{ t.label }}<span v-if="t.count" class="tab-count num">{{ t.count }}</span>
+        </button>
+      </div>
+
+      <Transition name="swap" mode="out-in">
+        <!-- 本屆科幹 -->
+        <section v-if="tab === 'officers'" id="panel-officers" key="officers" class="section panel" role="tabpanel">
+          <div class="section-head">
+            <h2 class="section-title">科幹介紹</h2>
+            <span v-if="currentTerm" class="head-note num">第 {{ currentTerm }} 屆・{{ currentOfficers.length }} 位</span>
+          </div>
+          <p v-if="officersStatus === 'loading'" class="empty">載入中…</p>
+          <p v-else-if="!currentOfficers.length" class="empty">科幹資料還沒建立</p>
+          <ul v-else class="entries officer-list">
+            <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="(i % 6) * 50">
+              <RouterLink :to="`/council/${o.id}`" class="entry officer" data-cursor="認識">
+                <span class="entry-meta">{{ o.position }}</span>
+                <span class="entry-title">{{ o.name }}</span>
+                <span v-if="o.duty" class="entry-sub">{{ o.duty }}</span>
+                <span class="entry-aside">
+                  <img v-if="o.photo" :src="o.photo" alt="" class="avatar" loading="lazy" />
+                  <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
+                  <span class="entry-go" aria-hidden="true">→</span>
                 </span>
-                <span class="entry-title">{{ a.title }}</span>
-                <span v-if="a.note" class="entry-sub">{{ a.note }}</span>
-              </div>
+              </RouterLink>
             </li>
           </ul>
-        </div>
-      </section>
+        </section>
+
+        <!-- 活動紀錄 -->
+        <section v-else-if="tab === 'activities'" id="panel-activities" key="activities" class="section panel" role="tabpanel">
+          <div class="section-head">
+            <h2 class="section-title">活動紀錄</h2>
+            <span v-if="pastCount" class="head-note num">共 {{ pastCount }} 場</span>
+          </div>
+          <p v-if="eventsStatus === 'loading' && !pastCount" class="empty">讀取中…</p>
+          <p v-else-if="!pastCount" class="empty">還沒有活動紀錄。科學會辦完的活動會自動出現在這裡。</p>
+
+          <div v-for="g in pastGroups" :key="g.year" class="year">
+            <h3 class="year-title num">
+              <span class="year-num">{{ g.year }}</span>學年度<span class="year-count">{{ g.list.length }} 場</span>
+            </h3>
+            <ul class="entries">
+              <li v-for="(a, i) in g.list" :key="a.id" v-reveal="(i % 6) * 50">
+                <div class="entry">
+                  <span class="entry-meta num">
+                    <span class="entry-type"><span class="dot dot--activity"></span>活動</span>
+                    <span>{{ formatDate(a.start) }}</span>
+                  </span>
+                  <span class="entry-title">{{ a.title }}</span>
+                  <span v-if="a.note" class="entry-sub">{{ a.note }}</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- 歷屆科幹：每屆一排幹介貼文封面，點了開 IG -->
+        <section v-else id="panel-history" key="history" class="section panel" role="tabpanel">
+          <div class="section-head">
+            <h2 class="section-title">歷屆科幹</h2>
+            <span class="head-note num">{{ history.length }} 屆・{{ historyPeople }} 位</span>
+          </div>
+          <p class="history-lead">照片是各屆在科學會 IG 發的幹介，點了可以看原本的貼文。</p>
+          <div v-for="t in history" :key="t.term" class="year">
+            <h3 class="year-title num">
+              第<span class="year-num">{{ t.term }}</span>屆<span class="year-count">{{ t.posts.reduce((n, p) => n + p.names.length, 0) }} 位</span>
+            </h3>
+            <ul class="past-grid">
+              <li v-for="(p, i) in t.posts" :key="p.postUrl" v-reveal="(i % 4) * 60">
+                <a :href="p.postUrl" target="_blank" rel="noopener" class="past" data-cursor="看幹介 ↗">
+                  <span class="past-img"><img :src="p.image" :alt="`${p.position} ${p.names.join('、')}的幹介`" loading="lazy" /></span>
+                  <span class="past-pos">{{ p.position }}</span>
+                  <span class="past-names">{{ p.names.join('・') }}</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </section>
+      </Transition>
     </div>
   </main>
 </template>
@@ -95,6 +194,148 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   color: var(--ink-3);
+}
+
+/* ---------- 團體照 ---------- */
+.group {
+  margin: 8px 0 0;
+}
+.group-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  background: var(--surface-2);
+}
+@media (min-width: 900px) {
+  .group-frame {
+    aspect-ratio: 21 / 9;
+  }
+}
+.group-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+/* 底部壓暗一點，讓字壓得上去 */
+.group-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--night) 62%, transparent), transparent 46%);
+  pointer-events: none;
+}
+.group-cap {
+  position: absolute;
+  left: clamp(16px, 3vw, 32px);
+  bottom: clamp(12px, 2.4vw, 26px);
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  color: var(--on-brand);
+}
+.group-term {
+  font-size: clamp(3.5rem, 10vw, 8.5rem);
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+}
+.group-label {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 4px;
+}
+.group-label .mono {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  color: var(--on-hero-2);
+}
+.group-label strong {
+  font-size: clamp(1rem, 2vw, 1.375rem);
+}
+.group-thumbs {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.thumb {
+  width: 72px;
+  aspect-ratio: 3 / 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  opacity: 0.45;
+  outline-offset: 3px;
+  transition: opacity var(--dur-1), transform var(--dur-2) var(--ease-out);
+}
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumb[aria-pressed='true'] {
+  opacity: 1;
+  box-shadow: 0 2px 0 var(--brand); /* 目前所在 = 紫色細線 */
+}
+@media (hover: hover) {
+  .thumb:hover {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+/* 換照片：舊的淡出、新的從稍微放大淡入 */
+.shot-enter-active,
+.shot-leave-active {
+  transition: opacity var(--dur-3) var(--ease-out), transform calc(var(--dur-3) * 1.6) var(--ease-out);
+}
+.shot-enter-from {
+  opacity: 0;
+  transform: scale(1.04);
+}
+.shot-leave-to {
+  opacity: 0;
+}
+
+/* ---------- 分頁 ---------- */
+.council-tabs {
+  position: sticky;
+  top: var(--topnav-h);
+  z-index: 5;
+  margin-top: 36px;
+  background: var(--bg);
+}
+@media (max-width: 899.98px) and (hover: none) {
+  .council-tabs {
+    top: 0;
+  }
+}
+.council-tabs button {
+  font-size: 1.0625rem;
+}
+.tab-count {
+  margin-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.panel {
+  margin-top: 28px;
+}
+
+/* ---------- 本屆科幹 ---------- */
+@media (min-width: 900px) {
+  .officer-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 48px;
+  }
 }
 .officer .entry-title {
   font-size: clamp(1.25rem, 2vw, 1.5rem);
@@ -107,11 +348,12 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
 }
 .avatar {
   display: block;
-  width: 52px;
-  height: 52px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   object-fit: cover;
-  transition: transform var(--dur-2) var(--ease-spring);
+  background: var(--surface-2); /* 去背照的底色跟著深淺模式 */
+  transition: transform var(--dur-2) var(--ease-out), background var(--dur-1);
 }
 .avatar--initial {
   display: grid;
@@ -127,11 +369,12 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
     color: var(--ink);
   }
   a.entry:hover .avatar {
-    transform: rotate(-8deg) scale(1.08);
+    transform: scale(1.12);
+    background: var(--bg);
   }
 }
 
-/* 學年度：大號數字開頭，像年鑑的分隔頁 */
+/* 學年度／屆別：大號數字開頭，像年鑑的分隔頁 */
 .year {
   margin-top: 28px;
 }
@@ -156,5 +399,80 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--ink-3);
+}
+
+/* ---------- 歷屆科幹 ---------- */
+.history-lead {
+  margin-top: 12px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.past-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 16px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .past-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .past-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 32px 24px;
+  }
+}
+.past {
+  display: grid;
+  gap: 2px;
+}
+.past-img {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1;
+  margin-bottom: 8px;
+  background: var(--surface-2);
+}
+.past-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.05);
+  transition: filter var(--dur-2) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
+.past-pos {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.past-names {
+  font-weight: 700;
+  line-height: 1.4;
+}
+/* 舊照片平常是黑白（歷史感，也不會跟本屆搶），滑過或按住才顯示彩色 */
+@media (hover: hover) {
+  .past:hover .past-img img {
+    filter: none;
+    transform: scale(1.04);
+  }
+}
+@media (hover: none) {
+  .past-img img {
+    filter: grayscale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shot-enter-active,
+  .shot-leave-active {
+    transition: opacity var(--dur-1) linear;
+  }
+  .shot-enter-from {
+    transform: none;
+  }
 }
 </style>

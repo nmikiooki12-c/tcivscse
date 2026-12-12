@@ -5,7 +5,7 @@ import { useOfficers } from '@/stores/content'
 import { saveOfficer, deleteOfficer, addOfficers, errorMessage } from '@/stores/admin'
 import { parseOfficerList } from '@/utils/officerList'
 import PhotoField from './PhotoField.vue'
-import { defaultOfficers, OFFICERS_IG } from '@/constants/officers'
+import { defaultOfficers, OFFICERS_IG, defaultPhotoFor } from '@/constants/officers'
 
 const notify = inject('notify')
 // 後台只處理資料庫裡真正的資料（stored）；資料庫還是空的時候，前台顯示的是預設名單
@@ -177,7 +177,7 @@ async function submitPaste() {
       </h2>
       <ul class="admin-list">
         <li v-for="o in g.list" :key="o.id" class="admin-item">
-          <img v-if="o.photo" :src="o.photo" :alt="''" class="avatar" />
+          <img v-if="o.photo || defaultPhotoFor(o)" :src="o.photo || defaultPhotoFor(o)" :alt="''" class="avatar" />
           <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
           <div class="admin-main">
             <p class="admin-title">{{ o.name }}<span class="position">{{ o.position }}</span></p>
@@ -334,6 +334,7 @@ async function submitPaste() {
   height: 40px;
   border-radius: 50%;
   object-fit: cover;
+  background: var(--surface-2);
 }
 .avatar--initial {
   display: grid;
