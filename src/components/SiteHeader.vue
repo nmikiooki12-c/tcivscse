@@ -1,11 +1,13 @@
 <script setup>
-// 網站上方的導覽列。電腦：Logo＋文字連結＋登入；觸控手機：只有 Logo＋登入（分頁在底部導覽列）
+// 網站上方的導覽列。左邊只放 logo；電腦右邊是文字連結，觸控手機只有 logo（分頁在底部導覽列）。
+// 網站暫時沒有登入入口；科幹登入後才會多一個「後台」。
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/stores/auth'
+import LogoMark from '@/components/LogoMark.vue'
 
 const route = useRoute()
-const { state, isSignedIn, isOfficer } = useAuth()
+const { isOfficer } = useAuth()
 
 const links = computed(() => [
   { to: '/', label: '首頁' },
@@ -20,11 +22,15 @@ function isActive(to) {
   return to === '/' ? route.path === '/' : route.path.startsWith(to)
 }
 
-const initial = computed(() => (state.user?.displayName || '').slice(0, 1))
-
-// 一開始和頁面同底色、沒有線；往下捲之後才在下面加一條細線，讓它和內容分開
+// 一開始和頁面同底色、沒有線；往下捲之後才在下面加一條細線，讓它和內容分開。
+// 另外上緣有一條細細的閱讀進度（紫色＝「你現在在哪」）
 const scrolled = ref(false)
-const onScroll = () => (scrolled.value = window.scrollY > 24)
+const progress = ref(0)
+const onScroll = () => {
+  scrolled.value = window.scrollY > 24
+  const max = document.documentElement.scrollHeight - window.innerHeight
+  progress.value = max > 0 ? Math.min(1, window.scrollY / max) : 0
+}
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
@@ -34,28 +40,24 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
 <template>
   <header class="site-header" :class="{ 'is-scrolled': scrolled }">
+    <span class="progress" :style="{ transform: `scaleX(${progress})` }" aria-hidden="true"></span>
     <div class="inner">
-      <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁">
-        <span class="mark" aria-hidden="true">&lt;/&gt;</span>
-        <span class="brand-text">台中高工資訊科</span>
+      <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁" data-cursor="首頁">
+        <span class="mark"><LogoMark :size="24" /></span>
       </RouterLink>
 
       <nav class="links desktop-only" aria-label="主要導覽">
         <RouterLink
-          v-for="l in links"
+          v-for="(l, i) in links"
           :key="l.to"
           :to="l.to"
           class="link"
+          :style="{ '--i': i }"
           :aria-current="isActive(l.to) ? 'page' : undefined"
         >
           <span class="roll"><span>{{ l.label }}</span></span>
         </RouterLink>
       </nav>
-
-      <RouterLink v-magnetic to="/more" class="account" :aria-label="isSignedIn ? '帳號' : '登入'">
-        <span v-if="isSignedIn" class="avatar">{{ initial }}</span>
-        <span v-else class="roll"><span>登入</span></span>
-      </RouterLink>
     </div>
   </header>
 </template>
@@ -85,7 +87,8 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   padding: 0 var(--gutter);
   animation: nav-in var(--dur-3) var(--ease-out) backwards;
 }
-.is-loading .inner {
+.is-loading .inner,
+.is-loading .link {
   animation-play-state: paused;
 }
 @keyframes nav-in {
@@ -98,26 +101,45 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
   margin-right: auto;
-  font-weight: 800;
-  letter-spacing: 0.02em;
 }
+/* logo：白底黑圖形（深色模式也一樣是白底，所以加一圈細線讓它在白色頁面上也有邊界） */
 .mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--bg);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 800;
-  transition: transform var(--dur-2) var(--ease-out);
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #fff;
+  color: #111;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: transform var(--dur-2) var(--ease-spring);
 }
-.brand:hover .mark {
-  transform: rotate(-6deg);
+.mark :deep(svg) {
+  transition: transform var(--dur-2) var(--ease-spring);
+}
+@media (hover: hover) {
+  .brand:hover .mark {
+    transform: rotate(-8deg) scale(1.06);
+  }
+  .brand:hover .mark :deep(svg) {
+    transform: translateY(-2px);
+  }
+}
+.brand:active .mark {
+  transform: scale(0.92);
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--brand);
+  transform-origin: left;
+  transform: scaleX(0);
+  pointer-events: none;
 }
 
 .links {
@@ -133,14 +155,11 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
     gap: 18px;
   }
 }
-@media (max-width: 639.98px) and (hover: hover) {
-  .brand-text {
-    display: none;
-  }
-}
 /* 文字連結：底線從左邊長出來 */
 .link {
   position: relative;
+  animation: rise var(--dur-3) var(--ease-out) backwards;
+  animation-delay: calc(0.1s + var(--i) * 0.05s);
   padding: 6px 0;
   font-size: 0.9375rem;
   font-weight: 600;
@@ -173,23 +192,4 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   background: var(--brand);
 }
 
-.account {
-  display: grid;
-  place-items: center;
-  min-width: 38px;
-  height: 38px;
-  padding: 0 18px;
-  border-radius: 999px;
-  background: var(--brand);
-  color: var(--on-brand);
-  font-weight: 700;
-  font-size: 0.875rem;
-  transition: background var(--dur-1);
-}
-.account:hover {
-  background: color-mix(in srgb, var(--brand) 86%, var(--ink));
-}
-.avatar {
-  margin: 0 -10px;
-}
 </style>

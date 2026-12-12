@@ -104,9 +104,9 @@ export const announcements = [
 
 // officers/{id}
 export const officers = [
-  { id: 'o1', name: '王小明', position: '會長', duty: '統籌科學會事務、對外聯絡', photo: '', order: 1, term: '115' },
+  { id: 'o1', name: '王小明', position: '會長', duty: '統籌科學會事務、對外聯絡', photo: '', order: 1, term: '115', postUrl: 'https://www.instagram.com/' },
   { id: 'o2', name: '林小華', position: '副會長', duty: '協助會長、主持幹部會議', photo: '', order: 2, term: '115' },
-  { id: 'o3', name: '陳小美', position: '活動長', duty: '規劃科內活動與成果展', photo: '', order: 3, term: '115' },
+  { id: 'o3', name: '陳小美', position: '活動長', duty: '規劃科內活動與成果展', photo: '', order: 3, term: '115', postUrl: 'https://www.instagram.com/' },
   { id: 'o4', name: '張小強', position: '財務長', duty: '管理科費與收支紀錄', photo: '', order: 4, term: '115' },
   { id: 'o5', name: '李小安', position: '文書長', duty: '會議紀錄、公告撰寫', photo: '', order: 5, term: '115' },
   { id: 'o6', name: '黃小傑', position: '資訊長', duty: '維護科網與社群帳號', photo: '', order: 6, term: '115' }

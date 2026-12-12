@@ -70,12 +70,14 @@ service cloud.firestore {
     }
 
     function validOfficer(d) {
-      return d.keys().hasOnly(['name', 'position', 'duty', 'photo', 'order', 'term'])
+      return d.keys().hasOnly(['name', 'position', 'duty', 'photo', 'order', 'term', 'postUrl'])
         && d.keys().hasAll(['name', 'position', 'order', 'term'])
         && validTitle(d.name)
         && validTitle(d.position)
         && (d.get('duty', null) == null || validText(d.duty, 200))
         && (d.get('photo', '') == '' || (d.photo is string && d.photo.matches('^/images/.+')))
+        // 幹介貼文連結（例如 IG 貼文），可以不填；填的話一定要是 https 網址
+        && (d.get('postUrl', '') == '' || (validText(d.postUrl, 500) && d.postUrl.matches('^https://.+')))
         && d.order is number
         && d.term is string && d.term.matches('^[0-9]+$');
     }

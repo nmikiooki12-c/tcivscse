@@ -59,7 +59,7 @@ const list = computed(() =>
 }
 /* 切換分類時，新出現的公告一列接一列浮上來；位置改變的會滑到新位置 */
 .row-enter-active {
-  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
   transition-delay: calc(min(var(--i), 8) * 40ms);
 }
 .row-enter-from {
@@ -70,6 +70,6 @@ const list = computed(() =>
   display: none;
 }
 .row-move {
-  transition: transform 0.6s var(--ease-out);
+  transition: transform var(--dur-2) var(--ease-out);
 }
 </style>

@@ -9,7 +9,16 @@ const routes = [
   { path: '/news', name: 'news', component: () => import('@/views/NewsView.vue'), meta: { title: '公告' } },
   { path: '/news/:id', name: 'news-detail', component: () => import('@/views/NewsDetailView.vue'), props: true, meta: { title: '公告' } },
   { path: '/council', name: 'council', component: () => import('@/views/CouncilView.vue'), meta: { title: '科學會' } },
+  {
+    path: '/council/:id',
+    name: 'officer',
+    component: () => import('@/views/OfficerView.vue'),
+    props: true,
+    meta: { title: '科學會' }
+  },
   { path: '/more', name: 'more', component: () => import('@/views/MoreView.vue'), meta: { title: '更多' } },
+  // 科幹登入：網站上沒有入口（一般同學不用登入），打開 /admin 沒權限時會被帶來這裡
+  { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { title: '科幹登入' } },
   {
     path: '/admin',
     name: 'admin',
@@ -35,7 +44,7 @@ router.beforeEach(async (to) => {
   if (!to.meta.minRole) return
   await authReady() // 等 Firebase 確認登入狀態，避免重新整理時被誤擋
   if (!hasRole(to.meta.minRole)) {
-    return { name: 'more', query: { denied: '1' } }
+    return { name: 'login', query: { next: to.fullPath } }
   }
 })
 

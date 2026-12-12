@@ -1,6 +1,6 @@
 <script setup>
-// 手機（900px 以下的觸控裝置）的底部導覽列：浮在畫面底部的深色毛玻璃膠囊。
-//   - 目前分頁的 icon 後面有一顆紫色膠囊，換頁時會滑過去
+// 手機（900px 以下的觸控裝置）的底部導覽列：浮在畫面底部、和頁面同底色的一條。
+//   - 目前分頁上面有一條紫色短線（和首頁「這週」標今天的方式一樣），換頁時會滑過去
 //   - icon 被選到時變成實心，並輕輕彈一下
 //   - 往下捲時收起來，往上捲就回來，讓出閱讀空間
 // 電腦（有滑鼠）不顯示，用上方導覽列。
@@ -102,7 +102,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   bottom: calc(env(safe-area-inset-bottom) + 10px);
   z-index: 30;
   view-transition-name: bottom-nav;
-  transition: transform 0.5s var(--ease-out), opacity 0.3s;
+  transition: transform var(--dur-2) var(--ease-out), opacity 0.3s;
 }
 /* 只在「900px 以下的觸控裝置」出現；電腦就算視窗拉窄也不出現 */
 @media (max-width: 899.98px) and (hover: none) {
@@ -123,35 +123,32 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   height: 64px;
   margin: 0 auto;
   padding: 0 6px;
-  border-radius: 24px;
-  /* 深色毛玻璃：淺色、深色模式都一樣，和上方的深色導覽列是同一套 */
-  background: rgb(11 8 32 / 0.82);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-radius: 20px;
+  /* 和頁面同底色，一圈細線；不用毛玻璃和發光 */
+  background: var(--bg);
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.08),
-    0 18px 40px -16px rgb(11 8 32 / 0.6);
+    inset 0 0 0 1px var(--line-strong),
+    0 10px 30px -18px rgb(0 0 0 / 0.35);
 }
 
-/* 紫色膠囊：一格一格滑過去，停下來時只有一點點回彈 */
+/* 紫色短線：一格一格滑過去，停下來時只有一點點回彈 */
 .indicator {
   position: absolute;
-  top: 7px;
+  top: 0;
   left: 6px;
   width: calc((100% - 12px) / var(--n));
-  height: 32px;
+  height: 3px;
   display: grid;
   place-items: center;
   transform: translateX(calc(var(--i) * 100%));
-  transition: transform 0.55s var(--ease-spring), opacity 0.3s;
+  transition: transform var(--dur-2) var(--ease-spring), opacity 0.3s;
   pointer-events: none;
 }
 .indicator > span {
-  width: 52px;
+  width: 28px;
   height: 100%;
-  border-radius: 999px;
+  border-radius: 0 0 3px 3px;
   background: var(--brand);
-  box-shadow: 0 6px 16px -6px rgb(118 86 255 / 0.9);
 }
 .indicator.is-off {
   opacity: 0;
@@ -165,12 +162,12 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   justify-content: flex-start;
   gap: 5px;
   padding-top: 11px;
-  color: rgb(255 255 255 / 0.55);
+  color: var(--ink-3);
   -webkit-tap-highlight-color: transparent;
   transition: color var(--dur-2) var(--ease-out);
 }
 .tab[aria-current='page'] {
-  color: #fff;
+  color: var(--ink);
 }
 
 .ico {
@@ -186,10 +183,10 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   transform-box: fill-box;
   transform-origin: center;
   transition:
-    fill 0.35s var(--ease-out),
-    stroke 0.35s var(--ease-out),
-    transform 0.55s var(--ease-spring),
-    opacity 0.35s var(--ease-out);
+    fill var(--dur-2) var(--ease-out),
+    stroke var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-spring),
+    opacity var(--dur-2) var(--ease-out);
 }
 /* 選到時：主體變實心，畫在上面的細節改成紫色（目前所在＝紫色） */
 .tab[aria-current='page'] .body {
@@ -244,7 +241,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   opacity: 0.45;
 }
 .side {
-  transition: opacity 0.35s var(--ease-out), transform 0.55s var(--ease-spring);
+  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-spring);
   transform-box: fill-box;
 }
 .tab[aria-current='page'] .side--l {
@@ -254,7 +251,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   transform: translateX(1px);
 }
 .lead {
-  transition: transform 0.55s var(--ease-spring);
+  transition: transform var(--dur-2) var(--ease-spring);
 }
 .tab[aria-current='page'] .lead {
   transform: translateY(-1.5px);
@@ -263,6 +260,16 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 /* 更多：右上的方塊轉成菱形 */
 .tab[aria-current='page'] .turn {
   transform: rotate(45deg) scale(0.92);
+}
+
+/* 換到這一頁時 icon 彈一下 */
+.tab[aria-current='page'] .ico {
+  animation: ico-pop var(--dur-2) var(--ease-spring);
+}
+@keyframes ico-pop {
+  from {
+    transform: scale(0.7) translateY(3px);
+  }
 }
 
 /* 手指按下去時縮一點，放開彈回來 */

@@ -157,7 +157,7 @@ button:hover {
   background: rgb(255 255 255 / 0.12);
 }
 .sel-enter-active {
-  transition: opacity 0.25s var(--ease-out), scale 0.45s var(--ease-spring), translate 0.45s var(--ease-out);
+  transition: opacity var(--dur-1) var(--ease-out), scale var(--dur-2) var(--ease-spring), translate var(--dur-2) var(--ease-out);
 }
 .sel-leave-active {
   transition: opacity 0.15s, scale 0.15s;

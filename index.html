@@ -26,7 +26,7 @@
         display: grid;
         place-items: center;
         color: #fff;
-        background: radial-gradient(70% 60% at 50% 115%, rgb(75 43 209 / 0.6), transparent 70%), #0b0820;
+        background: #0b0820;
         font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', sans-serif;
         clip-path: inset(0 0 0 0);
         transition: clip-path 0.8s cubic-bezier(0.7, 0, 0.2, 1);
@@ -45,25 +45,15 @@
         opacity: 0;
       }
       #splash .sp-mark {
-        font: 800 44px/1 ui-monospace, 'Cascadia Code', Consolas, monospace;
-        letter-spacing: -0.04em;
-      }
-      #splash .sp-mark span {
-        display: inline-block;
+        width: 64px;
+        height: 64px;
         animation: sp-in 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-      }
-      #splash .sp-mark span:nth-child(2) {
-        animation-delay: 0.12s;
-        color: #b9a8ff;
-      }
-      #splash .sp-mark span:nth-child(3) {
-        animation-delay: 0.24s;
       }
       #splash .sp-name {
         font-size: 15px;
         letter-spacing: 0.4em;
         margin-right: -0.4em;
-        color: #d8d0ff;
+        color: rgb(255 255 255 / 0.75);
         animation: sp-fade 0.8s 0.35s ease backwards;
       }
       #splash .sp-bar {
@@ -116,7 +106,7 @@
     </script>
     <div id="splash" aria-hidden="true">
       <div class="sp">
-        <div class="sp-mark"><span>&lt;</span><span>/</span><span>&gt;</span></div>
+        <svg class="sp-mark" viewBox="176 176 648 648" fill="#fff" stroke="#fff" stroke-width="9.56" stroke-linejoin="round"><g transform="matrix(0.871502,0,0,0.871502,91.765511,81.455014)"><path d="M482.803,715.272C482.803,715.272 521.611,568.825 484.099,557.776C473.404,554.626 444.341,555.536 423.409,554.655C312.982,550.008 414.368,364.385 478.326,356.452C206.318,517.568 223.046,262.215 440.649,120.27C416.806,154.134 381.258,245.016 420.712,284.775C440.966,305.185 534.486,284.212 557.809,278.434C695.143,244.415 669.953,249.373 573.07,336.829C485.946,415.476 554.875,454.982 619.482,460.4C646.62,462.676 670.617,499.111 657.234,531.336C623.127,613.461 482.803,715.272 482.803,715.272Z"/></g><g transform="matrix(0.871502,0,0,0.871502,87.93938,78.91511)"><circle cx="504.39" cy="807.194" r="35.964"/></g></svg>
         <div class="sp-name">台中高工資訊科</div>
         <div class="sp-bar"></div>
       </div>

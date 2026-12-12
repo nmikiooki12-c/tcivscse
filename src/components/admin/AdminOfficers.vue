@@ -27,7 +27,8 @@ const empty = () => {
     duty: '',
     photo: '',
     order: sameTerm.length ? Math.max(...sameTerm.map((o) => o.order)) + 1 : 1,
-    term: latestTerm.value || ''
+    term: latestTerm.value || '',
+    postUrl: ''
   }
 }
 const form = reactive(empty())
@@ -43,7 +44,7 @@ function startNew() {
   open.value = true
 }
 function startEdit(o) {
-  Object.assign(form, { name: o.name, position: o.position, duty: o.duty, photo: o.photo, order: o.order, term: o.term })
+  Object.assign(form, { name: o.name, position: o.position, duty: o.duty, photo: o.photo, order: o.order, term: o.term, postUrl: o.postUrl ?? '' })
   editingId.value = o.id
   error.value = ''
   open.value = true
@@ -56,6 +57,9 @@ async function submit() {
   if (form.order === '' || Number.isNaN(Number(form.order))) return (error.value = '排序請填數字')
   if (form.photo.trim() && !form.photo.trim().startsWith('/images/')) {
     return (error.value = '照片路徑要用 /images/ 開頭，例如 /images/officers/115-wang.jpg')
+  }
+  if (form.postUrl.trim() && !/^https:\/\/.+/.test(form.postUrl.trim())) {
+    return (error.value = '幹介貼文連結要用 https:// 開頭')
   }
   busy.value = true
   error.value = ''
@@ -146,6 +150,12 @@ async function remove() {
         <span class="field-label">照片路徑（選填）</span>
         <input v-model="form.photo" class="input" placeholder="/images/officers/115-wang.jpg" />
         <span class="field-hint">照片要先放進專案的 public/images/ 資料夾並部署；留空會顯示名字</span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">幹介貼文連結（選填）</span>
+        <input v-model="form.postUrl" type="url" class="input" placeholder="https://www.instagram.com/p/..." />
+        <span class="field-hint">科學會 IG 上介紹這位科幹的貼文，會出現在科幹個人頁</span>
       </label>
 
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>

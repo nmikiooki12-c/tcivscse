@@ -1,5 +1,5 @@
 <script setup>
-// 簡單的線條 icon（24×24），不用另外裝 icon 套件
+// 簡單的線條 icon（24×24），不用另外裝 icon 套件。出現時線條會被「畫」出來，滑過連結時再畫一次
 defineProps({
   name: { type: String, required: true },
   size: { type: [Number, String], default: 24 }
@@ -33,7 +33,9 @@ const PATHS = {
     stroke-linecap="round"
     stroke-linejoin="round"
     aria-hidden="true"
+    class="app-icon"
   >
-    <path :d="PATHS[name]" />
+    <!-- pathLength=1：讓「畫出來」的動畫不用管每條線多長（見 base.css 的 .app-icon） -->
+    <path :d="PATHS[name]" pathLength="1" />
   </svg>
 </template>

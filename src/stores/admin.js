@@ -87,7 +87,8 @@ export async function saveOfficer(id, form) {
     duty: form.duty.trim(),
     photo: form.photo.trim(),
     order: Number(form.order),
-    term: String(form.term).trim()
+    term: String(form.term).trim(),
+    postUrl: (form.postUrl ?? '').trim()
   }
   if (id) {
     await setDoc(doc(db, 'officers', id), data)

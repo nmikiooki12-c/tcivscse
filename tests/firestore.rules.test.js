@@ -246,6 +246,15 @@ describe('科幹', () => {
     )
   })
 
+  it('科幹資料的幹介貼文連結只能是 https 網址', async () => {
+    const db = dbAs('officer')
+    const base = { name: '王小明', position: '會長', order: 1, term: '115' }
+    await assertSucceeds(setDoc(doc(db, 'officers', 'p1'), { ...base, postUrl: 'https://www.instagram.com/p/abc/' }))
+    await assertSucceeds(setDoc(doc(db, 'officers', 'p2'), { ...base, postUrl: '' }))
+    await assertFails(setDoc(doc(db, 'officers', 'p3'), { ...base, postUrl: 'javascript:alert(1)' }))
+    await assertFails(setDoc(doc(db, 'officers', 'p4'), { ...base, postUrl: 'http://example.com/' }))
+  })
+
   it('不能改任何人的 role', async () => {
     const db = dbAs('officer')
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { role: 'officer' }))

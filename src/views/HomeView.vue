@@ -19,10 +19,9 @@ import {
 } from '@/utils/date'
 import { sortAnnouncements } from '@/utils/announcements'
 import RollingNumber from '@/components/RollingNumber.vue'
-import { useAuth } from '@/stores/auth'
+import TickerBand from '@/components/TickerBand.vue'
 import { useEvents, useAnnouncements, useSettings, useOfficers } from '@/stores/content'
 
-const { isSchoolMember } = useAuth()
 const { settings, status: settingsStatus } = useSettings()
 const { events, status: eventsStatus } = useEvents()
 const { announcements, status: newsStatus } = useAnnouncements()
@@ -118,11 +117,15 @@ const upcoming = computed(() =>
 )
 const within30 = computed(() => activeEvents.value.filter((e) => daysUntil(e.start) <= 30).length)
 
+// 跑馬燈：接下來 8 件事
+const ticker = computed(() =>
+  activeEvents.value.slice(0, 8).map((e) => ({ id: e.id, title: e.title, tone: EVENT_TYPES[e.type].tone, text: eventCountdown(e).text }))
+)
+
 // 訪客查不到校內公告（規則擋掉），所以這裡拿到的就是「看得到的」公告
 const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0, 4))
 
 const quickLinks = computed(() => [
-  ...links.timetable,
   ...links.common,
   ...(settings.value.igUrl ? [{ label: '科學會 Instagram', url: settings.value.igUrl }] : [])
 ])
@@ -140,7 +143,7 @@ const quickLinks = computed(() => [
 
         <div class="top-grid">
           <!-- 統測倒數 -->
-          <section class="countdown" aria-labelledby="exam-label">
+          <section class="countdown scroll-drift" aria-labelledby="exam-label">
             <h1 id="exam-label" class="exam-label">距離{{ examYear ? ` ${examYear} ` : '' }}統測還有</h1>
             <p
               v-if="examDays > 0 || (examDays == null && settingsStatus === 'loading')"
@@ -164,7 +167,7 @@ const quickLinks = computed(() => [
           </section>
 
           <!-- 今天 -->
-          <section class="today" aria-labelledby="today-title">
+          <section class="today scroll-drift scroll-drift--fast" aria-labelledby="today-title">
             <div class="section-head">
               <h2 id="today-title" class="section-title">今天</h2>
               <span class="clock num" aria-label="現在時間">{{ clock }}</span>
@@ -210,6 +213,8 @@ const quickLinks = computed(() => [
       </div>
     </header>
 
+    <TickerBand :items="ticker" />
+
     <!-- 近期事項 -->
     <section id="upcoming" class="band" aria-labelledby="upcoming-title">
       <div class="container">
@@ -252,9 +257,6 @@ const quickLinks = computed(() => [
           <p class="kicker">公告</p>
           <h2 id="news-title" class="display">最新公告</h2>
           <p class="display-lead">置頂的排在最前面。考試、活動的公告用和行事曆一樣的顏色標示。</p>
-          <p v-if="!isSchoolMember" class="locked">
-            <AppIcon name="lock" :size="16" />校內公告要用學校帳號登入才看得到
-          </p>
           <RouterLink v-magnetic to="/news" class="btn news-btn"><span class="roll"><span>全部公告 →</span></span></RouterLink>
         </div>
 
@@ -290,13 +292,15 @@ const quickLinks = computed(() => [
           <RouterLink to="/council" class="section-link">每個人負責什麼</RouterLink>
         </div>
         <ul class="team">
-          <li v-for="(o, i) in team" :key="o.id" v-reveal="i * 50" class="member">
-            <img v-if="o.photo" :src="o.photo" :alt="o.name" class="face" loading="lazy" />
-            <span v-else class="face face--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
-            <span class="member-text">
-              <span class="member-name">{{ o.name }}</span>
-              <span class="member-pos">{{ o.position }}</span>
-            </span>
+          <li v-for="(o, i) in team" :key="o.id" v-reveal="i * 50">
+            <RouterLink :to="`/council/${o.id}`" class="member" data-cursor="認識">
+              <img v-if="o.photo" :src="o.photo" :alt="o.name" class="face" loading="lazy" />
+              <span v-else class="face face--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
+              <span class="member-text">
+                <span class="member-name">{{ o.name }}</span>
+                <span class="member-pos">{{ o.position }}</span>
+              </span>
+            </RouterLink>
           </li>
         </ul>
       </div>
@@ -308,9 +312,9 @@ const quickLinks = computed(() => [
         <div v-reveal class="band-head">
           <div>
             <p class="kicker">常用連結</p>
-            <h2 id="links-title" class="display">課表和常用連結</h2>
+            <h2 id="links-title" class="display">常用連結</h2>
           </div>
-          <RouterLink to="/more" class="section-link">新生專區、科系簡介</RouterLink>
+          <RouterLink to="/more" class="section-link">作息時間、新生專區</RouterLink>
         </div>
         <ul class="link-list link-list--2">
           <li v-for="(l, i) in quickLinks" :key="l.label" v-reveal="i * 40">
@@ -497,7 +501,12 @@ const quickLinks = computed(() => [
 
 /* 這週：七格，今天上面一條紫線 */
 .week {
+  /* 有自己的底色、疊在上面：往下捲時倒數會滑到這一段「底下」（視差） */
+  position: relative;
+  z-index: 1;
+  padding-top: 4px;
   padding-bottom: 28px;
+  background: var(--bg);
 }
 .week-title {
   display: flex;
@@ -625,9 +634,6 @@ const quickLinks = computed(() => [
 }
 
 /* ---------- 公告 ---------- */
-.band--tint {
-  background: var(--surface-2);
-}
 .news-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -643,14 +649,6 @@ const quickLinks = computed(() => [
     position: sticky;
     top: calc(var(--topnav-h) + 40px);
   }
-}
-.locked {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 16px;
-  font-size: 0.875rem;
-  color: var(--ink-3);
 }
 .news-btn {
   margin-top: 28px;
@@ -695,11 +693,11 @@ const quickLinks = computed(() => [
 }
 .face {
   flex: none;
+  transition: transform var(--dur-2) var(--ease-spring);
   width: 52px;
   height: 52px;
   border-radius: 50%;
   object-fit: cover;
-  transition: transform var(--dur-2) var(--ease-out);
 }
 .face--initial {
   display: grid;
@@ -709,10 +707,19 @@ const quickLinks = computed(() => [
   font-size: 0.875rem;
   font-weight: 700;
 }
-@media (hover: hover) {
-  .member:hover .face {
-    transform: rotate(-6deg);
+@media (hover: hover) and (pointer: fine) {
+  .member {
+    transition: padding var(--dur-2) var(--ease-out);
   }
+  .member:hover {
+    padding-left: 10px;
+  }
+  .member:hover .face {
+    transform: rotate(-8deg) scale(1.08);
+  }
+}
+.member:active {
+  opacity: 0.6;
 }
 .member-text {
   display: flex;

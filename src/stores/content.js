@@ -57,7 +57,8 @@ function mapOfficer(snap) {
     duty: d.duty ?? '',
     photo: d.photo ?? '',
     order: Number(d.order ?? 0),
-    term: String(d.term ?? '')
+    term: String(d.term ?? ''),
+    postUrl: d.postUrl ?? ''
   }
 }
 

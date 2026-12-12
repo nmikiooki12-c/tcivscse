@@ -1,5 +1,6 @@
 <script setup>
 import { links } from '@/constants/links'
+import LogoMark from '@/components/LogoMark.vue'
 import { useSettings, isDemo } from '@/stores/content'
 
 const { settings } = useSettings()
@@ -20,19 +21,14 @@ const site = [
     <div class="inner">
       <div class="top">
         <div class="about">
-          <p class="big">
-            台中高工<br />資訊科<span class="cursor" aria-hidden="true">_</span>
-          </p>
+          <RouterLink to="/" class="foot-logo" aria-label="回首頁"><LogoMark :size="44" /></RouterLink>
+          <p class="foot-name">台中高工資訊科科學會</p>
           <p class="muted-dark">科學會自己做、自己維護的科網。<br />內容有錯或有建議，歡迎來科辦或 IG 跟我們說。</p>
         </div>
 
         <nav class="col" aria-label="網站">
           <p class="col-title">網站</p>
           <RouterLink v-for="l in site" :key="l.to" :to="l.to">{{ l.label }}</RouterLink>
-        </nav>
-        <nav class="col" aria-label="課表">
-          <p class="col-title">課表</p>
-          <a v-for="l in links.timetable" :key="l.label" :href="l.url" target="_blank" rel="noopener">{{ l.label }} ↗</a>
         </nav>
         <nav class="col" aria-label="常用連結">
           <p class="col-title">常用連結</p>
@@ -71,27 +67,35 @@ const site = [
 }
 @media (min-width: 900px) {
   .top {
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 2fr 1fr 1fr;
   }
   .about {
     grid-column: auto;
   }
 }
 
-.big {
-  font-size: clamp(2rem, 4vw, 3.25rem);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+/* logo：白底黑圖形，和上方導覽列一樣；滑過時輕輕轉一下 */
+.foot-logo {
+  display: inline-grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background: #fff;
+  color: #111;
+  transition: transform var(--dur-2) var(--ease-spring);
 }
-.cursor {
-  color: #fff;
-  animation: blink 1.1s steps(1) infinite;
-}
-@keyframes blink {
-  50% {
-    opacity: 0;
+@media (hover: hover) {
+  .foot-logo:hover {
+    transform: rotate(-8deg) scale(1.05);
   }
+}
+.foot-name {
+  margin-top: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: rgb(255 255 255 / 0.6);
 }
 .muted-dark {
   margin-top: 14px;
@@ -116,7 +120,7 @@ const site = [
 }
 .col a {
   color: rgb(255 255 255 / 0.8);
-  transition: color 0.2s, transform 0.3s var(--ease-out);
+  transition: color var(--dur-1), transform var(--dur-2) var(--ease-out);
 }
 .col a:hover {
   color: #fff;

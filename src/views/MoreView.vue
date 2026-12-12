@@ -1,58 +1,27 @@
 <script setup>
-import { useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
 import { links } from '@/constants/links'
 import { useSettings } from '@/stores/content'
-import { useAuth, signIn, signOut } from '@/stores/auth'
-import { SCHOOL_DOMAIN } from '@/constants/school'
+import { useAuth } from '@/stores/auth'
 import { freshmanSteps, freshmanFaq, departmentIntro, buildingGuide } from '@/constants/about'
 import { BELL, bellStatus } from '@/constants/schedule'
 
-const bellNow = bellStatus()
-const currentSlot = bellNow.state === 'slot' ? bellNow.slot.label : null
-
-const route = useRoute()
-const { state, isAvailable, isSignedIn, isOfficer } = useAuth()
+// 網站暫時沒有登入入口；科幹登入後這裡會多一個「後台管理」
+const { isOfficer } = useAuth()
 const { settings } = useSettings()
 
-const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
+const bellNow = bellStatus()
+const currentSlot = bellNow.state === 'slot' ? bellNow.slot.label : null
 </script>
 
 <template>
   <main class="page">
     <PageHero title="更多">
-      <!-- 帳號 -->
-      <div class="account">
-        <div class="account-text">
-          <template v-if="isSignedIn">
-            <p class="account-name">{{ state.user.displayName }}</p>
-            <p class="account-sub">{{ state.user.email }}<template v-if="state.role">・{{ ROLE_LABEL[state.role] }}</template></p>
-          </template>
-          <template v-else>
-            <p class="account-name">尚未登入</p>
-            <p class="account-sub">
-              {{ isAvailable ? `用 @${SCHOOL_DOMAIN} 學校帳號登入，可以看校內公告` : '登入功能尚未設定（缺少 Firebase 設定）' }}
-            </p>
-          </template>
-        </div>
-        <button v-if="isSignedIn" class="btn btn--plain" @click="signOut">登出</button>
-        <button v-else class="btn" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
-          {{ state.busy ? '登入中…' : '登入' }}
-        </button>
-      </div>
+      <p class="hero-lead">作息時間、常用連結、新生專區和科系簡介。</p>
     </PageHero>
 
     <div class="sheet">
-    <p v-if="route.query.denied" class="notice denied" role="alert">
-      <AppIcon name="lock" :size="18" />
-      <span>後台只有科幹和管理員可以進入{{ isSignedIn ? '，你的帳號目前沒有權限。' : '，請先用有權限的帳號登入。' }}</span>
-    </p>
-    <p v-if="state.error" class="notice denied" role="alert">
-      <AppIcon name="lock" :size="18" />
-      <span>{{ state.error }}</span>
-    </p>
-
     <RouterLink v-if="isOfficer" to="/admin" class="link-row admin-link">
       <span>後台管理</span>
       <AppIcon name="chevron-right" :size="18" class="link-go" />
@@ -60,18 +29,8 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
 
     <div class="split">
     <div>
-    <section v-reveal class="section">
-      <div class="section-head"><h2 class="section-title">課表</h2></div>
-      <ul class="link-list">
-        <li v-for="l in links.timetable" :key="l.label">
-          <a :href="l.url" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
-            <span>{{ l.label }}</span><AppIcon name="external" :size="16" class="link-go" />
-          </a>
-        </li>
-      </ul>
-    </section>
 
-    <section v-reveal="80" class="section">
+    <section v-reveal class="section">
       <div class="section-head"><h2 class="section-title">常用連結</h2></div>
       <ul class="link-list">
         <li v-for="l in links.common" :key="l.label">
@@ -128,11 +87,7 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
           <div class="step-body">
             <p class="step-title">{{ s.title }}</p>
             <p class="step-desc">{{ s.desc }}</p>
-            <template v-if="s.action?.signIn">
-              <p v-if="isSignedIn" class="step-done">✓ 你已經登入了</p>
-              <button v-else class="step-link" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">{{ s.action.label }} →</button>
-            </template>
-            <RouterLink v-else-if="s.action?.to" :to="s.action.to" class="step-link">{{ s.action.label }} →</RouterLink>
+            <RouterLink v-if="s.action?.to" :to="s.action.to" class="step-link">{{ s.action.label }} →</RouterLink>
             <a v-else-if="s.action?.href" :href="s.action.href" target="_blank" rel="noopener" class="step-link">{{ s.action.label }} ↗</a>
           </div>
         </li>
@@ -178,35 +133,8 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
     </div>
   </main>
 </template>
-
 <style scoped>
-.denied {
-  margin-bottom: 12px;
-}
 
-.account {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 14px;
-}
-.account-text {
-  flex: 1;
-  min-width: 0;
-}
-.account-name {
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-.account {
-  max-width: 560px;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.account-sub {
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-}
 .head-note {
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -353,11 +281,6 @@ const ROLE_LABEL = { student: '學生', officer: '科幹', admin: '管理員' }
 }
 .step-link:disabled {
   opacity: 0.45;
-}
-.step-done {
-  margin-top: 6px;
-  font-size: 0.875rem;
-  color: var(--ink-3);
 }
 .faq {
   margin: 20px 0 0;

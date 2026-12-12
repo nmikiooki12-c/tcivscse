@@ -54,3 +54,9 @@ export function eventCoversDay(event, day) {
 }
 
 export { WEEKDAYS }
+
+// 學年度（民國年）：8 月開始算新的一學年，例如 2026/9 和 2027/3 都是 115 學年度
+export function schoolYear(date) {
+  const d = new Date(date)
+  return d.getFullYear() - 1911 - (d.getMonth() < 7 ? 1 : 0)
+}

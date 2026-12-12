@@ -1,7 +1,7 @@
 <script setup>
 import { computed, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuth } from '@/stores/auth'
+import { useAuth, signOut } from '@/stores/auth'
 import PageHero from '@/components/PageHero.vue'
 import AdminAnnouncements from '@/components/admin/AdminAnnouncements.vue'
 import AdminEvents from '@/components/admin/AdminEvents.vue'
@@ -15,7 +15,7 @@ const { state, isAdmin, isOfficer } = useAuth()
 
 // 在後台時登出或被降級，就離開後台
 watch(isOfficer, (ok) => {
-  if (!ok) router.replace({ name: 'more', query: { denied: '1' } })
+  if (!ok) router.replace({ name: 'login', query: { next: '/admin' } })
 })
 
 const tabs = computed(() => [
@@ -49,6 +49,10 @@ const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[sta
         你是<strong>{{ roleLabel }}</strong>，可以編輯公告、行事曆和科幹資料<template v-if="isAdmin">，也可以設定其他人的權限</template>。
         存檔後網站會馬上更新。
       </p>
+      <p class="admin-who">
+        {{ state.user?.email }}
+        <button class="hero-btn" @click="signOut">登出</button>
+      </p>
     </PageHero>
     <div class="sheet">
       <div class="segmented" role="tablist" aria-label="後台分頁">
@@ -74,6 +78,19 @@ const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[sta
 </template>
 
 <style scoped>
+.admin-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.admin-who .hero-btn {
+  padding: 0 12px;
+  font-family: var(--font-sans);
+}
 .toast {
   position: fixed;
   left: 50%;
@@ -95,7 +112,7 @@ const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[sta
 }
 .toast-enter-active,
 .toast-leave-active {
-  transition: opacity 0.3s, transform 0.4s var(--ease-spring);
+  transition: opacity var(--dur-1), transform var(--dur-2) var(--ease-spring);
 }
 .toast-enter-from,
 .toast-leave-to {

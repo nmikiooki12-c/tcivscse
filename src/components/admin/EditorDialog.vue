@@ -58,7 +58,7 @@ function onCancel(e) {
   color: var(--ink);
 }
 .editor[open] {
-  animation: pop 0.35s var(--ease-spring);
+  animation: pop var(--dur-2) var(--ease-spring);
 }
 .editor::backdrop {
   background: rgb(11 8 32 / 0.55);
