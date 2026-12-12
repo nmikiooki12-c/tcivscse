@@ -102,14 +102,22 @@ export const announcements = [
   }
 ]
 
-// officers/{id}
+// officers/{id}：第 115 屆科學會（名單來自科學會 IG 幹介貼文；負責事項、照片、貼文連結請在後台補）
 export const officers = [
-  { id: 'o1', name: '王小明', position: '會長', duty: '統籌科學會事務、對外聯絡', photo: '', order: 1, term: '115', postUrl: 'https://www.instagram.com/' },
-  { id: 'o2', name: '林小華', position: '副會長', duty: '協助會長、主持幹部會議', photo: '', order: 2, term: '115' },
-  { id: 'o3', name: '陳小美', position: '活動長', duty: '規劃科內活動與成果展', photo: '', order: 3, term: '115', postUrl: 'https://www.instagram.com/' },
-  { id: 'o4', name: '張小強', position: '財務長', duty: '管理科費與收支紀錄', photo: '', order: 4, term: '115' },
-  { id: 'o5', name: '李小安', position: '文書長', duty: '會議紀錄、公告撰寫', photo: '', order: 5, term: '115' },
-  { id: 'o6', name: '黃小傑', position: '資訊長', duty: '維護科網與社群帳號', photo: '', order: 6, term: '115' }
+  { id: 'o1', name: '江丞宇', position: '總幹', duty: '', photo: '', order: 1, term: '115' },
+  { id: 'o2', name: '王筌功', position: '副幹', duty: '', photo: '', order: 2, term: '115' },
+  { id: 'o3', name: '陳子齊', position: '總務', duty: '', photo: '', order: 3, term: '115' },
+  { id: 'o4', name: '余宇倫', position: '文美', duty: '', photo: '', order: 4, term: '115' },
+  { id: 'o5', name: '黃宥忻', position: '文美', duty: '', photo: '', order: 5, term: '115' },
+  { id: 'o6', name: '張俊瑋', position: '攝影', duty: '', photo: '', order: 6, term: '115' },
+  { id: 'o7', name: '陳浚朋', position: '公關', duty: '', photo: '', order: 7, term: '115' },
+  { id: 'o8', name: '曾子瑜', position: '公關', duty: '', photo: '', order: 8, term: '115' },
+  { id: 'o9', name: '許祐禎', position: '活動', duty: '', photo: '', order: 9, term: '115' },
+  { id: 'o10', name: '曾筑筠', position: '活動', duty: '', photo: '', order: 10, term: '115' },
+  { id: 'o11', name: '詹曜嘉', position: '器材', duty: '', photo: '', order: 11, term: '115' },
+  { id: 'o12', name: '邱年均', position: '器材', duty: '', photo: '', order: 12, term: '115' },
+  { id: 'o13', name: '陳泓鈞', position: '機動', duty: '', photo: '', order: 13, term: '115' },
+  { id: 'o14', name: '呂碩沂', position: '機動', duty: '', photo: '', order: 14, term: '115' }
 ]
 
 // 科學會活動紀錄（資料結構第五階段再定）

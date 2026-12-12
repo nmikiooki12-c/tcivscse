@@ -2,7 +2,8 @@
 import { ref, computed, inject, reactive } from 'vue'
 import EditorDialog from './EditorDialog.vue'
 import { useOfficers } from '@/stores/content'
-import { saveOfficer, deleteOfficer, errorMessage } from '@/stores/admin'
+import { saveOfficer, deleteOfficer, addOfficers, errorMessage } from '@/stores/admin'
+import { parseOfficerList } from '@/utils/officerList'
 
 const notify = inject('notify')
 const { all, term: latestTerm, status } = useOfficers()
@@ -87,13 +88,49 @@ async function remove() {
     busy.value = false
   }
 }
+
+// ---------- 貼上名單：直接貼 IG 幹介貼文的名單，一次建好整屆 ----------
+const pasteOpen = ref(false)
+const pasteText = ref('')
+const pasteTerm = ref('')
+const pasteBusy = ref(false)
+const pasteError = ref('')
+const parsed = computed(() => parseOfficerList(pasteText.value))
+const pasteExisting = computed(() => all.value.filter((o) => o.term === String(pasteTerm.value).trim()).length)
+
+function startPaste() {
+  pasteText.value = ''
+  pasteTerm.value = latestTerm.value || ''
+  pasteError.value = ''
+  pasteOpen.value = true
+}
+
+async function submitPaste() {
+  const term = String(pasteTerm.value).trim()
+  if (!/^[0-9]+$/.test(term)) return (pasteError.value = '屆別只能填數字，例如 115')
+  if (!parsed.value.length) return (pasteError.value = '沒有讀到任何人，每一行要是「職位　名字」')
+  pasteBusy.value = true
+  pasteError.value = ''
+  try {
+    const n = await addOfficers(parsed.value, term, all.value)
+    notify(n ? `已新增第 ${term} 屆 ${n} 位科幹` : '名單裡的人都已經在了，沒有新增')
+    pasteOpen.value = false
+  } catch (err) {
+    pasteError.value = errorMessage(err)
+  } finally {
+    pasteBusy.value = false
+  }
+}
 </script>
 
 <template>
   <section aria-label="科幹資料管理">
     <div class="admin-bar">
       <p>網站只顯示最新一屆（第 {{ latestTerm || '—' }} 屆）。換屆時新增新一屆的科幹即可，舊資料會自動不顯示。</p>
-      <button class="btn" @click="startNew">＋ 新增科幹</button>
+      <div class="bar-actions">
+        <button class="btn btn--ghost" @click="startPaste">貼上名單</button>
+        <button class="btn" @click="startNew">＋ 新增科幹</button>
+      </div>
     </div>
 
     <p v-if="status === 'loading'" class="empty">載入中…</p>
@@ -116,6 +153,36 @@ async function remove() {
         </li>
       </ul>
     </section>
+
+    <EditorDialog :open="pasteOpen" title="貼上名單" :busy="pasteBusy" @close="pasteOpen = false" @submit="submitPaste">
+      <label class="field">
+        <span class="field-label">名單</span>
+        <textarea
+          v-model="pasteText"
+          class="input paste-input"
+          rows="9"
+          placeholder="直接貼 IG 幹介貼文的名單，例如：&#10;✦ 總幹　江丞宇&#10;✦ 文美　余宇倫・黃宥忻"
+        ></textarea>
+        <span class="field-hint">每一行「職位　名字」，同一個職位有好幾個人用 ・ 隔開。排序照貼上的順序，負責事項、照片、幹介貼文之後再一個一個補。</span>
+      </label>
+      <label class="field">
+        <span class="field-label">屆別</span>
+        <input v-model="pasteTerm" class="input" inputmode="numeric" placeholder="115" required />
+        <span v-if="pasteExisting" class="field-hint">第 {{ pasteTerm }} 屆已經有 {{ pasteExisting }} 位，同名同職位的會略過</span>
+      </label>
+      <div v-if="parsed.length" class="paste-preview">
+        <p class="field-label">會新增 {{ parsed.length }} 位</p>
+        <ol class="num">
+          <li v-for="o in parsed" :key="o.order"><span class="position">{{ o.position }}</span>{{ o.name }}</li>
+        </ol>
+      </div>
+      <p v-if="pasteError" class="form-error" role="alert">{{ pasteError }}</p>
+      <template #actions>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--plain" :disabled="pasteBusy" @click="pasteOpen = false">取消</button>
+        <button type="submit" class="btn" :disabled="pasteBusy || !parsed.length">{{ pasteBusy ? '新增中…' : `新增 ${parsed.length} 位` }}</button>
+      </template>
+    </EditorDialog>
 
     <EditorDialog :open="open" :title="editingId ? '編輯科幹' : '新增科幹'" :busy="busy" @close="open = false" @submit="submit">
       <div class="field-row">
@@ -171,6 +238,28 @@ async function remove() {
 </template>
 
 <style scoped>
+.bar-actions {
+  display: flex;
+  gap: 8px;
+}
+.paste-input {
+  min-height: 180px;
+  font-family: var(--font-mono, monospace);
+  line-height: 1.7;
+  resize: vertical;
+}
+.paste-preview ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  padding-left: 1.6em;
+  font-size: 14px;
+}
+.paste-preview .position {
+  margin-right: 6px;
+  color: var(--ink-3);
+}
 .term {
   margin-top: 28px;
 }

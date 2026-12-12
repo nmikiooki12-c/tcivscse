@@ -9,9 +9,10 @@ const { officers: currentOfficers, term: currentTerm, status: officersStatus } =
 
 // 活動紀錄 = 行事曆裡類型是「活動」、而且已經結束的事項，依學年度分組（新的在上面）。
 // 科幹在後台的行事曆新增活動，結束後這裡就會自動出現，不用另外維護。
-const { events, status: eventsStatus } = useEvents()
+// 只算後台新增的（科學會自己的活動）；學校行事曆同步來的（社團、運動會…）不算科學會的活動紀錄。
+const { own, status: eventsStatus } = useEvents()
 const pastGroups = computed(() => {
-  const past = events.value
+  const past = own.value
     .filter((e) => e.type === 'activity' && eventCountdown(e).state === 'past')
     .sort((a, b) => b.start - a.start)
   const map = new Map()
@@ -64,7 +65,7 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
           <h2 class="section-title">活動紀錄</h2>
           <span v-if="pastCount" class="head-note num">共 {{ pastCount }} 場</span>
         </div>
-        <p v-if="eventsStatus === 'loading'" class="empty">讀取中…</p>
+        <p v-if="eventsStatus === 'loading' && !pastCount" class="empty">讀取中…</p>
         <p v-else-if="!pastCount" class="empty">還沒有活動紀錄</p>
 
         <div v-for="g in pastGroups" :key="g.year" class="year">

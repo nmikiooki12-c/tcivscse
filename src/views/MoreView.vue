@@ -1,24 +1,45 @@
 <script setup>
+import { computed } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
-import { links } from '@/constants/links'
-import { useSettings } from '@/stores/content'
+import { useSettings, useSiteContent, useTeachers } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
-import { freshmanSteps, freshmanFaq, departmentIntro, buildingGuide } from '@/constants/about'
-import { BELL, bellStatus } from '@/constants/schedule'
+import { bellStatus } from '@/constants/schedule'
+import { TEACHERS_SOURCE } from '@/constants/teachers'
+import { safeUrl } from '@/utils/safeUrl'
 
 // 網站暫時沒有登入入口；科幹登入後這裡會多一個「後台管理」
 const { isOfficer } = useAuth()
 const { settings } = useSettings()
+// 作息、連結、新生專區、資訊大樓、科系簡介：後台「網站內容」分頁改，沒改過就是預設內容
+const { content } = useSiteContent()
+const { teachers, retired, usingDefault } = useTeachers()
 
-const bellNow = bellStatus()
-const currentSlot = bellNow.state === 'slot' ? bellNow.slot.label : null
+const links = computed(() => content.value.links.items.filter((l) => safeUrl(l.url)))
+const bellList = computed(() => content.value.bell.items)
+const currentSlot = computed(() => {
+  const b = bellStatus(new Date(), { bell: bellList.value })
+  return b.state === 'slot' ? b.slot.label : null
+})
+const buildingGuide = computed(() => content.value.building.items)
+const freshmanFaq = computed(() => content.value.freshman.faq)
+const departmentIntro = computed(() => content.value.intro)
+// 步驟的連結：預設內容是 action: { label, to|href }，後台存的是 linkLabel、link（/開頭是站內頁面）
+const freshmanSteps = computed(() =>
+  content.value.freshman.steps.map((s) => {
+    if (s.action) return s
+    if (!s.link || !s.linkLabel) return { ...s, action: null }
+    if (s.link.startsWith('/')) return { ...s, action: { label: s.linkLabel, to: s.link } }
+    const href = safeUrl(s.link)
+    return { ...s, action: href ? { label: s.linkLabel, href } : null }
+  })
+)
 </script>
 
 <template>
   <main class="page">
     <PageHero title="更多">
-      <p class="hero-lead">作息時間、常用連結、新生專區和科系簡介。</p>
+      <p class="hero-lead">作息時間、常用連結、新生專區、科系簡介和教師團隊。</p>
     </PageHero>
 
     <div class="sheet">
@@ -33,8 +54,8 @@ const currentSlot = bellNow.state === 'slot' ? bellNow.slot.label : null
     <section v-reveal class="section">
       <div class="section-head"><h2 class="section-title">常用連結</h2></div>
       <ul class="link-list">
-        <li v-for="l in links.common" :key="l.label">
-          <a :href="l.url" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
+        <li v-for="l in links" :key="l.label">
+          <a :href="safeUrl(l.url)" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
             <span>{{ l.label }}</span><AppIcon name="external" :size="16" class="link-go" />
           </a>
         </li>
@@ -53,7 +74,7 @@ const currentSlot = bellNow.state === 'slot' ? bellNow.slot.label : null
       </div>
       <table class="bell-table num">
         <tbody>
-          <tr v-for="b in BELL" :key="b.label" :class="{ 'is-class': b.kind === 'class', 'is-now': b.label === currentSlot }">
+          <tr v-for="b in bellList" :key="b.label" :class="{ 'is-class': b.kind === 'class', 'is-now': b.label === currentSlot }">
             <th scope="row">{{ b.label }}</th>
             <td>{{ b.start }} – {{ b.end }}</td>
             <td class="bell-note">{{ b.label === currentSlot ? '現在' : b.note || '' }}</td>
@@ -64,7 +85,6 @@ const currentSlot = bellNow.state === 'slot' ? bellNow.slot.label : null
 
     <section id="building" v-reveal="160" class="section">
       <div class="section-head"><h2 class="section-title">資訊大樓</h2></div>
-      <p class="sub-lead">科辦在 1F，電腦教室在 3F</p>
       <ul class="floors">
         <li v-for="f in buildingGuide" :key="f.floor">
           <span class="floor num">{{ f.floor }}</span>
@@ -128,12 +148,97 @@ const currentSlot = bellNow.state === 'slot' ? bellNow.slot.label : null
         </li>
       </ul>
     </section>
+
+    <section id="teachers" v-reveal="200" class="section">
+      <div class="section-head">
+        <h2 class="section-title">教師團隊</h2>
+        <span class="head-note num">{{ teachers.length }} 位</span>
+      </div>
+      <p class="sub-lead">資訊科的老師，科主任是{{ teachers.find((t) => t.title === '科主任')?.name ?? '—' }}老師</p>
+      <ul class="teachers">
+        <li v-for="t in teachers" :key="t.id" class="teacher">
+          <img v-if="t.photo" :src="t.photo" :alt="t.name" class="teacher-photo" loading="lazy" />
+          <div>
+            <p class="teacher-name">{{ t.name }}<span class="teacher-title">{{ t.title }}</span></p>
+            <p v-if="t.education" class="teacher-line">{{ t.education }}</p>
+            <p v-if="t.certificates" class="teacher-line teacher-cert">{{ t.certificates }}</p>
+          </div>
+        </li>
+      </ul>
+      <details v-if="retired.length" class="retired">
+        <summary>退休、已離校的老師（{{ retired.length }} 位）</summary>
+        <p class="retired-list">{{ retired.map((t) => t.name).join('、') }}</p>
+      </details>
+      <p v-if="usingDefault" class="source">
+        資料來源：<a :href="TEACHERS_SOURCE" target="_blank" rel="noopener">資訊科官網「教師團隊」</a>
+      </p>
+    </section>
     </div>
     </div>
     </div>
   </main>
 </template>
 <style scoped>
+.teachers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.teacher {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.teacher-photo {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.teacher-name {
+  margin: 0;
+  font-weight: 700;
+}
+.teacher-title {
+  margin-left: 8px;
+  color: var(--ink-3);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.teacher-line {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.teacher-cert {
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+.retired {
+  margin-top: 14px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+.retired summary {
+  cursor: pointer;
+}
+.retired-list {
+  margin: 8px 0 0;
+  line-height: 1.7;
+}
+.source {
+  margin: 14px 0 0;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+.source a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 .head-note {
   font-family: var(--font-mono);

@@ -1,5 +1,6 @@
-// 作息時間。首頁的「現在第幾節」和「更多」頁的作息表都讀這裡。
-// ⚠ 目前是示範時間，請科學會對照學校公布的作息表修改（改這個檔案再部署即可）。
+// 作息時間的預設內容。首頁的「現在第幾節」、「更多」頁的作息表、終端機的 bell 都會用到。
+// 科幹可以在後台「網站內容」分頁改（存在 Firestore 的 content/bell），後台沒改過就用這裡的。
+// ⚠ 目前是示範時間，請對照學校公布的作息表在後台修改。
 // kind：class 上課、break 下課以外的長時段（早自習、午餐、午休、打掃）
 export const BELL = [
   { label: '早自習', start: '07:30', end: '08:00', kind: 'other' },
@@ -24,21 +25,23 @@ const toMin = (hhmm) => {
 // 現在在作息表的哪裡。回傳：
 //   state：weekend 週末／holiday 放假／before 還沒到校／slot 在某一節裡／gap 下課／after 放學
 //   slot：目前這一段（state = slot）；next：下一段；left：這一段（或下課）還剩幾分鐘；progress：0–1
-export function bellStatus(now = new Date(), { isHoliday = false } = {}) {
+// bell：作息表（後台改過的版本），預設用上面的 BELL
+export function bellStatus(now = new Date(), { isHoliday = false, bell = BELL } = {}) {
+  const list = bell.length ? bell : BELL
   const day = now.getDay()
   if (day === 0 || day === 6) return { state: 'weekend' }
   if (isHoliday) return { state: 'holiday' }
   const t = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60
-  const first = BELL[0]
+  const first = list[0]
   if (t < toMin(first.start)) return { state: 'before', next: first, left: Math.ceil(toMin(first.start) - t) }
-  for (let i = 0; i < BELL.length; i++) {
-    const s = BELL[i]
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i]
     const a = toMin(s.start)
     const b = toMin(s.end)
     if (t >= a && t < b) {
-      return { state: 'slot', slot: s, next: BELL[i + 1] ?? null, left: Math.ceil(b - t), progress: (t - a) / (b - a) }
+      return { state: 'slot', slot: s, next: list[i + 1] ?? null, left: Math.ceil(b - t), progress: (t - a) / (b - a) }
     }
-    const n = BELL[i + 1]
+    const n = list[i + 1]
     if (n && t >= b && t < toMin(n.start)) {
       const gapLen = toMin(n.start) - b
       return { state: 'gap', next: n, left: Math.ceil(toMin(n.start) - t), progress: (t - b) / gapLen }

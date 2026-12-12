@@ -284,3 +284,70 @@ describe('管理員', () => {
     await assertFails(getDocs(collection(dbAs('student'), 'users')))
   })
 })
+
+// ---------- 老師介紹、網站內容（後台「老師」「網站內容」分頁） ----------
+const teacher = (overrides = {}) => ({
+  name: '劉政鑫',
+  title: '科主任',
+  education: '國立臺北科技大學自動化所碩士',
+  certificates: '電腦硬體裝修乙級',
+  photo: '',
+  order: 1,
+  retired: false,
+  ...overrides
+})
+const content = (uid, overrides = {}) => ({
+  items: [{ label: '學校首頁', url: 'https://tcivs.tc.edu.tw/' }],
+  updatedAt: serverTimestamp(),
+  updatedBy: uid,
+  ...overrides
+})
+
+describe('老師介紹與網站內容', () => {
+  it('訪客可以讀老師和網站內容', async () => {
+    await assertSucceeds(getDoc(doc(guestDb(), 'teachers', 't1')))
+    await assertSucceeds(getDoc(doc(guestDb(), 'content', 'links')))
+  })
+
+  it('學生不能新增老師、不能改網站內容', async () => {
+    const db = dbAs('student')
+    await assertFails(setDoc(doc(db, 'teachers', 't1'), teacher()))
+    await assertFails(setDoc(doc(db, 'content', 'links'), content(users.student.uid)))
+  })
+
+  it('訪客不能改網站內容', async () => {
+    await assertFails(setDoc(doc(guestDb(), 'content', 'links'), content('nobody')))
+  })
+
+  it('科幹可以新增、修改、刪除老師', async () => {
+    const db = dbAs('officer')
+    await assertSucceeds(setDoc(doc(db, 'teachers', 't1'), teacher()))
+    await assertSucceeds(setDoc(doc(db, 'teachers', 't1'), teacher({ retired: true })))
+    await assertSucceeds(deleteDoc(doc(db, 'teachers', 't1')))
+  })
+
+  it('老師資料格式不對會被擋（照片不是 /images/、多出欄位）', async () => {
+    const db = dbAs('officer')
+    await assertFails(setDoc(doc(db, 'teachers', 't1'), teacher({ photo: 'https://evil.com/x.jpg' })))
+    await assertFails(setDoc(doc(db, 'teachers', 't1'), teacher({ role: 'admin' })))
+  })
+
+  it('科幹可以改網站內容，也可以刪掉恢復預設', async () => {
+    const db = dbAs('officer')
+    await assertSucceeds(setDoc(doc(db, 'content', 'links'), content(users.officer.uid)))
+    await assertSucceeds(
+      setDoc(doc(db, 'content', 'intro'), content(users.officer.uid, { items: [], lead: '資訊科學的是軟體＋硬體', topics: [] }))
+    )
+    await assertSucceeds(deleteDoc(doc(db, 'content', 'links')))
+  })
+
+  it('網站內容只能寫在規定的區塊，欄位和長度也有限制', async () => {
+    const db = dbAs('officer')
+    const uid = users.officer.uid
+    await assertFails(setDoc(doc(db, 'content', 'anything'), content(uid)))
+    await assertFails(setDoc(doc(db, 'content', 'links'), content(uid, { script: 'x' })))
+    await assertFails(setDoc(doc(db, 'content', 'links'), content(uid, { items: Array.from({ length: 61 }, () => ({})) })))
+    // 不能冒用別人的名字
+    await assertFails(setDoc(doc(db, 'content', 'links'), content(uid, { updatedBy: 'admin1' })))
+  })
+})

@@ -1,5 +1,5 @@
 # push 到 main 就自動部署到 Firebase Hosting（tcivs-cse.web.app）。
-# 先跑 firestore.rules 的測試，測試沒過就不會部署。
+# 先跑 firestore.rules 的測試，測試沒過就不會部署。每天凌晨也會自動部署一次，更新學校行事曆。
 # 只部署網站（Hosting）；firestore.rules 不會自動部署，要手動 `firebase deploy --only firestore:rules`（見 HANDOVER.md）。
 # 需要 GitHub repo 的 secret：FIREBASE_SERVICE_ACCOUNT_TCIVS_CSE（`firebase init hosting:github` 會自動建立）
 name: 部署到 Firebase Hosting
@@ -8,6 +8,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch: # 也可以在 GitHub 的 Actions 頁面手動按「Run workflow」
+  schedule:
+    # 每天台灣時間凌晨 3:00 重新部署一次，順便更新學校行事曆（scripts/fetch-calendar.mjs）
+    - cron: '0 19 * * *'
 
 concurrency:
   group: deploy-live
@@ -41,6 +44,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # 從教務處的公開 Google 日曆抓最新的學校行事曆；抓不到會保留 repo 裡的舊資料，不會讓部署失敗
+      - run: npm run calendar
       - run: npm run build
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:

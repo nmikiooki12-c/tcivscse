@@ -1,10 +1,10 @@
 <script setup>
 import { ref, computed, inject, reactive, watch } from 'vue'
 import EditorDialog from './EditorDialog.vue'
-import { useEvents, useSettings } from '@/stores/content'
+import { useEvents, useSettings, schoolCalendarInfo } from '@/stores/content'
 import { saveEvent, deleteEvent, saveSettings, errorMessage } from '@/stores/admin'
 import { EVENT_TYPES, EVENT_TYPE_KEYS } from '@/constants/types'
-import { eventCountdown, formatRange, daysUntil } from '@/utils/date'
+import { eventCountdown, formatRange, daysUntil, formatFullDate } from '@/utils/date'
 import { toDateInput, fromDateInput } from '@/utils/dateInput'
 
 const notify = inject('notify')
@@ -19,14 +19,18 @@ const siteError = ref('')
 watch(
   settings,
   (s) => {
-    site.examDate = toDateInput(s.examDate)
+    site.examDate = toDateInput(s.rawExamDate)
     site.igUrl = s.igUrl ?? ''
   },
   { immediate: true }
 )
 const examPreview = computed(() => {
   const d = fromDateInput(site.examDate)
-  if (!d) return '沒有設定時，首頁會顯示「統測日期尚未設定」'
+  if (!d) {
+    return settings.value.examFromSchool
+      ? `沒有設定時，用學校行事曆的「統一入學測驗」：${formatFullDate(settings.value.examDate)}`
+      : '沒有設定時，首頁會顯示「統測日期尚未設定」'
+  }
   const n = daysUntil(d)
   return n > 0 ? `首頁會顯示「距離統測還有 ${n} 天」` : n === 0 ? '就是今天' : '這個日期已經過了'
 })
@@ -56,10 +60,15 @@ const past = computed(() =>
   events.value.filter((e) => eventCountdown(e).state === 'past').sort((a, b) => b.start - a.start)
 )
 const showPast = ref(false)
+const ownCount = computed(() => upcoming.value.filter((e) => e.source !== 'school').length)
+const syncedAt = schoolCalendarInfo.fetchedAt
+  ? schoolCalendarInfo.fetchedAt.toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short', hour12: false })
+  : '還沒同步過'
 
 const empty = () => ({ title: '', type: 'activity', start: toDateInput(new Date()), end: '', note: '' })
 const form = reactive(empty())
 const editingId = ref(null)
+const supplementing = ref(false) // 正在補充學校行事曆的事項
 const open = ref(false)
 const busy = ref(false)
 const error = ref('')
@@ -67,9 +76,11 @@ const error = ref('')
 function startNew() {
   Object.assign(form, empty())
   editingId.value = null
+  supplementing.value = false
   error.value = ''
   open.value = true
 }
+// 學校行事曆的事項不能改原本的資料，「補充」會另存一筆同一天同名的事項，網站上就改用這一筆
 function startEdit(e) {
   Object.assign(form, {
     title: e.title,
@@ -78,7 +89,8 @@ function startEdit(e) {
     end: toDateInput(e.end),
     note: e.note ?? ''
   })
-  editingId.value = e.id
+  editingId.value = e.source === 'school' ? null : e.id
+  supplementing.value = e.source === 'school'
   error.value = ''
   open.value = true
 }
@@ -140,8 +152,15 @@ async function remove() {
       </div>
     </form>
 
+    <div class="sync-note">
+      <p>
+        <strong>學校行事曆自動同步</strong>：每天從教務處的行事曆抓 {{ schoolCalendarInfo.count }} 件考試、活動、放假（最後同步 {{ syncedAt }}），不用自己輸入。
+        科學會自己的活動再用「新增事項」加；學校的事項想加備註或改類型，按「補充」。
+      </p>
+    </div>
+
     <div class="admin-bar">
-      <p>接下來有 {{ upcoming.length }} 件事</p>
+      <p>接下來有 {{ upcoming.length }} 件事<template v-if="ownCount">，其中 {{ ownCount }} 件是後台新增的</template></p>
       <button class="btn" @click="startNew">＋ 新增事項</button>
     </div>
 
@@ -158,9 +177,10 @@ async function remove() {
               <span>{{ formatRange(e.start, e.end) }}</span>
               <span>{{ eventCountdown(e).text }}</span>
               <span v-if="e.note">{{ e.note }}</span>
+              <span v-if="e.source === 'school'" class="tag">學校行事曆</span>
             </p>
           </div>
-          <button class="btn btn--ghost btn--sm" @click="startEdit(e)">編輯</button>
+          <button class="btn btn--ghost btn--sm" @click="startEdit(e)">{{ e.source === 'school' ? '補充' : '編輯' }}</button>
         </li>
       </ul>
 
@@ -174,14 +194,15 @@ async function remove() {
             <p class="admin-title">{{ e.title }}</p>
             <p class="admin-meta num">
               <span>{{ EVENT_TYPES[e.type].label }}</span><span>{{ formatRange(e.start, e.end) }}</span>
+              <span v-if="e.source === 'school'" class="tag">學校行事曆</span>
             </p>
           </div>
-          <button class="btn btn--ghost btn--sm" @click="startEdit(e)">編輯</button>
+          <button class="btn btn--ghost btn--sm" @click="startEdit(e)">{{ e.source === 'school' ? '補充' : '編輯' }}</button>
         </li>
       </ul>
     </template>
 
-    <EditorDialog :open="open" :title="editingId ? '編輯事項' : '新增事項'" :busy="busy" @close="open = false" @submit="submit">
+    <EditorDialog :open="open" :title="editingId ? '編輯事項' : supplementing ? '補充學校行事曆' : '新增事項'" :busy="busy" @close="open = false" @submit="submit">
       <label class="field">
         <span class="field-label">名稱</span>
         <input v-model="form.title" class="input" maxlength="100" required />
@@ -227,6 +248,24 @@ async function remove() {
 </template>
 
 <style scoped>
+.sync-note {
+  margin-top: 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.sync-note strong {
+  color: var(--ink);
+}
+.tag {
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-size: 12px;
+}
 .site-form {
   display: grid;
   gap: 16px;

@@ -9,6 +9,11 @@ import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { db, isFirebaseReady } from '@/firebase'
 import { EVENT_TYPE_KEYS } from '@/constants/types'
 import * as mock from '@/data/mock'
+import schoolCalendar from '@/data/school-calendar.json'
+import { defaultTeachers } from '@/constants/teachers'
+import { links as defaultLinks } from '@/constants/links'
+import { BELL } from '@/constants/schedule'
+import { freshmanSteps, freshmanFaq, buildingGuide, departmentIntro } from '@/constants/about'
 import { useAuth } from './auth'
 
 /** 沒有 Firebase 設定時為 true：畫面上用示範資料 */
@@ -109,9 +114,40 @@ const eventsSource = shared((data, status) => {
   listen(collection(db, 'events'), (snap) => snap.docs.map(mapEvent).filter(validEvent), data, status)
 })
 
+// 學校行事曆：scripts/fetch-calendar.mjs 從教務處的公開 Google 日曆抓下來的（每天部署時更新）。
+// 跟後台手動新增的事項合併顯示；同一天同名的，以後台的為準（科幹可以用後台補備註、改類型）。
+const localDate = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+export const schoolEvents = schoolCalendar.events.map((e) => ({
+  id: e.id,
+  title: e.title,
+  type: e.type,
+  start: localDate(e.start),
+  end: e.end ? localDate(e.end) : null,
+  note: '',
+  source: 'school'
+}))
+export const schoolCalendarInfo = {
+  fetchedAt: schoolCalendar.fetchedAt ? new Date(schoolCalendar.fetchedAt) : null,
+  count: schoolEvents.length
+}
+
+const dayKey = (e) => `${e.start.getFullYear()}-${e.start.getMonth()}-${e.start.getDate()}|${e.title.trim()}`
+
+/**
+ * events：學校行事曆＋後台新增的，全部合併（前台用）
+ * own：只有後台新增的（後台編輯用，學校行事曆的不能在這裡改）
+ */
 export function useEvents() {
   const { data, status } = eventsSource()
-  return { events: computed(() => data.value ?? []), status }
+  const own = computed(() => data.value ?? [])
+  const events = computed(() => {
+    const mine = new Set(own.value.map(dayKey))
+    return [...own.value, ...schoolEvents.filter((e) => !mine.has(dayKey(e)))]
+  })
+  return { events, own, status }
 }
 
 // ---------- 網站設定 ----------
@@ -132,9 +168,24 @@ const settingsSource = shared((data, status) => {
   )
 })
 
+// 後台沒設統測日期時，用學校行事曆裡的「統一入學測驗」
+const schoolExam = () => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return schoolEvents.find((e) => /統一入學測驗|統測/.test(e.title) && e.start >= today) ?? null
+}
+
+/** settings.examFromSchool：統測日期是從學校行事曆來的（後台沒設定） */
 export function useSettings() {
   const { data, status } = settingsSource()
-  return { settings: computed(() => data.value ?? { examDate: null, igUrl: '' }), status }
+  const settings = computed(() => {
+    const s = data.value ?? { examDate: null, igUrl: '' }
+    // rawExamDate：後台真正存的值（後台表單用，避免把學校行事曆的日期又存回去）
+    if (s.examDate || status.value === 'loading') return { ...s, rawExamDate: s.examDate, examFromSchool: false }
+    const e = schoolExam()
+    return { ...s, rawExamDate: null, examDate: e?.start ?? null, examFromSchool: !!e }
+  })
+  return { settings, status }
 }
 
 // ---------- 科幹 ----------
@@ -154,6 +205,101 @@ export function useOfficers() {
   const term = computed(() => all.value.reduce((max, o) => (Number(o.term) > Number(max) ? o.term : max), ''))
   const officers = computed(() => all.value.filter((o) => o.term === term.value).sort((a, b) => a.order - b.order))
   return { officers, all, term, status }
+}
+
+// ---------- 老師 ----------
+function mapTeacher(snap) {
+  const d = snap.data()
+  return {
+    id: snap.id,
+    name: d.name ?? '',
+    title: d.title ?? '',
+    education: d.education ?? '',
+    certificates: d.certificates ?? '',
+    photo: d.photo ?? '',
+    order: Number(d.order ?? 0),
+    retired: !!d.retired
+  }
+}
+
+const teachersSource = shared((data, status) => {
+  if (isDemo) {
+    data.value = []
+    status.value = 'ready'
+    return
+  }
+  listen(collection(db, 'teachers'), (snap) => snap.docs.map(mapTeacher), data, status)
+})
+
+/**
+ * teachers：現任（依 order）；retired：退休、已離校；all：全部（後台用）
+ * usingDefault：Firestore 還沒有資料，顯示的是 src/constants/teachers.js 的預設名單
+ */
+export function useTeachers() {
+  const { data, status } = teachersSource()
+  const all = computed(() => data.value ?? [])
+  const usingDefault = computed(() => status.value !== 'loading' && !all.value.length)
+  const list = computed(() =>
+    (usingDefault.value ? defaultTeachers.map((t, i) => ({ id: `default-${i}`, ...t })) : all.value)
+      .slice()
+      .sort((a, b) => a.order - b.order)
+  )
+  return {
+    teachers: computed(() => list.value.filter((t) => !t.retired)),
+    retired: computed(() => list.value.filter((t) => t.retired)),
+    all,
+    usingDefault,
+    status
+  }
+}
+
+// ---------- 網站內容（content/{section}） ----------
+// 後台「網站內容」分頁改的作息時間、常用連結、新生專區、資訊大樓、科系簡介。
+// 某個區塊在 Firestore 沒有資料（從來沒改過，或按了「恢復預設」）就用 src/constants 裡的預設內容。
+export const CONTENT_DEFAULTS = {
+  bell: { items: BELL },
+  links: { items: defaultLinks.common },
+  freshman: { steps: freshmanSteps, faq: freshmanFaq },
+  building: { items: buildingGuide },
+  intro: {
+    lead: departmentIntro.lead,
+    topics: departmentIntro.topics,
+    certificates: departmentIntro.certificates,
+    future: departmentIntro.future
+  }
+}
+
+const contentSource = shared((data, status) => {
+  if (isDemo) {
+    data.value = {}
+    status.value = 'ready'
+    return
+  }
+  listen(
+    collection(db, 'content'),
+    (snap) => Object.fromEntries(snap.docs.map((d) => [d.id, d.data()])),
+    data,
+    status
+  )
+})
+
+/** content.bell / links / freshman / building / intro；custom.<區塊>：後台改過了（不是預設內容） */
+export function useSiteContent() {
+  const { data, status } = contentSource()
+  const custom = computed(() => {
+    const d = data.value ?? {}
+    return Object.fromEntries(Object.keys(CONTENT_DEFAULTS).map((k) => [k, !!d[k]]))
+  })
+  const content = computed(() => {
+    const d = data.value ?? {}
+    const out = {}
+    for (const [key, def] of Object.entries(CONTENT_DEFAULTS)) {
+      const saved = d[key]
+      out[key] = saved ? Object.fromEntries(Object.keys(def).map((f) => [f, saved[f] ?? def[f]])) : def
+    }
+    return out
+  })
+  return { content, custom, status }
 }
 
 // ---------- 公告列表 ----------

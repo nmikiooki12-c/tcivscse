@@ -4,14 +4,16 @@
 // 支援：上下鍵翻歷史指令、Tab 自動補完、Ctrl+L 清畫面。
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useEvents, useAnnouncements, useSettings, useOfficers } from '@/stores/content'
+import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent, useTeachers } from '@/stores/content'
 import { EVENT_TYPES } from '@/constants/types'
-import { bellStatus, BELL } from '@/constants/schedule'
+import { bellStatus } from '@/constants/schedule'
 import { daysUntil, eventCountdown, formatDate, formatRange, formatFullDate } from '@/utils/date'
 import { sortAnnouncements } from '@/utils/announcements'
 
 const router = useRouter()
 const { events } = useEvents()
+const { content } = useSiteContent()
+const { teachers } = useTeachers()
 const { announcements } = useAnnouncements()
 const { settings } = useSettings()
 const { officers, term } = useOfficers()
@@ -105,10 +107,18 @@ const COMMANDS = {
       for (const o of officers.value) print(`  ${o.position.padEnd(5, '　')}${o.name}`, 'out', { to: `/council/${o.id}` })
     }
   },
+  teachers: {
+    desc: '資訊科的老師',
+    run() {
+      if (!teachers.value.length) return print('老師資料還沒建立', 'dim')
+      print(`資訊科教師團隊（${teachers.value.length} 位）`, 'dim')
+      for (const t of teachers.value) print(`  ${t.name}　${t.title}`, 'out', { to: '/more#teachers' })
+    }
+  },
   bell: {
     desc: '現在第幾節',
     run() {
-      const b = bellStatus()
+      const b = bellStatus(new Date(), { bell: content.value.bell.items })
       const map = {
         weekend: '今天週末，不用上課',
         holiday: '今天放假',
@@ -124,7 +134,7 @@ const COMMANDS = {
   schedule: {
     desc: '作息時間表',
     run() {
-      for (const s of BELL) print(`  ${s.label.padEnd(5, '　')}${s.start}–${s.end}`, s.kind === 'class' ? 'out' : 'dim')
+      for (const s of content.value.bell.items) print(`  ${s.label.padEnd(5, '　')}${s.start}–${s.end}`, s.kind === 'class' ? 'out' : 'dim')
     }
   },
   date: {
@@ -187,7 +197,7 @@ const COMMANDS = {
   }
 }
 // 中文別名
-const ALIAS = { 統測: 'exam', 倒數: 'exam', 行事曆: 'events', 公告: 'news', 科幹: 'council', 科學會: 'council', 第幾節: 'bell', 作息: 'schedule', 幫助: 'help', cls: 'clear' }
+const ALIAS = { 統測: 'exam', 倒數: 'exam', 行事曆: 'events', 公告: 'news', 科幹: 'council', 科學會: 'council', 老師: 'teachers', 第幾節: 'bell', 作息: 'schedule', 幫助: 'help', cls: 'clear' }
 
 async function run() {
   const raw = input.value.trim()

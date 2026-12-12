@@ -3,7 +3,7 @@
 // → 這週七天 → 近期事項 → 公告 → 科學會 → 常用連結（最後接 App.vue 裡的頁尾）
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
-import { links } from '@/constants/links'
+import { safeUrl } from '@/utils/safeUrl'
 import { EVENT_TYPES, categoryTone } from '@/constants/types'
 import { bellStatus } from '@/constants/schedule'
 import {
@@ -23,10 +23,11 @@ import TickerBand from '@/components/TickerBand.vue'
 import ScrollStatement from '@/components/ScrollStatement.vue'
 import ScrollRail from '@/components/ScrollRail.vue'
 import TerminalBox from '@/components/TerminalBox.vue'
-import { useEvents, useAnnouncements, useSettings, useOfficers } from '@/stores/content'
+import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent } from '@/stores/content'
 
 const { settings, status: settingsStatus } = useSettings()
 const { events, status: eventsStatus } = useEvents()
+const { content } = useSiteContent()
 const { announcements, status: newsStatus } = useAnnouncements()
 const { officers: team, term } = useOfficers()
 
@@ -67,7 +68,7 @@ const chips = computed(() =>
 // ---------- 今天 ----------
 const todayEvents = computed(() => events.value.filter((e) => eventCoversDay(e, today.value)))
 const isHolidayToday = computed(() => todayEvents.value.some((e) => e.type === 'holiday'))
-const bell = computed(() => bellStatus(now.value, { isHoliday: isHolidayToday.value }))
+const bell = computed(() => bellStatus(now.value, { isHoliday: isHolidayToday.value, bell: content.value.bell.items }))
 const bellText = computed(() => {
   const b = bell.value
   switch (b.state) {
@@ -142,7 +143,7 @@ const statement = computed(() => {
 const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0, 4))
 
 const quickLinks = computed(() => [
-  ...links.common,
+  ...content.value.links.items.filter((l) => safeUrl(l.url)),
   ...(settings.value.igUrl ? [{ label: '科學會 Instagram', url: settings.value.igUrl }] : [])
 ])
 </script>

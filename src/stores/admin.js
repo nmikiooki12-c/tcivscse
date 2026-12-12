@@ -10,7 +10,8 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-  where
+  where,
+  writeBatch
 } from 'firebase/firestore'
 import { db } from '@/firebase'
 import { useAuth } from './auth'
@@ -97,6 +98,28 @@ export async function saveOfficer(id, form) {
   return (await addDoc(collection(db, 'officers'), data)).id
 }
 
+/** 一次新增很多位（後台「貼上名單」）。同一屆已經有同名同職位的會略過，回傳實際新增幾位 */
+export async function addOfficers(list, term, existing = []) {
+  const have = new Set(existing.filter((o) => o.term === term).map((o) => `${o.position}|${o.name}`))
+  const batch = writeBatch(db)
+  let added = 0
+  for (const o of list) {
+    if (have.has(`${o.position}|${o.name}`)) continue
+    batch.set(doc(collection(db, 'officers')), {
+      name: o.name.trim(),
+      position: o.position.trim(),
+      duty: '',
+      photo: '',
+      order: Number(o.order),
+      term,
+      postUrl: ''
+    })
+    added++
+  }
+  if (added) await batch.commit()
+  return added
+}
+
 export function deleteOfficer(id) {
   return deleteDoc(doc(db, 'officers', id))
 }
@@ -121,4 +144,53 @@ export async function listStaff() {
 
 export function setUserRole(uid, role) {
   return updateDoc(doc(db, 'users', uid), { role })
+}
+
+// ---------- 老師 ----------
+function teacherData(form) {
+  return {
+    name: form.name.trim(),
+    title: (form.title ?? '').trim(),
+    education: (form.education ?? '').trim(),
+    certificates: (form.certificates ?? '').trim(),
+    photo: (form.photo ?? '').trim(),
+    order: Number(form.order),
+    retired: !!form.retired
+  }
+}
+
+export async function saveTeacher(id, form) {
+  if (id) {
+    await setDoc(doc(db, 'teachers', id), teacherData(form))
+    return id
+  }
+  return (await addDoc(collection(db, 'teachers'), teacherData(form))).id
+}
+
+export function deleteTeacher(id) {
+  return deleteDoc(doc(db, 'teachers', id))
+}
+
+/** 把預設名單（src/constants/teachers.js）一次存進 Firestore，之後就在後台改 */
+export async function importTeachers(list) {
+  const batch = writeBatch(db)
+  for (const t of list) batch.set(doc(collection(db, 'teachers')), teacherData(t))
+  await batch.commit()
+  return list.length
+}
+
+// ---------- 網站內容 ----------
+/** section：bell / links / freshman / building / intro；fields：該區塊的欄位（items、steps…） */
+export function saveContent(section, fields) {
+  const { state } = useAuth()
+  return setDoc(doc(db, 'content', section), {
+    ...fields,
+    updatedAt: serverTimestamp(),
+    updatedBy: state.user?.uid ?? ''
+  })
+}
+
+/** 刪掉 Firestore 裡的這個區塊，網站就回到程式裡的預設內容 */
+export function resetContent(section) {
+  return deleteDoc(doc(db, 'content', section))
 }

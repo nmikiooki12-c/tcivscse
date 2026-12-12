@@ -82,6 +82,44 @@ service cloud.firestore {
         && d.term is string && d.term.matches('^[0-9]+$');
     }
 
+    // 老師介紹（「更多」頁的教師團隊）
+    function validTeacher(d) {
+      return d.keys().hasOnly(['name', 'title', 'education', 'certificates', 'photo', 'order', 'retired'])
+        && d.keys().hasAll(['name', 'order'])
+        && validTitle(d.name)
+        && (d.get('title', '') == '' || validText(d.title, 50))
+        && (d.get('education', '') == '' || validText(d.education, 500))
+        && (d.get('certificates', '') == '' || validText(d.certificates, 300))
+        && (d.get('photo', '') == '' || (d.photo is string && d.photo.matches('^/images/.+')))
+        && d.order is number
+        && (d.get('retired', false) is bool);
+    }
+
+    // 網站內容：content/{section}，後台「網站內容」分頁編輯，前台沒有資料時用程式裡的預設內容。
+    //   bell 作息時間、links 常用連結、freshman 新生專區、building 資訊大樓、intro 科系簡介
+    // 規則沒辦法逐筆檢查清單裡的每一項，所以限制欄位名稱和清單長度；
+    // 網址在前台顯示前會再檢查（只接受 http/https，見 src/utils/safeUrl.js）。
+    function contentSection(docId) {
+      return docId in ['bell', 'links', 'freshman', 'building', 'intro'];
+    }
+
+    function validList(d, key) {
+      return d.get(key, []) is list && d.get(key, []).size() <= 60;
+    }
+
+    function validContent(d) {
+      return d.keys().hasOnly(['items', 'steps', 'faq', 'lead', 'topics', 'certificates', 'future', 'updatedAt', 'updatedBy'])
+        && validList(d, 'items')
+        && validList(d, 'steps')
+        && validList(d, 'faq')
+        && validList(d, 'topics')
+        && validList(d, 'certificates')
+        && validList(d, 'future')
+        && (d.get('lead', '') == '' || validText(d.lead, 500))
+        && d.updatedAt == request.time
+        && d.updatedBy == request.auth.uid;
+    }
+
     function validSettings(d) {
       return d.keys().hasOnly(['examDate', 'igUrl'])
         && (d.get('examDate', null) == null || d.examDate is timestamp)
@@ -103,7 +141,7 @@ service cloud.firestore {
       allow delete: if isOfficer();
     }
 
-    // ---------- 行事曆、科幹、網站設定：大家都能看，科幹以上能改 ----------
+    // ---------- 行事曆、科幹、老師、網站內容、網站設定：大家都能看，科幹以上能改 ----------
     match /events/{id} {
       allow read: if true;
       allow create, update: if isOfficer() && validEvent(request.resource.data);
@@ -114,6 +152,19 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isOfficer() && validOfficer(request.resource.data);
       allow delete: if isOfficer();
+    }
+
+    match /teachers/{id} {
+      allow read: if true;
+      allow create, update: if isOfficer() && validTeacher(request.resource.data);
+      allow delete: if isOfficer();
+    }
+
+    match /content/{docId} {
+      allow read: if true;
+      allow create, update: if contentSection(docId) && isOfficer() && validContent(request.resource.data);
+      // 刪掉就會回到程式裡的預設內容（後台的「恢復預設」）
+      allow delete: if contentSection(docId) && isOfficer();
     }
 
     match /settings/{docId} {

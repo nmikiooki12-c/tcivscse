@@ -12,6 +12,7 @@
     "emu:accounts": "node scripts/test-accounts-emulator.mjs",
     "build": "vite build",
     "preview": "vite preview",
+    "calendar": "node scripts/fetch-calendar.mjs",
     "test:rules": "firebase emulators:exec --project demo-tcivs-cse --only firestore \"vitest run\""
   },
   "dependencies": {

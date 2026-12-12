@@ -1,0 +1,1362 @@
+{
+  "source": "臺中高工教務處行事曆（Google 日曆 reg@tcivs.tc.edu.tw）",
+  "fetchedAt": "2026-12-12T16:14:59.111Z",
+  "events": [
+    {
+      "id": "school-2025-11-03-156",
+      "title": "專題實作及創意競賽-科初賽",
+      "type": "activity",
+      "start": "2025-11-03",
+      "end": "2025-12-05"
+    },
+    {
+      "id": "school-2025-11-05-29",
+      "title": "高三畢業班藝術照及師長藝術照",
+      "type": "activity",
+      "start": "2025-11-05",
+      "end": "2025-11-07"
+    },
+    {
+      "id": "school-2025-11-07-163",
+      "title": "三冷凍丙、三綜合畢業班團體照及個人證件照",
+      "type": "activity",
+      "start": "2025-11-07"
+    },
+    {
+      "id": "school-2025-11-07-122",
+      "title": "全校運動會會前賽",
+      "type": "activity",
+      "start": "2025-11-07"
+    },
+    {
+      "id": "school-2025-11-08-94",
+      "title": "2025第六屆臺灣科學節",
+      "type": "activity",
+      "start": "2025-11-08",
+      "end": "2025-11-09"
+    },
+    {
+      "id": "school-2025-11-10-74",
+      "title": "高三第2次模擬考",
+      "type": "exam",
+      "start": "2025-11-10",
+      "end": "2025-11-11"
+    },
+    {
+      "id": "school-2025-11-14-134",
+      "title": "科集會",
+      "type": "activity",
+      "start": "2025-11-14"
+    },
+    {
+      "id": "school-2025-11-15-133",
+      "title": "2025 GoSteam自造之星競賽_研發處",
+      "type": "activity",
+      "start": "2025-11-15"
+    },
+    {
+      "id": "school-2025-11-15-38",
+      "title": "2025第六屆臺灣科學節",
+      "type": "activity",
+      "start": "2025-11-15",
+      "end": "2025-11-16"
+    },
+    {
+      "id": "school-2025-11-16-150",
+      "title": "日本國際教育旅行_社團活動組",
+      "type": "activity",
+      "start": "2025-11-16",
+      "end": "2025-11-21"
+    },
+    {
+      "id": "school-2025-11-16-132",
+      "title": "德國姊妹校見習",
+      "type": "activity",
+      "start": "2025-11-16",
+      "end": "2025-11-28"
+    },
+    {
+      "id": "school-2025-11-20-5",
+      "title": "全校運動會(延期)",
+      "type": "activity",
+      "start": "2025-11-20",
+      "end": "2025-11-21"
+    },
+    {
+      "id": "school-2025-11-24-57",
+      "title": "合作盃學生羽球賽",
+      "type": "activity",
+      "start": "2025-11-24"
+    },
+    {
+      "id": "school-2025-11-24-6",
+      "title": "舊生體檢",
+      "type": "activity",
+      "start": "2025-11-24",
+      "end": "2025-11-27"
+    },
+    {
+      "id": "school-2025-11-26-76",
+      "title": "第3屆亞洲技能競賽",
+      "type": "activity",
+      "start": "2025-11-26",
+      "end": "2025-11-30"
+    },
+    {
+      "id": "school-2025-11-28-12",
+      "title": "高一創意歌唱比賽",
+      "type": "activity",
+      "start": "2025-11-28"
+    },
+    {
+      "id": "school-2025-12-05-137",
+      "title": "第5次社團",
+      "type": "activity",
+      "start": "2025-12-05"
+    },
+    {
+      "id": "school-2025-12-08-136",
+      "title": "第2次期中評量",
+      "type": "exam",
+      "start": "2025-12-08",
+      "end": "2025-12-10"
+    },
+    {
+      "id": "school-2025-12-09-175",
+      "title": "全國工科技藝競賽",
+      "type": "activity",
+      "start": "2025-12-09",
+      "end": "2025-12-12"
+    },
+    {
+      "id": "school-2025-12-12-68",
+      "title": "第6次社團",
+      "type": "activity",
+      "start": "2025-12-12"
+    },
+    {
+      "id": "school-2025-12-15-89",
+      "title": "專題實作及創意競賽-群初賽各科報名截止",
+      "type": "activity",
+      "start": "2025-12-15"
+    },
+    {
+      "id": "school-2025-12-17-54",
+      "title": "第2次期中評量成績輸入截止",
+      "type": "exam",
+      "start": "2025-12-17"
+    },
+    {
+      "id": "school-2025-12-19-80",
+      "title": "行義蘭姐童軍大露營",
+      "type": "activity",
+      "start": "2025-12-19",
+      "end": "2025-12-21"
+    },
+    {
+      "id": "school-2025-12-19-21",
+      "title": "數學能力競試",
+      "type": "exam",
+      "start": "2025-12-19"
+    },
+    {
+      "id": "school-2025-12-22-169",
+      "title": "高一二學業競試",
+      "type": "exam",
+      "start": "2025-12-22"
+    },
+    {
+      "id": "school-2025-12-23-125",
+      "title": "高三第3次模擬考",
+      "type": "exam",
+      "start": "2025-12-23",
+      "end": "2025-12-24"
+    },
+    {
+      "id": "school-2025-12-25-50",
+      "title": "行憲紀念日",
+      "type": "holiday",
+      "start": "2025-12-25"
+    },
+    {
+      "id": "school-2025-12-26-25",
+      "title": "第7次社團",
+      "type": "activity",
+      "start": "2025-12-26"
+    },
+    {
+      "id": "school-2025-12-29-86",
+      "title": "全校學生三對三籃球賽",
+      "type": "activity",
+      "start": "2025-12-29",
+      "end": "2026-01-02"
+    },
+    {
+      "id": "school-2026-01-01-114",
+      "title": "中華民國開國紀念日",
+      "type": "holiday",
+      "start": "2026-01-01"
+    },
+    {
+      "id": "school-2026-01-02-96",
+      "title": "115年在校生技能檢定報名",
+      "type": "exam",
+      "start": "2026-01-02",
+      "end": "2026-01-09"
+    },
+    {
+      "id": "school-2026-01-02-141",
+      "title": "國語文競賽",
+      "type": "activity",
+      "start": "2026-01-02"
+    },
+    {
+      "id": "school-2026-01-03-77",
+      "title": "專題實作及創意競賽-群初賽",
+      "type": "activity",
+      "start": "2026-01-03"
+    },
+    {
+      "id": "school-2026-01-15-45",
+      "title": "期末評量",
+      "type": "exam",
+      "start": "2026-01-15",
+      "end": "2026-01-20"
+    },
+    {
+      "id": "school-2026-01-20-19",
+      "title": "休業式",
+      "type": "activity",
+      "start": "2026-01-20"
+    },
+    {
+      "id": "school-2026-01-21-65",
+      "title": "寒假",
+      "type": "activity",
+      "start": "2026-01-21",
+      "end": "2026-02-10"
+    },
+    {
+      "id": "school-2026-01-21-154",
+      "title": "補行上課(2月11日)",
+      "type": "activity",
+      "start": "2026-01-21"
+    },
+    {
+      "id": "school-2026-01-22-79",
+      "title": "補行上課(2月12日)",
+      "type": "activity",
+      "start": "2026-01-22"
+    },
+    {
+      "id": "school-2026-01-23-47",
+      "title": "補行上課(2月13日)",
+      "type": "activity",
+      "start": "2026-01-23"
+    },
+    {
+      "id": "school-2026-01-30-126",
+      "title": "公告補考名單",
+      "type": "exam",
+      "start": "2026-01-30"
+    },
+    {
+      "id": "school-2026-02-01-177",
+      "title": "114學年度第2學期開始",
+      "type": "activity",
+      "start": "2026-02-01"
+    },
+    {
+      "id": "school-2026-02-06-166",
+      "title": "實習科目補考截止日",
+      "type": "exam",
+      "start": "2026-02-06"
+    },
+    {
+      "id": "school-2026-02-09-58",
+      "title": "學科補考",
+      "type": "exam",
+      "start": "2026-02-09"
+    },
+    {
+      "id": "school-2026-02-11-84",
+      "title": "開學日(春節調整放假)",
+      "type": "holiday",
+      "start": "2026-02-11"
+    },
+    {
+      "id": "school-2026-02-12-72",
+      "title": "春節調整放假",
+      "type": "holiday",
+      "start": "2026-02-12",
+      "end": "2026-02-13"
+    },
+    {
+      "id": "school-2026-02-16-40",
+      "title": "除夕",
+      "type": "holiday",
+      "start": "2026-02-16"
+    },
+    {
+      "id": "school-2026-02-17-33",
+      "title": "春節",
+      "type": "holiday",
+      "start": "2026-02-17",
+      "end": "2026-02-20"
+    },
+    {
+      "id": "school-2026-02-23-10",
+      "title": "實際上課日",
+      "type": "activity",
+      "start": "2026-02-23"
+    },
+    {
+      "id": "school-2026-02-26-162",
+      "title": "幹部訓練",
+      "type": "activity",
+      "start": "2026-02-26"
+    },
+    {
+      "id": "school-2026-02-27-135",
+      "title": "和平紀念日調整放假",
+      "type": "holiday",
+      "start": "2026-02-27"
+    },
+    {
+      "id": "school-2026-03-03-165",
+      "title": "高三第4次模擬考",
+      "type": "exam",
+      "start": "2026-03-03",
+      "end": "2026-03-04"
+    },
+    {
+      "id": "school-2026-03-06-11",
+      "title": "第1次社團",
+      "type": "activity",
+      "start": "2026-03-06"
+    },
+    {
+      "id": "school-2026-03-10-120",
+      "title": "高一公民訓練",
+      "type": "activity",
+      "start": "2026-03-10",
+      "end": "2026-03-13"
+    },
+    {
+      "id": "school-2026-03-13-63",
+      "title": "第2次社團",
+      "type": "activity",
+      "start": "2026-03-13"
+    },
+    {
+      "id": "school-2026-03-16-91",
+      "title": "合作盃學生投籃機賽",
+      "type": "activity",
+      "start": "2026-03-16"
+    },
+    {
+      "id": "school-2026-03-18-14",
+      "title": "高一班際籃球賽 高二班際排球賽",
+      "type": "activity",
+      "start": "2026-03-18"
+    },
+    {
+      "id": "school-2026-03-20-39",
+      "title": "第3次社團",
+      "type": "activity",
+      "start": "2026-03-20"
+    },
+    {
+      "id": "school-2026-03-27-115",
+      "title": "第4次社團",
+      "type": "activity",
+      "start": "2026-03-27"
+    },
+    {
+      "id": "school-2026-03-30-51",
+      "title": "高三第5次模擬考",
+      "type": "exam",
+      "start": "2026-03-30",
+      "end": "2026-03-31"
+    },
+    {
+      "id": "school-2026-04-01-139",
+      "title": "第1次期中評量",
+      "type": "exam",
+      "start": "2026-04-01",
+      "end": "2026-04-02"
+    },
+    {
+      "id": "school-2026-04-03-171",
+      "title": "兒童節調整放假",
+      "type": "holiday",
+      "start": "2026-04-03"
+    },
+    {
+      "id": "school-2026-04-06-70",
+      "title": "清明節調整放假",
+      "type": "holiday",
+      "start": "2026-04-06"
+    },
+    {
+      "id": "school-2026-04-10-106",
+      "title": "第5次社團",
+      "type": "activity",
+      "start": "2026-04-10"
+    },
+    {
+      "id": "school-2026-04-12-90",
+      "title": "在校生技能檢定學科測驗",
+      "type": "exam",
+      "start": "2026-04-12"
+    },
+    {
+      "id": "school-2026-04-13-92",
+      "title": "第1次期中評量成績輸入截止",
+      "type": "exam",
+      "start": "2026-04-13"
+    },
+    {
+      "id": "school-2026-04-15-34",
+      "title": "高一二學業競試",
+      "type": "exam",
+      "start": "2026-04-15"
+    },
+    {
+      "id": "school-2026-04-17-143",
+      "title": "科集會",
+      "type": "activity",
+      "start": "2026-04-17"
+    },
+    {
+      "id": "school-2026-04-17-105",
+      "title": "英語文競賽",
+      "type": "activity",
+      "start": "2026-04-17"
+    },
+    {
+      "id": "school-2026-04-25-4",
+      "title": "四技二專統測",
+      "type": "exam",
+      "start": "2026-04-25",
+      "end": "2026-04-26"
+    },
+    {
+      "id": "school-2026-04-27-173",
+      "title": "高三期末評量",
+      "type": "exam",
+      "start": "2026-04-27",
+      "end": "2026-04-28"
+    },
+    {
+      "id": "school-2026-04-29-30",
+      "title": "全校學生桌球賽",
+      "type": "activity",
+      "start": "2026-04-29"
+    },
+    {
+      "id": "school-2026-05-01-52",
+      "title": "勞動節",
+      "type": "holiday",
+      "start": "2026-05-01"
+    },
+    {
+      "id": "school-2026-05-07-49",
+      "title": "公告高三補考名單",
+      "type": "exam",
+      "start": "2026-05-07"
+    },
+    {
+      "id": "school-2026-05-08-18",
+      "title": "匠心盃才藝競賽",
+      "type": "activity",
+      "start": "2026-05-08"
+    },
+    {
+      "id": "school-2026-05-09-152",
+      "title": "全國教甄初試",
+      "type": "activity",
+      "start": "2026-05-09"
+    },
+    {
+      "id": "school-2026-05-11-41",
+      "title": "第2次期中評量",
+      "type": "exam",
+      "start": "2026-05-11",
+      "end": "2026-05-13"
+    },
+    {
+      "id": "school-2026-05-13-147",
+      "title": "高三實習科目補考截止日",
+      "type": "exam",
+      "start": "2026-05-13"
+    },
+    {
+      "id": "school-2026-05-14-73",
+      "title": "全校學生匹克球賽",
+      "type": "activity",
+      "start": "2026-05-14"
+    },
+    {
+      "id": "school-2026-05-14-32",
+      "title": "高三補考",
+      "type": "exam",
+      "start": "2026-05-14"
+    },
+    {
+      "id": "school-2026-05-15-56",
+      "title": "校園捐血",
+      "type": "activity",
+      "start": "2026-05-15"
+    },
+    {
+      "id": "school-2026-05-16-82",
+      "title": "國中教育會考",
+      "type": "activity",
+      "start": "2026-05-16",
+      "end": "2026-05-17"
+    },
+    {
+      "id": "school-2026-05-19-67",
+      "title": "機械科建教班暨精機班第一階段報名",
+      "type": "activity",
+      "start": "2026-05-19",
+      "end": "2026-05-25"
+    },
+    {
+      "id": "school-2026-05-20-0",
+      "title": "第2次期中評量成績輸入截止",
+      "type": "exam",
+      "start": "2026-05-20"
+    },
+    {
+      "id": "school-2026-05-23-16",
+      "title": "校慶大會暨園遊會",
+      "type": "activity",
+      "start": "2026-05-23"
+    },
+    {
+      "id": "school-2026-05-25-155",
+      "title": "校慶補假",
+      "type": "holiday",
+      "start": "2026-05-25"
+    },
+    {
+      "id": "school-2026-05-26-102",
+      "title": "國中技職博覽會",
+      "type": "activity",
+      "start": "2026-05-26"
+    },
+    {
+      "id": "school-2026-05-27-112",
+      "title": "機械科建教班暨精機班第一階段面試名單及地點公告",
+      "type": "activity",
+      "start": "2026-05-27"
+    },
+    {
+      "id": "school-2026-05-29-113",
+      "title": "機械科建教班暨精機班第一階段面試",
+      "type": "activity",
+      "start": "2026-05-29"
+    },
+    {
+      "id": "school-2026-06-02-108",
+      "title": "畢業典禮",
+      "type": "activity",
+      "start": "2026-06-02"
+    },
+    {
+      "id": "school-2026-06-02-13",
+      "title": "機械科建教班暨精機班第一階段積分複查",
+      "type": "activity",
+      "start": "2026-06-02"
+    },
+    {
+      "id": "school-2026-06-02-27",
+      "title": "機械科建教班暨精機班第一階段總積分公告",
+      "type": "activity",
+      "start": "2026-06-02"
+    },
+    {
+      "id": "school-2026-06-03-109",
+      "title": "機械科建教班暨精機班第一階段公告撕榜序號",
+      "type": "activity",
+      "start": "2026-06-03"
+    },
+    {
+      "id": "school-2026-06-04-168",
+      "title": "機械科建教班暨精機班第一階段公告分發錄取名單",
+      "type": "activity",
+      "start": "2026-06-04"
+    },
+    {
+      "id": "school-2026-06-04-3",
+      "title": "機械科建教班暨精機班第一階段現場撕榜分發",
+      "type": "activity",
+      "start": "2026-06-04"
+    },
+    {
+      "id": "school-2026-06-05-117",
+      "title": "第6次社團",
+      "type": "activity",
+      "start": "2026-06-05"
+    },
+    {
+      "id": "school-2026-06-05-24",
+      "title": "機械科建教班暨精機班第一階段放棄錄取資格",
+      "type": "activity",
+      "start": "2026-06-05"
+    },
+    {
+      "id": "school-2026-06-06-170",
+      "title": "全國教甄複試",
+      "type": "activity",
+      "start": "2026-06-06"
+    },
+    {
+      "id": "school-2026-06-09-130",
+      "title": "機械科建教班暨精機班第二階段報名",
+      "type": "activity",
+      "start": "2026-06-09",
+      "end": "2026-06-15"
+    },
+    {
+      "id": "school-2026-06-12-121",
+      "title": "115技優生報到",
+      "type": "activity",
+      "start": "2026-06-12"
+    },
+    {
+      "id": "school-2026-06-17-146",
+      "title": "機械科建教班暨精機班第二階段面試名單及地點公告",
+      "type": "activity",
+      "start": "2026-06-17"
+    },
+    {
+      "id": "school-2026-06-18-118",
+      "title": "機械科建教班暨精機班第二階段面試",
+      "type": "activity",
+      "start": "2026-06-18"
+    },
+    {
+      "id": "school-2026-06-19-48",
+      "title": "端午節",
+      "type": "holiday",
+      "start": "2026-06-19"
+    },
+    {
+      "id": "school-2026-06-22-35",
+      "title": "機械科建教班暨精機班第二階段積分複查",
+      "type": "activity",
+      "start": "2026-06-22"
+    },
+    {
+      "id": "school-2026-06-22-174",
+      "title": "機械科建教班暨精機班第二階段總積分公告",
+      "type": "activity",
+      "start": "2026-06-22"
+    },
+    {
+      "id": "school-2026-06-23-159",
+      "title": "機械科建教班暨精機班第二階段公告撕榜序號",
+      "type": "activity",
+      "start": "2026-06-23"
+    },
+    {
+      "id": "school-2026-06-24-100",
+      "title": "機械科建教班暨精機班第二階段公告分發錄取名單",
+      "type": "activity",
+      "start": "2026-06-24"
+    },
+    {
+      "id": "school-2026-06-24-128",
+      "title": "機械科建教班暨精機班第二階段現場撕榜分發",
+      "type": "activity",
+      "start": "2026-06-24"
+    },
+    {
+      "id": "school-2026-06-25-116",
+      "title": "期末評量",
+      "type": "exam",
+      "start": "2026-06-25",
+      "end": "2026-06-30"
+    },
+    {
+      "id": "school-2026-06-26-176",
+      "title": "機械科建教班暨精機班第二階段放棄錄取資格",
+      "type": "activity",
+      "start": "2026-06-26"
+    },
+    {
+      "id": "school-2026-06-27-88",
+      "title": "全國教甄公開分發",
+      "type": "activity",
+      "start": "2026-06-27"
+    },
+    {
+      "id": "school-2026-06-30-127",
+      "title": "休業式",
+      "type": "activity",
+      "start": "2026-06-30"
+    },
+    {
+      "id": "school-2026-07-01-97",
+      "title": "暑假開始",
+      "type": "holiday",
+      "start": "2026-07-01"
+    },
+    {
+      "id": "school-2026-07-08-15",
+      "title": "公告補考名單",
+      "type": "exam",
+      "start": "2026-07-08"
+    },
+    {
+      "id": "school-2026-07-09-151",
+      "title": "新生報到",
+      "type": "activity",
+      "start": "2026-07-09"
+    },
+    {
+      "id": "school-2026-07-14-196",
+      "title": "全國教甄遞補分發",
+      "type": "activity",
+      "start": "2026-07-14"
+    },
+    {
+      "id": "school-2026-07-14-26",
+      "title": "實習科目補考截止日",
+      "type": "exam",
+      "start": "2026-07-14"
+    },
+    {
+      "id": "school-2026-07-15-178",
+      "title": "學科補考",
+      "type": "exam",
+      "start": "2026-07-15"
+    },
+    {
+      "id": "school-2026-07-20-44",
+      "title": "暑期輔導",
+      "type": "activity",
+      "start": "2026-07-20",
+      "end": "2026-08-07"
+    },
+    {
+      "id": "school-2026-07-29-190",
+      "title": "第56屆全國技能競賽決賽",
+      "type": "activity",
+      "start": "2026-07-29",
+      "end": "2026-08-02"
+    },
+    {
+      "id": "school-2026-08-17-210",
+      "title": "全國工科技藝競賽第二階段報名",
+      "type": "activity",
+      "start": "2026-08-17",
+      "end": "2026-09-11"
+    },
+    {
+      "id": "school-2026-08-24-149",
+      "title": "新生的AED+CPR課程",
+      "type": "activity",
+      "start": "2026-08-24"
+    },
+    {
+      "id": "school-2026-08-24-201",
+      "title": "新生訓練",
+      "type": "activity",
+      "start": "2026-08-24",
+      "end": "2026-08-25"
+    },
+    {
+      "id": "school-2026-08-26-193",
+      "title": "高一大學參訪",
+      "type": "activity",
+      "start": "2026-08-26"
+    },
+    {
+      "id": "school-2026-08-28-22",
+      "title": "暑假結束",
+      "type": "activity",
+      "start": "2026-08-28"
+    },
+    {
+      "id": "school-2026-08-31-71",
+      "title": "開學日(正式上課)",
+      "type": "activity",
+      "start": "2026-08-31"
+    },
+    {
+      "id": "school-2026-09-04-95",
+      "title": "幹部訓練",
+      "type": "activity",
+      "start": "2026-09-04"
+    },
+    {
+      "id": "school-2026-09-08-85",
+      "title": "高一游泳課開始",
+      "type": "activity",
+      "start": "2026-09-08"
+    },
+    {
+      "id": "school-2026-09-12-194",
+      "title": "親師座談會",
+      "type": "activity",
+      "start": "2026-09-12"
+    },
+    {
+      "id": "school-2026-09-17-184",
+      "title": "暑假作業考",
+      "type": "exam",
+      "start": "2026-09-17"
+    },
+    {
+      "id": "school-2026-09-18-69",
+      "title": "第一次社團",
+      "type": "activity",
+      "start": "2026-09-18"
+    },
+    {
+      "id": "school-2026-09-21-110",
+      "title": "國家防災日",
+      "type": "activity",
+      "start": "2026-09-21"
+    },
+    {
+      "id": "school-2026-09-22-160",
+      "title": "高三校外教學參訪",
+      "type": "activity",
+      "start": "2026-09-22",
+      "end": "2026-09-24"
+    },
+    {
+      "id": "school-2026-09-25-7",
+      "title": "中秋節放假",
+      "type": "holiday",
+      "start": "2026-09-25"
+    },
+    {
+      "id": "school-2026-10-02-17",
+      "title": "第二次社團",
+      "type": "activity",
+      "start": "2026-10-02"
+    },
+    {
+      "id": "school-2026-10-09-144",
+      "title": "國慶日調整放假",
+      "type": "holiday",
+      "start": "2026-10-09"
+    },
+    {
+      "id": "school-2026-10-10-62",
+      "title": "國慶日",
+      "type": "holiday",
+      "start": "2026-10-10"
+    },
+    {
+      "id": "school-2026-10-14-104",
+      "title": "第1次期中評量",
+      "type": "exam",
+      "start": "2026-10-14",
+      "end": "2026-10-15"
+    },
+    {
+      "id": "school-2026-10-16-124",
+      "title": "第三次社團",
+      "type": "activity",
+      "start": "2026-10-16"
+    },
+    {
+      "id": "school-2026-10-19-53",
+      "title": "高三第1次模擬考",
+      "type": "exam",
+      "start": "2026-10-19",
+      "end": "2026-10-20"
+    },
+    {
+      "id": "school-2026-10-25-75",
+      "title": "臺灣光復暨金門古寧頭大捷紀念日",
+      "type": "holiday",
+      "start": "2026-10-25"
+    },
+    {
+      "id": "school-2026-10-26-157",
+      "title": "臺灣光復暨金門古寧頭大捷紀念日調整放假",
+      "type": "holiday",
+      "start": "2026-10-26"
+    },
+    {
+      "id": "school-2026-10-30-188",
+      "title": "高二啦啦隊比賽",
+      "type": "activity",
+      "start": "2026-10-30"
+    },
+    {
+      "id": "school-2026-10-30-206",
+      "title": "高三班際拔河賽",
+      "type": "activity",
+      "start": "2026-10-30"
+    },
+    {
+      "id": "school-2026-11-05-101",
+      "title": "全校運動會",
+      "type": "activity",
+      "start": "2026-11-05",
+      "end": "2026-11-06"
+    },
+    {
+      "id": "school-2026-11-07-46",
+      "title": "第七屆臺灣科學節",
+      "type": "activity",
+      "start": "2026-11-07",
+      "end": "2026-11-08"
+    },
+    {
+      "id": "school-2026-11-13-185",
+      "title": "國語文競賽",
+      "type": "activity",
+      "start": "2026-11-13"
+    },
+    {
+      "id": "school-2026-11-14-20",
+      "title": "第七屆臺灣科學節",
+      "type": "activity",
+      "start": "2026-11-14",
+      "end": "2026-11-15"
+    },
+    {
+      "id": "school-2026-11-20-167",
+      "title": "科集會",
+      "type": "activity",
+      "start": "2026-11-20"
+    },
+    {
+      "id": "school-2026-11-23-181",
+      "title": "專題實作及創意競賽-科初賽",
+      "type": "activity",
+      "start": "2026-11-23",
+      "end": "2026-12-04"
+    },
+    {
+      "id": "school-2026-11-24-215",
+      "title": "全國工科技藝競賽",
+      "type": "activity",
+      "start": "2026-11-24",
+      "end": "2026-11-27"
+    },
+    {
+      "id": "school-2026-11-27-28",
+      "title": "第五次社團",
+      "type": "activity",
+      "start": "2026-11-27"
+    },
+    {
+      "id": "school-2026-11-30-142",
+      "title": "性別平等教育週",
+      "type": "activity",
+      "start": "2026-11-30",
+      "end": "2026-12-04"
+    },
+    {
+      "id": "school-2026-12-01-208",
+      "title": "第2次期中評量",
+      "type": "exam",
+      "start": "2026-12-01",
+      "end": "2026-12-03"
+    },
+    {
+      "id": "school-2026-12-04-1",
+      "title": "高一創意歌曲比賽",
+      "type": "activity",
+      "start": "2026-12-04"
+    },
+    {
+      "id": "school-2026-12-07-192",
+      "title": "題實作及創意競賽-群初賽各科報名",
+      "type": "activity",
+      "start": "2026-12-07",
+      "end": "2026-12-18"
+    },
+    {
+      "id": "school-2026-12-11-204",
+      "title": "第六次社團",
+      "type": "activity",
+      "start": "2026-12-11"
+    },
+    {
+      "id": "school-2026-12-15-107",
+      "title": "高三第2次模擬考",
+      "type": "exam",
+      "start": "2026-12-15",
+      "end": "2026-12-16"
+    },
+    {
+      "id": "school-2026-12-18-199",
+      "title": "第七次社團",
+      "type": "activity",
+      "start": "2026-12-18"
+    },
+    {
+      "id": "school-2026-12-18-60",
+      "title": "數學能力競試",
+      "type": "exam",
+      "start": "2026-12-18"
+    },
+    {
+      "id": "school-2026-12-25-64",
+      "title": "行憲紀念日",
+      "type": "holiday",
+      "start": "2026-12-25"
+    },
+    {
+      "id": "school-2026-12-31-214",
+      "title": "高一二學業競試",
+      "type": "exam",
+      "start": "2026-12-31"
+    },
+    {
+      "id": "school-2027-01-01-8",
+      "title": "中華民國開國紀念日",
+      "type": "holiday",
+      "start": "2027-01-01"
+    },
+    {
+      "id": "school-2027-01-04-213",
+      "title": "在校生丙級技能檢定報名",
+      "type": "exam",
+      "start": "2027-01-04",
+      "end": "2027-01-13"
+    },
+    {
+      "id": "school-2027-01-09-180",
+      "title": "專題實作及創意競賽-群初賽",
+      "type": "activity",
+      "start": "2027-01-09"
+    },
+    {
+      "id": "school-2027-01-15-211",
+      "title": "期末評量",
+      "type": "exam",
+      "start": "2027-01-15"
+    },
+    {
+      "id": "school-2027-01-18-66",
+      "title": "期末評量",
+      "type": "exam",
+      "start": "2027-01-18",
+      "end": "2027-01-20"
+    },
+    {
+      "id": "school-2027-01-20-123",
+      "title": "休業式",
+      "type": "activity",
+      "start": "2027-01-20"
+    },
+    {
+      "id": "school-2027-01-21-2",
+      "title": "寒假開始",
+      "type": "holiday",
+      "start": "2027-01-21"
+    },
+    {
+      "id": "school-2027-01-29-43",
+      "title": "公告補考名單",
+      "type": "exam",
+      "start": "2027-01-29"
+    },
+    {
+      "id": "school-2027-02-02-119",
+      "title": "實習科目補考截止日",
+      "type": "exam",
+      "start": "2027-02-02"
+    },
+    {
+      "id": "school-2027-02-03-42",
+      "title": "學科補考",
+      "type": "exam",
+      "start": "2027-02-03"
+    },
+    {
+      "id": "school-2027-02-05-78",
+      "title": "除夕",
+      "type": "holiday",
+      "start": "2027-02-05"
+    },
+    {
+      "id": "school-2027-02-06-36",
+      "title": "春節",
+      "type": "holiday",
+      "start": "2027-02-06",
+      "end": "2027-02-10"
+    },
+    {
+      "id": "school-2027-02-10-37",
+      "title": "寒假結束",
+      "type": "activity",
+      "start": "2027-02-10"
+    },
+    {
+      "id": "school-2027-02-11-145",
+      "title": "開學日並正式上課",
+      "type": "activity",
+      "start": "2027-02-11"
+    },
+    {
+      "id": "school-2027-02-19-205",
+      "title": "幹部訓練",
+      "type": "activity",
+      "start": "2027-02-19"
+    },
+    {
+      "id": "school-2027-02-22-59",
+      "title": "高三第3次模擬考",
+      "type": "exam",
+      "start": "2027-02-22",
+      "end": "2027-02-23"
+    },
+    {
+      "id": "school-2027-02-26-179",
+      "title": "第一次社團",
+      "type": "activity",
+      "start": "2027-02-26"
+    },
+    {
+      "id": "school-2027-02-28-83",
+      "title": "和平紀念日",
+      "type": "holiday",
+      "start": "2027-02-28"
+    },
+    {
+      "id": "school-2027-03-01-164",
+      "title": "和平紀念日調整放假",
+      "type": "holiday",
+      "start": "2027-03-01"
+    },
+    {
+      "id": "school-2027-03-08-182",
+      "title": "高一公民訓練(暫定)",
+      "type": "activity",
+      "start": "2027-03-08",
+      "end": "2027-03-12"
+    },
+    {
+      "id": "school-2027-03-12-183",
+      "title": "第二次社團",
+      "type": "activity",
+      "start": "2027-03-12"
+    },
+    {
+      "id": "school-2027-03-16-158",
+      "title": "高三第4次模擬考",
+      "type": "exam",
+      "start": "2027-03-16",
+      "end": "2027-03-17"
+    },
+    {
+      "id": "school-2027-03-19-203",
+      "title": "匠星盃才藝大賽",
+      "type": "activity",
+      "start": "2027-03-19"
+    },
+    {
+      "id": "school-2027-03-25-187",
+      "title": "全國技能競賽中區初賽(暫定)",
+      "type": "activity",
+      "start": "2027-03-25",
+      "end": "2027-03-26"
+    },
+    {
+      "id": "school-2027-03-26-200",
+      "title": "第三次社團",
+      "type": "activity",
+      "start": "2027-03-26"
+    },
+    {
+      "id": "school-2027-03-29-99",
+      "title": "第1次期中評量",
+      "type": "exam",
+      "start": "2027-03-29",
+      "end": "2027-03-30"
+    },
+    {
+      "id": "school-2027-04-01-131",
+      "title": "高三第5次模擬考",
+      "type": "exam",
+      "start": "2027-04-01",
+      "end": "2027-04-02"
+    },
+    {
+      "id": "school-2027-04-02-207",
+      "title": "第四次社團",
+      "type": "activity",
+      "start": "2027-04-02"
+    },
+    {
+      "id": "school-2027-04-04-153",
+      "title": "兒童節",
+      "type": "holiday",
+      "start": "2027-04-04"
+    },
+    {
+      "id": "school-2027-04-05-103",
+      "title": "清明節",
+      "type": "holiday",
+      "start": "2027-04-05"
+    },
+    {
+      "id": "school-2027-04-06-98",
+      "title": "兒童節調整放假",
+      "type": "holiday",
+      "start": "2027-04-06"
+    },
+    {
+      "id": "school-2027-04-09-195",
+      "title": "英語文競賽",
+      "type": "activity",
+      "start": "2027-04-09"
+    },
+    {
+      "id": "school-2027-04-11-191",
+      "title": "在校生丙級檢定學科測試",
+      "type": "exam",
+      "start": "2027-04-11"
+    },
+    {
+      "id": "school-2027-04-16-189",
+      "title": "第五次社團",
+      "type": "activity",
+      "start": "2027-04-16"
+    },
+    {
+      "id": "school-2027-04-24-111",
+      "title": "統一入學測驗(暫定)",
+      "type": "exam",
+      "start": "2027-04-24",
+      "end": "2027-04-25"
+    },
+    {
+      "id": "school-2027-04-26-31",
+      "title": "高三期末評量",
+      "type": "exam",
+      "start": "2027-04-26",
+      "end": "2027-04-27"
+    },
+    {
+      "id": "school-2027-04-30-23",
+      "title": "勞動節調整放假",
+      "type": "holiday",
+      "start": "2027-04-30"
+    },
+    {
+      "id": "school-2027-05-01-55",
+      "title": "勞動節",
+      "type": "holiday",
+      "start": "2027-05-01"
+    },
+    {
+      "id": "school-2027-05-05-148",
+      "title": "公告高三補考名單",
+      "type": "exam",
+      "start": "2027-05-05"
+    },
+    {
+      "id": "school-2027-05-07-198",
+      "title": "科集會",
+      "type": "activity",
+      "start": "2027-05-07"
+    },
+    {
+      "id": "school-2027-05-11-140",
+      "title": "高三實習科目補考截止日",
+      "type": "exam",
+      "start": "2027-05-11"
+    },
+    {
+      "id": "school-2027-05-12-138",
+      "title": "高三期末補考",
+      "type": "exam",
+      "start": "2027-05-12"
+    },
+    {
+      "id": "school-2027-05-17-161",
+      "title": "第2次期中評量",
+      "type": "exam",
+      "start": "2027-05-17",
+      "end": "2027-05-19"
+    },
+    {
+      "id": "school-2027-05-22-197",
+      "title": "校慶暨園遊會",
+      "type": "activity",
+      "start": "2027-05-22"
+    },
+    {
+      "id": "school-2027-06-01-186",
+      "title": "高三畢業典禮",
+      "type": "activity",
+      "start": "2027-06-01"
+    },
+    {
+      "id": "school-2027-06-09-129",
+      "title": "端午節",
+      "type": "holiday",
+      "start": "2027-06-09"
+    },
+    {
+      "id": "school-2027-06-11-212",
+      "title": "高一二學業競試",
+      "type": "exam",
+      "start": "2027-06-11"
+    },
+    {
+      "id": "school-2027-06-11-209",
+      "title": "第六次社團",
+      "type": "activity",
+      "start": "2027-06-11"
+    },
+    {
+      "id": "school-2027-06-25-202",
+      "title": "期末評量",
+      "type": "exam",
+      "start": "2027-06-25"
+    },
+    {
+      "id": "school-2027-06-28-61",
+      "title": "期末評量",
+      "type": "exam",
+      "start": "2027-06-28",
+      "end": "2027-06-30"
+    },
+    {
+      "id": "school-2027-06-30-81",
+      "title": "休業式",
+      "type": "activity",
+      "start": "2027-06-30"
+    },
+    {
+      "id": "school-2027-07-01-93",
+      "title": "暑假開始",
+      "type": "holiday",
+      "start": "2027-07-01"
+    },
+    {
+      "id": "school-2027-07-07-87",
+      "title": "公告補考名單",
+      "type": "exam",
+      "start": "2027-07-07"
+    },
+    {
+      "id": "school-2027-07-13-172",
+      "title": "實習科目補考截止日",
+      "type": "exam",
+      "start": "2027-07-13"
+    },
+    {
+      "id": "school-2027-07-14-9",
+      "title": "學科補考",
+      "type": "exam",
+      "start": "2027-07-14"
+    }
+  ]
+}
