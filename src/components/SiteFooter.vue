@@ -21,7 +21,7 @@ const site = [
     <div class="inner">
       <div class="top">
         <div class="about">
-          <RouterLink to="/" class="foot-logo" aria-label="回首頁"><LogoMark :size="44" /></RouterLink>
+          <RouterLink to="/" class="foot-logo" aria-label="回首頁"><LogoMark :size="64" /></RouterLink>
           <p class="foot-name">台中高工資訊科科學會</p>
           <p class="muted-dark">科學會自己做、自己維護的科網。<br />內容有錯或有建議，歡迎來科辦或 IG 跟我們說。</p>
         </div>
@@ -74,20 +74,15 @@ const site = [
   }
 }
 
-/* logo：白底黑圖形，和上方導覽列一樣；滑過時輕輕轉一下 */
+/* logo：去背的白色圖形，名字用小字放在下面 */
 .foot-logo {
-  display: inline-grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 18px;
-  background: #fff;
-  color: #111;
+  display: inline-block;
+  color: #fff;
   transition: transform var(--dur-2) var(--ease-spring);
 }
 @media (hover: hover) {
   .foot-logo:hover {
-    transform: rotate(-8deg) scale(1.05);
+    transform: rotate(-10deg) scale(1.08);
   }
 }
 .foot-name {

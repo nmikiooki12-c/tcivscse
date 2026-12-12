@@ -102,7 +102,7 @@ const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[sta
   background: var(--night);
   color: #fff;
   font-weight: 600;
-  box-shadow: 0 16px 40px -12px rgb(11 8 32 / 0.5);
+  box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.5);
   transform: translateX(-50%);
 }
 @media (min-width: 900px) {

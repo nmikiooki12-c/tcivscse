@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
   color: #fff;
   box-shadow:
     inset 0 0 0 1px var(--night-line),
-    0 14px 32px -12px rgb(11 8 32 / 0.6);
+    0 14px 32px -12px rgb(0 0 0 / 0.6);
   transform: translate(-50%, -100%);
   transform-origin: 50% 100%;
 }

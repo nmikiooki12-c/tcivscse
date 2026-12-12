@@ -53,7 +53,7 @@ function onCancel(e) {
   padding: 0;
   border: 0;
   border-radius: 20px;
-  box-shadow: 0 40px 80px -20px rgb(11 8 32 / 0.45);
+  box-shadow: 0 40px 80px -20px rgb(0 0 0 / 0.45);
   background: var(--surface);
   color: var(--ink);
 }
@@ -61,7 +61,7 @@ function onCancel(e) {
   animation: pop var(--dur-2) var(--ease-spring);
 }
 .editor::backdrop {
-  background: rgb(11 8 32 / 0.55);
+  background: rgb(0 0 0 / 0.55);
   backdrop-filter: blur(4px);
 }
 @keyframes pop {

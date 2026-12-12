@@ -23,16 +23,23 @@
  *   電腦就算把視窗拉窄也維持上方導覽列。
  */
 :root {
-  --night: #0b0820; /* 深色區塊底色（也是 PWA 的 theme color） */
-  --night-2: #151030; /* 深色區塊上的卡片 */
-  --night-line: rgb(255 255 255 / 0.1);
-  --hero-1: #3a1fb0;
-  --hero-2: #150a4a;
-  --on-hero-2: rgb(255 255 255 / 0.66); /* 頁首上的次要文字：白色降透明度，不帶紫色 */
-  --brand: #4b2bd1;
-  --brand-light: #8b6cff;
-  --brand-soft: #efebfd;
+  /* 整個網站是黑白為主，輔色紫（#8b3dff，取自科網 logo 原稿）只用在少數地方 */
+  --night: #0a0a0a; /* 深色區塊（頁尾、跑馬燈、載入畫面）的底色，也是 PWA 的 theme color */
+  --night-line: rgb(255 255 255 / 0.12);
+  --on-hero-2: rgb(255 255 255 / 0.62); /* 深色區塊上的次要文字 */
+  --brand: #8b3dff;
+  --brand-light: #b48cff; /* 深色底上用的紫（終端機提示字元、游標） */
+  --brand-soft: #f3ecff;
   --on-brand: #ffffff;
+  --logo-ink: #000000; /* 上方導覽列的 logo：純黑（深色模式反白） */
+
+  /* 終端機：永遠黑底白字 */
+  --term-bg: #0a0a0a;
+  --term-fg: #f2f2f2;
+  --term-dim: #8a8a8a;
+  --term-line: #222222;
+  --term-line-2: #3a3a3a;
+  --term-err: #ff9b9b;
 
   --exam: #d12a47;
   --exam-soft: #fdeaed;
@@ -97,9 +104,10 @@
 /* 深色模式 */
 @media (prefers-color-scheme: dark) {
   :root {
-    --brand: #7656ff; /* 白字放在上面仍看得清楚，也能當深底上的文字色 */
-    --brand-light: #a28bff;
-    --brand-soft: rgb(139 108 255 / 0.18);
+    --brand: #9d5cff; /* 調亮一點，深底上看得清楚；白字放在上面仍看得清楚 */
+    --brand-light: #c3a3ff;
+    --brand-soft: rgb(139 61 255 / 0.18);
+    --logo-ink: #ffffff;
 
     --exam: #ff6b81;
     --exam-soft: rgb(255 107 129 / 0.16);
@@ -108,14 +116,14 @@
     --holiday: #f2a33a;
     --holiday-soft: rgb(242 163 58 / 0.16);
 
-    --ink: #f1eff8;
-    --ink-2: #b6b1c9;
-    --ink-3: #847f99;
+    --ink: #f2f2f2;
+    --ink-2: #b4b4b4;
+    --ink-3: #828282;
     --line: rgb(255 255 255 / 0.09);
     --line-strong: rgb(255 255 255 / 0.18);
-    --bg: #110e22;
-    --surface: #17132c;
-    --surface-2: #1d1936;
+    --bg: #0e0e0e;
+    --surface: #151515;
+    --surface-2: #1b1b1b;
   }
 }
 

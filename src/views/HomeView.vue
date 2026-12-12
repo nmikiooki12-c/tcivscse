@@ -20,6 +20,9 @@ import {
 import { sortAnnouncements } from '@/utils/announcements'
 import RollingNumber from '@/components/RollingNumber.vue'
 import TickerBand from '@/components/TickerBand.vue'
+import ScrollStatement from '@/components/ScrollStatement.vue'
+import ScrollRail from '@/components/ScrollRail.vue'
+import TerminalBox from '@/components/TerminalBox.vue'
 import { useEvents, useAnnouncements, useSettings, useOfficers } from '@/stores/content'
 
 const { settings, status: settingsStatus } = useSettings()
@@ -122,6 +125,19 @@ const ticker = computed(() =>
   activeEvents.value.slice(0, 8).map((e) => ({ id: e.id, title: e.title, tone: EVENT_TYPES[e.type].tone, text: eventCountdown(e).text }))
 )
 
+// 釘住畫面的大字：捲動時一個字一個字亮起來
+const statement = computed(() => {
+  const segs = []
+  if (examDays.value > 0) segs.push({ text: '距離統測還有 ' }, { text: `${examDays.value}` }, { text: ' 天。' }, { br: true })
+  const next = upcoming.value[0]
+  segs.push({ text: '接下來 30 天有 ' }, { text: `${within30.value}` }, { text: ' 件事' })
+  if (next) {
+    segs.push({ text: `，最近的是「${next.title}」，` }, { text: next.count.text, tone: next.tone }, { text: '。' })
+  } else segs.push({ text: '。' })
+  segs.push({ br: true }, { text: '一天一天來就好。' })
+  return segs
+})
+
 // 訪客查不到校內公告（規則擋掉），所以這裡拿到的就是「看得到的」公告
 const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0, 4))
 
@@ -215,6 +231,10 @@ const quickLinks = computed(() => [
 
     <TickerBand :items="ticker" />
 
+    <!-- 釘住畫面、捲動推動畫的兩段 -->
+    <ScrollStatement kicker="現在的狀況" :segments="statement" />
+    <ScrollRail :events="events" />
+
     <!-- 近期事項 -->
     <section id="upcoming" class="band" aria-labelledby="upcoming-title">
       <div class="container">
@@ -303,6 +323,18 @@ const quickLinks = computed(() => [
             </RouterLink>
           </li>
         </ul>
+      </div>
+    </section>
+
+    <!-- 終端機 -->
+    <section class="band" aria-labelledby="term-title">
+      <div class="container term-layout">
+        <div v-reveal class="term-intro">
+          <p class="kicker">終端機</p>
+          <h2 id="term-title" class="display">用指令<br /><em>逛科網</em></h2>
+          <p class="display-lead">資訊科的網站，當然要能打指令。試試 <code>exam</code>、<code>events</code>、<code>bell</code>，或是 <code>cd calendar</code> 直接換頁。</p>
+        </div>
+        <TerminalBox v-reveal="120" />
       </div>
     </section>
 
@@ -631,6 +663,28 @@ const quickLinks = computed(() => [
     font-size: 0.8125rem;
     color: var(--ink-3);
   }
+}
+
+/* ---------- 終端機 ---------- */
+.term-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+@media (min-width: 900px) {
+  .term-layout {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    gap: 72px;
+    align-items: center;
+  }
+}
+.term-intro code {
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  color: var(--ink);
 }
 
 /* ---------- 公告 ---------- */

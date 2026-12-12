@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0820" />
+    <meta name="theme-color" content="#0a0a0a" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="台中高工資訊科科網：統測倒數、行事曆、公告、科學會" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -17,8 +17,14 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap"
     />
     <title>台中高工資訊科</title>
-    <!-- 載入畫面：寫在這裡，JS 還沒下載完就會出現。src/utils/splash.js 負責收起來 -->
+    <!-- 載入畫面：寫在這裡，JS 還沒下載完就會出現。src/utils/splash.js 負責收起來。
+         黑底：logo 的輪廓先「畫」出來、再填滿白色；下面是等寬字的 000 → 100；最後整片黑幕往上收 -->
     <style>
+      @property --sp-n {
+        syntax: '<integer>';
+        inherits: false;
+        initial-value: 0;
+      }
       #splash {
         position: fixed;
         inset: 0;
@@ -26,10 +32,9 @@
         display: grid;
         place-items: center;
         color: #fff;
-        background: #0b0820;
-        font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', sans-serif;
+        background: #0a0a0a;
         clip-path: inset(0 0 0 0);
-        transition: clip-path 0.8s cubic-bezier(0.7, 0, 0.2, 1);
+        transition: clip-path 0.9s cubic-bezier(0.76, 0, 0.24, 1);
       }
       #splash.done {
         clip-path: inset(0 0 100% 0);
@@ -37,56 +42,79 @@
       #splash .sp {
         display: grid;
         justify-items: center;
-        gap: 18px;
-        transition: transform 0.8s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.5s;
+        gap: 28px;
+        transition: transform 0.9s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.5s;
       }
       #splash.done .sp {
-        transform: translateY(-60px);
+        transform: translateY(-18vh);
         opacity: 0;
       }
       #splash .sp-mark {
-        width: 64px;
-        height: 64px;
-        animation: sp-in 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+        width: 112px;
+        height: 112px;
+        overflow: visible;
       }
-      #splash .sp-name {
-        font-size: 15px;
-        letter-spacing: 0.4em;
-        margin-right: -0.4em;
-        color: rgb(255 255 255 / 0.75);
-        animation: sp-fade 0.8s 0.35s ease backwards;
+      /* 輪廓：線條沿著形狀畫一圈（pathLength=1），畫完才填滿 */
+      #splash .sp-mark path,
+      #splash .sp-mark circle {
+        fill: #fff;
+        fill-opacity: 0;
+        stroke: #fff;
+        stroke-width: 6;
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        animation:
+          sp-draw 0.9s 0.1s cubic-bezier(0.65, 0, 0.35, 1) forwards,
+          sp-fill 0.4s 0.95s ease forwards;
       }
-      #splash .sp-bar {
-        width: 140px;
+      #splash .sp-mark circle {
+        animation-delay: 0.7s, 1.05s;
+      }
+      #splash .sp-meta {
+        display: flex;
+        align-items: baseline;
+        gap: 18px;
+        font: 500 12px/1 ui-monospace, 'JetBrains Mono', Consolas, monospace;
+        letter-spacing: 0.08em;
+        color: rgb(255 255 255 / 0.5);
+      }
+      #splash .sp-count {
+        min-width: 3ch;
+        color: #fff;
+        counter-reset: n var(--sp-n);
+        animation: sp-count 1.3s cubic-bezier(0.5, 0, 0.2, 1) forwards;
+      }
+      #splash .sp-count::after {
+        content: counter(n, decimal-leading-zero);
+      }
+      /* 下面一條細線跟著數字長出來，尾端是一小段紫色（logo 的紫） */
+      #splash .sp-line {
+        position: absolute;
+        left: 0;
+        bottom: 0;
         height: 2px;
-        border-radius: 2px;
-        background: rgb(255 255 255 / 0.15);
-        overflow: hidden;
-      }
-      #splash .sp-bar::after {
-        content: '';
-        display: block;
-        height: 100%;
-        background: #fff;
+        width: 100%;
+        background: linear-gradient(90deg, #fff calc(100% - 24px), #8b3dff 0);
         transform-origin: left;
-        animation: sp-load 1.2s cubic-bezier(0.6, 0, 0.2, 1) both;
+        transform: scaleX(0);
+        animation: sp-line 1.3s cubic-bezier(0.5, 0, 0.2, 1) forwards;
       }
-      @keyframes sp-in {
-        from {
-          opacity: 0;
-          transform: translateY(24px) scale(0.6);
+      @keyframes sp-draw {
+        to {
+          stroke-dashoffset: 0;
         }
       }
-      @keyframes sp-fade {
-        from {
-          opacity: 0;
-          transform: translateY(8px);
+      @keyframes sp-fill {
+        to {
+          fill-opacity: 1;
         }
       }
-      @keyframes sp-load {
-        from {
-          transform: scaleX(0);
+      @keyframes sp-count {
+        to {
+          --sp-n: 100;
         }
+      }
+      @keyframes sp-line {
         to {
           transform: scaleX(1);
         }
@@ -94,7 +122,8 @@
       @media (prefers-reduced-motion: reduce) {
         #splash,
         #splash * {
-          animation: none !important;
+          animation-duration: 0.01ms !important;
+          animation-delay: 0s !important;
           transition-duration: 0.01ms !important;
         }
       }
@@ -106,10 +135,10 @@
     </script>
     <div id="splash" aria-hidden="true">
       <div class="sp">
-        <svg class="sp-mark" viewBox="176 176 648 648" fill="#fff" stroke="#fff" stroke-width="9.56" stroke-linejoin="round"><g transform="matrix(0.871502,0,0,0.871502,91.765511,81.455014)"><path d="M482.803,715.272C482.803,715.272 521.611,568.825 484.099,557.776C473.404,554.626 444.341,555.536 423.409,554.655C312.982,550.008 414.368,364.385 478.326,356.452C206.318,517.568 223.046,262.215 440.649,120.27C416.806,154.134 381.258,245.016 420.712,284.775C440.966,305.185 534.486,284.212 557.809,278.434C695.143,244.415 669.953,249.373 573.07,336.829C485.946,415.476 554.875,454.982 619.482,460.4C646.62,462.676 670.617,499.111 657.234,531.336C623.127,613.461 482.803,715.272 482.803,715.272Z"/></g><g transform="matrix(0.871502,0,0,0.871502,87.93938,78.91511)"><circle cx="504.39" cy="807.194" r="35.964"/></g></svg>
-        <div class="sp-name">台中高工資訊科</div>
-        <div class="sp-bar"></div>
+        <svg class="sp-mark" viewBox="176 176 648 648"><g transform="matrix(0.871502,0,0,0.871502,91.765511,81.455014)"><path pathLength="1" d="M482.803,715.272C482.803,715.272 521.611,568.825 484.099,557.776C473.404,554.626 444.341,555.536 423.409,554.655C312.982,550.008 414.368,364.385 478.326,356.452C206.318,517.568 223.046,262.215 440.649,120.27C416.806,154.134 381.258,245.016 420.712,284.775C440.966,305.185 534.486,284.212 557.809,278.434C695.143,244.415 669.953,249.373 573.07,336.829C485.946,415.476 554.875,454.982 619.482,460.4C646.62,462.676 670.617,499.111 657.234,531.336C623.127,613.461 482.803,715.272 482.803,715.272Z"/></g><g transform="matrix(0.871502,0,0,0.871502,87.93938,78.91511)"><circle pathLength="1" cx="504.39" cy="807.194" r="35.964"/></g></svg>
+        <div class="sp-meta"><span>TCIVS / CSE</span><span class="sp-count"></span></div>
       </div>
+      <span class="sp-line"></span>
     </div>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>

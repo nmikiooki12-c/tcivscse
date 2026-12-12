@@ -17,8 +17,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        theme_color: '#0b0820',
-        background_color: '#0b0820',
+        theme_color: '#0a0a0a',
+        background_color: '#0a0a0a',
         // 圖檔由 Pillow 產生；maskable 是滿版、圖案在中間安全區，給 Android 裁成各種形狀
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

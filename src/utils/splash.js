@@ -22,7 +22,7 @@ export function hideSplash() {
   const seen = sessionStorage.getItem('splash-seen')
   sessionStorage.setItem('splash-seen', '1')
   // 第一次進站至少讓動畫跑完一輪
-  const minShow = reduced || seen ? 0 : 1300
+  const minShow = reduced || seen ? 0 : 1600
   const wait = Math.max(0, minShow - performance.now())
 
   setTimeout(() => {
@@ -32,6 +32,6 @@ export function hideSplash() {
       root.classList.remove('is-loading')
       resolveReady()
     }, reduced ? 0 : 250)
-    setTimeout(() => el.remove(), 1000)
+    setTimeout(() => el.remove(), 1100)
   }, wait)
 }

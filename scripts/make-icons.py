@@ -1,4 +1,4 @@
-# 產生 PWA icon：深色底（#0b0820，和 theme color 一樣）＋白色科網標誌
+# 產生 PWA icon：黑底（#0a0a0a，和 theme color 一樣）＋白色科網標誌
 # 標誌取自設計稿 11111.svg 中間的白色圖形（不含紫色底），座標以原稿的 1000×1000 為準。
 # 用法（需要 Python 和 Pillow：pip install pillow）：python scripts/make-icons.py public/icons
 import re
@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 
 out = sys.argv[1]
 SS = 4  # 超取樣倍數，縮小後邊緣比較平滑
-BG = (0x0b, 0x08, 0x20, 255)
+BG = (0x0a, 0x0a, 0x0a, 255)
 WHITE = (255, 255, 255, 255)
 
 # 原稿的路徑（全部是 M 加上一串 C 三次貝茲曲線）和圓點，以及各自的 transform

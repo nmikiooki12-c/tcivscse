@@ -10,7 +10,7 @@ import { useRoute } from 'vue-router'
 const route = useRoute()
 
 // icon 是自己畫的（24×24，線寬 1.75，圓角端點），每一個「選到」時都會換一種樣子，不只是填滿：
-//   首頁：屋頂往上抬、房子變實心、門變成紫色
+//   首頁：屋頂往上抬、房子變實心、門挖空
 //   行事曆：格點變成今天的日期
 //   公告：對話框變實心，右上角冒出三道光
 //   科學會：三個人中間那位站起來、變實心
@@ -192,8 +192,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .tab[aria-current='page'] .body {
   fill: currentColor;
 }
+/* 細節（門、日期、公告的字）在實心的圖形上「挖空」成底色，icon 本身只有黑白 */
 .tab[aria-current='page'] .accent {
-  stroke: var(--brand);
+  stroke: var(--bg);
 }
 
 /* 首頁：屋頂往上抬一點 */
@@ -203,7 +204,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
 /* 行事曆：沒選到是格點，選到變成今天的日期 */
 .date {
-  fill: var(--brand);
+  fill: var(--bg);
   stroke: none !important;
   font-family: var(--font-sans);
   font-size: 7.5px;
