@@ -101,30 +101,34 @@
   }
 }
 
-/* 深色模式 */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --brand: #9d5cff; /* 調亮一點，深底上看得清楚；白字放在上面仍看得清楚 */
-    --brand-light: #c3a3ff;
-    --brand-soft: rgb(139 61 255 / 0.18);
-    --logo-ink: #ffffff;
+/* 深色模式（黑底）：<html data-theme="dark">。
+ * data-theme 由 index.html 開頭的小程式決定：有自己選過（右上角的切換按鈕）就用選的，沒選過就跟著系統設定。
+ * 只覆寫下面這些變數，顏色代表的意思不變，只是調亮一點讓深底上看得清楚。 */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --brand: #9d5cff; /* 調亮一點，深底上看得清楚；白字放在上面仍看得清楚 */
+  --brand-light: #c3a3ff;
+  --brand-soft: rgb(139 61 255 / 0.18);
+  --logo-ink: #ffffff;
 
-    --exam: #ff6b81;
-    --exam-soft: rgb(255 107 129 / 0.16);
-    --activity: #3cc9a8;
-    --activity-soft: rgb(60 201 168 / 0.16);
-    --holiday: #f2a33a;
-    --holiday-soft: rgb(242 163 58 / 0.16);
+  --exam: #ff6b81;
+  --exam-soft: rgb(255 107 129 / 0.16);
+  --activity: #3cc9a8;
+  --activity-soft: rgb(60 201 168 / 0.16);
+  --holiday: #f2a33a;
+  --holiday-soft: rgb(242 163 58 / 0.16);
 
-    --ink: #f2f2f2;
-    --ink-2: #b4b4b4;
-    --ink-3: #828282;
-    --line: rgb(255 255 255 / 0.09);
-    --line-strong: rgb(255 255 255 / 0.18);
-    --bg: #0e0e0e;
-    --surface: #151515;
-    --surface-2: #1b1b1b;
-  }
+  --ink: #f2f2f2;
+  --ink-2: #b4b4b4;
+  --ink-3: #828282;
+  --line: rgb(255 255 255 / 0.09);
+  --line-strong: rgb(255 255 255 / 0.18);
+  --bg: #0e0e0e;
+  --surface: #151515;
+  --surface-2: #1b1b1b;
 }
 
 *,
@@ -1048,10 +1052,8 @@ body::after {
   opacity: 0.045;
   animation: grain 0.9s steps(3) infinite;
 }
-@media (prefers-color-scheme: dark) {
-  body::after {
-    opacity: 0.07;
-  }
+:root[data-theme='dark'] body::after {
+  opacity: 0.07;
 }
 @keyframes grain {
   33% {
@@ -1142,6 +1144,19 @@ body::after {
 }
 
 /* 換頁：新頁面從點擊的位置「圓形擴散」蓋上來，舊頁面同時往後退、變暗 */
+/* 切換黑底／白底：新的底色從按鈕的位置圓形擴散開來，舊的不動（和換頁同一套圓形擴散） */
+.is-theme-transition::view-transition-old(root) {
+  animation: none;
+}
+.is-theme-transition::view-transition-new(root) {
+  animation: vt-reveal var(--dur-page) var(--ease-in-out) both;
+}
+/* 換底色時導覽列也一起被圓形蓋過去（平常換頁它們是獨立不動的） */
+.is-theme-transition .site-header,
+.is-theme-transition .bottom-nav {
+  view-transition-name: none !important;
+}
+
 ::view-transition-old(root) {
   animation: vt-sink var(--dur-page) var(--ease-in-out) both;
 }

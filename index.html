@@ -3,7 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="theme-color" content="#ffffff" />
+    <!-- 黑底／白底：在任何東西畫出來之前就決定，避免先白再黑閃一下。
+         自己選過（右上角的太陽／月亮）就用選的，沒選過就跟著系統設定。之後的切換在 src/stores/theme.js -->
+    <script>
+      ;(function () {
+        var saved = null
+        try {
+          saved = localStorage.getItem('theme')
+        } catch (e) {}
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0e0e0e' : '#ffffff')
+      })()
+    </script>
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="台中高工資訊科科網：統測倒數、行事曆、公告、科學會" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -18,7 +31,7 @@
     />
     <title>台中高工資訊科</title>
     <!-- 載入畫面：寫在這裡，JS 還沒下載完就會出現。src/utils/splash.js 負責收起來。
-         黑底，整段約 2.3 秒（含最後停一下）、每次都完整跑完（src/utils/splash.js 的 SPLASH_MS 要和這裡一致）：
+         跟著黑底／白底，整段約 2.3 秒（含最後停一下）、每次都完整跑完（src/utils/splash.js 的 SPLASH_MS 要和這裡一致）：
            0–0.9s   logo 的輪廓沿著形狀「畫」一圈        0.9–1.3s  填滿白色
            1.2–1.8s 「台中高工資訊科」一個字一個字升上來   0–1.8s    等寬字 000 → 100，底部細線跟著長
            之後停一下，整片黑幕往上收、logo 往上飄走 -->
@@ -28,16 +41,23 @@
         inherits: false;
         initial-value: 0;
       }
+      /* 跟著黑底／白底：黑底是黑幕白字，白底是白幕黑字 */
       #splash {
+        --sp-bg: #ffffff;
+        --sp-fg: #0a0a0a;
         position: fixed;
         inset: 0;
         z-index: 1000;
         display: grid;
         place-items: center;
-        color: #fff;
-        background: #0a0a0a;
+        color: var(--sp-fg);
+        background: var(--sp-bg);
         clip-path: inset(0 0 0 0);
         transition: clip-path 0.9s cubic-bezier(0.76, 0, 0.24, 1);
+      }
+      :root[data-theme='dark'] #splash {
+        --sp-bg: #0a0a0a;
+        --sp-fg: #ffffff;
       }
       #splash.done {
         clip-path: inset(0 0 100% 0);
@@ -60,9 +80,9 @@
       /* 輪廓：線條沿著形狀畫一圈（pathLength=1），畫完才填滿 */
       #splash .sp-mark path,
       #splash .sp-mark circle {
-        fill: #fff;
+        fill: currentColor;
         fill-opacity: 0;
-        stroke: #fff;
+        stroke: currentColor;
         stroke-width: 6;
         stroke-dasharray: 1;
         stroke-dashoffset: 1;
@@ -100,11 +120,11 @@
         gap: 18px;
         font: 500 12px/1 ui-monospace, 'JetBrains Mono', Consolas, monospace;
         letter-spacing: 0.08em;
-        color: rgb(255 255 255 / 0.5);
+        color: color-mix(in srgb, currentColor 50%, transparent);
       }
       #splash .sp-count {
         min-width: 3ch;
-        color: #fff;
+        color: var(--sp-fg);
         counter-reset: n var(--sp-n);
         animation: sp-count 1.8s cubic-bezier(0.5, 0, 0.2, 1) forwards;
       }
@@ -118,7 +138,7 @@
         bottom: 0;
         height: 2px;
         width: 100%;
-        background: linear-gradient(90deg, #fff calc(100% - 24px), #8b3dff 0);
+        background: linear-gradient(90deg, var(--sp-fg) calc(100% - 24px), #8b3dff 0);
         transform-origin: left;
         transform: scaleX(0);
         animation: sp-line 1.8s cubic-bezier(0.5, 0, 0.2, 1) forwards;

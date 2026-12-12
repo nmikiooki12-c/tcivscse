@@ -5,9 +5,11 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import LogoMark from '@/components/LogoMark.vue'
+import { useTheme } from '@/stores/theme'
 
 const route = useRoute()
 const { isOfficer } = useAuth()
+const { theme, toggleTheme } = useTheme()
 
 const links = computed(() => [
   { to: '/', label: '首頁' },
@@ -51,6 +53,28 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
           <span class="roll"><span>{{ l.label }}</span></span>
         </RouterLink>
       </nav>
+
+      <!-- 黑底／白底切換：太陽 ↔ 月亮。白底時是太陽（按了變黑底），黑底時是月亮 -->
+      <button
+        class="theme-btn"
+        :class="{ 'is-dark': theme === 'dark' }"
+        type="button"
+        :aria-label="theme === 'dark' ? '切換成白底' : '切換成黑底'"
+        :aria-pressed="theme === 'dark'"
+        :data-cursor="theme === 'dark' ? '白底' : '黑底'"
+        @click="toggleTheme"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <mask id="theme-moon">
+            <rect width="24" height="24" fill="#fff" />
+            <circle class="bite" cx="24" cy="4" r="7" fill="#000" />
+          </mask>
+          <circle class="core" cx="12" cy="12" r="5" mask="url(#theme-moon)" />
+          <g class="rays">
+            <path d="M12 1.5v2.2M12 20.3v2.2M1.5 12h2.2M20.3 12h2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" />
+          </g>
+        </svg>
+      </button>
     </div>
   </header>
 </template>
@@ -112,6 +136,66 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 }
 .brand:active .mark {
   transform: scale(0.88);
+}
+
+/* 太陽 ↔ 月亮：太陽的光芒轉一圈收起來，圓心變大，被另一個圓「咬」掉一口變成月亮 */
+.theme-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  transition: background var(--dur-1);
+}
+.theme-btn:hover {
+  background: var(--surface-2);
+}
+.theme-btn:active svg {
+  transform: scale(0.85);
+}
+.theme-btn svg {
+  overflow: visible;
+  transition: transform var(--dur-2) var(--ease-spring);
+}
+.theme-btn .core {
+  fill: currentColor;
+  transform-origin: center;
+  transform-box: fill-box;
+  transition: transform var(--dur-2) var(--ease-spring);
+}
+.theme-btn .bite {
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.theme-btn .rays {
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  fill: none;
+  transform-origin: 12px 12px;
+  transition: transform var(--dur-2) var(--ease-spring), opacity var(--dur-1);
+}
+.theme-btn.is-dark .core {
+  transform: scale(1.75);
+}
+.theme-btn.is-dark .bite {
+  transform: translate(-7px, 4px);
+}
+.theme-btn.is-dark .rays {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.4);
+}
+@media (hover: hover) {
+  .theme-btn:hover .rays {
+    transform: rotate(45deg);
+  }
+  .theme-btn.is-dark:hover svg {
+    transform: rotate(-20deg);
+  }
 }
 
 .links {
