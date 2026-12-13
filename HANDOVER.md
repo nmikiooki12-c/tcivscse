@@ -176,6 +176,10 @@ npx firebase init hosting:github
 - **預算警示**：如果改用付費方案（Blaze），一定要先設預算警示
 - 資料沒有自動備份：重要的公告內容自己留一份；改用付費方案後可以設定 Firestore 定期匯出
 
+### 之後的平台（解題系統、共學社群）
+
+更多頁的「即將推出」列在 `src/constants/platforms.js`。哪個平台上線了，把它的 `url` 填上正式網址、push 到 main，那一列就會變成連結。兩個平台都要另外架設，不要放進科網的 Firebase 專案（原因見 CLAUDE.md「之後的平台」）。
+
 ## 6. 在自己電腦上開發
 
 需要：Node.js 22 以上、Java 21（Firebase Emulator 要用）、Git。

@@ -7,6 +7,7 @@ import { useAuth } from '@/stores/auth'
 import { TEACHERS_SOURCE } from '@/constants/teachers'
 import { departmentHistory, curriculum, admissionRates, ADMISSION_SOURCE, learningLinks } from '@/constants/about'
 import { safeUrl } from '@/utils/safeUrl'
+import { PLATFORMS } from '@/constants/platforms'
 
 // 網站暫時沒有登入入口；科幹登入後這裡會多一個「後台管理」
 const { isOfficer } = useAuth()
@@ -76,6 +77,21 @@ const freshmanSteps = computed(() =>
       </ul>
     </section>
 
+    <section id="platforms" v-reveal="160" class="section">
+      <div class="section-head"><h2 class="section-title">即將推出</h2></div>
+      <ul class="link-list">
+        <li v-for="p in PLATFORMS" :key="p.id">
+          <a v-if="safeUrl(p.url)" :href="safeUrl(p.url)" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
+            <span class="learn-text"><span>{{ p.label }} <span class="soon-tag">{{ p.tag }}</span></span><span class="learn-note">{{ p.note }}</span></span>
+            <AppIcon name="external" :size="16" class="link-go" />
+          </a>
+          <div v-else class="link-row is-soon" aria-disabled="true">
+            <span class="learn-text"><span>{{ p.label }} <span class="soon-tag">{{ p.tag }}</span></span><span class="learn-note">{{ p.note }}</span></span>
+            <span class="soon-badge">即將推出</span>
+          </div>
+        </li>
+      </ul>
+    </section>
 
     <section id="teachers" v-reveal="200" class="section">
       <div class="section-head">
@@ -520,5 +536,25 @@ const freshmanSteps = computed(() =>
 .future-desc {
   font-size: 0.9375rem;
   color: var(--ink-2);
+}
+.soon-tag {
+  margin-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+.link-row.is-soon {
+  cursor: default;
+}
+.soon-badge {
+  flex: none;
+  padding: 3px 8px;
+  border: 1px dashed var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
 }
 </style>
