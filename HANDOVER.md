@@ -127,6 +127,7 @@ IG 發了幹介貼文之後：後台 → 科幹資料 →「貼上名單」，�
 
 - 進度在 GitHub repo 的 **Actions** 分頁看，綠色勾勾＝部署完成，通常 3–5 分鐘
 - 紅色叉叉：點進去看哪一步失敗。「規則測試」失敗代表 `firestore.rules` 被改壞了，網站不會被部署（舊版照常運作）
+- 每次上線都在 `CHANGELOG.md` 最上面記一段：日期、改了什麼
 - 開 Pull Request 會自動產生一個**預覽網址**留言在 PR 上（7 天後失效），可以先用手機看過再合併
 - 想重新部署但沒有改東西：Actions → 「部署到 Firebase Hosting」→ Run workflow
 

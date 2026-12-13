@@ -4,6 +4,7 @@
 // 合成順序是本屆科幹倒過來排（order 越後面越小顆），最大顆是排第一位的（總幹／會長）。
 // 物理是自己寫的簡單版本（重力、圓和圓碰撞），不用另外裝套件。
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { unlock } from '@/eggs'
 
 const props = defineProps({
   officers: { type: Array, default: () => [] },
@@ -369,6 +370,7 @@ function restart() {
 let prevOverflow = ''
 let mo = null
 onMounted(() => {
+  unlock('merge')
   loadImages()
   reset()
   resize()

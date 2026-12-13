@@ -62,9 +62,15 @@
 - 支援深色模式：預設跟著系統設定，右上角的太陽／月亮按鈕可以自己切換黑底／白底（記在 localStorage）；載入畫面也跟著底色
 - 文字一律用繁體中文
 
+## 彩蛋
+- 清單、解鎖紀錄、全站觸發在 `src/eggs/index.js`；解鎖呼叫 `unlock('id')`，紀錄存 localStorage `cse-eggs`（學生能登入後再同步到帳號）
+- 網頁上不寫觸發方式，HANDOVER、CHANGELOG 也不寫；終端機 `eggs` 看進度、`eggs hint` 給提示
+- 聖誕節、新年的特別裝飾和彩蛋之後再做（還沒上線）
+
 ## 工作方式
 - 照下面的階段一步一步做，每完成一個階段就停下來，說明做了什麼、我要怎麼測試
 - 執行 `firebase deploy`、修改 `firestore.rules`，或任何正式環境的變更之前，都要先問我
+- 每次上線都在 `CHANGELOG.md` 最上面記一段（日期＋改了什麼）
 - 不要 commit 任何服務帳號金鑰或 `.env` 秘密檔（Firebase 前端的 web config 不算秘密，可以 commit）
 - 用 Firebase Emulator 在本機測試登入和規則；替規則寫測試（`@firebase/rules-unit-testing`），至少要測：校外帳號被擋、學生不能寫入、學生不能改自己的 role
 

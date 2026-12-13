@@ -3,6 +3,7 @@
 // 樣子跟著網站：黑白為主，蛇頭是紫色（＝「目前所在」），食物是 logo 底下那顆圓點；字型、線條、深淺模式都沿用 base.css。
 // 操作：方向鍵／WASD、手機在棋盤上滑；空白鍵暫停；Esc 關閉。最高分記在 localStorage。
 import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { unlock } from '@/eggs'
 
 const emit = defineEmits(['close'])
 
@@ -243,6 +244,7 @@ function onBoardClick() {
 let prevOverflow = ''
 let mo = null
 onMounted(() => {
+  unlock('snake')
   reset()
   resize()
   prevOverflow = document.documentElement.style.overflow

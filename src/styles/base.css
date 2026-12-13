@@ -1337,3 +1337,61 @@ body::after {
     }
   }
 }
+
+/* ---------- 彩蛋：綠色終端機模式（Konami Code，再按一次恢復） ----------
+ * 只在這個模式裡把顏色變數換成黑底綠字，所有元件跟著變；照片也染成綠色，加上掃描線。 */
+:root.mode-term[class] {
+  color-scheme: dark;
+  --night: #000000;
+  --bg: #020602;
+  --surface: #020602;
+  --surface-2: #061206;
+  --ink: #39ff6a;
+  --ink-2: #27c650;
+  --ink-3: #1a8a39;
+  --line: #0b2e14;
+  --line-strong: #14501f;
+  --brand: #39ff6a;
+  --brand-light: #8dffab;
+  --brand-soft: rgb(57 255 106 / 0.12);
+  --on-brand: #020602;
+  --logo-ink: #39ff6a;
+  --band-bg: #39ff6a;
+  --band-fg: #020602;
+  --exam: #39ff6a;
+  --activity: #39ff6a;
+  --holiday: #39ff6a;
+  --font-sans: 'JetBrains Mono', 'Taipei Sans TC', ui-monospace, monospace;
+}
+:root.mode-term img,
+:root.mode-term video {
+  filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(4) brightness(0.85);
+}
+:root.mode-term body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px);
+}
+:root.mode-term ::selection {
+  background: #39ff6a;
+  color: #020602;
+}
+
+/* 彩蛋：連點 logo 轉一圈 */
+.egg-spin {
+  display: inline-block;
+  animation: egg-spin 0.9s var(--ease-out);
+}
+@keyframes egg-spin {
+  to {
+    transform: rotate(720deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .egg-spin {
+    animation: none;
+  }
+}

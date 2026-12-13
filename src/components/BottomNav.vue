@@ -9,12 +9,7 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 
-// icon 是自己畫的（24×24，線寬 1.75，圓角端點），每一個「選到」時都會換一種樣子，不只是填滿：
-//   首頁：屋頂往上抬、房子變實心、門挖空
-//   行事曆：格點變成今天的日期
-//   公告：對話框變實心，右上角冒出三道光
-//   科學會：三個人中間那位站起來、變實心
-//   更多：四個方塊裡右上那個轉 45 度變成菱形
+// icon 是自己畫的，每個只有一個形狀（24×24，線寬 1.75，圓角端點）：平常是線框，選到時變實心、輕輕彈一下。
 const tabs = [
   { key: 'home', to: '/', label: '首頁' },
   { key: 'calendar', to: '/calendar', label: '行事曆' },
@@ -22,7 +17,6 @@ const tabs = [
   { key: 'council', to: '/council', label: '科學會' },
   { key: 'more', to: '/more', label: '更多' }
 ]
-const today = new Date().getDate()
 
 // /news/:id 也算在「公告」；後台等其他頁面沒有對應的分頁，膠囊就淡掉
 const activeIndex = computed(() =>
@@ -58,33 +52,20 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         :aria-current="i === activeIndex ? 'page' : undefined"
         @click="hidden = false"
       >
-        <svg class="ico" :class="`ico--${tab.key}`" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
-          <template v-if="tab.key === 'home'">
-            <path class="roof" d="M3 11.2 12 3.8l9 7.4" />
-            <path class="body" d="M6 10.4 12 5.6l6 4.8V19a1.2 1.2 0 0 1-1.2 1.2H7.2A1.2 1.2 0 0 1 6 19z" />
-            <path class="door accent" d="M10.2 20.2v-4.4h3.6v4.4" />
-          </template>
+        <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <path v-if="tab.key === 'home'" d="M4.5 10.2 12 4l7.5 6.2V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z" />
           <template v-else-if="tab.key === 'calendar'">
-            <rect class="body" x="4" y="5.5" width="16" height="15" rx="3" />
-            <path class="rings" d="M8.5 3.5v4M15.5 3.5v4" />
-            <path class="grid" d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01" />
-            <text class="date accent" x="12" y="17.6" text-anchor="middle">{{ today }}</text>
+            <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+            <path class="line" d="M4 10h16" />
+            <path class="ring" d="M8.5 3.5v3.5M15.5 3.5v3.5" />
           </template>
-          <template v-else-if="tab.key === 'news'">
-            <path class="body" d="M5 5h11a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 16 16h-5.5L6.5 19.5V16H5a2.5 2.5 0 0 1-2.5-2.5v-6A2.5 2.5 0 0 1 5 5z" />
-            <path class="lines accent" d="M6.5 9.2h7M6.5 12.2h4.5" />
-            <path class="rays" d="M20.3 4.6l1.4-1.4M21 8h1.8M17.6 2.4v1.6" />
-          </template>
+          <path v-else-if="tab.key === 'news'" d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4 3.2V17h-.5A1.5 1.5 0 0 1 4 15.5v-9A1.5 1.5 0 0 1 5.5 5z" />
           <template v-else-if="tab.key === 'council'">
-            <g class="side side--l"><circle cx="5.2" cy="10.2" r="2.1" /><path d="M1.8 18.5a3.4 3.4 0 0 1 5.6-2.6" /></g>
-            <g class="side side--r"><circle cx="18.8" cy="10.2" r="2.1" /><path d="M22.2 18.5a3.4 3.4 0 0 0-5.6-2.6" /></g>
-            <g class="lead"><circle class="body" cx="12" cy="8.6" r="3" /><path class="body" d="M6.8 19.5a5.2 5.2 0 0 1 10.4 0z" /></g>
+            <circle cx="12" cy="8" r="3.6" />
+            <path d="M5 20a7 7 0 0 1 14 0z" />
           </template>
           <template v-else>
-            <rect class="body" x="4" y="4" width="6.5" height="6.5" rx="1.8" />
-            <rect class="body turn" x="13.5" y="4" width="6.5" height="6.5" rx="1.8" />
-            <rect class="body" x="4" y="13.5" width="6.5" height="6.5" rx="1.8" />
-            <rect class="body" x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
+            <circle cx="7" cy="7" r="2.4" /><circle cx="17" cy="7" r="2.4" /><circle cx="7" cy="17" r="2.4" /><circle cx="17" cy="17" r="2.4" />
           </template>
         </svg>
         <span class="label">{{ tab.label }}</span>
@@ -180,87 +161,18 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transform-box: fill-box;
-  transform-origin: center;
-  transition:
-    fill var(--dur-2) var(--ease-out),
-    stroke var(--dur-2) var(--ease-out),
-    transform var(--dur-2) var(--ease-spring),
-    opacity var(--dur-2) var(--ease-out);
+  transition: fill var(--dur-2) var(--ease-out), stroke var(--dur-2) var(--ease-out);
 }
-/* 選到時：主體變實心，畫在上面的細節改成紫色（目前所在＝紫色） */
-.tab[aria-current='page'] .body {
+/* 選到時：整個形狀變實心；行事曆的橫線在實心上挖空成底色，吊環維持線條 */
+.tab[aria-current='page'] .ico :is(path, rect, circle) {
   fill: currentColor;
 }
-/* 細節（門、日期、公告的字）在實心的圖形上「挖空」成底色，icon 本身只有黑白 */
-.tab[aria-current='page'] .accent {
+.tab[aria-current='page'] .ico .line {
+  fill: none;
   stroke: var(--bg);
 }
-
-/* 首頁：屋頂往上抬一點 */
-.tab[aria-current='page'] .roof {
-  transform: translateY(-1.5px);
-}
-
-/* 行事曆：沒選到是格點，選到變成今天的日期 */
-.date {
-  fill: var(--bg);
-  stroke: none !important;
-  font-family: var(--font-sans);
-  font-size: 7.5px;
-  font-weight: 700;
-  opacity: 0;
-  transform: translateY(3px);
-}
-.grid {
-  stroke-width: 2.2 !important;
-}
-.tab[aria-current='page'] .grid {
-  opacity: 0;
-  transform: translateY(-3px);
-}
-.tab[aria-current='page'] .date {
-  opacity: 1;
-  transform: none;
-}
-
-/* 公告：右上角冒出三道光 */
-.rays {
-  opacity: 0;
-  transform: scale(0.3);
-}
-.tab[aria-current='page'] .rays {
-  opacity: 1;
-  transform: none;
-}
-
-/* 科學會：兩旁的人退後變淡，中間那位站起來 */
-.side :is(circle, path) {
-  stroke-width: 1.5;
-}
-.tab[aria-current='page'] .side {
-  opacity: 0.45;
-}
-.side {
-  transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-spring);
-  transform-box: fill-box;
-}
-.tab[aria-current='page'] .side--l {
-  transform: translateX(-1px);
-}
-.tab[aria-current='page'] .side--r {
-  transform: translateX(1px);
-}
-.lead {
-  transition: transform var(--dur-2) var(--ease-spring);
-}
-.tab[aria-current='page'] .lead {
-  transform: translateY(-1.5px);
-}
-
-/* 更多：右上的方塊轉成菱形 */
-.tab[aria-current='page'] .turn {
-  transform: rotate(45deg) scale(0.92);
+.ico :is(.line, .ring) {
+  fill: none !important;
 }
 
 /* 換到這一頁時 icon 彈一下 */
@@ -276,6 +188,18 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 /* 手指按下去時縮一點，放開彈回來 */
 .tab:active .ico {
   transform: scale(0.84);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav,
+  .indicator,
+  .ico,
+  .ico :is(path, rect, circle) {
+    transition: none;
+  }
+  .tab[aria-current='page'] .ico {
+    animation: none;
+  }
 }
 
 .label {

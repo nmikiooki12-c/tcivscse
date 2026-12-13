@@ -9,6 +9,7 @@ import { EVENT_TYPES } from '@/constants/types'
 import { bellStatus } from '@/constants/schedule'
 import { daysUntil, eventCountdown, formatDate, formatRange, formatFullDate } from '@/utils/date'
 import { sortAnnouncements } from '@/utils/announcements'
+import { EGGS, isFound, unlock, termMode, setTermMode } from '@/eggs'
 
 const router = useRouter()
 const { events } = useEvents()
@@ -50,8 +51,27 @@ const COMMANDS = {
   },
   ls: {
     desc: '列出網站的頁面',
-    run() {
-      print(Object.keys(PAGES).map((k) => `${k}/`).join('   '))
+    run(args) {
+      // 彩蛋（解謎第一步）：ls -a 會多一個隱藏檔 .secret
+      const all = args.some((a) => /^-\w*a/.test(a))
+      print([...(all ? ['./', '../', '.secret'] : []), ...Object.keys(PAGES).map((k) => `${k}/`)].join('   '))
+    }
+  },
+  eggs: {
+    desc: '彩蛋收集進度（eggs hint 給提示）',
+    run([sub]) {
+      const n = EGGS.filter((e) => isFound(e.id)).length
+      if (sub === 'hint') {
+        const left = EGGS.filter((e) => !isFound(e.id))
+        if (!left.length) return print('全部都找到了，你比做網站的人還熟 🏆', 'ok')
+        return print(`提示：${left[Math.floor(Math.random() * left.length)].hint}`, 'ok')
+      }
+      print(`已經找到 ${n} / ${EGGS.length} 個彩蛋（記在這台裝置上）`, n === EGGS.length ? 'ok' : 'dim')
+      for (const e of EGGS) {
+        if (isFound(e.id)) print(`  ✔ ${e.name}`, 'ok')
+        else print(`  · ${'?'.repeat(e.name.length * 2)}`, 'dim')
+      }
+      if (n < EGGS.length) print('卡關了？打 eggs hint', 'dim')
     }
   },
   cd: {
@@ -180,7 +200,79 @@ const COMMANDS = {
   sudo: {
     hidden: true,
     run() {
-      print('sudo: 權限不足。這件事要問科學會 🙂', 'err')
+      print('[sudo] guest 的密碼：********', 'dim')
+      print('guest 不在 sudoers 名單裡。這件事會被回報給科學會 🙂', 'err')
+      unlock('sudo')
+    }
+  },
+  cat: {
+    hidden: true,
+    run([file]) {
+      if (!file) return print('cat: 要給檔名，例如 cat .secret', 'err')
+      if (file !== '.secret') return print(`cat: ${file}: 沒有這個檔案`, 'err')
+      print('# 這裡藏著一個密碼，但被編碼過了', 'dim')
+      print('# 解開它，然後打 unlock <密碼>', 'dim')
+      print(btoa('cse2027'))
+    }
+  },
+  base64: {
+    hidden: true,
+    run(args) {
+      const decode = args.includes('-d') || args.includes('--decode')
+      const text = args.filter((a) => !a.startsWith('-')).join(' ')
+      if (!text) return print('用法：base64 <文字>，解碼用 base64 -d <文字>', 'dim')
+      try {
+        print(decode ? decodeURIComponent(escape(atob(text))) : btoa(unescape(encodeURIComponent(text))))
+      } catch (e) {
+        print('base64: 這不是正確的 base64', 'err')
+      }
+    }
+  },
+  unlock: {
+    hidden: true,
+    run([word]) {
+      if (word !== 'cse2027') return print('unlock: 密碼不對', 'err')
+      print(unlock('secret') ? '🔓 解開了！你很適合讀資訊科' : '已經解開過了', 'ok')
+    }
+  },
+  matrix: {
+    hidden: true,
+    run() {
+      const chars = 'ｱｲｳｴｵｶｷｸｹｺ01ﾀﾁﾂﾃﾄ01ﾅﾆﾇﾈﾉ'
+      for (let r = 0; r < 6; r++) {
+        setTimeout(() => {
+          print(Array.from({ length: 34 }, () => chars[Math.floor(Math.random() * chars.length)]).join(''), 'ok')
+          if (r === 5) {
+            print('醒醒，guest……你已經在科網裡了', 'dim')
+            unlock('matrix')
+          }
+          screen.value?.scrollTo({ top: screen.value.scrollHeight })
+        }, r * 140)
+      }
+    }
+  },
+  coffee: {
+    hidden: true,
+    run() {
+      print("HTTP 418 I'm a teapot：這台是茶壺，泡不了咖啡 🫖", 'err')
+      unlock('teapot')
+    }
+  },
+  snake: {
+    hidden: true,
+    run() {
+      if (!isFound('snake')) return print('snake: 還沒找到入口喔。提示：網站剛打開的時候', 'dim')
+      print('→ 開啟貪吃蛇', 'ok')
+      window.__snakeEgg = true
+      window.dispatchEvent(new Event('snake-egg'))
+    }
+  },
+  konami: {
+    hidden: true,
+    run() {
+      if (!isFound('konami')) return print('konami: ↑ ↑ ↓ ↓ ← → ← → …後面是什麼呢？（在網頁上按，不是在這裡打）', 'dim')
+      setTermMode(!termMode.value)
+      print(termMode.value ? '綠色終端機模式：開' : '綠色終端機模式：關', 'ok')
     }
   },
   rm: {
@@ -197,7 +289,7 @@ const COMMANDS = {
   }
 }
 // 中文別名
-const ALIAS = { 統測: 'exam', 倒數: 'exam', 行事曆: 'events', 公告: 'news', 科幹: 'council', 科學會: 'council', 老師: 'teachers', 第幾節: 'bell', 作息: 'schedule', 幫助: 'help', cls: 'clear' }
+const ALIAS = { brew: 'coffee', make: 'coffee', 咖啡: 'coffee', 彩蛋: 'eggs', 統測: 'exam', 倒數: 'exam', 行事曆: 'events', 公告: 'news', 科幹: 'council', 科學會: 'council', 老師: 'teachers', 第幾節: 'bell', 作息: 'schedule', 幫助: 'help', cls: 'clear' }
 
 async function run() {
   const raw = input.value.trim()
