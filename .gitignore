@@ -16,3 +16,6 @@ dev-dist/
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# 備份檔（scripts/backup-firestore.mjs 產生；裡面有同學的 email，雖然加密了也不要 commit）
+backup/

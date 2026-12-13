@@ -31,7 +31,7 @@ watch(
     const it = item.value
     imageData.value = []
     if (!it?.images?.length) return
-    const list = await loadImages('announcements', it.id, 'images', it.images)
+    const list = await loadImages('announcements', it.id, 'images', it.images, { keep: it.audience === 'public' })
     if (item.value?.id === it.id) imageData.value = list
   },
   { immediate: true }

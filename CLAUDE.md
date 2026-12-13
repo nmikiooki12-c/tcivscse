@@ -54,7 +54,9 @@
 - **加到主畫面提示**：觸控手機第一次來、不是從主畫面打開時，6 秒後從底部升起說明（`src/components/InstallPrompt.vue`，iPhone／Android 步驟不同、附示意圖），「之後再說」14 天內不再出現
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）
   - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象、內文插入圖片）、行事曆（學校行事曆自動同步＋科學會自己的活動）、活動紀錄（好幾張照片，選一張當封面）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、科系簡介）
-  - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role
+  - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role；只有一位管理員時提醒再加一位
+  - 「備份」分頁只有 admin 看得到：下載加密的備份檔、從備份勾選還原（`src/utils/backup.js`、格式在 `src/utils/backupFormat.js`）。每週自動備份是 `.github/workflows/backup.yml` ＋ `scripts/backup-firestore.mjs`（唯讀服務帳號）
+- **分享預覽**：部署時 `scripts/make-share-pages.mjs` 替每篇公開公告做 `dist/news/{id}.html`（og 標籤、第一張圖當預覽圖），`firebase.json` 開了 cleanUrls；校內公告不做
 
 ## 設計原則
 - 整體設計一定要靠設計巧思做到一眼就看懂：資訊有清楚的層級，每個區塊先講結論，例如「距離二段還有 12 天」

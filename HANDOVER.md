@@ -15,6 +15,7 @@
 | Firebase 專案 `tcivs-cse`（網站 https://tcivs-cse.web.app ） | https://console.firebase.google.com | 資訊長（擁有者）＋指導老師（擁有者，避免學生畢業後沒人能進） |
 | GitHub repo | GitHub → 這個 repo → Settings → Collaborators | 資訊長、要改網站的人 |
 | 部署用的金鑰 | GitHub repo → Settings → Secrets and variables → Actions → `FIREBASE_SERVICE_ACCOUNT_TCIVS_CSE` | 不用碰，`firebase init hosting:github` 自動建立的 |
+| 自動備份用的金鑰和密碼 | 同上的 Secrets：`FIRESTORE_BACKUP_SA`（只能讀資料庫的金鑰）、`BACKUP_PASSWORD`（備份檔密碼） | 設定方法見下面「備份」。**備份密碼另外記在資訊長和指導老師都拿得到的地方**（例如老師的密碼管理器），GitHub 的 secret 設了之後就看不到內容 |
 | 科學會 Instagram | 網址存在網站後台「行事曆」分頁下面的「網站設定」 | 帳密由科學會自己保管，**不要寫進這個 repo** |
 
 > 金鑰、密碼一律不要 commit。`.gitignore` 已經擋掉 `.env` 和 service account 的 json 檔。
@@ -43,6 +44,8 @@
 4. 請他重新整理網站，「更多」頁就會出現「後台管理」
 
 之後的人都可以由 admin 在後台「權限」分頁用 email 搜尋、直接改，不用再進 Console。
+
+**管理員至少要兩位，其中一位最好是指導老師**：學生畢業後學校帳號會停用，如果唯一的管理員畢業了，就只能照上面的步驟進 Console 重設。後台「權限」分頁會列出目前所有管理員，只剩一位時會跳出提醒。
 
 ---
 
@@ -99,6 +102,47 @@ IG 發了幹介貼文之後：後台 → 科幹資料 →「貼上名單」，�
 ### 公告裡的圖片
 
 後台編輯公告時，先把游標點在要放圖的地方，按「插入圖片」，內文會多一行 `[圖1]`，公告頁就在那裡顯示圖片。`[圖1]` 這行可以剪下貼到別的段落；拿掉圖片時記號會一起刪掉、後面的編號自動往前補。一則最多 9 張，校內公告的圖片只有校內同學看得到。
+
+### 分享公告到 LINE、IG
+
+把公告網址（`https://tcivs-cse.web.app/news/...`）貼到 LINE、IG、FB，會顯示那篇的標題、開頭幾句和第一張圖片（沒有圖片就用網站的預覽圖 `public/og.png`）。
+
+- 這些預覽是每次部署時做的（`scripts/make-share-pages.mjs`），網站每天凌晨會自動部署一次，所以**新發的公告最晚隔天才有自己的預覽**；在那之前貼出去顯示網站的通用預覽。急的話可以到 GitHub → Actions →「部署到 Firebase Hosting」→「Run workflow」馬上重做
+- 只給校內的公告不做預覽（標題不能讓校外看到）
+- LINE 會記住同一個網址的預覽一段時間，改了標題不一定馬上更新
+
+### 備份
+
+資料都只存在 Firestore，後台刪錯就沒有「垃圾桶」可以救，所以要定期備份。備份檔裡有同學的學校 email，**一定加密**，忘記密碼就打不開。
+
+- **隨時手動備份**：後台 →「備份」分頁（只有 admin 看得到）→ 設一個密碼 → 下載備份。會順便顯示資料庫目前用了多少空間。建議大活動、換屆前各做一次，檔案存在雲端硬碟
+- **每週自動備份**：GitHub 每週日凌晨 3:30 備份一次（`.github/workflows/backup.yml`），保留 90 天。下載：GitHub repo → Actions →「備份資料庫」→ 點某一次 → 最下面的 Artifacts（是 zip，要先解壓縮）
+- **還原**：後台 →「備份」分頁 →「從備份還原」→ 選備份檔、輸入密碼 → 會列出「現在沒有了」和「內容不一樣」的資料，勾選要救回來的再按還原，其他資料不會動。公告、活動紀錄會連圖片一起救回來；使用者只能還原權限（role）
+
+**第一次設定自動備份**（設定一次就好；沒設定的話每週的備份會直接跳過）：
+
+1. 打開 https://console.cloud.google.com/iam-admin/serviceaccounts?project=tcivs-cse （用 Firebase 擁有者的帳號登入）
+2. 「建立服務帳戶」：名稱填 `firestore-backup` → 角色選 **Cloud Datastore 檢視者**（Cloud Datastore Viewer，只能讀、不能改）→ 完成
+3. 點進剛建立的服務帳戶 →「金鑰」→「新增金鑰」→「建立新的金鑰」→ JSON，會下載一個 .json 檔
+4. GitHub repo → Settings → Secrets and variables → Actions →「New repository secret」：
+   - 名稱 `FIRESTORE_BACKUP_SA`，內容貼上那個 .json 檔的全文
+   - 名稱 `BACKUP_PASSWORD`，內容是一組長的密碼（建議用密碼管理器產生 20 個字以上），**同時把這組密碼記在資訊長和指導老師都拿得到的地方**
+5. **把下載的 .json 檔刪掉**（不要放進 repo、不要傳到群組）
+6. GitHub → Actions →「備份資料庫」→「Run workflow」跑一次，跑完到 Artifacts 下載、在後台「從備份還原」用那組密碼打開，確認打得開
+
+### 資料庫用量（免費方案的上限）
+
+網站用 Firebase 的免費方案（Spark），超過上限不會收錢，但**當天資料庫會停止回應**（公告、行事曆的後台資料讀不到，隔天恢復）。比較可能碰到的上限：
+
+| 項目 | 上限 | 會用到的 |
+|---|---|---|
+| 儲存空間 | 1 GB | 圖片最佔空間：一張照片約 0.2–0.45 MB，30 張的相簿約 10 MB |
+| 每月下載流量 | 10 GB | 大家看公告圖片、打開相簿 |
+| 每天讀取 | 50,000 次 | 每打開一頁讀幾次到幾十次 |
+
+- 用量在 Firebase Console → Firestore Database →「用量」分頁看；後台「備份」分頁下載備份時也會顯示資料庫大約多大
+- 看過的公開圖片會存在使用者的手機裡，同一個人再看不會重新下載
+- 每場活動挑精華照片就好，不用整包上傳；舊活動的照片太多可以刪一些
 
 ---
 
@@ -178,7 +222,7 @@ npx firebase init hosting:github
 - **Firebase 後台 → App Check**：開起來可以擋掉用程式狂抓影片吃光額度的人（要搭配前端設定，開之前先找會寫程式的人）
 - **Google Cloud 後台 → API 和服務 → 憑證**：把網頁 API 金鑰限制成只能從 `tcivs-cse.web.app`、`tcivs-cse.firebaseapp.com` 使用
 - **預算警示**：如果改用付費方案（Blaze），一定要先設預算警示
-- 資料沒有自動備份：重要的公告內容自己留一份；改用付費方案後可以設定 Firestore 定期匯出
+- 備份：後台「備份」分頁隨時可以手動備份，每週也會自動備份（見「備份」）
 
 ### 競賽成績
 
@@ -233,7 +277,9 @@ npm run test:rules
 每年換屆照著做一遍：
 
 - [ ] Firebase 專案、GitHub repo 加上新任資訊長，確認進得去後再移除畢業的人（老師保留）
-- [ ] 後台「權限」：新科幹設成 officer、新資訊長設成 admin；卸任的人改回 student
+- [ ] 換屆前先到後台「備份」下載一份備份
+- [ ] 後台「權限」：新科幹設成 officer、新資訊長設成 admin；卸任的人改回 student（管理員至少保留兩位，含指導老師）
+- [ ] 確認新任資訊長拿得到自動備份的密碼（見「備份」）
 - [ ] 後台「科幹資料」：新增新一屆（屆別 +1），照片放 `public/images/officers/`
 - [ ] 後台「網站設定」：更新統測日期
 - [ ] 行事曆：輸入新學年的段考、放假、活動

@@ -96,25 +96,100 @@ export function deleteImage(parent, parentId, sub, id) {
   return deleteDoc(ref(parent, parentId, sub, id))
 }
 
-// 讀過的圖留著，換頁回來不用再下載
+// 讀過的圖留著：這次瀏覽記在記憶體，另外存一份在裝置裡（IndexedDB），下次打開網站不用再從資料庫下載。
+// 圖片文件建立後不會再改（換圖就是新的 id），所以存在裝置裡的一定是最新的。
+// 這樣可以省下 Firestore 的流量（免費方案每月 10 GB，見 HANDOVER.md「資料庫用量」）。
 const cache = new Map()
 
-/** 讀一張圖，回傳 data 網址；讀不到（被刪、沒權限）回傳空字串 */
-export function loadImage(parent, parentId, sub, id) {
+const DEVICE_DB = 'cse-images'
+const DEVICE_MAX = 200 // 裝置裡最多留幾張（每張最多約 450 KB），超過就丟掉最久沒看的
+let deviceDb = null
+function openDevice() {
+  if (!deviceDb) {
+    deviceDb = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(DEVICE_DB, 1)
+        req.onupgradeneeded = () => req.result.createObjectStore('images')
+        req.onsuccess = () => resolve(req.result)
+        req.onerror = () => resolve(null)
+        req.onblocked = () => resolve(null)
+      } catch {
+        resolve(null) // 無痕模式等不能用 IndexedDB 的情況：照常從資料庫讀
+      }
+    })
+  }
+  return deviceDb
+}
+async function deviceGet(key) {
+  const idb = await openDevice()
+  if (!idb) return null
+  return new Promise((resolve) => {
+    const tx = idb.transaction('images', 'readwrite')
+    const store = tx.objectStore('images')
+    const req = store.get(key)
+    req.onsuccess = () => {
+      const hit = req.result
+      if (hit) store.put({ data: hit.data, t: Date.now() }, key) // 記下最近看過，清理時留著
+      resolve(hit?.data ?? null)
+    }
+    req.onerror = () => resolve(null)
+  })
+}
+async function devicePut(key, data) {
+  const idb = await openDevice()
+  if (!idb || !data) return
+  const tx = idb.transaction('images', 'readwrite')
+  const store = tx.objectStore('images')
+  store.put({ data, t: Date.now() }, key)
+  const count = store.count()
+  count.onsuccess = () => {
+    if (count.result <= DEVICE_MAX) return
+    // 超過上限：找出最久沒看的幾張刪掉
+    const all = []
+    store.openCursor().onsuccess = (e) => {
+      const cur = e.target.result
+      if (cur) {
+        all.push([cur.key, cur.value.t])
+        cur.continue()
+      } else {
+        all.sort((a, b) => a[1] - b[1])
+        all.slice(0, all.length - DEVICE_MAX).forEach(([k]) => store.delete(k))
+      }
+    }
+  }
+}
+function deviceDelete(key) {
+  openDevice().then((idb) => idb?.transaction('images', 'readwrite').objectStore('images').delete(key))
+}
+
+/**
+ * 讀一張圖，回傳 data 網址；讀不到（被刪、沒權限）回傳空字串。
+ * keep：要不要存一份在裝置裡。只給校內看的公告圖片不存（學校的公用電腦登出後別人就看得到），活動照片一律公開，預設存。
+ */
+export function loadImage(parent, parentId, sub, id, { keep = parent === 'activities' } = {}) {
   const key = `${parent}/${parentId}/${sub}/${id}`
   if (!cache.has(key)) {
-    const job = getDoc(ref(parent, parentId, sub, id))
-      .then((snap) => (snap.exists() ? snap.data().data : ''))
+    const job = (keep ? deviceGet(key) : Promise.resolve(null))
+      .catch(() => null)
+      .then(async (saved) => {
+        if (saved) return saved
+        const snap = await getDoc(ref(parent, parentId, sub, id))
+        const data = snap.exists() ? snap.data().data : ''
+        if (keep) devicePut(key, data).catch(() => {})
+        return data
+      })
       .catch(() => '')
     cache.set(key, job)
   }
   return cache.get(key)
 }
 
-export function loadImages(parent, parentId, sub, ids = []) {
-  return Promise.all(ids.map((id) => loadImage(parent, parentId, sub, id)))
+export function loadImages(parent, parentId, sub, ids = [], opts) {
+  return Promise.all(ids.map((id) => loadImage(parent, parentId, sub, id, opts)))
 }
 
 export function forgetImage(parent, parentId, sub, id) {
-  cache.delete(`${parent}/${parentId}/${sub}/${id}`)
+  const key = `${parent}/${parentId}/${sub}/${id}`
+  cache.delete(key)
+  deviceDelete(key)
 }

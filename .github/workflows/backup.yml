@@ -1,0 +1,47 @@
+# 每週自動備份 Firestore（公告、圖片、行事曆、科幹、活動照片、老師、網站內容、使用者）。
+# 備份檔用密碼加密，存成這次執行的 Artifact，保留 90 天。下載：Actions →「備份資料庫」→ 點某一次 → 最下面的 Artifacts（下載的是 zip，要解壓縮）。
+# 還原：後台 →「備份」分頁 →「從備份還原」。
+#
+# 需要兩個 secret（設定方法見 HANDOVER.md「備份」）：
+#   FIRESTORE_BACKUP_SA  只能讀 Firestore 的服務帳號金鑰（JSON 全文）
+#   BACKUP_PASSWORD      加密備份檔的密碼
+# 還沒設定的話，這個流程會直接跳過，不會失敗。
+name: 備份資料庫
+
+on:
+  schedule:
+    - cron: '30 19 * * 6' # 每週日台灣時間凌晨 3:30
+  workflow_dispatch: # 也可以在 Actions 頁面手動按「Run workflow」馬上備份一次
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: 備份
+    runs-on: ubuntu-latest
+    env:
+      FIRESTORE_BACKUP_SA: ${{ secrets.FIRESTORE_BACKUP_SA }}
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+    steps:
+      - name: 還沒設定 secret 就跳過
+        if: env.FIRESTORE_BACKUP_SA == '' || env.BACKUP_PASSWORD == ''
+        run: echo "::warning::還沒設定 FIRESTORE_BACKUP_SA 或 BACKUP_PASSWORD，這次沒有備份（設定方法見 HANDOVER.md「備份」）"
+      - uses: actions/checkout@v4
+        if: env.FIRESTORE_BACKUP_SA != '' && env.BACKUP_PASSWORD != ''
+      - uses: actions/setup-node@v4
+        if: env.FIRESTORE_BACKUP_SA != '' && env.BACKUP_PASSWORD != ''
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: env.FIRESTORE_BACKUP_SA != '' && env.BACKUP_PASSWORD != ''
+      - run: node scripts/backup-firestore.mjs
+        if: env.FIRESTORE_BACKUP_SA != '' && env.BACKUP_PASSWORD != ''
+      - uses: actions/upload-artifact@v4
+        if: env.FIRESTORE_BACKUP_SA != '' && env.BACKUP_PASSWORD != ''
+        with:
+          name: firestore-backup-${{ github.run_number }}
+          path: backup/*.json
+          retention-days: 90
+          if-no-files-found: error

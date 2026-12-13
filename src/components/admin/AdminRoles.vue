@@ -1,6 +1,6 @@
 <script setup>
 // 權限頁（只有 admin 看得到；規則也只允許 admin 列出使用者、改別人的 role）
-import { ref, inject, onMounted } from 'vue'
+import { ref, computed, inject, onMounted } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { findUserByEmail, listStaff, setUserRole, errorMessage } from '@/stores/admin'
 import { SCHOOL_DOMAIN } from '@/constants/school'
@@ -47,6 +47,9 @@ async function loadStaff() {
   }
 }
 onMounted(loadStaff)
+
+// 管理員只有一位很危險：那個人畢業（學校帳號停用）或帳號出問題，就沒有人能再開權限。
+const admins = computed(() => staff.value.filter((u) => u.role === 'admin'))
 
 const saving = ref('')
 async function changeRole(user, role) {
@@ -110,6 +113,14 @@ async function changeRole(user, role) {
     </template>
 
     <h2 class="section-title staff-title">目前的科幹和管理員</h2>
+    <div v-if="!staffLoading && admins.length < 2" class="admin-warn" role="status">
+      <p class="admin-warn-title">目前只有 {{ admins.length }} 位管理員</p>
+      <p class="muted">
+        建議至少兩位，其中一位最好是老師：學生畢業後學校帳號會停用，到時如果沒有其他管理員，就沒有人能幫下一屆科幹開權限。
+        請對方先用學校帳號登入一次本站，再用上面的搜尋把他設成「管理員」。
+      </p>
+    </div>
+    <p v-else-if="!staffLoading" class="muted admin-count">管理員 {{ admins.length }} 位：{{ admins.map((u) => u.displayName || u.email).join('、') }}</p>
     <p v-if="staffLoading" class="empty">載入中…</p>
     <ul v-else class="admin-list">
       <li v-for="u in staff" :key="u.uid" class="admin-item">
@@ -178,6 +189,19 @@ async function changeRole(user, role) {
 }
 .staff-title {
   margin: 40px 0 8px;
+}
+/* 只有一位管理員：粗線開頭的提醒（不用卡片框） */
+.admin-warn {
+  margin: 8px 0 16px;
+  padding: 12px 0 12px 16px;
+  border-left: 3px solid var(--brand);
+}
+.admin-warn-title {
+  font-weight: 800;
+}
+.admin-count {
+  margin: 4px 0 12px;
+  font-size: 0.875rem;
 }
 .you {
   margin-left: 8px;

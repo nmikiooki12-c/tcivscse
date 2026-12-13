@@ -10,6 +10,7 @@ import AdminOfficers from '@/components/admin/AdminOfficers.vue'
 import AdminRoles from '@/components/admin/AdminRoles.vue'
 import AdminTeachers from '@/components/admin/AdminTeachers.vue'
 import AdminContent from '@/components/admin/AdminContent.vue'
+import AdminBackup from '@/components/admin/AdminBackup.vue'
 
 // 路由守衛（router/index.js）先擋一次；真正的限制在 firestore.rules
 const route = useRoute()
@@ -28,7 +29,12 @@ const tabs = computed(() => [
   { key: 'officers', label: '科幹資料', component: AdminOfficers },
   { key: 'teachers', label: '老師', component: AdminTeachers },
   { key: 'content', label: '網站內容', component: AdminContent },
-  ...(isAdmin.value ? [{ key: 'roles', label: '權限', component: AdminRoles }] : [])
+  ...(isAdmin.value
+    ? [
+        { key: 'roles', label: '權限', component: AdminRoles },
+        { key: 'backup', label: '備份', component: AdminBackup }
+      ]
+    : [])
 ])
 // 分頁記在網址（?tab=events），重新整理後還在同一頁
 const tab = computed(() => tabs.value.find((t) => t.key === route.query.tab) ?? tabs.value[0])
