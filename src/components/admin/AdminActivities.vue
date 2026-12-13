@@ -1,12 +1,12 @@
 <script setup>
 // 後台「活動紀錄」：科學會頁「活動紀錄」分頁的內容。
-// - 行事曆裡科學會自己的活動結束後會自動列進活動紀錄；這裡可以替它「補照片／影片」，或新增行事曆上沒有的活動。
-// - 影片可以直接上傳（15 MB 以內，切段存進 Firestore，見 src/utils/videoChunks.js），或貼 YouTube 等影片網址。
-import { ref, reactive, computed, inject } from 'vue'
+// - 行事曆裡科學會自己的活動結束後會自動列進活動紀錄；這裡可以替它「補照片」，或新增行事曆上沒有的活動。
+// - 只放照片（2026-12 起不再放影片）。以前上傳過影片的紀錄，編輯儲存時會把影片一起刪掉。
+import { ref, reactive, inject } from 'vue'
 import EditorDialog from './EditorDialog.vue'
 import { useActivities } from '@/stores/content'
 import { saveActivity, deleteActivity, newActivityId, errorMessage } from '@/stores/admin'
-import { uploadVideo, deleteVideo, checkVideo, formatBytes, newVideoKey } from '@/utils/videoChunks'
+import { deleteVideo } from '@/utils/videoChunks'
 import { compressImage } from '@/utils/compressImage'
 import { formatFullDate, schoolYear } from '@/utils/date'
 import { toDateInput, fromDateInput } from '@/utils/dateInput'
@@ -14,32 +14,25 @@ import { toDateInput, fromDateInput } from '@/utils/dateInput'
 const notify = inject('notify')
 const { records, pendingEvents, loading } = useActivities()
 
-const empty = () => ({ title: '', date: toDateInput(new Date()), note: '', photo: '', videoUrl: '' })
+const empty = () => ({ title: '', date: toDateInput(new Date()), note: '', photo: '' })
 const form = reactive(empty())
 const editingId = ref(null) // 正在編輯的活動紀錄；新增時是 null
-const oldVideo = ref(null) // 這筆紀錄原本的影片
-const keepVideo = ref(true) // 沒有換影片、也沒有按移除
-const videoFile = ref(null) // 這次要上傳的新影片
+const oldVideo = ref(null) // 以前上傳過的影片（儲存或刪除時一起清掉）
 const open = ref(false)
 const busy = ref(false)
-const progress = ref(-1) // 上傳進度 0~1；-1 表示沒在上傳
 const error = ref('')
 const photoBusy = ref(false)
 const photoInput = ref(null)
-const videoInput = ref(null)
 
 function reset(values = {}) {
   Object.assign(form, empty(), values)
-  videoFile.value = null
   error.value = ''
-  progress.value = -1
 }
 
 function startNew() {
   reset()
   editingId.value = null
   oldVideo.value = null
-  keepVideo.value = true
   open.value = true
 }
 
@@ -48,15 +41,13 @@ function startFromEvent(e) {
   reset({ title: e.title, date: toDateInput(e.start), note: e.note ?? '' })
   editingId.value = null
   oldVideo.value = null
-  keepVideo.value = true
   open.value = true
 }
 
 function startEdit(a) {
-  reset({ title: a.title, date: toDateInput(a.start), note: a.note, photo: a.photo, videoUrl: a.videoUrl })
+  reset({ title: a.title, date: toDateInput(a.start), note: a.note, photo: a.photo })
   editingId.value = a.id
   oldVideo.value = a.video
-  keepVideo.value = true
   open.value = true
 }
 
@@ -75,59 +66,28 @@ async function pickPhoto(e) {
   }
 }
 
-function pickVideo(e) {
-  const file = e.target.files?.[0]
-  e.target.value = ''
-  if (!file) return
-  const msg = checkVideo(file)
-  if (msg) return (error.value = msg)
-  error.value = ''
-  videoFile.value = file
-}
-
-function removeVideo() {
-  videoFile.value = null
-  keepVideo.value = false
-}
-
-const currentVideo = computed(() => {
-  if (videoFile.value) return { name: videoFile.value.name, size: videoFile.value.size, isNew: true }
-  if (oldVideo.value && keepVideo.value) return { name: '已上傳的影片', size: oldVideo.value.size, isNew: false }
-  return null
-})
-
 async function submit() {
   const date = fromDateInput(form.date)
   if (!form.title.trim()) return (error.value = '請輸入活動名稱')
   if (!date) return (error.value = '請選擇日期')
-  if (form.videoUrl.trim() && !/^https:\/\/.+/.test(form.videoUrl.trim())) return (error.value = '影片網址要用 https:// 開頭')
   busy.value = true
   error.value = ''
   const id = editingId.value ?? newActivityId()
   try {
-    let video = keepVideo.value ? oldVideo.value : null
-    if (videoFile.value) {
-      progress.value = 0
-      // 先在活動紀錄登記這支影片的 key，規則才允許寫入影片段
-      const key = newVideoKey()
-      await saveActivity(id, { ...form, date, video: oldVideo.value, uploadKey: key })
-      video = await uploadVideo(id, videoFile.value, key, (p) => (progress.value = p))
-    }
-    await saveActivity(id, { ...form, date, video })
-    // 新的存好了才刪舊影片，正在看的人不會看到一半
-    if (oldVideo.value && oldVideo.value.key !== video?.key) await deleteVideo(id, oldVideo.value).catch(console.error)
+    await saveActivity(id, { ...form, date, video: null, videoUrl: '' })
+    // 以前上傳過的影片：紀錄存好之後把影片段刪掉
+    if (oldVideo.value) await deleteVideo(id, oldVideo.value).catch(console.error)
     notify(editingId.value ? '活動紀錄已更新' : '已新增活動紀錄')
     open.value = false
   } catch (err) {
     error.value = err?.code ? errorMessage(err) : err.message
   } finally {
     busy.value = false
-    progress.value = -1
   }
 }
 
 async function remove() {
-  if (!confirm(`確定要刪除「${form.title}」的活動紀錄嗎？照片和影片會一起刪除，無法復原。`)) return
+  if (!confirm(`確定要刪除「${form.title}」的活動紀錄嗎？照片會一起刪除，無法復原。`)) return
   busy.value = true
   try {
     await deleteVideo(editingId.value, oldVideo.value)
@@ -168,8 +128,6 @@ async function remove() {
             <p class="admin-meta num">
               <span>{{ schoolYear(a.start) }} 學年度</span>
               <span>{{ formatFullDate(a.start) }}</span>
-              <span v-if="a.video" class="tag">影片 {{ formatBytes(a.video.size) }}</span>
-              <span v-else-if="a.videoUrl" class="tag">影片網址</span>
             </p>
           </div>
           <button class="btn btn--ghost btn--sm" @click="startEdit(a)">編輯</button>
@@ -223,42 +181,13 @@ async function remove() {
         <span class="field-hint">會從中間裁成 16:9、縮小到 800×450。</span>
       </div>
 
-      <div class="field">
-        <span class="field-label">影片（選填）</span>
-        <div class="media-row">
-          <p v-if="currentVideo" class="video-name num">
-            <span class="video-icon" aria-hidden="true">▶</span>{{ currentVideo.name }}・{{ formatBytes(currentVideo.size) }}
-            <span v-if="currentVideo.isNew" class="tag">儲存時上傳</span>
-          </p>
-          <p v-else class="video-name muted">沒有上傳影片</p>
-          <div class="media-actions">
-            <button type="button" class="btn btn--ghost btn--sm" :disabled="busy" @click="videoInput.click()">
-              {{ currentVideo ? '換一支' : '上傳影片' }}
-            </button>
-            <button v-if="currentVideo" type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="removeVideo">移除</button>
-            <input ref="videoInput" type="file" accept="video/mp4,video/webm,video/quicktime" hidden @change="pickVideo" />
-          </div>
-        </div>
-        <span class="field-hint">MP4、WebM、MOV，15 MB 以內（大約 30 秒到 1 分鐘的手機影片）。更長的請傳到 YouTube，貼在下面。</span>
-        <div v-if="progress >= 0" class="upload" role="progressbar" :aria-valuenow="Math.round(progress * 100)" aria-valuemin="0" aria-valuemax="100">
-          <span class="upload-bar" :style="{ transform: `scaleX(${progress})` }"></span>
-          <span class="upload-text num">上傳中 {{ Math.round(progress * 100) }}%，請不要關掉視窗</span>
-        </div>
-      </div>
-
-      <label class="field">
-        <span class="field-label">影片網址（選填）</span>
-        <input v-model="form.videoUrl" type="url" class="input" maxlength="500" placeholder="https://youtu.be/..." />
-        <span class="field-hint">YouTube 會直接在網站上播放；其他網址會開新分頁。有上傳影片時，網站上播上傳的那支。</span>
-      </label>
-
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
       <template #actions>
         <button v-if="editingId" type="button" class="btn btn--plain" :disabled="busy" @click="remove">刪除</button>
         <span class="spacer"></span>
         <button type="button" class="btn btn--plain" :disabled="busy" @click="open = false">取消</button>
-        <button type="submit" class="btn" :disabled="busy || photoBusy">{{ busy ? (progress >= 0 ? '上傳中…' : '儲存中…') : '儲存' }}</button>
+        <button type="submit" class="btn" :disabled="busy || photoBusy">{{ busy ? '儲存中…' : '儲存' }}</button>
       </template>
     </EditorDialog>
   </section>

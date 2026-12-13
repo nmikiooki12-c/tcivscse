@@ -5,9 +5,9 @@ import PageHero from '@/components/PageHero.vue'
 import { useSettings, useSiteContent, useTeachers } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
 import { TEACHERS_SOURCE } from '@/constants/teachers'
-import { departmentHistory, curriculum, admissionRates, ADMISSION_SOURCE, learningLinks } from '@/constants/about'
+import { departmentHistory, curriculum, admissionRates, ADMISSION_SOURCE } from '@/constants/about'
 import { safeUrl } from '@/utils/safeUrl'
-import { PLATFORMS } from '@/constants/platforms'
+import { craftResults } from '@/constants/competitions'
 
 // 網站暫時沒有登入入口；科幹登入後這裡會多一個「後台管理」
 const { isOfficer } = useAuth()
@@ -15,6 +15,16 @@ const { settings } = useSettings()
 // 連結、新生專區、科系簡介：後台「網站內容」分頁改，沒改過就是預設內容
 const { content } = useSiteContent()
 const { teachers, retired, usingDefault } = useTeachers()
+
+// 最上面的目錄：先看到這頁有什麼、可以去哪
+const latestCraft = craftResults[0]
+const directory = [
+  { to: '/sig', title: '共學社群', desc: '學習資源、共學平台、解題系統', tag: '即將推出' },
+  { to: '/awards', title: '競賽成績', desc: `${latestCraft.year} 工科賽・歷屆技藝、技能競賽` },
+  { to: { hash: '#department' }, title: '科系簡介', desc: '學什麼、課程、證照、升學' },
+  { to: { hash: '#freshman' }, title: '新生專區', desc: '剛進資訊科先做這幾件事' },
+  { to: { hash: '#teachers' }, title: '教師團隊', desc: '資訊科的老師' }
+]
 
 const links = computed(() => content.value.links.items.filter((l) => safeUrl(l.url)))
 const departmentIntro = computed(() => content.value.intro)
@@ -37,7 +47,7 @@ const freshmanSteps = computed(() =>
 <template>
   <main class="page">
     <PageHero title="更多">
-      <p class="hero-lead">常用連結、新生專區、資訊科在學什麼、升學，以及教師團隊。</p>
+      <p class="hero-lead">資訊科的其他事都在這裡：共學社群、競賽成績、科系簡介、新生專區、老師和常用連結。</p>
     </PageHero>
 
     <div class="sheet">
@@ -45,6 +55,17 @@ const freshmanSteps = computed(() =>
       <span>後台管理</span>
       <AppIcon name="chevron-right" :size="18" class="link-go" />
     </RouterLink>
+
+    <ol v-reveal class="directory" aria-label="這頁有什麼">
+      <li v-for="(d, i) in directory" :key="d.title">
+        <RouterLink :to="d.to" class="dir-item" data-cursor="前往">
+          <span class="dir-no num">0{{ i + 1 }}</span>
+          <span class="dir-title">{{ d.title }}<span v-if="d.tag" class="dir-tag">{{ d.tag }}</span></span>
+          <span class="dir-desc">{{ d.desc }}</span>
+          <AppIcon name="chevron-right" :size="18" class="dir-go" />
+        </RouterLink>
+      </li>
+    </ol>
 
     <div class="split">
     <div>
@@ -65,33 +86,6 @@ const freshmanSteps = computed(() =>
       </ul>
     </section>
 
-    <section id="learn" v-reveal="120" class="section">
-      <div class="section-head"><h2 class="section-title">學習資源</h2></div>
-      <ul class="link-list">
-        <li v-for="l in learningLinks" :key="l.url">
-          <a :href="l.url" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
-            <span class="learn-text"><span>{{ l.label }}</span><span class="learn-note">{{ l.note }}</span></span>
-            <AppIcon name="external" :size="16" class="link-go" />
-          </a>
-        </li>
-      </ul>
-    </section>
-
-    <section id="platforms" v-reveal="160" class="section">
-      <div class="section-head"><h2 class="section-title">即將推出</h2></div>
-      <ul class="link-list">
-        <li v-for="p in PLATFORMS" :key="p.id">
-          <a v-if="safeUrl(p.url)" :href="safeUrl(p.url)" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
-            <span class="learn-text"><span>{{ p.label }} <span class="soon-tag">{{ p.tag }}</span></span><span class="learn-note">{{ p.note }}</span></span>
-            <AppIcon name="external" :size="16" class="link-go" />
-          </a>
-          <div v-else class="link-row is-soon" aria-disabled="true">
-            <span class="learn-text"><span>{{ p.label }} <span class="soon-tag">{{ p.tag }}</span></span><span class="learn-note">{{ p.note }}</span></span>
-            <span class="soon-badge">即將推出</span>
-          </div>
-        </li>
-      </ul>
-    </section>
 
     <section id="teachers" v-reveal="200" class="section">
       <div class="section-head">
@@ -537,24 +531,83 @@ const freshmanSteps = computed(() =>
   font-size: 0.9375rem;
   color: var(--ink-2);
 }
-.soon-tag {
-  margin-left: 6px;
+
+/* ---------- 目錄 ---------- */
+.directory {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 2px solid var(--ink);
+}
+@media (min-width: 720px) {
+  .directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+}
+@media (min-width: 1100px) {
+  .directory {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.directory > li {
+  border-bottom: 1px solid var(--line);
+}
+.dir-item {
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr) auto;
+  grid-template-areas: 'no title go' 'no desc go';
+  align-items: center;
+  column-gap: 8px;
+  padding: 16px 0;
+}
+.dir-no {
+  grid-area: no;
+  align-self: start;
+  padding-top: 0.35em;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-size: 0.8125rem;
   color: var(--ink-3);
 }
-.link-row.is-soon {
-  cursor: default;
+.dir-title {
+  grid-area: title;
+  font-size: 1.125rem;
+  font-weight: 800;
 }
-.soon-badge {
-  flex: none;
-  padding: 3px 8px;
+.dir-tag {
+  margin-left: 8px;
+  padding: 1px 7px;
   border: 1px dashed var(--line-strong);
   font-family: var(--font-mono);
   font-size: 0.6875rem;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  vertical-align: 0.15em;
   color: var(--ink-3);
+}
+.dir-desc {
+  grid-area: desc;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.dir-go {
+  grid-area: go;
+  color: var(--ink-3);
+  transition: transform var(--dur-2) var(--ease-out), color var(--dur-1);
+}
+@media (hover: hover) {
+  .dir-item:hover .dir-go {
+    color: var(--ink);
+    transform: translateX(4px);
+  }
+  .dir-item:hover .dir-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+}
+.dir-item:active {
+  opacity: 0.6;
 }
 </style>

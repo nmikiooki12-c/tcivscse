@@ -30,7 +30,7 @@
 - `announcements/{id}`：title, body, category（活動/考試/行政/其他）, pinned (bool), audience（public / school）, createdAt, updatedAt, authorUid
 - `events/{id}`：title, type（exam / activity / holiday）, start (timestamp), end (timestamp，可省略), note
 - `officers/{id}`：name, position, duty, photo（`/images/...` 路徑或上傳的 data:image 網址）, order (number), term（例如 "115"）, postUrl（幹介貼文連結，https，可省略）
-- `activities/{id}`：title, date (timestamp), note, photo（16:9 封面，data:image）, videoUrl（https，可省略）, video（{ key, type, size, chunks }，可省略）, updatedAt。上傳的影片（15 MB 以內）切成每段 900 KB 存在 `activities/{id}/videoChunks/{key}_{n}`（欄位 data 是 bytes），見 `src/utils/videoChunks.js`。科學會頁的活動紀錄 = 這些 ＋ 行事曆裡已結束的科學會活動（同一天同名以 activities 為準）
+- `activities/{id}`：title, date (timestamp), note, photo（16:9 封面，data:image）, updatedAt。**只放照片**（2026-12 起不放影片）；以前上傳的影片（video 欄位、`activities/{id}/videoChunks`）編輯儲存或刪除時會一起清掉，規則還保留這些欄位只是為了相容舊資料。科學會頁的活動紀錄 = 這些 ＋ 行事曆裡已結束的科學會活動（同一天同名以 activities 為準）
 - `settings/site`：examDate（統測日期，首頁倒數用；沒填就用學校行事曆的「統一入學測驗」）, igUrl
 - `teachers/{id}`：name, title（職稱）, education, certificates, photo（`/images/...` 或 data:image）, order, retired (bool)。沒有資料時前台顯示 `src/constants/teachers.js`（資訊科官網抄來的）
 - `content/{section}`：section 是 bell（作息，首頁「現在第幾節」用）/ links（常用連結）/ freshman（新生專區：steps）/ intro（科系簡介：lead, topics, certificates, future）；另有 updatedAt, updatedBy。沒有資料時用 `src/constants` 的預設內容
@@ -46,11 +46,14 @@
 - **行事曆** `/calendar`：可切換月曆和清單；考試、活動、放假用三種顏色區分，畫面上要有色塊說明
 - **公告** `/news`，以及單篇公告 `/news/:id`：有分類篩選，置頂的排最前面
 - **科學會** `/council`：最上面是團體照，下面用分頁切換「本屆科幹／活動紀錄／歷屆科幹」（記在 `?tab=`）。科幹每位都點得進去 `/council/:id`（去背大頭照、幹介貼文連結）；活動紀錄是行事曆裡類型是「活動」且已結束的事項，依學年度分組；歷屆科幹是 IG 幹介封面。選舉專區暫時不做
-- **更多** `/more`：常用連結（不放課表和校務系統）、學習資源、教師團隊、新生專區（不放 Q&A）、即將推出（解題系統、共學社群，在 `src/constants/platforms.js`，網址空白顯示「即將推出」）、科系簡介（含課程規劃、升學率，整理自資訊科官網，在 `src/constants/about.js`）。不放作息時間和資訊大樓
+- **更多** `/more`：最上面是目錄（共學社群、競賽成績、科系簡介、新生專區、教師團隊），下面是常用連結（不放課表和校務系統）、教師團隊、新生專區（不放 Q&A）、科系簡介（含課程規劃、升學率，整理自資訊科官網，在 `src/constants/about.js`）。不放作息時間和資訊大樓
+- **共學社群** `/sig`（從更多頁進去）：SIG 底下三塊——學習資源（現在就能用）、共學平台、解題系統（OJ），後兩個顯示「即將推出」。內容在 `src/constants/platforms.js`，平台上線後填網址
+- **競賽成績** `/awards`（從更多頁進去）：工科技藝競賽（電腦軟體設計、電腦修護）和全國技能競賽（分區賽／全國賽），依職類整理，資料在 `src/constants/competitions.js`（整理自資訊科官網），新成績加在那裡
+- **程式裡的公告**：`src/constants/site-news.js` 的公告（id 用 site- 開頭）會跟 Firestore 的公告合併顯示，用在競賽成績這類一定要有的公告
 - **登入**：網站上暫時不放登入入口（一般同學不用登入）。科幹打開 `/admin`，沒權限會被帶到 `/login`（沒有連結的隱藏頁）
 - **加到主畫面提示**：觸控手機第一次來、不是從主畫面打開時，6 秒後從底部升起說明（`src/components/InstallPrompt.vue`，iPhone／Android 步驟不同、附示意圖），「之後再說」14 天內不再出現
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）
-  - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象）、行事曆（學校行事曆自動同步＋科學會自己的活動）、活動紀錄（照片、上傳影片或影片網址）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、科系簡介）
+  - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象）、行事曆（學校行事曆自動同步＋科學會自己的活動）、活動紀錄（只放照片）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、科系簡介）
   - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role
 
 ## 設計原則
@@ -76,7 +79,7 @@
 - 用 Firebase Emulator 在本機測試登入和規則；替規則寫測試（`@firebase/rules-unit-testing`），至少要測：校外帳號被擋、學生不能寫入、學生不能改自己的 role
 
 ## 之後的平台（規劃中，還沒動工）
-- **解題系統（OJ）**：另一組製作。不能跟科網同一台機器、不能用科網的 Firebase 專案或部署金鑰；送出的程式要在沙盒裡跑（不能連網、限時間記憶體）。上線後在 `platforms.js` 填網址
+- **解題系統（OJ）**：放在共學社群（SIG）底下，另一組製作（repo `qnianjun/tcivs-judge`，Go＋Judge0，三台機器）。不能跟科網同一台機器、不能用科網的 Firebase 專案或部署金鑰；送出的程式要在沙盒裡跑（不能連網、限時間記憶體）。上線後在 `platforms.js` 的 SIG_MODULES 填網址
 - **共學社群（SIG）**：開放學生登入後，做學業和程式交流、放學習資源、依興趣分組。動工時權限要重新設計：每個人只能改自己的貼文、要有發文頻率限制、檢舉和管理員下架；目前規則只允許科幹寫入
 - 共用網域：`web.app` 不能開子網域，要共用網址得先買網域或向學校申請子網域
 

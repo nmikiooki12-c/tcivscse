@@ -5,6 +5,7 @@
 // - 讀取權限由 firestore.rules 決定。訪客讀公告時一定要加 where('audience', '==', 'public')，
 //   不然整個查詢會被規則拒絕。
 import { ref, computed, watch, effectScope } from 'vue'
+import { SITE_NEWS } from '@/constants/site-news'
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { db, isFirebaseReady } from '@/firebase'
 import { EVENT_TYPE_KEYS } from '@/constants/types'
@@ -412,7 +413,8 @@ function watchAnnouncements() {
 
 export function useAnnouncements() {
   startAnnouncements()
-  return { announcements: computed(() => annData.value ?? []), status: annStatus }
+  // 程式裡寫好的公告（src/constants/site-news.js）跟 Firestore 的合併
+  return { announcements: computed(() => [...SITE_NEWS, ...(annData.value ?? [])]), status: annStatus }
 }
 
 // ---------- 單篇公告 ----------
@@ -434,6 +436,13 @@ export function useAnnouncement(idRef, onCleanup) {
       item.value = null
       status.value = 'loading'
       if (school === undefined || !id) return
+
+      const builtIn = SITE_NEWS.find((a) => a.id === id)
+      if (builtIn) {
+        item.value = builtIn
+        status.value = 'ready'
+        return
+      }
 
       if (isDemo) {
         const found = mock.announcements.find((a) => a.id === id)

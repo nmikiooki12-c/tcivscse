@@ -2,7 +2,6 @@
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
-import ActivityVideo from '@/components/ActivityVideo.vue'
 import { useOfficers, useActivities } from '@/stores/content'
 import { pastTerms, groupPhotos } from '@/constants/officers'
 import { formatDate, schoolYear } from '@/utils/date'
@@ -210,15 +209,7 @@ function noteSwipe() {
                   <span class="entry-title">{{ a.title }}</span>
                   <span v-if="a.note" class="entry-sub record-note">{{ a.note }}</span>
                 </div>
-                <ActivityVideo
-                  v-if="a.photo || a.video || a.videoUrl"
-                  class="record-media"
-                  :activity-id="a.id"
-                  :title="a.title"
-                  :photo="a.photo"
-                  :video="a.video"
-                  :video-url="a.videoUrl"
-                />
+                <img v-if="a.photo" :src="a.photo" :alt="a.title" class="record-media record-photo" loading="lazy" />
               </li>
             </ul>
           </div>
@@ -448,6 +439,13 @@ function noteSwipe() {
 .record-media {
   max-width: 720px;
   margin: -4px 0 22px;
+}
+.record-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--surface);
 }
 @container (min-width: 600px) {
   .record-media {
