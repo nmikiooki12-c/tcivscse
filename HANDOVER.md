@@ -167,7 +167,7 @@ IG 發了幹介貼文之後：後台 → 科幹資料 →「貼上名單」，�
 | 顏色、共用樣式 | `src/styles/base.css`（顏色只能用裡面的變數） |
 | Logo | `src/components/LogoMark.vue`、`public/favicon.svg`、`index.html`（載入畫面）；PWA icon 用 `python scripts/make-icons.py public/icons` 重新產生 |
 
-⚠ 作息時間、證照目前是**示範內容**，第一次接手請在後台「網站內容」對照實際情況改一次，之後每年換屆檢查一次。
+⚠ 證照目前是**示範內容**，第一次接手請在後台「網站內容」對照實際情況改一次。作息時間已經照學校課表網站的上課時間設定（2026-12），每學期開學對照 https://ns.tcivs.tc.edu.tw/html2100/index_class.htm 檢查一次，後台和 `src/constants/schedule.js` 都要改。
 
 設計規則（顏色代表的意思、版面、動畫）寫在 `CLAUDE.md` 和 `src/styles/base.css` 最上面的註解，改畫面前先看。
 

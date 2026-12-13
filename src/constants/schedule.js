@@ -1,20 +1,19 @@
 // 作息時間的預設內容。首頁的「現在第幾節」、「更多」頁的作息表、終端機的 bell 都會用到。
 // 科幹可以在後台「網站內容」分頁改（存在 Firestore 的 content/bell），後台沒改過就用這裡的。
-// ⚠ 目前是示範時間，請對照學校公布的作息表在後台修改。
-// kind：class 上課、break 下課以外的長時段（早自習、午餐、午休、打掃）
+// 上課時間照學校課表網站（https://ns.tcivs.tc.edu.tw/html2100/index_class.htm，115 學年度第 1 學期）；
+// 午餐、午休照後台原本設定的。學校改作息時，後台和這裡都要改。
+// kind：class 上課、other 下課以外的長時段（午餐、午休）
 export const BELL = [
-  { label: '早自習', start: '07:30', end: '08:00', kind: 'other' },
-  { label: '第 1 節', start: '08:10', end: '09:00', kind: 'class' },
+  { label: '第 1 節', start: '08:00', end: '08:50', kind: 'class' },
   { label: '第 2 節', start: '09:10', end: '10:00', kind: 'class' },
   { label: '第 3 節', start: '10:10', end: '11:00', kind: 'class' },
   { label: '第 4 節', start: '11:10', end: '12:00', kind: 'class' },
-  { label: '午餐', start: '12:00', end: '12:30', kind: 'other' },
-  { label: '午休', start: '12:30', end: '13:05', kind: 'other' },
-  { label: '第 5 節', start: '13:15', end: '14:05', kind: 'class' },
-  { label: '第 6 節', start: '14:15', end: '15:05', kind: 'class' },
-  { label: '第 7 節', start: '15:15', end: '16:05', kind: 'class' },
-  { label: '打掃', start: '16:05', end: '16:20', kind: 'other' },
-  { label: '第 8 節', start: '16:30', end: '17:20', kind: 'class', note: '輔導課，有選才要上' }
+  { label: '午餐', start: '12:00', end: '12:40', kind: 'other' },
+  { label: '午休', start: '12:40', end: '13:00', kind: 'other' },
+  { label: '第 5 節', start: '13:10', end: '14:00', kind: 'class' },
+  { label: '第 6 節', start: '14:10', end: '15:00', kind: 'class' },
+  { label: '第 7 節', start: '15:10', end: '16:00', kind: 'class' },
+  { label: '第 8 節', start: '16:10', end: '17:00', kind: 'class', note: '輔導課，有選才要上' }
 ]
 
 const toMin = (hhmm) => {
