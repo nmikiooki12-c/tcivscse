@@ -1,9 +1,23 @@
 <script setup>
 // 後台「問題回報」：內部測試期間大家按「回報問題」送來的。科幹以上看得到、能標成已處理；admin 能刪。
-import { computed, inject, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { REPORT_KINDS, deleteReport, listReports, setReportStatus } from '@/stores/reports'
 import { errorMessage } from '@/stores/admin'
+import { loadImage } from '@/utils/imageDocs'
+
+// 截圖要按了才下載（一張最多約 450 KB），不存在裝置裡
+const shotData = reactive({}) // { 'reportId/shotId': data 網址 }
+const shotOpen = reactive({}) // { reportId: true }
+async function showShots(r) {
+  shotOpen[r.id] = !shotOpen[r.id]
+  if (!shotOpen[r.id]) return
+  for (const sid of r.shots || []) {
+    const key = `${r.id}/${sid}`
+    if (!shotData[key]) shotData[key] = await loadImage('reports', r.id, 'shots', sid, { keep: false })
+  }
+}
+const big = ref('')
 
 const notify = inject('notify')
 const { isAdmin } = useAuth()
@@ -49,7 +63,7 @@ async function toggle(r) {
 async function remove(r) {
   if (!confirm('刪掉這則回報？刪了就找不回來。')) return
   try {
-    await deleteReport(r.id)
+    await deleteReport(r)
     items.value = items.value.filter((x) => x.id !== r.id)
     notify('已刪除')
   } catch (e) {
@@ -100,6 +114,19 @@ function download() {
           </p>
           <p class="report-text">{{ r.text }}</p>
           <p class="admin-meta">{{ r.email }}・{{ r.device }}</p>
+          <template v-if="r.shots?.length">
+            <button class="btn btn--plain btn--sm shots-btn" type="button" @click="showShots(r)">
+              {{ shotOpen[r.id] ? '收起截圖' : `看截圖（${r.shots.length} 張）` }}
+            </button>
+            <div v-if="shotOpen[r.id]" class="shots">
+              <template v-for="sid in r.shots" :key="sid">
+                <button v-if="shotData[`${r.id}/${sid}`]" type="button" class="shot" @click="big = shotData[`${r.id}/${sid}`]">
+                  <img :src="shotData[`${r.id}/${sid}`]" alt="回報的截圖" />
+                </button>
+                <span v-else class="muted">載入中…</span>
+              </template>
+            </div>
+          </template>
         </div>
         <div class="row-actions">
           <button class="btn btn--sm" :class="{ 'btn--plain': r.status === 'done' }" type="button" @click="toggle(r)">
@@ -109,6 +136,11 @@ function download() {
         </div>
       </li>
     </ul>
+
+    <div v-if="big" class="big" role="dialog" aria-label="截圖" @click="big = ''">
+      <img :src="big" alt="回報的截圖（放大）" />
+      <p class="muted">點一下關閉</p>
+    </div>
   </section>
 </template>
 
@@ -140,5 +172,41 @@ function download() {
 }
 .tag {
   margin-right: 6px;
+}
+.shots-btn {
+  margin-top: 6px;
+}
+.shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.shot {
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  background: none;
+  cursor: zoom-in;
+}
+.shot img {
+  display: block;
+  max-width: 220px;
+  max-height: 220px;
+}
+.big {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 24px;
+  background: rgb(0 0 0 / 0.85);
+  cursor: zoom-out;
+}
+.big img {
+  max-width: 100%;
+  max-height: calc(100dvh - 80px);
 }
 </style>

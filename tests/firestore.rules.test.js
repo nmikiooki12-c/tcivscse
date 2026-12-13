@@ -545,6 +545,19 @@ describe('問題回報', () => {
     await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { status: 'done' })))
   })
 
+  it('截圖：送出的人能上傳登記過的截圖；別人、沒登記、超過 3 張都被擋；只有科幹看得到', async () => {
+    const shot = { data: 'data:image/jpeg;base64,' + 'A'.repeat(1000) }
+    const sid = 'shotaaaaaa1'
+    await assertSucceeds(setDoc(doc(dbAs('student'), 'reports', 'r2'), report('student', { shots: [sid] })))
+    await assertSucceeds(setDoc(doc(dbAs('student'), 'reports', 'r2', 'shots', sid), shot))
+    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r2', 'shots', 'notlisted12'), shot))
+    await assertFails(setDoc(doc(dbAs('officer'), 'reports', 'r2', 'shots', sid), shot))
+    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r2', 'shots', sid), { data: 'data:image/png;base64,AAAA' }))
+    await assertFails(getDoc(doc(dbAs('student'), 'reports', 'r2', 'shots', sid)))
+    await assertSucceeds(getDoc(doc(dbAs('officer'), 'reports', 'r2', 'shots', sid)))
+    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r3'), report('student', { shots: ['a1234567', 'b1234567', 'c1234567', 'd1234567'] })))
+  })
+
   it('學生看不到回報；科幹看得到、能標成已處理但不能改內容；只有 admin 能刪', async () => {
     await assertSucceeds(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student')))
     await assertFails(getDoc(doc(dbAs('student'), 'reports', 'r1')))

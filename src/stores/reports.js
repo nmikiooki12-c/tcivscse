@@ -1,8 +1,13 @@
 // 問題回報（內部測試期間，網站上方的「回報問題」）。存在 Firestore 的 reports，
 // 規則：校內帳號才能送、只能用自己的名字；科幹以上看得到、能標成已處理；admin 能刪（firestore.rules）。
-import { addDoc, collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { db } from '@/firebase'
 import { useAuth } from './auth'
+import { compressPhoto, deleteImage, newImageId, saveImage } from '@/utils/imageDocs'
+
+export const MAX_SHOTS = 3
+/** 截圖在瀏覽器壓好（長邊 1600 的 JPEG），送出前先做，失敗就不送 */
+export const prepareShot = (file) => compressPhoto(file)
 
 export const REPORT_KINDS = [
   { value: 'bug', label: '壞掉了' },
@@ -20,9 +25,12 @@ function deviceInfo() {
   return `${os}・${browser}・${window.innerWidth}×${window.innerHeight}・${theme}${pwa}`.slice(0, 300)
 }
 
-export function sendReport({ kind, text, page }) {
+/** shots：prepareShot 做好的 data 網址（最多 3 張）。先存回報，再一張一張存截圖 */
+export async function sendReport({ kind, text, page, shots = [] }) {
   const { state } = useAuth()
-  return addDoc(collection(db, 'reports'), {
+  const ref = doc(collection(db, 'reports'))
+  const ids = shots.slice(0, MAX_SHOTS).map(() => newImageId())
+  await setDoc(ref, {
     uid: state.user.uid,
     email: state.user.email,
     kind,
@@ -30,8 +38,10 @@ export function sendReport({ kind, text, page }) {
     page: String(page || '').slice(0, 300),
     device: deviceInfo(),
     status: 'open',
-    createdAt: serverTimestamp()
+    createdAt: serverTimestamp(),
+    shots: ids
   })
+  await Promise.all(ids.map((id, i) => saveImage('reports', ref.id, 'shots', id, shots[i])))
 }
 
 export async function listReports() {
@@ -40,4 +50,7 @@ export async function listReports() {
 }
 
 export const setReportStatus = (id, status) => updateDoc(doc(db, 'reports', id), { status })
-export const deleteReport = (id) => deleteDoc(doc(db, 'reports', id))
+export async function deleteReport(r) {
+  await Promise.all((r.shots || []).map((id) => deleteImage('reports', r.id, 'shots', id)))
+  await deleteDoc(doc(db, 'reports', r.id))
+}

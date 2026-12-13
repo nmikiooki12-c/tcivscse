@@ -276,9 +276,12 @@ service cloud.firestore {
 
     // ---------- 問題回報（內部測試用，網站上方的「回報問題」） ----------
     // 校內帳號才能送，只能用自己的名字送；內容 2000 字以內。科幹以上看得到、能標成「已處理」，admin 能刪。
+    // 截圖最多 3 張：id 先登記在 shots，再一張一份文件寫到 reports/{id}/shots/{shotId}（只有送出的人能寫，寫了不能改）。
     match /reports/{reportId} {
       allow create: if isSchool()
-        && request.resource.data.keys().hasOnly(['uid', 'email', 'kind', 'text', 'page', 'device', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'kind', 'text', 'page', 'device', 'status', 'createdAt', 'shots'])
+        && request.resource.data.get('shots', []) is list
+        && request.resource.data.get('shots', []).size() <= 3
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.kind in ['bug', 'idea', 'other']
@@ -293,6 +296,17 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['open', 'done'];
       allow delete: if isAdmin();
+
+      match /shots/{shotId} {
+        allow read: if isOfficer();
+        allow create: if isSchool()
+          && shotId.matches('^[A-Za-z0-9]{8,32}$')
+          && exists(/databases/$(database)/documents/reports/$(reportId))
+          && get(/databases/$(database)/documents/reports/$(reportId)).data.uid == request.auth.uid
+          && shotId in get(/databases/$(database)/documents/reports/$(reportId)).data.get('shots', [])
+          && validImageDoc(request.resource.data);
+        allow delete: if isAdmin();
+      }
     }
 
     // ---------- 使用者 ----------

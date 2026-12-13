@@ -3,7 +3,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { BETA } from '@/constants/beta'
-import { REPORT_KINDS, sendReport } from '@/stores/reports'
+import { MAX_SHOTS, REPORT_KINDS, prepareShot, sendReport } from '@/stores/reports'
 import { useAuth } from '@/stores/auth'
 import { formatFullDate } from '@/utils/date'
 
@@ -27,6 +27,39 @@ const done = ref(false)
 const error = ref('')
 const left = computed(() => 2000 - text.value.length)
 
+// 截圖：選檔案，或直接在表單裡貼上（Ctrl+V／長按貼上）。在瀏覽器先壓縮好，最多 3 張
+const shots = ref([])
+const shotBusy = ref(false)
+const fileInput = ref(null)
+async function addFiles(files) {
+  const list = [...files].filter((f) => f.type.startsWith('image/'))
+  if (!list.length) return
+  error.value = ''
+  shotBusy.value = true
+  try {
+    for (const f of list) {
+      if (shots.value.length >= MAX_SHOTS) {
+        error.value = `截圖最多 ${MAX_SHOTS} 張`
+        break
+      }
+      shots.value = [...shots.value, await prepareShot(f)]
+    }
+  } catch (e) {
+    error.value = e.message || '這張圖片讀不到，請換一張'
+  } finally {
+    shotBusy.value = false
+    if (fileInput.value) fileInput.value.value = ''
+  }
+}
+function onPaste(e) {
+  const files = [...(e.clipboardData?.items || [])].filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter(Boolean)
+  if (files.length) {
+    e.preventDefault()
+    addFiles(files)
+  }
+}
+const removeShot = (i) => (shots.value = shots.value.filter((_, j) => j !== i))
+
 async function open() {
   done.value = false
   error.value = ''
@@ -42,8 +75,9 @@ async function submit() {
   sending.value = true
   error.value = ''
   try {
-    await sendReport({ kind: kind.value, text: text.value, page: route.fullPath })
+    await sendReport({ kind: kind.value, text: text.value, page: route.fullPath, shots: shots.value })
     text.value = ''
+    shots.value = []
     kind.value = 'bug'
     done.value = true
   } catch (e) {
@@ -66,7 +100,7 @@ async function submit() {
   </div>
 
   <dialog ref="dialog" class="report" aria-labelledby="report-title" @click.self="close">
-    <form v-if="!done" method="dialog" class="report-body" @submit.prevent="submit">
+    <form v-if="!done" method="dialog" class="report-body" @submit.prevent="submit" @paste="onPaste">
       <h2 id="report-title" class="report-title">回報問題</h2>
       <p class="report-lead">會一起送出你現在在哪一頁（{{ route.fullPath }}）、手機或電腦、瀏覽器和畫面大小，方便我們找問題。</p>
 
@@ -80,9 +114,24 @@ async function submit() {
         <span class="field-hint">怎麼弄出來的、預期看到什麼、實際看到什麼，寫越清楚越好修。還可以打 {{ left }} 字</span>
       </label>
 
+      <div class="field">
+        <span class="field-label">截圖（可以不附，最多 {{ MAX_SHOTS }} 張）</span>
+        <div class="shots">
+          <figure v-for="(s, i) in shots" :key="i" class="shot">
+            <img :src="s" :alt="`截圖 ${i + 1}`" />
+            <button type="button" class="shot-x" :aria-label="`拿掉截圖 ${i + 1}`" @click="removeShot(i)">×</button>
+          </figure>
+          <label v-if="shots.length < MAX_SHOTS" class="shot-add" :class="{ 'is-busy': shotBusy }">
+            <input ref="fileInput" type="file" accept="image/*" multiple class="sr-only" :disabled="shotBusy" @change="addFiles($event.target.files)" />
+            <span>{{ shotBusy ? '處理中…' : '＋ 加截圖' }}</span>
+          </label>
+        </div>
+        <span class="field-hint">電腦可以直接按 Ctrl+V 貼上剛截的圖。截圖裡如果有別人的名字或私人資料，請先裁掉</span>
+      </div>
+
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
       <div class="report-actions">
-        <button class="btn" :disabled="sending || !text.trim()">{{ sending ? '送出中…' : '送出' }}</button>
+        <button class="btn" :disabled="sending || shotBusy || !text.trim()">{{ sending ? '送出中…' : '送出' }}</button>
         <button class="btn btn--plain" type="button" @click="close">取消</button>
       </div>
     </form>
@@ -197,6 +246,65 @@ async function submit() {
 .report textarea {
   resize: vertical;
   min-height: 120px;
+}
+.shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shot {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+}
+.shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.shot-x {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.shot-add {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: border-color var(--dur-1), color var(--dur-1);
+}
+.shot-add:hover,
+.shot-add:focus-within {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.shot-add.is-busy {
+  cursor: progress;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 .report-actions {
   display: flex;
