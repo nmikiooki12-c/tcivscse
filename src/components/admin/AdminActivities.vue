@@ -2,12 +2,14 @@
 // 後台「活動紀錄」：科學會頁「活動紀錄」分頁的內容。
 // - 行事曆裡科學會自己的活動結束後會自動列進活動紀錄；這裡可以替它「補照片」，或新增行事曆上沒有的活動。
 // - 只放照片（2026-12 起不再放影片）。以前上傳過影片的紀錄，編輯儲存時會把影片一起刪掉。
+// - 照片可以放好幾張（最多 30 張），點一張設成封面。照片存在 activities/{id}/photos/{photoId}（見 src/utils/imageDocs.js），
+//   封面另外裁成 16:9 小圖存在 photo 欄位，列表和科學會頁直接用。
 import { ref, reactive, inject } from 'vue'
 import EditorDialog from './EditorDialog.vue'
 import { useActivities } from '@/stores/content'
 import { saveActivity, deleteActivity, newActivityId, errorMessage } from '@/stores/admin'
 import { deleteVideo } from '@/utils/videoChunks'
-import { compressImage } from '@/utils/compressImage'
+import { compressPhoto, coverFromDataUrl, newImageId, saveImage, deleteImage, loadImages, forgetImage } from '@/utils/imageDocs'
 import { formatFullDate, schoolYear } from '@/utils/date'
 import { toDateInput, fromDateInput } from '@/utils/dateInput'
 
@@ -23,10 +25,20 @@ const busy = ref(false)
 const error = ref('')
 const photoBusy = ref(false)
 const photoInput = ref(null)
+const MAX_PHOTOS = 30
+// 這筆紀錄的照片：{ id, data（還在讀的是空字串）, isNew }
+const photos = ref([])
+const coverId = ref('')
+const originalIds = ref([])
+const originalCover = ref('')
 
 function reset(values = {}) {
   Object.assign(form, empty(), values)
   error.value = ''
+  photos.value = []
+  coverId.value = ''
+  originalIds.value = []
+  originalCover.value = ''
 }
 
 function startNew() {
@@ -49,21 +61,45 @@ function startEdit(a) {
   editingId.value = a.id
   oldVideo.value = a.video
   open.value = true
+  const ids = a.photos ?? []
+  originalIds.value = ids.slice()
+  coverId.value = originalCover.value = a.coverId || ids[0] || ''
+  photos.value = ids.map((id) => ({ id, data: '', isNew: false }))
+  loadImages('activities', a.id, 'photos', ids).then((list) => {
+    list.forEach((data, i) => {
+      const item = photos.value.find((x) => x.id === ids[i])
+      if (item) item.data = data
+    })
+  })
 }
 
 async function pickPhoto(e) {
-  const file = e.target.files?.[0]
+  const files = Array.from(e.target.files ?? [])
   e.target.value = ''
-  if (!file) return
+  if (!files.length) return
   photoBusy.value = true
   error.value = ''
   try {
-    form.photo = await compressImage(file, { width: 800, height: 450 })
+    for (const file of files) {
+      if (photos.value.length >= MAX_PHOTOS) {
+        error.value = `一筆活動紀錄最多 ${MAX_PHOTOS} 張照片`
+        break
+      }
+      const data = await compressPhoto(file)
+      const id = newImageId()
+      photos.value.push({ id, data, isNew: true })
+      if (!coverId.value) coverId.value = id // 第一張先當封面
+    }
   } catch (err) {
     error.value = err.message
   } finally {
     photoBusy.value = false
   }
+}
+
+function removePhoto(i) {
+  const [gone] = photos.value.splice(i, 1)
+  if (gone.id === coverId.value) coverId.value = photos.value[0]?.id ?? ''
 }
 
 async function submit() {
@@ -74,7 +110,21 @@ async function submit() {
   error.value = ''
   const id = editingId.value ?? newActivityId()
   try {
-    await saveActivity(id, { ...form, date, video: null, videoUrl: '' })
+    if (photos.value.some((x) => !x.isNew && !x.data)) throw new Error('照片還在讀取，等一下再儲存')
+    const ids = photos.value.map((x) => x.id)
+    const cover = ids.includes(coverId.value) ? coverId.value : ids[0] ?? ''
+    // 封面小圖：換了封面（或還沒有）就從那張照片重新裁一張 16:9；沒有照片就沿用舊的封面（以前只有一張封面的紀錄）
+    let photo = form.photo
+    if (cover && (cover !== originalCover.value || !photo)) {
+      photo = await coverFromDataUrl(photos.value.find((x) => x.id === cover).data)
+    }
+    // 先存紀錄（登記照片 id），照片才寫得進去（規則規定）；再傳新照片、刪掉拿掉的
+    await saveActivity(id, { ...form, date, photo, photos: ids, coverId: cover, video: null, videoUrl: '' })
+    for (const img of photos.value.filter((x) => x.isNew)) await saveImage('activities', id, 'photos', img.id, img.data)
+    for (const old of originalIds.value.filter((x) => !ids.includes(x))) {
+      await deleteImage('activities', id, 'photos', old).catch(console.error)
+      forgetImage('activities', id, 'photos', old)
+    }
     // 以前上傳過的影片：紀錄存好之後把影片段刪掉
     if (oldVideo.value) await deleteVideo(id, oldVideo.value).catch(console.error)
     notify(editingId.value ? '活動紀錄已更新' : '已新增活動紀錄')
@@ -91,6 +141,7 @@ async function remove() {
   busy.value = true
   try {
     await deleteVideo(editingId.value, oldVideo.value)
+    for (const old of originalIds.value) await deleteImage('activities', editingId.value, 'photos', old).catch(console.error)
     await deleteActivity(editingId.value)
     notify('已刪除活動紀錄')
     open.value = false
@@ -107,7 +158,7 @@ async function remove() {
     <div class="sync-note">
       <p>
         <strong>活動紀錄</strong>會列在科學會頁的「活動紀錄」分頁。行事曆裡科學會自己的活動，結束後會自動列進去；
-        想加照片、影片或心得，按「補照片／影片」。行事曆上沒有的活動，用「新增活動紀錄」。
+        想加照片或心得，按「補照片」。行事曆上沒有的活動，用「新增活動紀錄」。
       </p>
     </div>
 
@@ -128,6 +179,7 @@ async function remove() {
             <p class="admin-meta num">
               <span>{{ schoolYear(a.start) }} 學年度</span>
               <span>{{ formatFullDate(a.start) }}</span>
+              <span v-if="a.photos?.length">{{ a.photos.length }} 張照片</span>
             </p>
           </div>
           <button class="btn btn--ghost btn--sm" @click="startEdit(a)">編輯</button>
@@ -144,7 +196,7 @@ async function remove() {
               <p class="admin-title">{{ e.title }}</p>
               <p class="admin-meta num"><span>{{ formatFullDate(e.start) }}</span><span v-if="e.note">{{ e.note }}</span></p>
             </div>
-            <button class="btn btn--ghost btn--sm" @click="startFromEvent(e)">補照片／影片</button>
+            <button class="btn btn--ghost btn--sm" @click="startFromEvent(e)">補照片</button>
           </li>
         </ul>
       </template>
@@ -166,19 +218,41 @@ async function remove() {
       </label>
 
       <div class="field">
-        <span class="field-label">封面照片（選填）</span>
-        <div class="media-row">
-          <img v-if="form.photo" :src="form.photo" alt="" class="cover" />
-          <span v-else class="cover cover--empty" aria-hidden="true">16:9</span>
-          <div class="media-actions">
-            <button type="button" class="btn btn--ghost btn--sm" :disabled="photoBusy || busy" @click="photoInput.click()">
-              {{ photoBusy ? '處理中…' : form.photo ? '換一張' : '上傳照片' }}
+        <span class="field-label">照片（{{ photos.length }} / {{ MAX_PHOTOS }}）</span>
+        <ul v-if="photos.length" class="photo-grid">
+          <li v-for="(ph, i) in photos" :key="ph.id" class="photo-item" :class="{ 'is-cover': ph.id === coverId }">
+            <button
+              type="button"
+              class="photo-pick"
+              :aria-pressed="ph.id === coverId"
+              :aria-label="ph.id === coverId ? '這張是封面' : '設成封面'"
+              :disabled="busy"
+              @click="coverId = ph.id"
+            >
+              <img v-if="ph.data" :src="ph.data" alt="" />
+              <span v-else class="photo-loading">讀取中</span>
+              <span v-if="ph.id === coverId" class="cover-badge">封面</span>
             </button>
-            <button v-if="form.photo" type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="form.photo = ''">移除</button>
-            <input ref="photoInput" type="file" accept="image/*" hidden @change="pickPhoto" />
-          </div>
+            <button type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="removePhoto(i)">移除</button>
+          </li>
+        </ul>
+        <div v-else-if="form.photo" class="media-row">
+          <img :src="form.photo" alt="" class="cover" />
+          <span class="field-hint">以前的封面。加照片後會改用選的那張。</span>
+          <button type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="form.photo = ''">移除</button>
         </div>
-        <span class="field-hint">會從中間裁成 16:9、縮小到 800×450。</span>
+        <div>
+          <button
+            type="button"
+            class="btn btn--ghost btn--sm"
+            :disabled="photoBusy || busy || photos.length >= MAX_PHOTOS"
+            @click="photoInput.click()"
+          >
+            {{ photoBusy ? '處理中…' : '＋ 加照片' }}
+          </button>
+          <input ref="photoInput" type="file" accept="image/*" multiple hidden @change="pickPhoto" />
+        </div>
+        <span class="field-hint">可以一次選好幾張。點照片設成封面（封面會從中間裁成 16:9）。</span>
       </div>
 
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
@@ -256,41 +330,54 @@ async function remove() {
   font-family: var(--font-mono);
   font-size: 12px;
 }
-.video-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  flex: 1 1 200px;
-  font-size: 14px;
-  word-break: break-all;
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 12px;
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
 }
-.video-icon {
-  font-size: 11px;
+.photo-item {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
 }
-.upload {
+.photo-pick {
   position: relative;
-  padding-top: 10px;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  background: var(--surface-2);
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
 }
-.upload::before,
-.upload-bar {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 3px;
-  background: var(--line);
+.photo-pick img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.upload-bar {
-  background: var(--ink);
-  transform-origin: left;
-  transition: transform var(--dur-1) linear;
+.is-cover .photo-pick {
+  outline-color: var(--brand);
 }
-.upload-text {
-  font-family: var(--font-mono);
+.photo-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
   font-size: 12px;
-  color: var(--ink-2);
+  color: var(--ink-3);
+}
+.cover-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 1px 6px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 12px;
+  font-weight: 700;
 }
 </style>

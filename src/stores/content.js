@@ -51,7 +51,8 @@ function mapAnnouncement(snap) {
     audience: d.audience === 'school' ? 'school' : 'public',
     createdAt: toDate(d.createdAt) ?? new Date(0),
     updatedAt: toDate(d.updatedAt),
-    authorUid: d.authorUid ?? ''
+    authorUid: d.authorUid ?? '',
+    images: Array.isArray(d.images) ? d.images.filter((x) => typeof x === 'string') : [] // 內文圖片的 id（照順序，內文的 [圖1] 是第一張）
   }
 }
 
@@ -219,7 +220,7 @@ export function useOfficers() {
 }
 
 // ---------- 活動紀錄 ----------
-// activities/{id}：後台「活動紀錄」分頁新增的（可以有封面照片、上傳的影片或影片網址）。
+// activities/{id}：後台「活動紀錄」分頁新增的（照片好幾張，選一張當封面；以前的影片欄位只為了相容舊資料）。
 // 科學會頁的活動紀錄 = 這些 ＋ 行事曆裡後台新增、類型是活動、已經結束的事項；
 // 同一天同名的只列一次，以活動紀錄這筆為準（後台可以替行事曆的活動「補照片／影片」）。
 function mapActivity(snap) {
@@ -231,6 +232,8 @@ function mapActivity(snap) {
     start: toDate(d.date),
     note: d.note ?? '',
     photo: d.photo ?? '',
+    photos: Array.isArray(d.photos) ? d.photos.filter((x) => typeof x === 'string') : [], // 照片 id（照順序）
+    coverId: d.coverId ?? '',
     videoUrl: d.videoUrl ?? '',
     video: v?.key ? { key: v.key, type: v.type, size: Number(v.size), chunks: Number(v.chunks) } : null,
     source: 'record'

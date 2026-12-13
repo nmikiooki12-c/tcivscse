@@ -12,6 +12,6 @@ export function canSeeAnnouncement(item, isSchoolMember) {
 }
 
 export function excerpt(text, length = 60) {
-  const flat = text.replace(/\s+/g, ' ').trim()
+  const flat = text.replace(/\[圖\d+\]/g, ' ').replace(/\s+/g, ' ').trim() // 圖片記號不放進摘要
   return flat.length > length ? flat.slice(0, length) + '…' : flat
 }

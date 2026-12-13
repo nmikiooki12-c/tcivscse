@@ -33,6 +33,7 @@ export async function saveAnnouncement(id, form) {
     category: form.category,
     pinned: !!form.pinned,
     audience: form.audience,
+    images: form.images ?? [], // 內文圖片的 id；圖片本身存在 announcements/{id}/images/{imageId}
     updatedAt: serverTimestamp()
   }
   if (id) {
@@ -86,6 +87,8 @@ export function saveActivity(id, form) {
   const data = { title: form.title.trim(), date: form.date, updatedAt: serverTimestamp() }
   if (form.note?.trim()) data.note = form.note.trim()
   if (form.photo) data.photo = form.photo
+  if (form.photos?.length) data.photos = form.photos // 照片 id；照片本身存在 activities/{id}/photos/{photoId}
+  if (form.coverId) data.coverId = form.coverId
   if (form.videoUrl?.trim()) data.videoUrl = form.videoUrl.trim()
   if (form.video) data.video = form.video
   if (form.uploadKey) data.uploadKey = form.uploadKey

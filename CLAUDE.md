@@ -8,7 +8,7 @@
   - Firebase Hosting：放網站，網址 `tcivs-cse.web.app`
   - Firebase Authentication：只開 Google 登入
   - Firestore：地區 `asia-east1`
-- 不使用 Firebase Storage。圖片放在 `public/images/`；後台上傳的科幹／老師照片在瀏覽器壓成 400×400 JPEG，以 data 網址存在該文件的 photo 欄位（規則限制 120,000 字元）
+- 不使用 Firebase Storage。圖片放在 `public/images/`；後台上傳的科幹／老師照片在瀏覽器壓成 400×400 JPEG，以 data 網址存在該文件的 photo 欄位（規則限制 120,000 字元）。公告內文圖片、活動照片一張一份文件（見下面資料結構，`src/utils/imageDocs.js`），長邊 1600、規則限制 600,000 字元
 - 部署：GitHub Actions，push 到 main 就自動部署（用 `firebase init hosting:github` 產生）
 - 科網本身不做 Online Judge：解題系統由另一組製作、架在別台機器，跟科網的 Firebase 專案完全分開，科網只放連結（網域可共用：子網域或反向代理）
 
@@ -27,10 +27,10 @@
 - 使用者第一次登入時建立 `users/{uid}`，`role` 固定為 `student`。規則必須禁止使用者自己修改 role
 
 ## Firestore 資料結構
-- `announcements/{id}`：title, body, category（活動/考試/行政/其他）, pinned (bool), audience（public / school）, createdAt, updatedAt, authorUid
+- `announcements/{id}`：title, body, category（活動/考試/行政/其他）, pinned (bool), audience（public / school）, createdAt, updatedAt, authorUid, images（內文圖片 id 清單，最多 9 張；內文的 `[圖1]` 指第一張）。圖片在 `announcements/{id}/images/{imageId}`（只有 data 欄位），看得到公告的人才看得到圖
 - `events/{id}`：title, type（exam / activity / holiday）, start (timestamp), end (timestamp，可省略), note
 - `officers/{id}`：name, position, duty, photo（`/images/...` 路徑或上傳的 data:image 網址）, order (number), term（例如 "115"）, postUrl（幹介貼文連結，https，可省略）
-- `activities/{id}`：title, date (timestamp), note, photo（16:9 封面，data:image）, updatedAt。**只放照片**（2026-12 起不放影片）；以前上傳的影片（video 欄位、`activities/{id}/videoChunks`）編輯儲存或刪除時會一起清掉，規則還保留這些欄位只是為了相容舊資料。科學會頁的活動紀錄 = 這些 ＋ 行事曆裡已結束的科學會活動（同一天同名以 activities 為準）
+- `activities/{id}`：title, date (timestamp), note, photo（封面裁成 16:9 的小圖，data:image）, photos（照片 id 清單，最多 30 張）, coverId（哪一張當封面）, updatedAt。照片在 `activities/{id}/photos/{photoId}`（只有 data 欄位），科學會頁點封面開相簿。**只放照片**（2026-12 起不放影片）；以前上傳的影片（video 欄位、`activities/{id}/videoChunks`）編輯儲存或刪除時會一起清掉，規則還保留這些欄位只是為了相容舊資料。科學會頁的活動紀錄 = 這些 ＋ 行事曆裡已結束的科學會活動（同一天同名以 activities 為準）
 - `settings/site`：examDate（統測日期，首頁倒數用；沒填就用學校行事曆的「統一入學測驗」）, igUrl
 - `teachers/{id}`：name, title（職稱）, education, certificates, photo（`/images/...` 或 data:image）, order, retired (bool)。沒有資料時前台顯示 `src/constants/teachers.js`（資訊科官網抄來的）
 - `content/{section}`：section 是 bell（作息，首頁「現在第幾節」用）/ links（常用連結）/ freshman（新生專區：steps）/ intro（科系簡介：lead, topics, certificates, future）；另有 updatedAt, updatedBy。沒有資料時用 `src/constants` 的預設內容
@@ -53,7 +53,7 @@
 - **登入**：網站上暫時不放登入入口（一般同學不用登入）。科幹打開 `/admin`，沒權限會被帶到 `/login`（沒有連結的隱藏頁）
 - **加到主畫面提示**：觸控手機第一次來、不是從主畫面打開時，6 秒後從底部升起說明（`src/components/InstallPrompt.vue`，iPhone／Android 步驟不同、附示意圖），「之後再說」14 天內不再出現
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）
-  - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象）、行事曆（學校行事曆自動同步＋科學會自己的活動）、活動紀錄（只放照片）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、科系簡介）
+  - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象、內文插入圖片）、行事曆（學校行事曆自動同步＋科學會自己的活動）、活動紀錄（好幾張照片，選一張當封面）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、科系簡介）
   - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role
 
 ## 設計原則

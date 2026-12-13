@@ -50,15 +50,30 @@ service cloud.firestore {
         || (value is string && value.size() <= 120000 && value.matches('^data:image/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$'));
     }
 
+    // 公告內文的圖片、活動紀錄的照片：一張一份文件（data 一個欄位），在瀏覽器縮到長邊 1600、壓成 JPEG，
+    // 最多 600,000 字元（約 450 KB）。文件 id 要先登記在上層文件的清單（images／photos）裡才寫得進去，
+    // 所以張數受上層清單長度限制（公告 9 張、活動紀錄 30 張）。
+    function validImageDoc(d) {
+      return d.keys().hasOnly(['data'])
+        && d.data is string
+        && d.data.size() <= 600000
+        && d.data.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
+    }
+
+    function validImageList(value, maxCount) {
+      return value is list && value.size() <= maxCount;
+    }
+
     function validTitle(value) {
       return value is string && value.size() > 0 && value.size() <= 100;
     }
 
     function validAnnouncement(d) {
-      return d.keys().hasOnly(['title', 'body', 'category', 'pinned', 'audience', 'createdAt', 'updatedAt', 'authorUid'])
+      return d.keys().hasOnly(['title', 'body', 'category', 'pinned', 'audience', 'createdAt', 'updatedAt', 'authorUid', 'images'])
         && d.keys().hasAll(['title', 'body', 'category', 'pinned', 'audience', 'createdAt', 'updatedAt', 'authorUid'])
         && validTitle(d.title)
         && validText(d.body, 20000)
+        && (d.get('images', []) == [] || validImageList(d.images, 9))
         && d.category in ['活動', '考試', '行政', '其他']
         && d.pinned is bool
         && d.audience in ['public', 'school']
@@ -142,12 +157,15 @@ service cloud.firestore {
     }
 
     function validActivity(d) {
-      return d.keys().hasOnly(['title', 'date', 'note', 'photo', 'videoUrl', 'video', 'uploadKey', 'updatedAt'])
+      return d.keys().hasOnly(['title', 'date', 'note', 'photo', 'photos', 'coverId', 'videoUrl', 'video', 'uploadKey', 'updatedAt'])
         && d.keys().hasAll(['title', 'date', 'updatedAt'])
         && validTitle(d.title)
         && d.date is timestamp
         && (d.get('note', '') == '' || validText(d.note, 2000))
         && validPhoto(d.get('photo', ''))
+        // photos：照片文件 id 的清單（照順序）；coverId：哪一張當封面（photo 是那張裁成 16:9 的小圖）
+        && (d.get('photos', []) == [] || validImageList(d.photos, 30))
+        && (d.get('coverId', '') == '' || (d.coverId is string && d.coverId.matches('^[A-Za-z0-9]{8,32}$')))
         && (d.get('videoUrl', '') == '' || (validText(d.videoUrl, 500) && d.videoUrl.matches('^https://.+')))
         && (d.get('video', null) == null || validVideo(d.video))
         // 上傳中的影片：先把 key 登記在這裡，影片段才寫得進去（見下面 videoChunks）
@@ -174,6 +192,17 @@ service cloud.firestore {
         && request.resource.data.authorUid == resource.data.authorUid
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isOfficer();
+
+      // 內文圖片：看得到這則公告的人才看得到圖
+      match /images/{imageId} {
+        allow read: if get(/databases/$(database)/documents/announcements/$(id)).data.audience == 'public' || isSchool();
+        allow create, update: if isOfficer()
+          && imageId.matches('^[A-Za-z0-9]{8,32}$')
+          && exists(/databases/$(database)/documents/announcements/$(id))
+          && imageId in get(/databases/$(database)/documents/announcements/$(id)).data.get('images', [])
+          && validImageDoc(request.resource.data);
+        allow delete: if isOfficer();
+      }
     }
 
     // ---------- 行事曆、科幹、老師、網站內容、網站設定：大家都能看，科幹以上能改 ----------
@@ -201,6 +230,17 @@ service cloud.firestore {
         let parent = get(/databases/$(database)/documents/activities/$(id)).data;
         return key == parent.get('uploadKey', '') || key == parent.get('video', {}).get('key', '');
       }
+      // 活動照片：大家都能看；只能寫進這筆活動紀錄 photos 清單裡登記過的 id
+      match /photos/{photoId} {
+        allow read: if true;
+        allow create, update: if isOfficer()
+          && photoId.matches('^[A-Za-z0-9]{8,32}$')
+          && exists(/databases/$(database)/documents/activities/$(id))
+          && photoId in get(/databases/$(database)/documents/activities/$(id)).data.get('photos', [])
+          && validImageDoc(request.resource.data);
+        allow delete: if isOfficer();
+      }
+
       match /videoChunks/{chunkId} {
         allow read: if true;
         allow create, update: if isOfficer()

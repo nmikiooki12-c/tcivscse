@@ -446,3 +446,73 @@ describe('上傳的照片', () => {
     await assertFails(setDoc(doc(dbAs('student'), 'officers', 'ph8'), { ...officerBase, photo: smallJpeg }))
   })
 })
+
+// ---------- 公告內文圖片、活動照片（一張一份文件，id 要先登記在上層清單） ----------
+describe('公告圖片與活動照片', () => {
+  const img = (chars = 1000) => ({ data: 'data:image/jpeg;base64,' + 'A'.repeat(chars) })
+  const imgId = 'img12345abcd'
+  async function seed(path, data) {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), ...path), data)
+    })
+  }
+  const activityDoc = (overrides = {}) => ({ title: '迎新', date: now(), updatedAt: serverTimestamp(), ...overrides })
+
+  it('科幹可以存帶圖片清單的公告，並上傳登記過的圖片（大到約 450 KB）', async () => {
+    const db = dbAs('officer')
+    await assertSucceeds(setDoc(doc(db, 'announcements', 'n1'), announcement({ images: [imgId] })))
+    await assertSucceeds(setDoc(doc(db, 'announcements', 'n1', 'images', imgId), img(590000)))
+    await assertSucceeds(deleteDoc(doc(db, 'announcements', 'n1', 'images', imgId)))
+  })
+
+  it('沒登記的圖片、太大的圖片、不是 JPEG 的圖片、多餘欄位都被擋', async () => {
+    await seed(['announcements', 'n1'], announcement({ images: [imgId] }))
+    const db = dbAs('officer')
+    await assertFails(setDoc(doc(db, 'announcements', 'n1', 'images', 'notListed123'), img()))
+    await assertFails(setDoc(doc(db, 'announcements', 'n1', 'images', imgId), img(610000)))
+    await assertFails(setDoc(doc(db, 'announcements', 'n1', 'images', imgId), { data: 'data:text/html;base64,PHNjcmlwdD4=' }))
+    await assertFails(setDoc(doc(db, 'announcements', 'n1', 'images', imgId), { ...img(), extra: 1 }))
+    await assertFails(setDoc(doc(db, 'announcements', 'nope', 'images', imgId), img()))
+  })
+
+  it('公告最多 9 張圖', async () => {
+    const db = dbAs('officer')
+    const ten = Array.from({ length: 10 }, (_, i) => `imgaaaaaaa${i}`)
+    await assertFails(setDoc(doc(db, 'announcements', 'n2'), announcement({ images: ten })))
+    await assertSucceeds(setDoc(doc(db, 'announcements', 'n2'), announcement({ images: ten.slice(0, 9) })))
+  })
+
+  it('學生和訪客不能上傳圖片', async () => {
+    await seed(['announcements', 'n1'], announcement({ images: [imgId] }))
+    await assertFails(setDoc(doc(dbAs('student'), 'announcements', 'n1', 'images', imgId), img()))
+    await assertFails(setDoc(doc(guestDb(), 'announcements', 'n1', 'images', imgId), img()))
+  })
+
+  it('校內公告的圖片，訪客看不到；公開公告的圖片訪客看得到', async () => {
+    await seed(['announcements', 'pub'], announcement({ images: [imgId] }))
+    await seed(['announcements', 'pub', 'images', imgId], img())
+    await seed(['announcements', 'sch'], announcement({ audience: 'school', images: [imgId] }))
+    await seed(['announcements', 'sch', 'images', imgId], img())
+    await assertSucceeds(getDoc(doc(guestDb(), 'announcements', 'pub', 'images', imgId)))
+    await assertFails(getDoc(doc(guestDb(), 'announcements', 'sch', 'images', imgId)))
+    await assertSucceeds(getDoc(doc(dbAs('student'), 'announcements', 'sch', 'images', imgId)))
+  })
+
+  it('活動紀錄：科幹可以登記照片、選封面、上傳照片；大家都看得到', async () => {
+    const db = dbAs('officer')
+    await assertSucceeds(setDoc(doc(db, 'activities', 'a9'), activityDoc({ photos: [imgId], coverId: imgId })))
+    await assertSucceeds(setDoc(doc(db, 'activities', 'a9', 'photos', imgId), img(5000)))
+    await assertSucceeds(getDoc(doc(guestDb(), 'activities', 'a9', 'photos', imgId)))
+    await assertSucceeds(deleteDoc(doc(db, 'activities', 'a9', 'photos', imgId)))
+  })
+
+  it('活動照片：沒登記、超過 30 張、封面 id 不對、學生上傳都被擋', async () => {
+    await seed(['activities', 'a9'], activityDoc({ photos: [imgId] }))
+    const db = dbAs('officer')
+    await assertFails(setDoc(doc(db, 'activities', 'a9', 'photos', 'notListed123'), img()))
+    await assertFails(setDoc(doc(dbAs('student'), 'activities', 'a9', 'photos', imgId), img()))
+    const many = Array.from({ length: 31 }, (_, i) => `photoaaaaa${i}`)
+    await assertFails(setDoc(doc(db, 'activities', 'a8'), activityDoc({ photos: many })))
+    await assertFails(setDoc(doc(db, 'activities', 'a8'), activityDoc({ coverId: '../x' })))
+  })
+})

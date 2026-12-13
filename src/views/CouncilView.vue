@@ -6,6 +6,15 @@ import { useOfficers, useActivities } from '@/stores/content'
 import { pastTerms, groupPhotos } from '@/constants/officers'
 import { formatDate, schoolYear } from '@/utils/date'
 
+// 活動照片相簿：點封面才下載
+const PhotoGallery = defineAsyncComponent(() => import('@/components/PhotoGallery.vue'))
+const gallery = ref({ open: false, activityId: '', ids: [], title: '', start: 0 })
+function openGallery(a) {
+  if (!a.photos?.length) return
+  const start = Math.max(0, a.photos.indexOf(a.coverId))
+  gallery.value = { open: true, activityId: a.id, ids: a.photos, title: a.title, start }
+}
+
 // 只有觸發的時候才下載
 const OfficerMerge = defineAsyncComponent(() => import('@/components/eggs/OfficerMerge.vue'))
 
@@ -15,7 +24,7 @@ const router = useRouter()
 // 科幹讀 Firestore（最新一屆），每一位都點得進去看個人頁（/council/:id）
 const { officers: currentOfficers, term: currentTerm, status: officersStatus } = useOfficers()
 
-// 活動紀錄 = 後台「活動紀錄」新增的（可以有照片、影片）＋ 行事曆裡科學會自己的活動（已結束），依學年度分組（新的在上面）。
+// 活動紀錄 = 後台「活動紀錄」新增的（可以有好幾張照片，選一張當封面）＋ 行事曆裡科學會自己的活動（已結束），依學年度分組（新的在上面）。
 // 學校行事曆同步來的（社團、運動會…）不算科學會的活動紀錄。
 const { history: activityHistory, loading: activitiesLoading } = useActivities()
 const pastGroups = computed(() => {
@@ -209,7 +218,18 @@ function noteSwipe() {
                   <span class="entry-title">{{ a.title }}</span>
                   <span v-if="a.note" class="entry-sub record-note">{{ a.note }}</span>
                 </div>
-                <img v-if="a.photo" :src="a.photo" :alt="a.title" class="record-media record-photo" loading="lazy" />
+                <button
+                  v-if="a.photo && a.photos?.length"
+                  type="button"
+                  class="record-media record-cover"
+                  :aria-label="`看「${a.title}」的 ${a.photos.length} 張照片`"
+                  data-cursor="看照片"
+                  @click="openGallery(a)"
+                >
+                  <img :src="a.photo" alt="" class="record-photo" loading="lazy" />
+                  <span class="record-count num">{{ a.photos.length }} 張照片 →</span>
+                </button>
+                <img v-else-if="a.photo" :src="a.photo" :alt="a.title" class="record-media record-photo" loading="lazy" />
               </li>
             </ul>
           </div>
@@ -240,6 +260,15 @@ function noteSwipe() {
       </Transition>
     </div>
     <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" @close="merging = false" />
+    <PhotoGallery
+      v-if="gallery.activityId"
+      :open="gallery.open"
+      :activity-id="gallery.activityId"
+      :ids="gallery.ids"
+      :title="gallery.title"
+      :start="gallery.start"
+      @close="gallery.open = false"
+    />
   </main>
 </template>
 
@@ -437,6 +466,8 @@ function noteSwipe() {
 }
 /* 封面／影片接在那一列下面，夠寬時跟標題對齊（左邊空出日期那一欄） */
 .record-media {
+  display: block;
+  width: 100%;
   max-width: 720px;
   margin: -4px 0 22px;
 }
@@ -447,8 +478,38 @@ function noteSwipe() {
   object-fit: cover;
   background: var(--surface);
 }
+/* 有好幾張照片：封面可以點，左下角標「N 張照片 →」，點了開相簿 */
+.record-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+.record-cover .record-photo {
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.record-count {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 6px 12px;
+  background: var(--night);
+  color: var(--band-fg);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+@media (hover: hover) {
+  .record-cover:hover .record-photo {
+    transform: scale(1.03);
+  }
+}
 @container (min-width: 600px) {
   .record-media {
+    width: calc(100% - 12em - 32px);
     margin-left: calc(12em + 32px);
   }
 }

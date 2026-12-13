@@ -1,5 +1,5 @@
 <script setup>
-import { computed, toRef, onBeforeUnmount } from 'vue'
+import { computed, ref, toRef, watch, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
@@ -7,6 +7,7 @@ import { categoryTone } from '@/constants/types'
 import { formatFullDate } from '@/utils/date'
 import { useAuth } from '@/stores/auth'
 import { useAnnouncement } from '@/stores/content'
+import { loadImages } from '@/utils/imageDocs'
 
 const props = defineProps({ id: { type: String, required: true } })
 const router = useRouter()
@@ -19,9 +20,41 @@ const locked = computed(() => status.value === 'locked')
 
 // 內文裡的網址變成可以點的連結（只認 http/https；用文字節點組出來，不用 v-html）
 const URL_RE = /(https?:\/\/[^\s<>「」（）()，。、]+)/g
-const bodyParts = computed(() =>
-  (item.value?.body ?? '').split(URL_RE).map((text, i) => ({ text, link: i % 2 === 1 }))
+const linkParts = (text) => text.split(URL_RE).map((t, i) => ({ text: t, link: i % 2 === 1 }))
+
+// 內文圖片：[圖1]、[圖2] 記號換成那張圖；沒放記號的圖排在最後面
+const IMG_RE = /\[圖(\d+)\]/
+const imageData = ref([])
+watch(
+  () => item.value && `${item.value.id}:${(item.value.images ?? []).join(',')}`,
+  async () => {
+    const it = item.value
+    imageData.value = []
+    if (!it?.images?.length) return
+    const list = await loadImages('announcements', it.id, 'images', it.images)
+    if (item.value?.id === it.id) imageData.value = list
+  },
+  { immediate: true }
 )
+const blocks = computed(() => {
+  const body = item.value?.body ?? ''
+  const count = item.value?.images?.length ?? 0
+  const used = new Set()
+  const out = []
+  body.split(/(\[圖\d+\])/).forEach((chunk) => {
+    const m = chunk.match(IMG_RE)
+    const n = m ? Number(m[1]) : 0
+    if (m && n >= 1 && n <= count) {
+      used.add(n)
+      out.push({ image: n })
+    } else if (chunk.trim()) {
+      // 圖片前後的換行交給圖片自己的上下間距，不要多空一行
+      out.push({ parts: linkParts(chunk.replace(/^\n+|\n+$/g, '')) })
+    }
+  })
+  for (let n = 1; n <= count; n++) if (!used.has(n)) out.push({ image: n })
+  return out
+})
 
 function back() {
   if (window.history.state?.back) router.back()
@@ -47,7 +80,15 @@ function back() {
         <span class="tag" :class="categoryTone(item.category) && `tag--${categoryTone(item.category)}`">{{ item.category }}</span>
         <span v-if="item.audience === 'school'" class="pinned"><AppIcon name="lock" :size="13" />校內</span>
       </p>
-      <div class="body"><template v-for="(p, i) in bodyParts" :key="i"><a v-if="p.link" :href="p.text" target="_blank" rel="noopener" class="body-link">{{ p.text }}</a><template v-else>{{ p.text }}</template></template></div>
+      <div class="body">
+        <template v-for="(b, bi) in blocks" :key="bi">
+          <figure v-if="b.image" class="body-figure">
+            <img v-if="imageData[b.image - 1]" :src="imageData[b.image - 1]" :alt="`${item.title} 圖 ${b.image}`" loading="lazy" />
+            <span v-else class="body-figure-loading" aria-hidden="true"></span>
+          </figure>
+          <p v-else class="body-text"><template v-for="(p, i) in b.parts" :key="i"><a v-if="p.link" :href="p.text" target="_blank" rel="noopener" class="body-link">{{ p.text }}</a><template v-else>{{ p.text }}</template></template></p>
+        </template>
+      </div>
     </article>
 
     <div v-else-if="locked" class="empty">
@@ -98,9 +139,24 @@ function back() {
 }
 .body {
   margin-top: 14px;
-  white-space: pre-line;
   line-height: 1.85;
   font-size: 1.0625rem;
+}
+.body-text {
+  white-space: pre-line;
+}
+.body-figure {
+  margin: 22px 0;
+}
+.body-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.body-figure-loading {
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--surface-2);
 }
 .empty {
   display: grid;
