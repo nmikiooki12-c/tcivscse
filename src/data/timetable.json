@@ -1,0 +1,1711 @@
+{
+ "source": "https://ns.tcivs.tc.edu.tw/html2100/index_class.htm",
+ "fetchedAt": "2026-12-13T12:45:59.270Z",
+ "term": "115學年度第1學期課表",
+ "from": "2026-08-30",
+ "to": "2027-01-20",
+ "classes": {
+  "C305101": {
+   "name": "資訊一甲",
+   "days": {
+    "1": [
+     {
+      "period": 1,
+      "subject": "地理",
+      "teachers": [
+       "陳青香"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "地理",
+      "teachers": [
+       "陳青香"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "音樂",
+      "teachers": [
+       "黃佳新"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "基本電學",
+      "teachers": [
+       "林居利"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "資訊科技",
+      "teachers": [
+       "陳詩正"
+      ],
+      "note": "電腦(3)"
+     },
+     {
+      "period": 6,
+      "subject": "數學",
+      "teachers": [
+       "許振通"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "數學",
+      "teachers": [
+       "許振通"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "林居利"
+      ],
+      "note": "B"
+     }
+    ],
+    "2": [
+     {
+      "period": 1,
+      "subject": "體育",
+      "teachers": [
+       "李憶婷"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "體育",
+      "teachers": [
+       "李憶婷"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "生活英語會話",
+      "teachers": [
+       "黃耀暉"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "生活英語會話",
+      "teachers": [
+       "黃耀暉"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "程式設計實習",
+      "teachers": [
+       "林居利",
+       "吳桐其"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "程式設計實習",
+      "teachers": [
+       "林居利",
+       "吳桐其"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "程式設計實習",
+      "teachers": [
+       "林居利",
+       "吳桐其"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "國文課輔",
+      "teachers": [
+       "陳盈聿"
+      ]
+     }
+    ],
+    "3": [
+     {
+      "period": 1,
+      "subject": "基本電學",
+      "teachers": [
+       "林居利"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "基礎電子實習",
+      "teachers": [
+       "林居利",
+       "林欣玥"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "基礎電子實習",
+      "teachers": [
+       "林居利",
+       "林欣玥"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "基礎電子實習",
+      "teachers": [
+       "林居利",
+       "林欣玥"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "機器學習實習",
+      "teachers": [
+       "林居利",
+       "林欣玥"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "機器學習實習",
+      "teachers": [
+       "林居利",
+       "林欣玥"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "數學",
+      "teachers": [
+       "許振通"
+      ]
+     }
+    ],
+    "4": [
+     {
+      "period": 1,
+      "subject": "物理",
+      "teachers": [
+       "王界明"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "物理",
+      "teachers": [
+       "王界明"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "英語文",
+      "teachers": [
+       "黃耀暉"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "英語文",
+      "teachers": [
+       "黃耀暉"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "國語文",
+      "teachers": [
+       "陳盈聿"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "國語文",
+      "teachers": [
+       "陳盈聿"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "基本電學",
+      "teachers": [
+       "林居利"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "林居利"
+      ],
+      "note": "A"
+     }
+    ],
+    "5": [
+     {
+      "period": 1,
+      "subject": "全民國防教育",
+      "teachers": [
+       "張馨勻"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "數學",
+      "teachers": [
+       "許振通"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "健康與護理",
+      "teachers": [
+       "洪女玉"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "國語文",
+      "teachers": [
+       "陳盈聿"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "班會",
+      "teachers": [
+       "黃耀暉"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "週會社團",
+      "teachers": []
+     },
+     {
+      "period": 7,
+      "subject": "週會社團",
+      "teachers": []
+     }
+    ]
+   }
+  },
+  "C305102": {
+   "name": "資訊一乙",
+   "days": {
+    "1": [
+     {
+      "period": 1,
+      "subject": "英語文",
+      "teachers": [
+       "陳芊羽"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "英語文",
+      "teachers": [
+       "陳芊羽"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "基本電學",
+      "teachers": [
+       "劉政鑫"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "基本電學",
+      "teachers": [
+       "劉政鑫"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "程式設計實習",
+      "teachers": [
+       "劉政鑫",
+       "吳友仁"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "程式設計實習",
+      "teachers": [
+       "劉政鑫",
+       "吳友仁"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "程式設計實習",
+      "teachers": [
+       "劉政鑫",
+       "吳友仁"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "劉政鑫"
+      ],
+      "note": "A"
+     }
+    ],
+    "2": [
+     {
+      "period": 1,
+      "subject": "數學",
+      "teachers": [
+       "徐偉閔"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "數學",
+      "teachers": [
+       "徐偉閔"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "物理",
+      "teachers": [
+       "王界明"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "物理",
+      "teachers": [
+       "王界明"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "生活英語會話",
+      "teachers": [
+       "陳芊羽"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "生活英語會話",
+      "teachers": [
+       "陳芊羽"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "基本電學",
+      "teachers": [
+       "劉政鑫"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "劉政鑫"
+      ],
+      "note": "B"
+     }
+    ],
+    "3": [
+     {
+      "period": 1,
+      "subject": "地理",
+      "teachers": [
+       "陳青香"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "地理",
+      "teachers": [
+       "陳青香"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "國語文",
+      "teachers": [
+       "萇瑞松"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "國語文",
+      "teachers": [
+       "萇瑞松"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "資訊科技",
+      "teachers": [
+       "陳詩正"
+      ],
+      "note": "電腦(3)"
+     },
+     {
+      "period": 6,
+      "subject": "音樂",
+      "teachers": [
+       "黃佳新"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "數學",
+      "teachers": [
+       "徐偉閔"
+      ]
+     }
+    ],
+    "4": [
+     {
+      "period": 1,
+      "subject": "體育",
+      "teachers": [
+       "康志偉"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "體育",
+      "teachers": [
+       "康志偉"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "機器學習實習",
+      "teachers": [
+       "藍啟民",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "機器學習實習",
+      "teachers": [
+       "藍啟民",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "基礎電子實習",
+      "teachers": [
+       "藍啟民",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "基礎電子實習",
+      "teachers": [
+       "藍啟民",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "基礎電子實習",
+      "teachers": [
+       "藍啟民",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "國文課輔",
+      "teachers": [
+       "萇瑞松"
+      ]
+     }
+    ],
+    "5": [
+     {
+      "period": 1,
+      "subject": "數學",
+      "teachers": [
+       "徐偉閔"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "全民國防教育",
+      "teachers": [
+       "張馨勻"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "國語文",
+      "teachers": [
+       "萇瑞松"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "健康與護理",
+      "teachers": [
+       "洪女玉"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "班會",
+      "teachers": [
+       "吳友仁"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "週會社團",
+      "teachers": []
+     },
+     {
+      "period": 7,
+      "subject": "週會社團",
+      "teachers": []
+     }
+    ]
+   }
+  },
+  "C305201": {
+   "name": "資訊二甲",
+   "days": {
+    "1": [
+     {
+      "period": 1,
+      "subject": "英語文",
+      "teachers": [
+       "黃耀暉"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "文法與修辭",
+      "teachers": [
+       "林恬慧"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "體育",
+      "teachers": [
+       "林柏豪"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "體育",
+      "teachers": [
+       "林柏豪"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "數位邏輯設計",
+      "teachers": [
+       "林居利"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "數位邏輯設計",
+      "teachers": [
+       "林居利"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "數學",
+      "teachers": [
+       "曾湧傑"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "數學課輔",
+      "teachers": [
+       "曾湧傑"
+      ]
+     }
+    ],
+    "2": [
+     {
+      "period": 1,
+      "subject": "英語文",
+      "teachers": [
+       "黃耀暉"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "選修（分組上課）",
+      "teachers": []
+     },
+     {
+      "period": 3,
+      "subject": "選修（分組上課）",
+      "teachers": []
+     },
+     {
+      "period": 4,
+      "subject": "選修（分組上課）",
+      "teachers": []
+     },
+     {
+      "period": 5,
+      "subject": "數學",
+      "teachers": [
+       "曾湧傑"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "電子學",
+      "teachers": [
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "電子學",
+      "teachers": [
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "林居利"
+      ],
+      "note": "A"
+     }
+    ],
+    "3": [
+     {
+      "period": 1,
+      "subject": "基礎英文閱讀與寫作",
+      "teachers": [
+       "黃耀暉"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "基礎英文閱讀與寫作",
+      "teachers": [
+       "黃耀暉"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "國語文",
+      "teachers": [
+       "林恬慧"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "國語文",
+      "teachers": [
+       "林恬慧"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "電子學",
+      "teachers": [
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "美術",
+      "teachers": [
+       "陳毓思"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "生物",
+      "teachers": [
+       "賴怡君"
+      ]
+     }
+    ],
+    "4": [
+     {
+      "period": 1,
+      "subject": "數位邏輯設計",
+      "teachers": [
+       "林居利"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "電子學實習",
+      "teachers": [
+       "林源富",
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "電子學實習",
+      "teachers": [
+       "林源富",
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "電子學實習",
+      "teachers": [
+       "林源富",
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "可程式邏輯設計實習",
+      "teachers": [
+       "林源富",
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "可程式邏輯設計實習",
+      "teachers": [
+       "林源富",
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "可程式邏輯設計實習",
+      "teachers": [
+       "林源富",
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "陳龍昇"
+      ],
+      "note": "B"
+     }
+    ],
+    "5": [
+     {
+      "period": 1,
+      "subject": "國語文",
+      "teachers": [
+       "林恬慧"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "數學",
+      "teachers": [
+       "曾湧傑"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "數學",
+      "teachers": [
+       "曾湧傑"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "高二彈性",
+      "teachers": []
+     },
+     {
+      "period": 5,
+      "subject": "班會",
+      "teachers": [
+       "林居利"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "週會社團",
+      "teachers": []
+     },
+     {
+      "period": 7,
+      "subject": "週會社團",
+      "teachers": []
+     }
+    ]
+   }
+  },
+  "C305202": {
+   "name": "資訊二乙",
+   "days": {
+    "1": [
+     {
+      "period": 1,
+      "subject": "數學",
+      "teachers": [
+       "劉志璿"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "電子學實習",
+      "teachers": [
+       "林源富",
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "電子學實習",
+      "teachers": [
+       "林源富",
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "電子學實習",
+      "teachers": [
+       "林源富",
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "可程式邏輯設計實習",
+      "teachers": [
+       "林源富",
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "可程式邏輯設計實習",
+      "teachers": [
+       "林源富",
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "可程式邏輯設計實習",
+      "teachers": [
+       "林源富",
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "劉珈綺"
+      ],
+      "note": "A"
+     }
+    ],
+    "2": [
+     {
+      "period": 1,
+      "subject": "電子學",
+      "teachers": [
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "選修（分組上課）",
+      "teachers": []
+     },
+     {
+      "period": 3,
+      "subject": "選修（分組上課）",
+      "teachers": []
+     },
+     {
+      "period": 4,
+      "subject": "選修（分組上課）",
+      "teachers": []
+     },
+     {
+      "period": 5,
+      "subject": "英語文",
+      "teachers": [
+       "陳敬宜"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "英語文",
+      "teachers": [
+       "陳敬宜"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "數位邏輯設計",
+      "teachers": [
+       "吳友仁"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "吳友仁"
+      ],
+      "note": "B"
+     }
+    ],
+    "3": [
+     {
+      "period": 1,
+      "subject": "數學",
+      "teachers": [
+       "劉志璿"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "數學",
+      "teachers": [
+       "劉志璿"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "體育",
+      "teachers": [
+       "吳文逸"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "體育",
+      "teachers": [
+       "吳文逸"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "數位邏輯設計",
+      "teachers": [
+       "吳友仁"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "數位邏輯設計",
+      "teachers": [
+       "吳友仁"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "國語文",
+      "teachers": [
+       "胡慈容"
+      ]
+     }
+    ],
+    "4": [
+     {
+      "period": 1,
+      "subject": "生物",
+      "teachers": [
+       "賴怡君"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "基礎英文閱讀與寫作",
+      "teachers": [
+       "陳敬宜"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "國語文",
+      "teachers": [
+       "胡慈容"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "國語文",
+      "teachers": [
+       "胡慈容"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "電子學",
+      "teachers": [
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "電子學",
+      "teachers": [
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "數學",
+      "teachers": [
+       "劉志璿"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "數學課輔",
+      "teachers": [
+       "劉志璿"
+      ]
+     }
+    ],
+    "5": [
+     {
+      "period": 1,
+      "subject": "美術",
+      "teachers": [
+       "陳毓思"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "基礎英文閱讀與寫作",
+      "teachers": [
+       "陳敬宜"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "文法與修辭",
+      "teachers": [
+       "胡慈容"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "高二彈性",
+      "teachers": []
+     },
+     {
+      "period": 5,
+      "subject": "班會",
+      "teachers": [
+       "吳文逸"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "週會社團",
+      "teachers": []
+     },
+     {
+      "period": 7,
+      "subject": "週會社團",
+      "teachers": []
+     }
+    ]
+   }
+  },
+  "C305301": {
+   "name": "資訊三甲",
+   "days": {
+    "1": [
+     {
+      "period": 1,
+      "subject": "應用數學",
+      "teachers": [
+       "林姿妤"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "應用數學",
+      "teachers": [
+       "林姿妤"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "電子電路",
+      "teachers": [
+       "林炳源"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "電子電路",
+      "teachers": [
+       "林炳源"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "國語文",
+      "teachers": [
+       "簡淑娟"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "國語文",
+      "teachers": [
+       "簡淑娟"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "基礎電路學",
+      "teachers": [
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "陳龍昇"
+      ],
+      "note": "A"
+     }
+    ],
+    "2": [
+     {
+      "period": 1,
+      "subject": "生涯規劃",
+      "teachers": [
+       "林淑惠"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "介面電路控制實習",
+      "teachers": [
+       "陳龍昇",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "介面電路控制實習",
+      "teachers": [
+       "陳龍昇",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "介面電路控制實習",
+      "teachers": [
+       "陳龍昇",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "英語文",
+      "teachers": [
+       "廖璟熒"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "英語文",
+      "teachers": [
+       "廖璟熒"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "閩南語文",
+      "teachers": [
+       "陳玉珍"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "林炳源"
+      ],
+      "note": "B"
+     }
+    ],
+    "3": [
+     {
+      "period": 1,
+      "subject": "進階英文閱讀",
+      "teachers": [
+       "廖璟熒"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "進階英文閱讀",
+      "teachers": [
+       "廖璟熒"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "基礎電路學",
+      "teachers": [
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "基礎電路學",
+      "teachers": [
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "行動裝置應用實習",
+      "teachers": [
+       "劉珈綺",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "行動裝置應用實習",
+      "teachers": [
+       "劉珈綺",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "行動裝置應用實習",
+      "teachers": [
+       "劉珈綺",
+       "林炳源"
+      ]
+     }
+    ],
+    "4": [
+     {
+      "period": 1,
+      "subject": "國學概要",
+      "teachers": [
+       "簡淑娟"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "國學概要",
+      "teachers": [
+       "簡淑娟"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "應用數學",
+      "teachers": [
+       "林姿妤"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "應用數學",
+      "teachers": [
+       "林姿妤"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "體育",
+      "teachers": [
+       "吳智東"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "體育",
+      "teachers": [
+       "吳智東"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "公民與社會",
+      "teachers": [
+       "陳麗環"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "英文課輔",
+      "teachers": [
+       "廖璟熒"
+      ]
+     }
+    ],
+    "5": [
+     {
+      "period": 1,
+      "subject": "高三彈性",
+      "teachers": []
+     },
+     {
+      "period": 2,
+      "subject": "專題實作",
+      "teachers": [
+       "林居利",
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "專題實作",
+      "teachers": [
+       "林居利",
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "專題實作",
+      "teachers": [
+       "林居利",
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "班會",
+      "teachers": [
+       "陳龍昇"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "週會社團",
+      "teachers": []
+     },
+     {
+      "period": 7,
+      "subject": "週會社團",
+      "teachers": []
+     }
+    ]
+   }
+  },
+  "C305302": {
+   "name": "資訊三乙",
+   "days": {
+    "1": [
+     {
+      "period": 1,
+      "subject": "應用數學",
+      "teachers": [
+       "呂佳玲"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "應用數學",
+      "teachers": [
+       "呂佳玲"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "英語文",
+      "teachers": [
+       "莊靜軒"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "英語文",
+      "teachers": [
+       "莊靜軒"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "體育",
+      "teachers": [
+       "吳文逸"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "體育",
+      "teachers": [
+       "吳文逸"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "生涯規劃",
+      "teachers": [
+       "游青霏"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "林源富"
+      ],
+      "note": "A"
+     }
+    ],
+    "2": [
+     {
+      "period": 1,
+      "subject": "國學概要",
+      "teachers": [
+       "林筠家"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "國學概要",
+      "teachers": [
+       "林筠家"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "應用數學",
+      "teachers": [
+       "呂佳玲"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "進階英文閱讀",
+      "teachers": [
+       "莊靜軒"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "介面電路控制實習",
+      "teachers": [
+       "林源富",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "介面電路控制實習",
+      "teachers": [
+       "林源富",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "介面電路控制實習",
+      "teachers": [
+       "林源富",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "專業課輔",
+      "teachers": [
+       "劉珈綺"
+      ],
+      "note": "B"
+     }
+    ],
+    "3": [
+     {
+      "period": 1,
+      "subject": "基礎電路學",
+      "teachers": [
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "行動裝置應用實習",
+      "teachers": [
+       "吳友仁",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "行動裝置應用實習",
+      "teachers": [
+       "吳友仁",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "行動裝置應用實習",
+      "teachers": [
+       "吳友仁",
+       "林炳源"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "電子電路",
+      "teachers": [
+       "林源富"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "電子電路",
+      "teachers": [
+       "林源富"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "應用數學",
+      "teachers": [
+       "呂佳玲"
+      ]
+     }
+    ],
+    "4": [
+     {
+      "period": 1,
+      "subject": "基礎電路學",
+      "teachers": [
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 2,
+      "subject": "基礎電路學",
+      "teachers": [
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "閩南語文",
+      "teachers": [
+       "陳玉珍"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "公民與社會",
+      "teachers": [
+       "陳麗環"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "國語文",
+      "teachers": [
+       "林筠家"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "國語文",
+      "teachers": [
+       "林筠家"
+      ]
+     },
+     {
+      "period": 7,
+      "subject": "進階英文閱讀",
+      "teachers": [
+       "莊靜軒"
+      ]
+     },
+     {
+      "period": 8,
+      "subject": "英文課輔",
+      "teachers": [
+       "莊靜軒"
+      ]
+     }
+    ],
+    "5": [
+     {
+      "period": 1,
+      "subject": "高三彈性",
+      "teachers": []
+     },
+     {
+      "period": 2,
+      "subject": "專題實作",
+      "teachers": [
+       "吳友仁",
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 3,
+      "subject": "專題實作",
+      "teachers": [
+       "吳友仁",
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 4,
+      "subject": "專題實作",
+      "teachers": [
+       "吳友仁",
+       "劉珈綺"
+      ]
+     },
+     {
+      "period": 5,
+      "subject": "班會",
+      "teachers": [
+       "林源富"
+      ]
+     },
+     {
+      "period": 6,
+      "subject": "週會社團",
+      "teachers": []
+     },
+     {
+      "period": 7,
+      "subject": "週會社團",
+      "teachers": []
+     }
+    ]
+   }
+  }
+ }
+}

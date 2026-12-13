@@ -20,7 +20,7 @@ const routes = [
   { path: '/awards', name: 'awards', component: () => import('@/views/AwardsView.vue'), meta: { title: '競賽成績' } },
   { path: '/more', name: 'more', component: () => import('@/views/MoreView.vue'), meta: { title: '更多' } },
   // 科幹登入：網站上沒有入口（一般同學不用登入），打開 /admin 沒權限時會被帶來這裡
-  { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { title: '科幹登入' } },
+  { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { title: '登入' } },
   {
     path: '/admin',
     name: 'admin',

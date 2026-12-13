@@ -1,7 +1,7 @@
 <script setup>
 // 首頁：像布告欄。最上面是報頭（日期）→ 左邊統測倒數、右邊「今天」（現在第幾節、今天的事）
 // → 這週七天 → 近期事項 → 公告 → 科學會 → 常用連結（最後接 App.vue 裡的頁尾）
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { safeUrl } from '@/utils/safeUrl'
 import { EVENT_TYPES, categoryTone } from '@/constants/types'
@@ -24,6 +24,9 @@ import ScrollStatement from '@/components/ScrollStatement.vue'
 import ScrollRail from '@/components/ScrollRail.vue'
 import TerminalBox from '@/components/TerminalBox.vue'
 import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent } from '@/stores/content'
+import { useAuth } from '@/stores/auth'
+import { SIG_MODULES } from '@/constants/platforms'
+import { studentClassOf } from '@/utils/studentClass'
 
 const { settings, status: settingsStatus } = useSettings()
 const { events, status: eventsStatus } = useEvents()
@@ -71,8 +74,62 @@ const chipTitles = computed(() => new Set(chips.value.map((c) => c.title)))
 const todayEvents = computed(() => events.value.filter((e) => eventCoversDay(e, today.value)))
 const isHolidayToday = computed(() => todayEvents.value.some((e) => e.type === 'holiday'))
 const bell = computed(() => bellStatus(now.value, { isHoliday: isHolidayToday.value, bell: content.value.bell.items }))
+
+const ojUrl = safeUrl(SIG_MODULES.find((m) => m.id === 'oj')?.url) || '/sig'
+
+// ---------- 登入的同學：照自己班的課表 ----------
+// 班級從學校帳號看（src/utils/studentClass.js），課表是部署時從學校課表網站抓的（scripts/fetch-timetable.mjs）
+const { state: authState } = useAuth()
+const myClass = computed(() => studentClassOf(authState.user?.email))
+const timetable = shallowRef(null)
+watch(
+  myClass,
+  async (c) => {
+    if (!c || timetable.value) return
+    timetable.value = (await import('@/data/timetable.json')).default
+  },
+  { immediate: true }
+)
+// 手機上課表預設收起來（首頁最上面只留統測倒數當主角）
+const isPhone = typeof window !== 'undefined' && window.matchMedia('(max-width: 899.98px)').matches
+const periodNo = (slot) => Number((slot?.label || '').match(/第\s*(\d+)\s*節/)?.[1] || 0)
+// 今天自己班的課（週末、放假、課表期間以外就沒有）
+const myLessons = computed(() => {
+  const c = myClass.value
+  const t = timetable.value
+  if (!c || !t?.classes?.[c.code] || isHolidayToday.value) return null
+  const ymd = [now.value.getFullYear(), String(now.value.getMonth() + 1).padStart(2, '0'), String(now.value.getDate()).padStart(2, '0')].join('-')
+  if ((t.from && ymd < t.from) || (t.to && ymd > t.to)) return null
+  const list = t.classes[c.code].days[now.value.getDay()] || []
+  if (!list.length) return null
+  // 時間用網站的作息表（後台可以改）
+  const times = new Map((content.value.bell.items.length ? content.value.bell.items : []).filter((s) => periodNo(s)).map((s) => [periodNo(s), s]))
+  return list.map((l) => ({ ...l, slot: times.get(l.period) || null }))
+})
+const lessonOf = (slot) => myLessons.value?.find((l) => l.period === periodNo(slot)) || null
+const currentPeriod = computed(() => (bell.value.state === 'slot' ? periodNo(bell.value.slot) : 0))
+const nextPeriod = computed(() => (['gap', 'before'].includes(bell.value.state) ? periodNo(bell.value.next) : 0))
+const lessonState = (l) => {
+  if (l.period === currentPeriod.value) return 'now'
+  if (l.period === nextPeriod.value) return 'next'
+  const end = l.slot?.end
+  if (end && now.value.toTimeString().slice(0, 5) >= end) return 'past'
+  if (bell.value.state === 'after') return 'past'
+  return ''
+}
+
 const bellText = computed(() => {
   const b = bell.value
+  const here = b.state === 'slot' ? lessonOf(b.slot) : null
+  const next = ['gap', 'before'].includes(b.state) ? lessonOf(b.next) : null
+  if (here) {
+    return {
+      big: `${b.slot.label}・${here.subject}`,
+      small: `${b.slot.start}–${b.slot.end}${here.teachers.length ? '・' + here.teachers.join('、') : ''}・還有 ${b.left} 分鐘下課`
+    }
+  }
+  if (next && b.state === 'gap') return { big: '下課', small: `${b.left} 分鐘後${b.next.label}：${next.subject}（${b.next.start}）` }
+  if (next && b.state === 'before') return { big: '還沒上課', small: `${b.left} 分鐘後${b.next.label}：${next.subject}` }
   switch (b.state) {
     case 'weekend':
       return { big: `星期${WEEKDAYS[now.value.getDay()]}`, small: '今天不用上課' }
@@ -200,6 +257,20 @@ const quickLinks = computed(() => [
                 <span :style="{ transform: `scaleX(${bell.progress})` }"></span>
               </span>
             </div>
+            <!-- 登入的同學：今天自己班的課（手機收起來，點開才看） -->
+            <details v-if="myLessons" class="lessons" :open="!isPhone">
+              <summary class="lessons-head">
+                <span>{{ myClass.name }}今天的課</span>
+                <span class="muted num">{{ myLessons.length }} 節</span>
+              </summary>
+              <ol class="lesson-list">
+                <li v-for="l in myLessons" :key="l.period" :class="lessonState(l) && `is-${lessonState(l)}`">
+                  <span class="lesson-no num">{{ l.period }}</span>
+                  <span class="lesson-subject">{{ l.subject }}</span>
+                  <span class="lesson-who">{{ l.teachers.join('、') }}<template v-if="l.note"> {{ l.note }}</template></span>
+                </li>
+              </ol>
+            </details>
             <ul v-if="todayEvents.length" class="today-list">
               <li v-for="e in todayEvents" :key="e.id" :class="{ 'in-chips': chipTitles.has(e.title) }">
                 <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>
@@ -234,6 +305,28 @@ const quickLinks = computed(() => [
     </header>
 
     <TickerBand :items="ticker" />
+
+    <!-- 共學社群：放在首頁上面，解題系統用科網帳號就能登入 -->
+    <section class="band sig-band" aria-labelledby="sig-title">
+      <div class="container sig-grid">
+        <div v-reveal>
+          <p class="kicker">共學社群</p>
+          <h2 id="sig-title" class="display">解題系統上線了，<br />用<em>科網帳號</em>就能登入</h2>
+          <p class="sig-lead">資訊科自己的程式解題網站：C、C++、Python、JavaScript 線上作答，送出馬上知道對不對。學校 Google 帳號登入，不用註冊。</p>
+          <div class="sig-actions">
+            <a :href="ojUrl" target="_blank" rel="noopener" class="btn" data-cursor="開啟 ↗">開始解題</a>
+            <RouterLink :to="{ path: '/sig', hash: '#oj-guide' }" class="btn btn--plain" data-cursor="教學">第一次用？看教學</RouterLink>
+          </div>
+        </div>
+        <RouterLink v-reveal="120" to="/sig" class="sig-modules" data-cursor="共學社群">
+          <span v-for="(m, i) in SIG_MODULES" :key="m.id" class="sig-module">
+            <span class="num sig-no">0{{ i + 1 }}</span>
+            <span class="sig-name">{{ m.label }}</span>
+            <span class="sig-state" :class="{ 'is-live': safeUrl(m.url) }">{{ safeUrl(m.url) ? '可以用了' : '即將推出' }}</span>
+          </span>
+        </RouterLink>
+      </div>
+    </section>
 
     <!-- 釘住畫面、捲動推動畫的兩段 -->
     <ScrollStatement kicker="現在的狀況" :segments="statement" />
@@ -529,6 +622,133 @@ const quickLinks = computed(() => [
   .today-list li.in-chips {
     display: none;
   }
+}
+/* 共學社群：左邊一句結論＋兩個按鈕，右邊三塊的狀態 */
+.sig-grid {
+  display: grid;
+  gap: 32px;
+}
+@media (min-width: 900px) {
+  .sig-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: end;
+    gap: 64px;
+  }
+}
+.sig-lead {
+  margin-top: 16px;
+  max-width: 34em;
+  color: var(--ink-2);
+}
+.sig-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.sig-modules {
+  display: block;
+  border-top: 2px solid var(--ink);
+}
+.sig-module {
+  display: grid;
+  grid-template-columns: 2.2em minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  transition: padding var(--dur-2) var(--ease-out);
+}
+@media (hover: hover) {
+  .sig-modules:hover .sig-module {
+    padding-left: 6px;
+  }
+}
+.sig-no {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.sig-name {
+  font-weight: 800;
+}
+.sig-state {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.sig-state.is-live {
+  color: var(--ink);
+  font-weight: 700;
+}
+.sig-state.is-live::before {
+  content: '● ';
+}
+
+/* 今天自己班的課：細線分隔的條列，現在這一節用紫色標「目前所在」 */
+.lessons {
+  border-bottom: 1px solid var(--line);
+}
+.lessons-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.lessons-head::-webkit-details-marker {
+  display: none;
+}
+.lessons-head .muted {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.lesson-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.lesson-list li {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 0.9375rem;
+}
+.lesson-no {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.lesson-subject {
+  font-weight: 700;
+}
+.lesson-who {
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+  text-align: right;
+}
+.lesson-list li.is-past {
+  color: var(--ink-3);
+}
+.lesson-list li.is-past .lesson-subject {
+  font-weight: 500;
+}
+.lesson-list li.is-now .lesson-no,
+.lesson-list li.is-now .lesson-subject {
+  color: var(--brand);
+}
+.lesson-list li.is-next .lesson-subject::after {
+  content: '下一節';
+  margin-left: 8px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-3);
 }
 .today-none {
   padding: 12px 0;

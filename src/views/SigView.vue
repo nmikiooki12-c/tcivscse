@@ -3,7 +3,7 @@
 // 內容在 src/constants/platforms.js（SIG_MODULES）。
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
-import { SIG_MODULES } from '@/constants/platforms'
+import { SIG_MODULES, OJ_GUIDE } from '@/constants/platforms'
 import { safeUrl } from '@/utils/safeUrl'
 </script>
 
@@ -11,7 +11,7 @@ import { safeUrl } from '@/utils/safeUrl'
   <main class="page">
     <PageHero title="共學社群">
       <p class="hero-lead">
-        資訊科的 SIG（興趣小組）：一起學、一起解題。學習資源、共學平台和解題系統<strong>正在準備中</strong>，上線後就能從這裡進去。
+        資訊科的 SIG（興趣小組）：一起學、一起解題。<strong>解題系統已經可以用了</strong>，用科網的帳號（學校 Google 帳號）就能登入；學習資源和共學平台還在準備。
       </p>
     </PageHero>
 
@@ -26,6 +26,38 @@ import { safeUrl } from '@/utils/safeUrl'
           </a>
         </li>
       </ol>
+
+      <!-- 解題系統教學：怎麼用科網帳號登入、怎麼送出、結果怎麼看 -->
+      <section id="oj-guide" v-reveal class="section">
+        <div class="section-head">
+          <h2 class="section-title">解題系統怎麼用<span class="tag num">How to</span></h2>
+          <a href="https://judge.tcivs.org" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題</a>
+        </div>
+        <ol class="steps">
+          <li v-for="(s, i) in OJ_GUIDE.steps" :key="s.title">
+            <span class="step-no num">{{ i + 1 }}</span>
+            <span class="step-title">{{ s.title }}</span>
+            <span class="step-text">{{ s.text }}</span>
+          </li>
+        </ol>
+
+        <h3 class="sub-title">結果怎麼看</h3>
+        <ul class="entries entries--ruled verdicts">
+          <li v-for="v in OJ_GUIDE.verdicts" :key="v.code" class="entry">
+            <span class="verdict-code num">{{ v.code }}</span>
+            <span class="verdict-label">{{ v.label }}</span>
+            <span class="verdict-text">{{ v.text }}</span>
+          </li>
+        </ul>
+
+        <h3 class="sub-title">遇到問題</h3>
+        <dl class="faq">
+          <template v-for="f in OJ_GUIDE.faq" :key="f.q">
+            <dt>{{ f.q }}</dt>
+            <dd>{{ f.a }}</dd>
+          </template>
+        </dl>
+      </section>
 
       <section v-for="m in SIG_MODULES" :id="m.id" :key="m.id" v-reveal class="section soon">
         <div class="section-head">
@@ -43,6 +75,64 @@ import { safeUrl } from '@/utils/safeUrl'
 </template>
 
 <style scoped>
+/* 解題系統教學 */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 2.2em minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.step-no {
+  grid-row: 1 / span 2;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+.step-title {
+  font-weight: 700;
+}
+.step-text {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.sub-title {
+  margin: 32px 0 6px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.verdicts .entry {
+  display: grid;
+  grid-template-columns: 3.4em 5.5em minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+.verdict-code {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.verdict-label {
+  font-weight: 700;
+}
+.verdict-text {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.faq dt {
+  margin-top: 12px;
+  font-weight: 700;
+}
+.faq dd {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
 .modules {
   list-style: none;
   margin: 0 0 8px;

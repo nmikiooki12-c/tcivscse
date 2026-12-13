@@ -1,14 +1,16 @@
 <script setup>
 // 網站上方的導覽列。左邊只放 logo；電腦右邊是文字連結，觸控手機只有 logo（分頁在底部導覽列）。
-// 網站暫時沒有登入入口；科幹登入後才會多一個「後台」。
+// 右上角有登入（學校帳號）；登入後顯示看得出來的班級（或「我的帳號」），科幹另外多一個「後台」。
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/stores/auth'
+import { studentClassOf } from '@/utils/studentClass'
 import LogoMark from '@/components/LogoMark.vue'
 import { useTheme } from '@/stores/theme'
 
 const route = useRoute()
-const { isOfficer } = useAuth()
+const { state: authState, isAvailable, isSignedIn, isOfficer } = useAuth()
+const account = computed(() => (isSignedIn.value ? studentClassOf(authState.user.email)?.name || '我的帳號' : '登入'))
 const { theme, toggleTheme } = useTheme()
 
 const links = computed(() => [
@@ -53,6 +55,18 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
           <span class="roll"><span>{{ l.label }}</span></span>
         </RouterLink>
       </nav>
+
+      <!-- 登入：沒登入是「登入」，登入後是自己的班級；都連到 /login（登入／我的帳號） -->
+      <RouterLink
+        v-if="isAvailable"
+        :to="{ name: 'login' }"
+        class="account"
+        :class="{ 'is-in': isSignedIn }"
+        :aria-current="route.name === 'login' ? 'page' : undefined"
+        :data-cursor="isSignedIn ? '我的帳號' : '用學校帳號登入'"
+      >
+        {{ account }}
+      </RouterLink>
 
       <!-- 黑底／白底切換：太陽 ↔ 月亮。白底時是太陽（按了變黑底），黑底時是月亮 -->
       <button
@@ -139,6 +153,30 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 }
 
 /* 太陽 ↔ 月亮：太陽的光芒轉一圈收起來，圓心變大，被另一個圓「咬」掉一口變成月亮 */
+/* 登入／帳號：小的外框按鈕，跟主題按鈕排在一起 */
+.account {
+  flex: none;
+  padding: 5px 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: box-shadow var(--dur-1), color var(--dur-1);
+}
+.account:hover,
+.account[aria-current='page'] {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+/* 跟右邊的主題按鈕靠近一點（.inner 的 gap 是給文字連結的） */
+.account + .theme-btn {
+  margin-left: -16px;
+}
+.account.is-in {
+  font-weight: 500;
+  color: var(--ink-2);
+}
 .theme-btn {
   display: grid;
   place-items: center;

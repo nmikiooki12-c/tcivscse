@@ -17,6 +17,7 @@ const site = [
   { to: '/calendar', label: '行事曆' },
   { to: '/news', label: '公告' },
   { to: '/council', label: '科學會' },
+  { to: '/sig', label: '共學社群' },
   { to: '/more', label: '更多' }
 ]
 </script>

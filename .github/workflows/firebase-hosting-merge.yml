@@ -9,7 +9,7 @@ on:
     branches: [main]
   workflow_dispatch: # 也可以在 GitHub 的 Actions 頁面手動按「Run workflow」
   schedule:
-    # 每天台灣時間凌晨 3:00 重新部署一次，順便更新學校行事曆（scripts/fetch-calendar.mjs）和資訊科官網消息（scripts/fetch-dept-news.mjs）
+    # 每天台灣時間凌晨 3:00 重新部署一次，順便更新學校行事曆（scripts/fetch-calendar.mjs）、資訊科官網消息（scripts/fetch-dept-news.mjs）和資訊科班級課表（scripts/fetch-timetable.mjs）
     - cron: '0 19 * * *'
 
 # GitHub 給這個流程的權限只開需要的：讀程式碼、在 commit 上標部署結果
@@ -52,6 +52,7 @@ jobs:
       # 從教務處的公開 Google 日曆抓最新的學校行事曆；抓不到會保留 repo 裡的舊資料，不會讓部署失敗
       - run: npm run calendar
       - run: npm run dept-news
+      - run: npm run timetable
       - run: npm run build
       # 替每篇公開公告做分享預覽頁（LINE、IG 貼連結時顯示那篇的標題和圖片）；出錯不會讓部署失敗
       - run: npm run share-pages
