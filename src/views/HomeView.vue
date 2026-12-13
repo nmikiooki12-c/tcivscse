@@ -65,6 +65,8 @@ const chips = computed(() =>
     .filter(Boolean)
 )
 
+const chipTitles = computed(() => new Set(chips.value.map((c) => c.title)))
+
 // ---------- 今天 ----------
 const todayEvents = computed(() => events.value.filter((e) => eventCoversDay(e, today.value)))
 const isHolidayToday = computed(() => todayEvents.value.some((e) => e.type === 'holiday'))
@@ -98,7 +100,9 @@ const week = computed(() => {
   return Array.from({ length: 7 }, (_, i) => {
     const day = new Date(monday)
     day.setDate(monday.getDate() + i)
-    const list = events.value.filter((e) => eventCoversDay(e, day))
+    const list = events.value
+      .filter((e) => eventCoversDay(e, day))
+      .map((e) => ({ ...e, cont: i > 0 && !isSameDay(day, d) && startOfDay(e.start) < day }))
     return {
       key: day.getTime(),
       date: day.getDate(),
@@ -135,7 +139,6 @@ const statement = computed(() => {
   if (next) {
     segs.push({ text: `，最近的是「${next.title}」，` }, { text: next.count.text, tone: next.tone }, { text: '。' })
   } else segs.push({ text: '。' })
-  segs.push({ br: true }, { text: '一天一天來就好。' })
   return segs
 })
 
@@ -197,7 +200,7 @@ const quickLinks = computed(() => [
               </span>
             </div>
             <ul v-if="todayEvents.length" class="today-list">
-              <li v-for="e in todayEvents" :key="e.id">
+              <li v-for="e in todayEvents" :key="e.id" :class="{ 'in-chips': chipTitles.has(e.title) }">
                 <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>
                 <span>{{ e.title }}</span>
               </li>
@@ -219,7 +222,7 @@ const quickLinks = computed(() => [
               :class="{ 'is-today': d.isToday, 'is-past': d.isPast, 'is-weekend': d.isWeekend }"
             >
               <span class="wday-head num"><b>{{ d.date }}</b>{{ d.weekday }}</span>
-              <span v-for="e in d.list.slice(0, 2)" :key="e.id" class="wday-ev">
+              <span v-for="e in d.list.slice(0, 2)" :key="e.id" class="wday-ev" :class="{ 'is-cont': e.cont }">
                 <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>{{ e.title }}
               </span>
               <span v-if="d.list.length > 2" class="wday-more">還有 {{ d.list.length - 2 }} 件</span>
@@ -382,9 +385,7 @@ const quickLinks = computed(() => [
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 0;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  padding: 4px 0 0;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--ink-2);
@@ -514,6 +515,11 @@ const quickLinks = computed(() => [
   border-bottom: 1px solid var(--line);
   font-weight: 700;
 }
+@media (max-width: 899.98px) {
+  .today-list li.in-chips {
+    display: none;
+  }
+}
 .today-none {
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
@@ -622,22 +628,29 @@ const quickLinks = computed(() => [
     grid-template-columns: minmax(0, 1fr);
   }
   .wday {
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 4.2em minmax(0, 1fr);
     align-items: baseline;
-    gap: 4px 14px;
+    gap: 4px 10px;
     min-height: 0;
     padding: 10px 0;
     border-right: 0;
     border-bottom: 1px solid var(--line);
   }
   .wday-head {
-    width: 4.2em;
+    grid-row: 1 / span 3;
+  }
+  .wday > :not(.wday-head),
+  .wday.is-today::after {
+    grid-column: 2;
   }
   .wday-head b {
     font-size: 1.125rem;
   }
-  .wday:not(.is-today):not(:has(.wday-ev)) {
+  .wday:not(.is-today):not(:has(.wday-ev:not(.is-cont))) {
+    display: none;
+  }
+  .wday-ev.is-cont {
     display: none;
   }
   .wday.is-today::before {
@@ -648,7 +661,7 @@ const quickLinks = computed(() => [
     width: 3px;
     height: auto;
   }
-  .wday.is-today:not(:has(.wday-ev))::after {
+  .wday.is-today:not(:has(.wday-ev:not(.is-cont)))::after {
     content: '今天沒事';
     font-size: 0.8125rem;
     color: var(--ink-3);

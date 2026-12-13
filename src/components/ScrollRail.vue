@@ -29,24 +29,40 @@ const ticks = computed(() =>
   })
 )
 
-// 旗子：同一排如果太近就往下一排放，最多 3 排
+// 旗子：用像素估每面旗子多寬（標題一行、太長就截掉），找一排放得下、不會跟前一面重疊的；
+// 都放不下就放在最空的那排，標題再縮短到剛好不重疊；連縮短都放不下（同幾天擠太多件）就不畫這面旗子，
+// 那件事在首頁的近期事項和行事曆裡還是看得到。都是 4 排。
+const narrow = ref(false)
 const flags = computed(() => {
-  const rows = [-99, -99, -99]
+  const ROWS = 4
+  const FONT = narrow.value ? 15 : 16 // 標題字級（px）
+  const MAX = narrow.value ? 150 : 208 // 標題最寬
+  const GAP = 14
+  const ends = Array(ROWS).fill(-Infinity)
   return props.events
     .map((e) => ({ e, idx: Math.max(0, daysUntil(e.start)) }))
     .filter((f) => f.idx <= props.days && eventCountdown(f.e).state !== 'past')
     .sort((a, b) => a.idx - b.idx)
     .map(({ e, idx }) => {
-      let row = rows.findIndex((last) => idx - last >= 7)
-      if (row < 0) row = rows.indexOf(Math.min(...rows))
-      rows[row] = idx
+      const start = idx * DAY.value
+      const want = Math.min(MAX, [...e.title].length * FONT) + 12 // 12 = 左邊細線＋間距
+      let row = ends.findIndex((end) => start - end >= GAP)
+      let width = want
+      if (row < 0) {
+        row = ends.indexOf(Math.min(...ends))
+        width = start - ends[row] - GAP
+        if (width < 56) return null
+      }
+      ends[row] = start + Math.max(width, 84) // 「剩幾天」那行至少要這麼寬
       const c = eventCountdown(e)
-      return { id: e.id, idx, row, title: e.title, tone: EVENT_TYPES[e.type].tone, label: EVENT_TYPES[e.type].label, count: c }
+      return { id: e.id, idx, row, width: width - 12, title: e.title, tone: EVENT_TYPES[e.type].tone, label: EVENT_TYPES[e.type].label, count: c }
     })
+    .filter(Boolean)
 })
 
 function measure() {
-  DAY.value = window.innerWidth < 720 ? 22 : 30
+  narrow.value = window.innerWidth < 720
+  DAY.value = narrow.value ? 26 : 30
   requestAnimationFrame(() => {
     if (!track.value || !stage.value) return
     shift.value = Math.max(0, track.value.scrollWidth - stage.value.clientWidth + 48)
@@ -96,14 +112,14 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
               :key="f.id"
               class="flag"
               :class="`tone-${f.tone}`"
-              :style="{ '--i': f.idx, '--row': f.row }"
+              :style="{ '--i': f.idx, '--row': f.row, '--w': `${f.width}px` }"
             >
               <RouterLink to="/calendar" class="flag-link" data-cursor="行事曆">
                 <span class="flag-days num">
                   <template v-if="f.count.state === 'future'"><b>{{ f.count.days }}</b>天後</template>
                   <template v-else>{{ f.count.text }}</template>
                 </span>
-                <span class="flag-title">{{ f.title }}</span>
+                <span class="flag-title" :title="f.title">{{ f.title }}</span>
                 <span class="flag-type"><span class="dot" :class="`dot--${f.tone}`"></span>{{ f.label }}</span>
               </RouterLink>
             </li>
@@ -159,7 +175,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
 .track {
   position: relative;
   width: calc(var(--day) * 61 + var(--gutter) * 2);
-  height: 300px;
+  height: 420px;
   margin-left: max(var(--gutter), calc((100vw - var(--content-max)) / 2));
   transform: translate3d(calc(var(--p) * var(--shift) * -1px), 0, 0);
   will-change: transform;
@@ -250,13 +266,18 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
   position: absolute;
   left: calc(var(--i) * var(--day));
   bottom: 56px;
-  height: calc(70px + var(--row) * 76px);
+  height: calc(64px + var(--row) * 74px);
   padding-left: 10px;
   border-left: 1px solid var(--tone);
+}
+.flag {
+  z-index: calc(10 - var(--row)); /* 低排的字蓋在高排旗子的細線上面 */
 }
 .flag-link {
   display: flex;
   flex-direction: column;
+  padding-right: 6px;
+  background: var(--bg);
   width: max-content;
   max-width: 13em;
   transition: transform var(--dur-2) var(--ease-out);
@@ -273,8 +294,12 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
   margin-right: 2px;
 }
 .flag-title {
+  max-width: var(--w, 13em);
+  overflow: hidden;
   font-weight: 700;
   line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .flag-type {
   display: inline-flex;
@@ -303,10 +328,13 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
 }
 @media (max-width: 719.98px) {
   .track {
-    height: 320px;
+    height: 400px;
   }
   .flag {
-    height: calc(64px + var(--row) * 80px);
+    height: calc(64px + var(--row) * 72px);
+  }
+  .flag-title {
+    font-size: 0.9375rem;
   }
   .flag-days b {
     font-size: 1.375rem;
