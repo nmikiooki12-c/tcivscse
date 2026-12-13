@@ -76,15 +76,6 @@ const freshmanSteps = computed(() =>
       </ul>
     </section>
 
-    <section id="contact" v-reveal="160" class="section">
-      <div class="section-head"><h2 class="section-title">聯絡資訊科</h2></div>
-      <dl class="contact">
-        <dt>電話</dt>
-        <dd class="num"><a href="tel:+886422613158,7090">{{ departmentHistory.contact.phone }}</a></dd>
-        <dt>地址</dt>
-        <dd>{{ departmentHistory.contact.address }}</dd>
-      </dl>
-    </section>
 
     <section id="teachers" v-reveal="200" class="section">
       <div class="section-head">
@@ -361,28 +352,6 @@ const freshmanSteps = computed(() =>
   color: var(--ink-3);
 }
 
-/* 聯絡：左邊小標，右邊內容 */
-.contact {
-  display: grid;
-  grid-template-columns: 4em minmax(0, 1fr);
-  margin: 8px 0 0;
-}
-.contact dt,
-.contact dd {
-  margin: 0;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.contact dt {
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-}
-.contact dd {
-  font-weight: 700;
-}
-.contact a {
-  color: inherit;
-}
 
 /* 課程：一個年級一列，課名用細分隔排成一段，不用色塊標籤 */
 .curriculum {
