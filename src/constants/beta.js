@@ -1,0 +1,28 @@
+// 內部測試（2026-12-14 08:00 到 12-16 16:00，台灣時間）。
+// - 開始前：網站只顯示「等待中」和倒數
+// - 測試期間：要用學校帳號登入才能用，最上面有「內部測試中」和「回報問題」
+// - 結束後：AFTER_END 決定（'closed' 回到等待頁、'open' 正式開放，不用登入也看得到）
+// - 管理員（role = admin）不受影響；本機開發（npm run dev）也不受影響，要在本機看效果就在網址加 ?beta=before／during／after
+// 正式開放時把 ENABLED 改成 false（或 AFTER_END 改成 'open'），push 到 main。
+export const BETA = {
+  ENABLED: true,
+  START: new Date('2026-12-14T08:00:00+08:00'),
+  END: new Date('2026-12-16T16:00:00+08:00'),
+  AFTER_END: 'closed'
+}
+
+/** 'before' | 'during' | 'after' | 'off' */
+export function betaPhase(now = new Date()) {
+  if (!BETA.ENABLED) return 'off'
+  // 本機開發：預設不擋；網址有 ?beta=... 時照那個顯示（測試用）
+  if (import.meta.env.DEV) {
+    // 換頁後網址的 ?beta 會不見，所以記在這個分頁裡（sessionStorage）；?beta=off 取消
+    let q = new URLSearchParams(window.location.search).get('beta')
+    if (q) sessionStorage.setItem('cse-beta-preview', q)
+    else q = sessionStorage.getItem('cse-beta-preview')
+    return ['before', 'during', 'after'].includes(q) ? q : 'off'
+  }
+  if (now < BETA.START) return 'before'
+  if (now < BETA.END) return 'during'
+  return BETA.AFTER_END === 'open' ? 'off' : 'after'
+}

@@ -19,3 +19,6 @@ ui-debug.log
 
 # 備份檔（scripts/backup-firestore.mjs 產生；裡面有同學的 email，雖然加密了也不要 commit）
 backup/
+
+# 彩蛋觸發方式一覽：只給負責人，不要放上公開 repo
+內測/彩蛋一覽*

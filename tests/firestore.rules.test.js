@@ -516,3 +516,42 @@ describe('公告圖片與活動照片', () => {
     await assertFails(setDoc(doc(db, 'activities', 'a8'), activityDoc({ coverId: '../x' })))
   })
 })
+
+describe('問題回報', () => {
+  const report = (who, overrides = {}) => ({
+    uid: users[who].uid,
+    email: users[who].token.email,
+    kind: 'bug',
+    text: '首頁的倒數數字跑版',
+    page: '/',
+    device: 'test',
+    status: 'open',
+    createdAt: serverTimestamp(),
+    ...overrides
+  })
+
+  it('校內學生可以送出自己的回報', async () => {
+    await assertSucceeds(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student')))
+  })
+
+  it('訪客、校外帳號、冒用別人名字、多餘欄位、太長、空白都被擋', async () => {
+    await assertFails(setDoc(doc(guestDb(), 'reports', 'r1'), report('student')))
+    await assertFails(setDoc(doc(dbAs('outsider'), 'reports', 'r1'), report('outsider')))
+    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { uid: 'officer1' })))
+    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { email: 'officer1@tcivs.tc.edu.tw' })))
+    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { extra: 1 })))
+    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { text: 'x'.repeat(2001) })))
+    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { text: '' })))
+    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { status: 'done' })))
+  })
+
+  it('學生看不到回報；科幹看得到、能標成已處理但不能改內容；只有 admin 能刪', async () => {
+    await assertSucceeds(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student')))
+    await assertFails(getDoc(doc(dbAs('student'), 'reports', 'r1')))
+    await assertSucceeds(getDoc(doc(dbAs('officer'), 'reports', 'r1')))
+    await assertSucceeds(updateDoc(doc(dbAs('officer'), 'reports', 'r1'), { status: 'done' }))
+    await assertFails(updateDoc(doc(dbAs('officer'), 'reports', 'r1'), { text: '改掉' }))
+    await assertFails(deleteDoc(doc(dbAs('officer'), 'reports', 'r1')))
+    await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'reports', 'r1')))
+  })
+})
