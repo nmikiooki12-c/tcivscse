@@ -159,6 +159,7 @@ const quickLinks = computed(() => [
         <div class="dateline num">
           <span>{{ formatFullDate(now) }}</span>
           <span class="desktop-only">{{ schoolTerm }}</span>
+          <span class="dateline-clock" aria-hidden="true">{{ clock }}</span>
         </div>
 
         <div class="top-grid">
@@ -380,7 +381,7 @@ const quickLinks = computed(() => [
   animation-play-state: paused;
 }
 
-/* 日期列：上下兩條線夾住，像報紙的報頭 */
+/* 日期列：一行小字，不加線 */
 .dateline {
   display: flex;
   justify-content: space-between;
@@ -525,6 +526,107 @@ const quickLinks = computed(() => [
   border-bottom: 1px solid var(--line);
   color: var(--ink-3);
   font-size: 0.9375rem;
+}
+
+/* ---------- 手機的報頭：只留一個主角（統測倒數），其他都收成安靜的一行一行 ----------
+   日期和時間併成最上面一行；「下一個事項」改成左標題、右「剩幾天」的細線條列；
+   「今天」不再有粗線大標，變成一列：左邊小標「今天」，右邊現在的狀態。 */
+.dateline-clock {
+  display: none;
+}
+@media (max-width: 899.98px) {
+  .masthead {
+    padding-top: calc(env(safe-area-inset-top) + var(--topnav-h) + 4px);
+  }
+  .dateline {
+    color: var(--ink-3);
+  }
+  .dateline-clock {
+    display: inline;
+  }
+  .top-grid {
+    gap: 0;
+    padding: 22px 0 20px;
+  }
+  .exam-label {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .exam-count {
+    margin-top: 6px;
+  }
+  .exam-num {
+    font-size: clamp(5.25rem, 27vw, 7.5rem);
+  }
+  .exam-date {
+    margin-top: 10px;
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .countdown .hero-chips {
+    gap: 0;
+    margin-top: 22px;
+    padding: 0;
+    border-top: 1px solid var(--line-strong);
+  }
+  .countdown .hero-chip {
+    display: flex;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9375rem;
+    color: var(--ink);
+    white-space: normal;
+  }
+  .countdown .hero-chip .dot {
+    flex: none;
+  }
+  .chip-days {
+    flex: none;
+    margin-left: auto;
+    padding-left: 12px;
+    font-size: 0.875rem;
+  }
+
+  .today .section-head {
+    display: none;
+  }
+  .bell {
+    display: grid;
+    grid-template-columns: 4.2em minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 10px;
+    padding: 12px 0;
+  }
+  .bell::before {
+    content: '今天';
+    grid-row: 1 / span 2;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+  .bell-big {
+    font-size: 1.0625rem;
+    line-height: 1.4;
+  }
+  .bell-small {
+    grid-column: 2;
+    margin-top: 0;
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .bell-bar {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+  }
+  .today-list li,
+  .today-none {
+    padding: 11px 0;
+    font-size: 0.9375rem;
+  }
+  .today-none {
+    display: none;
+  }
 }
 
 /* 這週：七格，今天上面一條紫線 */
