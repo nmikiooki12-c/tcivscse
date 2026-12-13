@@ -153,6 +153,8 @@ body {
   min-height: 100%;
 }
 
+/* 像 App 一樣：捲到頂／底不會整頁回彈、不會連帶捲到後面的畫面 */
+html,
 body {
   overscroll-behavior-y: none;
 }
@@ -1470,4 +1472,51 @@ body::after {
 @keyframes egg-burst {
   from { transform: translate(0, 0) rotate(0); opacity: 1; }
   to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(0.3); opacity: 0; }
+}
+
+/* ---------- 觸控手機：用起來像 App ---------- */
+@media (hover: none) and (pointer: coarse) {
+  /* 點擊不用等「雙擊放大」的判斷，按下去馬上有反應 */
+  a,
+  button,
+  [role='button'],
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+  /* 導覽、按鈕長按不會選到字或跳出「拷貝／分享連結」選單 */
+  .bottom-nav,
+  .site-header,
+  button,
+  .btn,
+  .tab {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* 底片顆粒在手機上不動：整片畫面每秒重畫好幾次會讓捲動掉格 */
+  body::after {
+    animation: none;
+    inset: 0;
+  }
+}
+/* 從主畫面打開（standalone）時，連內文以外的地方都不讓長按選字，更像原生 App */
+@media (display-mode: standalone) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  main p,
+  main li,
+  main h1,
+  main h2,
+  main h3,
+  input,
+  textarea,
+  [contenteditable] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
 }

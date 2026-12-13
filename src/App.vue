@@ -6,6 +6,7 @@ import BottomNav from './components/BottomNav.vue'
 import CursorFollower from './components/CursorFollower.vue'
 import SelectionToolbar from './components/SelectionToolbar.vue'
 import EggToast from './components/eggs/EggToast.vue'
+import InstallPrompt from './components/InstallPrompt.vue'
 import { supportsViewTransition } from './router'
 
 // 彩蛋：載入畫面時點 logo（index.html 記在 window.__snakeEgg，並送出 snake-egg 事件）→ 貪吃蛇。
@@ -35,4 +36,5 @@ function closeSnake() {
   <CursorFollower />
   <SelectionToolbar />
   <EggToast />
+  <InstallPrompt />
 </template>
