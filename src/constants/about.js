@@ -1,5 +1,5 @@
-// 「更多」頁的新生專區、資訊大樓、科系簡介的預設內容。
-// 科幹可以在後台「網站內容」分頁改（存在 Firestore 的 content/freshman、building、intro），後台沒改過就顯示這裡的。
+// 「更多」頁的新生專區、科系簡介的預設內容。
+// 科幹可以在後台「網站內容」分頁改（存在 Firestore 的 content/freshman、intro），後台沒改過就顯示這裡的。
 
 // 新生專區：剛入學要做的事。action 可以省略；to 是站內頁面，href 是外部連結
 export const freshmanSteps = [
@@ -19,23 +19,7 @@ export const freshmanSteps = [
   }
 ]
 
-export const freshmanFaq = [
-  { q: '現在第幾節？', a: '首頁的「今天」會顯示，完整的作息時間在這一頁。' },
-  { q: '公告會發在哪裡？', a: '科內公告會發在本站「公告」頁，重要的會置頂並出現在首頁。' },
-  { q: '要請假怎麼辦？', a: '依學校規定線上請假，再請家長確認。考試請假要附證明，三天內補完。' },
-  { q: '電腦教室放學後可以用嗎？', a: '資訊大樓 3F 的電腦教室平日開放到 18:00，使用前先到科辦登記，離開時關機、椅子靠好。' },
-  { q: '科服怎麼買？', a: '每學期開學後兩週內由各班康樂統一調查尺寸、收錢，交給科學會財務長。' },
-  { q: '東西掉了？', a: '先問科辦，資訊大樓撿到的東西大多會送到那裡；沒有的話再去學務處。' },
-  { q: '有問題要找誰？', a: '班級事務先問班導或班代；科內活動、科服、成果展可以問科學會，科學會頁點進每位科幹可以看他負責的事。' }
-]
 
-// 資訊大樓樓層。⚠ 示範內容，請科學會照實際位置修改
-export const buildingGuide = [
-  { floor: '4F', rooms: '專題教室、微處理機實習工場', note: '專題製作、Arduino 實作' },
-  { floor: '3F', rooms: '電腦教室 A／B、網路實習工場', note: '放學後開放到 18:00，要先登記' },
-  { floor: '2F', rooms: '數位邏輯實習工場、電子實習工場', note: '進工場要穿科服、不可帶飲料' },
-  { floor: '1F', rooms: '科辦、科主任辦公室、穿堂', note: '成果展、領東西、找老師都在這層' }
-]
 
 // 科系簡介
 export const departmentIntro = {
@@ -83,3 +67,33 @@ export const departmentHistory = {
   examSites: ['電腦硬體裝修 乙級、丙級', '電腦軟體應用 乙級、丙級', '網頁設計 丙級'],
   contact: { phone: '(04)2261-3158 轉 7090', address: '臺中市南區高工路 191 號' }
 }
+
+// 以下整理自資訊科官網（https://w3.tcivs.tc.edu.tw/ischool/publish_page/20），官網更新時要跟著改
+
+// 課程規劃：專業與實習科目，依官網「課程規劃」
+export const curriculum = [
+  { year: '高一', courses: ['基本電學', '基礎電子／基本電學實習', '程式設計實習', '機器學習實習'] },
+  {
+    year: '高二',
+    courses: ['電子學', '數位邏輯', '微處理機', '電子學實習', '可程式邏輯設計實習', '單晶片微處理機實習', '機器視覺實習', '網路程式設計實習', '感測器實習', '資訊安全實習', '微電腦應用實習']
+  },
+  { year: '高三', courses: ['基礎電路學', '電子電路', '行動裝置應用實習', '介面電路控制實習', '專題製作', '人工智慧實習', '電子電路實習', '虛擬實境物聯網實習', '資訊物聯網實習'] }
+]
+
+// 畢業生錄取國立學校的比例（民國畢業年度），依官網「畢業生國立學校錄取率」
+export const admissionRates = [
+  { year: '109', rate: 93.24 },
+  { year: '108', rate: 93.33 },
+  { year: '107', rate: 87.14 },
+  { year: '106', rate: 91.0 },
+  { year: '105', rate: 88.6 },
+  { year: '104', rate: 90.7 }
+]
+export const ADMISSION_SOURCE = 'https://w3.tcivs.tc.edu.tw/ischool/publish_page/20?cid=5720'
+
+// 學習資源：官網「學習資訊網」
+export const learningLinks = [
+  { label: 'ZeroJudge 程式解題系統', note: '練習程式題目', url: 'https://zerojudge.tw/' },
+  { label: 'APCS 大學程式設計先修檢測', note: '升學可以用的程式檢測', url: 'https://apcs.csie.ntnu.edu.tw/' },
+  { label: '國際運算思維挑戰賽', note: 'Bebras，不用寫程式的思考題', url: 'https://bebras.csie.ntnu.edu.tw/' }
+]

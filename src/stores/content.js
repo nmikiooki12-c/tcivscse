@@ -14,7 +14,7 @@ import { defaultTeachers } from '@/constants/teachers'
 import { defaultOfficers, defaultPhotoFor, portraitOf } from '@/constants/officers'
 import { links as defaultLinks } from '@/constants/links'
 import { BELL } from '@/constants/schedule'
-import { freshmanSteps, freshmanFaq, buildingGuide, departmentIntro } from '@/constants/about'
+import { freshmanSteps, departmentIntro } from '@/constants/about'
 import { useAuth } from './auth'
 
 /** 沒有 Firebase 設定時為 true：畫面上用示範資料 */
@@ -319,13 +319,12 @@ export function useTeachers() {
 }
 
 // ---------- 網站內容（content/{section}） ----------
-// 後台「網站內容」分頁改的作息時間、常用連結、新生專區、資訊大樓、科系簡介。
+// 後台「網站內容」分頁改的作息時間（首頁、終端機用）、常用連結、新生專區、科系簡介。
 // 某個區塊在 Firestore 沒有資料（從來沒改過，或按了「恢復預設」）就用 src/constants 裡的預設內容。
 export const CONTENT_DEFAULTS = {
   bell: { items: BELL },
   links: { items: defaultLinks.common },
-  freshman: { steps: freshmanSteps, faq: freshmanFaq },
-  building: { items: buildingGuide },
+  freshman: { steps: freshmanSteps },
   intro: {
     lead: departmentIntro.lead,
     topics: departmentIntro.topics,
@@ -348,7 +347,7 @@ const contentSource = shared((data, status) => {
   )
 })
 
-/** content.bell / links / freshman / building / intro；custom.<區塊>：後台改過了（不是預設內容） */
+/** content.bell / links / freshman / intro；custom.<區塊>：後台改過了（不是預設內容） */
 export function useSiteContent() {
   const { data, status } = contentSource()
   const custom = computed(() => {

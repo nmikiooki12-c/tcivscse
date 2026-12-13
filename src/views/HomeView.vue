@@ -203,7 +203,6 @@ const quickLinks = computed(() => [
               </li>
             </ul>
             <p v-else class="today-none">今天行事曆上沒有事情</p>
-            <RouterLink to="/more#bell" class="today-link">作息時間 →</RouterLink>
           </section>
         </div>
 
@@ -347,7 +346,7 @@ const quickLinks = computed(() => [
             <p class="kicker">常用連結</p>
             <h2 id="links-title" class="display">常用連結</h2>
           </div>
-          <RouterLink to="/more" class="section-link">作息時間、新生專區</RouterLink>
+          <RouterLink to="/more" class="section-link">新生專區、科系簡介</RouterLink>
         </div>
         <ul class="link-list link-list--2">
           <li v-for="(l, i) in quickLinks" :key="l.label" v-reveal="i * 40">
@@ -520,16 +519,6 @@ const quickLinks = computed(() => [
   border-bottom: 1px solid var(--line);
   color: var(--ink-3);
   font-size: 0.9375rem;
-}
-.today-link {
-  display: inline-block;
-  margin-top: 12px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-.today-link:hover {
-  color: var(--ink);
 }
 
 /* 這週：七格，今天上面一條紫線 */

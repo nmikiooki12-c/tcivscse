@@ -4,7 +4,7 @@ import ListEditor from './ListEditor.vue'
 import { useSiteContent, CONTENT_DEFAULTS } from '@/stores/content'
 import { saveContent, resetContent, errorMessage } from '@/stores/admin'
 
-// 網站內容：作息時間、常用連結、新生專區、資訊大樓、科系簡介。
+// 網站內容：作息時間、常用連結、新生專區、科系簡介。
 // 每個區塊各自儲存；「恢復預設」會刪掉資料庫裡的版本，網站回到程式裡的預設內容。
 const notify = inject('notify')
 const { content, custom, status } = useSiteContent()
@@ -24,8 +24,6 @@ function toDraft(c) {
     bell: clone(c.bell.items).map((b) => ({ label: b.label, start: b.start, end: b.end, kind: b.kind ?? 'class', note: b.note ?? '' })),
     links: clone(c.links.items),
     steps: c.freshman.steps.map(stepToRow),
-    faq: clone(c.freshman.faq),
-    building: clone(c.building.items),
     lead: c.intro.lead,
     topics: clone(c.intro.topics),
     certificates: clone(c.intro.certificates),
@@ -86,9 +84,9 @@ const SECTIONS = {
     }
   },
   freshman: {
-    keys: ['steps', 'faq'],
-    build: () => ({ steps: trimRows(draft.steps), faq: trimRows(draft.faq) }),
-    check: ({ steps, faq }) => {
+    keys: ['steps'],
+    build: () => ({ steps: trimRows(draft.steps) }),
+    check: ({ steps }) => {
       for (const s of steps) {
         if (!s.title) return '每個步驟都要有標題'
         if (s.link && !/^\/[\w\-/#?=]*$/.test(s.link) && !/^https?:\/\/\S+$/.test(s.link)) {
@@ -96,14 +94,6 @@ const SECTIONS = {
         }
         if (s.link && !s.linkLabel) return `「${s.title}」有連結，請填按鈕文字`
       }
-      for (const f of faq) if (!f.q || !f.a) return '常見問題的問題和回答都要填'
-    }
-  },
-  building: {
-    keys: ['building'],
-    build: () => ({ items: trimRows(draft.building) }),
-    check: ({ items }) => {
-      for (const f of items) if (!f.floor || !f.rooms) return '每一層都要填樓層和教室'
     }
   },
   intro: {
@@ -174,7 +164,7 @@ const KIND_OPTIONS = [
           <h2 class="section-title">作息時間</h2>
           <span class="state" :class="{ 'is-custom': custom.bell }">{{ custom.bell ? '已修改' : '預設內容' }}</span>
         </div>
-        <p class="hint">首頁的「現在第幾節」、「更多」頁的作息表、終端機的 <code>bell</code> 都會用。順序要從早排到晚。</p>
+        <p class="hint">首頁的「現在第幾節」和終端機的 <code>bell</code> 會用（「更多」頁不顯示作息表）。順序要從早排到晚。</p>
         <ListEditor
           v-model="draft.bell"
           add-label="新增一段"
@@ -221,7 +211,6 @@ const KIND_OPTIONS = [
           <h2 class="section-title">新生專區</h2>
           <span class="state" :class="{ 'is-custom': custom.freshman }">{{ custom.freshman ? '已修改' : '預設內容' }}</span>
         </div>
-        <h3 class="mini">剛入學要做的事</h3>
         <ListEditor
           v-model="draft.steps"
           add-label="新增步驟"
@@ -232,42 +221,10 @@ const KIND_OPTIONS = [
             { key: 'link', label: '連到（選填）', placeholder: '/calendar 或 https://' }
           ]"
         />
-        <h3 class="mini">常見問題</h3>
-        <ListEditor
-          v-model="draft.faq"
-          add-label="新增問題"
-          :columns="[
-            { key: 'q', label: '問題', placeholder: '科服怎麼買？' },
-            { key: 'a', label: '回答', wide: true, maxlength: 500 }
-          ]"
-        />
         <div class="actions">
           <p v-if="errors.freshman" class="form-error" role="alert">{{ errors.freshman }}</p>
           <button v-if="custom.freshman" type="button" class="btn btn--plain" :disabled="busy.freshman" @click="reset('freshman')">恢復預設</button>
           <button class="btn" :disabled="busy.freshman">{{ busy.freshman ? '儲存中…' : '儲存新生專區' }}</button>
-        </div>
-      </form>
-
-      <!-- 資訊大樓 -->
-      <form class="block" @submit.prevent="save('building')">
-        <div class="section-head">
-          <h2 class="section-title">資訊大樓</h2>
-          <span class="state" :class="{ 'is-custom': custom.building }">{{ custom.building ? '已修改' : '預設內容' }}</span>
-        </div>
-        <p class="hint">由上到下排（4F 在最上面）。⚠ 預設內容是示範，請照實際位置修改。</p>
-        <ListEditor
-          v-model="draft.building"
-          add-label="新增樓層"
-          :columns="[
-            { key: 'floor', label: '樓層', placeholder: '3F', maxlength: 10 },
-            { key: 'rooms', label: '教室', placeholder: '電腦教室 A／B', wide: true },
-            { key: 'note', label: '備註（選填）', placeholder: '放學後開放到 18:00', wide: true }
-          ]"
-        />
-        <div class="actions">
-          <p v-if="errors.building" class="form-error" role="alert">{{ errors.building }}</p>
-          <button v-if="custom.building" type="button" class="btn btn--plain" :disabled="busy.building" @click="reset('building')">恢復預設</button>
-          <button class="btn" :disabled="busy.building">{{ busy.building ? '儲存中…' : '儲存資訊大樓' }}</button>
         </div>
       </form>
 

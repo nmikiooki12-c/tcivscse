@@ -203,7 +203,7 @@ export async function importTeachers(list) {
 }
 
 // ---------- 網站內容 ----------
-/** section：bell / links / freshman / building / intro；fields：該區塊的欄位（items、steps…） */
+/** section：bell / links / freshman / intro；fields：該區塊的欄位（items、steps…） */
 export function saveContent(section, fields) {
   const { state } = useAuth()
   return setDoc(doc(db, 'content', section), {

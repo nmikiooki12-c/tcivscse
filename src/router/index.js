@@ -82,6 +82,8 @@ router.beforeResolve((to, from) => {
           resolve()
         })
     )
+    // 連續快速換頁時，前一個動畫會被跳過，ready 會丟 AbortError：這是正常的，不用報錯
+    transition.ready.catch(() => {})
     root.classList.add('is-view-transition')
     transition.finished.finally(() => root.classList.remove('is-view-transition'))
   })

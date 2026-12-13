@@ -4,27 +4,23 @@ import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
 import { useSettings, useSiteContent, useTeachers } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
-import { bellStatus } from '@/constants/schedule'
 import { TEACHERS_SOURCE } from '@/constants/teachers'
-import { departmentHistory } from '@/constants/about'
+import { departmentHistory, curriculum, admissionRates, ADMISSION_SOURCE, learningLinks } from '@/constants/about'
 import { safeUrl } from '@/utils/safeUrl'
 
 // 網站暫時沒有登入入口；科幹登入後這裡會多一個「後台管理」
 const { isOfficer } = useAuth()
 const { settings } = useSettings()
-// 作息、連結、新生專區、資訊大樓、科系簡介：後台「網站內容」分頁改，沒改過就是預設內容
+// 連結、新生專區、科系簡介：後台「網站內容」分頁改，沒改過就是預設內容
 const { content } = useSiteContent()
 const { teachers, retired, usingDefault } = useTeachers()
 
 const links = computed(() => content.value.links.items.filter((l) => safeUrl(l.url)))
-const bellList = computed(() => content.value.bell.items)
-const currentSlot = computed(() => {
-  const b = bellStatus(new Date(), { bell: bellList.value })
-  return b.state === 'slot' ? b.slot.label : null
-})
-const buildingGuide = computed(() => content.value.building.items)
-const freshmanFaq = computed(() => content.value.freshman.faq)
 const departmentIntro = computed(() => content.value.intro)
+const latestRate = admissionRates[0]
+// 長條從 70% 開始畫，差幾個百分點才看得出來（數字照實寫在旁邊）
+const rateWidth = (r) => `${Math.max(0, Math.min(1, (r - 70) / 30)) * 100}%`
+const totalCourses = curriculum.reduce((n, y) => n + y.courses.length, 0)
 // 步驟的連結：預設內容是 action: { label, to|href }，後台存的是 linkLabel、link（/開頭是站內頁面）
 const freshmanSteps = computed(() =>
   content.value.freshman.steps.map((s) => {
@@ -40,7 +36,7 @@ const freshmanSteps = computed(() =>
 <template>
   <main class="page">
     <PageHero title="更多">
-      <p class="hero-lead">作息時間、常用連結、新生專區、科系簡介和教師團隊。</p>
+      <p class="hero-lead">常用連結、新生專區、資訊科在學什麼、升學，以及教師團隊。</p>
     </PageHero>
 
     <div class="sheet">
@@ -68,98 +64,26 @@ const freshmanSteps = computed(() =>
       </ul>
     </section>
 
-    <section id="bell" v-reveal="120" class="section">
-      <div class="section-head">
-        <h2 class="section-title">作息時間</h2>
-        <span class="head-note">以學校公告為準</span>
-      </div>
-      <table class="bell-table num">
-        <tbody>
-          <tr v-for="b in bellList" :key="b.label" :class="{ 'is-class': b.kind === 'class', 'is-now': b.label === currentSlot }">
-            <th scope="row">{{ b.label }}</th>
-            <td>{{ b.start }} – {{ b.end }}</td>
-            <td class="bell-note">{{ b.label === currentSlot ? '現在' : b.note || '' }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section id="building" v-reveal="160" class="section">
-      <div class="section-head"><h2 class="section-title">資訊大樓</h2></div>
-      <ul class="floors">
-        <li v-for="f in buildingGuide" :key="f.floor">
-          <span class="floor num">{{ f.floor }}</span>
-          <span>
-            <span class="floor-rooms">{{ f.rooms }}</span>
-            <span class="floor-note">{{ f.note }}</span>
-          </span>
+    <section id="learn" v-reveal="120" class="section">
+      <div class="section-head"><h2 class="section-title">學習資源</h2></div>
+      <ul class="link-list">
+        <li v-for="l in learningLinks" :key="l.url">
+          <a :href="l.url" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
+            <span class="learn-text"><span>{{ l.label }}</span><span class="learn-note">{{ l.note }}</span></span>
+            <AppIcon name="external" :size="16" class="link-go" />
+          </a>
         </li>
       </ul>
     </section>
 
-    </div>
-    <div>
-    <section id="freshman" v-reveal="120" class="section">
-      <div class="section-head"><h2 class="section-title">新生專區</h2></div>
-      <p class="sub-lead">剛進資訊科？先做這 {{ freshmanSteps.length }} 件事</p>
-      <ol class="steps">
-        <li v-for="(s, i) in freshmanSteps" :key="s.title" class="step">
-          <span class="step-no num">{{ i + 1 }}</span>
-          <div class="step-body">
-            <p class="step-title">{{ s.title }}</p>
-            <p class="step-desc">{{ s.desc }}</p>
-            <RouterLink v-if="s.action?.to" :to="s.action.to" class="step-link">{{ s.action.label }} →</RouterLink>
-            <a v-else-if="s.action?.href" :href="s.action.href" target="_blank" rel="noopener" class="step-link">{{ s.action.label }} ↗</a>
-          </div>
-        </li>
-      </ol>
-      <dl class="faq">
-        <template v-for="f in freshmanFaq" :key="f.q">
-          <dt>{{ f.q }}</dt>
-          <dd>{{ f.a }}</dd>
-        </template>
+    <section id="contact" v-reveal="160" class="section">
+      <div class="section-head"><h2 class="section-title">聯絡資訊科</h2></div>
+      <dl class="contact">
+        <dt>電話</dt>
+        <dd class="num"><a href="tel:+886422613158,7090">{{ departmentHistory.contact.phone }}</a></dd>
+        <dt>地址</dt>
+        <dd>{{ departmentHistory.contact.address }}</dd>
       </dl>
-    </section>
-
-    <section id="department" v-reveal="200" class="section">
-      <div class="section-head"><h2 class="section-title">科系簡介</h2></div>
-      <p class="sub-lead">{{ departmentIntro.lead }}</p>
-      <h3 class="mini-title">學什麼</h3>
-      <ul class="topics">
-        <li v-for="t in departmentIntro.topics" :key="t.title">
-          <p class="topic-title">{{ t.title }}</p>
-          <p class="topic-desc">{{ t.desc }}</p>
-        </li>
-      </ul>
-      <h3 class="mini-title">在校可以考的證照</h3>
-      <table class="cert-table">
-        <thead>
-          <tr><th scope="col">職類</th><th scope="col">級別</th><th scope="col">大概什麼時候</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="c in departmentIntro.certificates" :key="c.name + c.level">
-            <td>{{ c.name }}</td><td>{{ c.level }}</td><td class="muted">{{ c.when }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <h3 class="mini-title">科史</h3>
-      <p class="history-summary">{{ departmentHistory.summary }}</p>
-      <ol class="heads" aria-label="歷任科主任">
-        <li v-for="(h, i) in departmentHistory.heads" :key="h.name" :class="{ 'is-now': !h.to }">
-          <span class="head-no num">第 {{ i + 1 }} 任</span>
-          <span class="head-name">{{ h.name }}</span>
-          <span class="head-years num">{{ h.from }}–{{ h.to || '現在' }}</span>
-        </li>
-      </ol>
-      <p class="exam-sites">
-        資訊科也是這些技術士檢定的術科考場：<strong>{{ departmentHistory.examSites.join('、') }}</strong>，術科在自己熟悉的教室考。
-      </p>
-      <h3 class="mini-title">畢業以後</h3>
-      <ul class="future">
-        <li v-for="f in departmentIntro.future" :key="f.title">
-          <span class="future-title">{{ f.title }}</span><span class="future-desc">{{ f.desc }}</span>
-        </li>
-      </ul>
     </section>
 
     <section id="teachers" v-reveal="200" class="section">
@@ -186,6 +110,86 @@ const freshmanSteps = computed(() =>
         資料來源：<a :href="TEACHERS_SOURCE" target="_blank" rel="noopener">資訊科官網「教師團隊」</a>
       </p>
     </section>
+    </div>
+    <div>
+    <section id="freshman" v-reveal="120" class="section">
+      <div class="section-head"><h2 class="section-title">新生專區</h2></div>
+      <p class="sub-lead">剛進資訊科？先做這 {{ freshmanSteps.length }} 件事</p>
+      <ol class="steps">
+        <li v-for="(s, i) in freshmanSteps" :key="s.title" class="step">
+          <span class="step-no num">{{ i + 1 }}</span>
+          <div class="step-body">
+            <p class="step-title">{{ s.title }}</p>
+            <p class="step-desc">{{ s.desc }}</p>
+            <RouterLink v-if="s.action?.to" :to="s.action.to" class="step-link">{{ s.action.label }} →</RouterLink>
+            <a v-else-if="s.action?.href" :href="s.action.href" target="_blank" rel="noopener" class="step-link">{{ s.action.label }} ↗</a>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="department" v-reveal="200" class="section">
+      <div class="section-head"><h2 class="section-title">科系簡介</h2></div>
+      <p class="sub-lead">{{ departmentIntro.lead }}</p>
+      <h3 class="mini-title">學什麼</h3>
+      <ul class="topics">
+        <li v-for="t in departmentIntro.topics" :key="t.title">
+          <p class="topic-title">{{ t.title }}</p>
+          <p class="topic-desc">{{ t.desc }}</p>
+        </li>
+      </ul>
+      <h3 class="mini-title">三年的專業課程<span class="mini-note num">{{ totalCourses }} 門</span></h3>
+      <ol class="curriculum">
+        <li v-for="y in curriculum" :key="y.year">
+          <span class="cur-year">{{ y.year }}</span>
+          <span class="cur-list">
+            <span v-for="c in y.courses" :key="c" class="cur-course">{{ c }}</span>
+          </span>
+        </li>
+      </ol>
+      <h3 class="mini-title">在校可以考的證照</h3>
+      <table class="cert-table">
+        <thead>
+          <tr><th scope="col">職類</th><th scope="col">級別</th><th scope="col">大概什麼時候</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in departmentIntro.certificates" :key="c.name + c.level">
+            <td>{{ c.name }}</td><td>{{ c.level }}</td><td class="muted">{{ c.when }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <h3 class="mini-title">科史</h3>
+      <p class="history-summary">{{ departmentHistory.summary }}</p>
+      <ol class="heads" aria-label="歷任科主任">
+        <li v-for="(h, i) in departmentHistory.heads" :key="h.name" :class="{ 'is-now': !h.to }">
+          <span class="head-no num">第 {{ i + 1 }} 任</span>
+          <span class="head-name">{{ h.name }}</span>
+          <span class="head-years num">{{ h.from }}–{{ h.to || '現在' }}</span>
+        </li>
+      </ol>
+      <p class="exam-sites">
+        資訊科也是這些技術士檢定的術科考場：<strong>{{ departmentHistory.examSites.join('、') }}</strong>，術科在自己熟悉的教室考。
+      </p>
+      <h3 class="mini-title">升學</h3>
+      <p class="rate-lead">
+        {{ latestRate.year }} 年畢業的學長姐，<strong class="num">{{ latestRate.rate }}%</strong> 考上國立學校
+      </p>
+      <ul class="rates" aria-label="歷年畢業生錄取國立學校比例">
+        <li v-for="r in admissionRates" :key="r.year">
+          <span class="rate-year num">{{ r.year }}</span>
+          <span class="rate-bar" aria-hidden="true"><span :style="{ width: rateWidth(r.rate) }"></span></span>
+          <span class="rate-num num">{{ r.rate.toFixed(2) }}%</span>
+        </li>
+      </ul>
+      <p class="source">資料來源：<a :href="ADMISSION_SOURCE" target="_blank" rel="noopener">資訊科官網「畢業生國立學校錄取率」</a></p>
+      <h3 class="mini-title">畢業以後</h3>
+      <ul class="future">
+        <li v-for="f in departmentIntro.future" :key="f.title">
+          <span class="future-title">{{ f.title }}</span><span class="future-desc">{{ f.desc }}</span>
+        </li>
+      </ul>
+    </section>
+
     </div>
     </div>
     </div>
@@ -259,48 +263,17 @@ const freshmanSteps = computed(() =>
   color: var(--ink-3);
 }
 
-/* 作息表：上課的列是黑字，其他時段灰字；現在這一節前面一條紫線 */
-.bell-table,
 .cert-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9375rem;
 }
-.bell-table th,
-.bell-table td,
 .cert-table th,
 .cert-table td {
   padding: 9px 0;
   border-bottom: 1px solid var(--line);
   text-align: left;
   font-weight: 400;
-}
-.bell-table tr {
-  color: var(--ink-3);
-}
-.bell-table tr.is-class {
-  color: var(--ink);
-}
-.bell-table th {
-  width: 6em;
-  font-weight: 700;
-}
-.bell-table td:nth-child(2) {
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-}
-.bell-note {
-  text-align: right !important;
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-}
-.bell-table tr.is-now th {
-  box-shadow: inset 3px 0 0 var(--brand);
-  padding-left: 12px;
-}
-.bell-table tr.is-now .bell-note {
-  color: var(--brand);
-  font-weight: 700;
 }
 .cert-table th {
   font-size: 0.75rem;
@@ -309,35 +282,6 @@ const freshmanSteps = computed(() =>
 }
 .cert-table td:first-child {
   font-weight: 700;
-}
-
-/* 樓層：大號樓層數字在左，由上往下是 4F → 1F，跟真的大樓一樣 */
-.floors {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-}
-.floors li {
-  display: grid;
-  grid-template-columns: 3.2em minmax(0, 1fr);
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.floor {
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-.floor-rooms {
-  display: block;
-  font-weight: 700;
-}
-.floor-note {
-  display: block;
-  font-size: 0.875rem;
-  color: var(--ink-2);
 }
 
 .admin-link {
@@ -400,18 +344,123 @@ const freshmanSteps = computed(() =>
 .step-link:disabled {
   opacity: 0.45;
 }
-.faq {
-  margin: 20px 0 0;
+.mini-note {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 400;
 }
-.faq dt {
-  margin-top: 12px;
+
+/* 學習資源：名稱下面一行小字說明 */
+.learn-text {
+  display: grid;
+  gap: 2px;
+}
+.learn-note {
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+
+/* 聯絡：左邊小標，右邊內容 */
+.contact {
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr);
+  margin: 8px 0 0;
+}
+.contact dt,
+.contact dd {
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.contact dt {
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.contact dd {
   font-weight: 700;
 }
-.faq dd {
-  margin: 2px 0 0;
-  font-size: 0.875rem;
+.contact a {
+  color: inherit;
+}
+
+/* 課程：一個年級一列，課名用細分隔排成一段，不用色塊標籤 */
+.curriculum {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.curriculum li {
+  display: grid;
+  grid-template-columns: 3.5em minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.cur-year {
+  font-weight: 800;
+}
+.cur-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  font-size: 0.9375rem;
   color: var(--ink-2);
 }
+.cur-course:not(:last-child)::after {
+  content: '／';
+  margin: 0 6px;
+  color: var(--line-strong);
+}
+
+/* 升學：一句結論在上，下面是歷年細長條（從 70% 開始畫） */
+.rate-lead {
+  margin-top: 4px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.rate-lead strong {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.rates {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rates li {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr) 4.5em;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rate-year,
+.rate-num {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.rate-num {
+  text-align: right;
+  color: var(--ink);
+}
+.rate-bar {
+  height: 2px;
+  background: var(--line);
+}
+.rate-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+.rates li:first-child .rate-bar > span {
+  height: 4px;
+  margin-top: -1px;
+}
+
 .mini-title {
   margin: 20px 0 8px;
   font-size: 0.875rem;

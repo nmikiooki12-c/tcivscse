@@ -36,6 +36,7 @@ export function toggleTheme(event) {
   root.style.setProperty('--vt-y', r ? `${r.top + r.height / 2}px` : '50%')
   root.classList.add('is-theme-transition')
   const t = document.startViewTransition(() => apply(next))
+  t.ready.catch(() => {}) // 連按兩下時前一個動畫被跳過，不用報錯
   t.finished.finally(() => root.classList.remove('is-theme-transition'))
 }
 
