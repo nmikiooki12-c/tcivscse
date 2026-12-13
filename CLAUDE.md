@@ -47,7 +47,7 @@
 - **公告** `/news`，以及單篇公告 `/news/:id`：有分類篩選，置頂的排最前面
 - **科學會** `/council`：最上面是團體照，下面用分頁切換「本屆科幹／活動紀錄／歷屆科幹」（記在 `?tab=`）。科幹每位都點得進去 `/council/:id`（去背大頭照、幹介貼文連結）；活動紀錄是行事曆裡類型是「活動」且已結束的事項，依學年度分組；歷屆科幹是 IG 幹介封面。選舉專區暫時不做
 - **更多** `/more`：最上面是目錄（共學社群、競賽成績、科系簡介、新生專區、教師團隊），下面是常用連結（不放課表和校務系統）、教師團隊、新生專區（不放 Q&A）、科系簡介（含課程規劃、升學率，整理自資訊科官網，在 `src/constants/about.js`）。不放作息時間和資訊大樓
-- **共學社群** `/sig`（從更多頁進去）：SIG 底下三塊——學習資源、共學平台、解題系統（OJ），目前都顯示「即將推出」。內容在 `src/constants/platforms.js`，上線後填網址。外部學習網站（ZeroJudge、APCS、運算思維挑戰賽）放在更多頁的常用連結
+- **共學社群** `/sig`（從更多頁進去）：SIG 底下三塊——學習資源、共學平台、解題系統（OJ）。解題系統已上線（https://judge.tcivs.org），另外兩塊顯示「即將推出」。內容在 `src/constants/platforms.js`，上線後填網址。外部學習網站（科內解題系統、ZeroJudge、APCS、運算思維挑戰賽）放在更多頁的常用連結
 - **競賽成績** `/awards`（從更多頁進去）：工科技藝競賽（電腦軟體設計、電腦修護）和全國技能競賽（分區賽／全國賽），依職類整理，資料在 `src/constants/competitions.js`（整理自資訊科官網），新成績加在那裡
 - **程式裡的公告**：`src/constants/site-news.js` 的公告（id 用 site- 開頭）會跟 Firestore 的公告合併顯示，用在競賽成績這類一定要有的公告
 - **登入**：網站上暫時不放登入入口（一般同學不用登入）。科幹打開 `/admin`，沒權限會被帶到 `/login`（沒有連結的隱藏頁）
@@ -55,7 +55,7 @@
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）
   - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象、內文插入圖片）、行事曆（學校行事曆自動同步＋科學會自己的活動）、活動紀錄（好幾張照片，選一張當封面）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、科系簡介）
   - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role；只有一位管理員時提醒再加一位
-  - 「備份」分頁只有 admin 看得到：下載加密的備份檔、從備份勾選還原（`src/utils/backup.js`、格式在 `src/utils/backupFormat.js`）。每週自動備份是 `.github/workflows/backup.yml` ＋ `scripts/backup-firestore.mjs`（唯讀服務帳號）
+  - 「備份」分頁只有 admin 看得到：下載加密的備份檔、從備份勾選還原（`src/utils/backup.js`、格式在 `src/utils/backupFormat.js`）。超過 14 天沒備份，後台最上面提醒（`src/utils/backupReminder.js`，記在裝置上）。每週自動備份（`.github/workflows/backup.yml` ＋ `scripts/backup-firestore.mjs`）是選用的，要另外設定唯讀服務帳號
 - **分享預覽**：部署時 `scripts/make-share-pages.mjs` 替每篇公開公告做 `dist/news/{id}.html`（og 標籤、第一張圖當預覽圖），`firebase.json` 開了 cleanUrls；校內公告不做
 
 ## 設計原則
@@ -81,7 +81,7 @@
 - 用 Firebase Emulator 在本機測試登入和規則；替規則寫測試（`@firebase/rules-unit-testing`），至少要測：校外帳號被擋、學生不能寫入、學生不能改自己的 role
 
 ## 之後的平台（規劃中，還沒動工）
-- **解題系統（OJ）**：放在共學社群（SIG）底下，另一組製作（repo `qnianjun/tcivs-judge`，Go＋Judge0，三台機器）。不能跟科網同一台機器、不能用科網的 Firebase 專案或部署金鑰；送出的程式要在沙盒裡跑（不能連網、限時間記憶體）。上線後在 `platforms.js` 的 SIG_MODULES 填網址
+- **解題系統（OJ）**：2026-12 上線，https://judge.tcivs.org （另一組製作，repo `qnianjun/tcivs-judge`，Go＋Judge0，三台機器，網域 tcivs.org 由他們管）。帳號跟科網分開（學校 Google 登入，或學校信箱＋自取帳號＋密碼）。不能跟科網同一台機器、不能用科網的 Firebase 專案或部署金鑰。科網只在共學社群和常用連結放連結
 - **共學社群（SIG）**：開放學生登入後，做學業和程式交流、放學習資源、依興趣分組。動工時權限要重新設計：每個人只能改自己的貼文、要有發文頻率限制、檢舉和管理員下架；目前規則只允許科幹寫入
 - 共用網域：`web.app` 不能開子網域，要共用網址得先買網域或向學校申請子網域
 

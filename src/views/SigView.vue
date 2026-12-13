@@ -1,5 +1,5 @@
 <script setup>
-// 共學社群（SIG）/sig：學習資源、共學平台、解題系統，目前都是「即將推出」。
+// 共學社群（SIG）/sig：學習資源、共學平台、解題系統（解題系統已上線，另外兩塊即將推出）。
 // 內容在 src/constants/platforms.js（SIG_MODULES）。
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'

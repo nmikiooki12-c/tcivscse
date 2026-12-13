@@ -116,10 +116,11 @@ IG 發了幹介貼文之後：後台 → 科幹資料 →「貼上名單」，�
 資料都只存在 Firestore，後台刪錯就沒有「垃圾桶」可以救，所以要定期備份。備份檔裡有同學的學校 email，**一定加密**，忘記密碼就打不開。
 
 - **隨時手動備份**：後台 →「備份」分頁（只有 admin 看得到）→ 設一個密碼 → 下載備份。會順便顯示資料庫目前用了多少空間。建議大活動、換屆前各做一次，檔案存在雲端硬碟
-- **每週自動備份**：GitHub 每週日凌晨 3:30 備份一次（`.github/workflows/backup.yml`），保留 90 天。下載：GitHub repo → Actions →「備份資料庫」→ 點某一次 → 最下面的 Artifacts（是 zip，要先解壓縮）
+- **多久一次**：建議兩週一次，大活動、換屆前也各做一次。超過兩週沒備份，管理員打開後台時最上面會提醒（記在那台裝置上，換裝置會再提醒一次）
+- **每週自動備份（選用，不設定也沒關係）**：設定好之後 GitHub 每週日凌晨 3:30 備份一次（`.github/workflows/backup.yml`），保留 90 天。下載：GitHub repo → Actions →「備份資料庫」→ 點某一次 → 最下面的 Artifacts（是 zip，要先解壓縮）
 - **還原**：後台 →「備份」分頁 →「從備份還原」→ 選備份檔、輸入密碼 → 會列出「現在沒有了」和「內容不一樣」的資料，勾選要救回來的再按還原，其他資料不會動。公告、活動紀錄會連圖片一起救回來；使用者只能還原權限（role）
 
-**第一次設定自動備份**（設定一次就好；沒設定的話每週的備份會直接跳過）：
+**設定每週自動備份**（選用；設定一次就好，沒設定的話每週的自動備份會直接跳過，手動備份照常可以用）：
 
 1. 打開 https://console.cloud.google.com/iam-admin/serviceaccounts?project=tcivs-cse （用 Firebase 擁有者的帳號登入）
 2. 「建立服務帳戶」：名稱填 `firestore-backup` → 角色選 **Cloud Datastore 檢視者**（Cloud Datastore Viewer，只能讀、不能改）→ 完成
@@ -230,7 +231,7 @@ npx firebase init hosting:github
 
 ### 之後的平台（解題系統、共學社群）
 
-共學社群頁（`/sig`）的內容在 `src/constants/platforms.js`。哪個平台上線了，把它的 `url` 填上正式網址、push 到 main，「即將推出」就會變成「前往」連結。兩個平台都要另外架設，不要放進科網的 Firebase 專案（原因見 CLAUDE.md「之後的平台」）。
+共學社群頁（`/sig`）的內容在 `src/constants/platforms.js`。哪個平台上線了，把它的 `url` 填上正式網址、push 到 main，「即將推出」就會變成「前往」連結。解題系統已經上線（https://judge.tcivs.org ，另一組維護，repo `qnianjun/tcivs-judge`），題目、帳號都在他們那邊管。兩個平台都要另外架設，不要放進科網的 Firebase 專案（原因見 CLAUDE.md「之後的平台」）。
 
 ## 6. 在自己電腦上開發
 

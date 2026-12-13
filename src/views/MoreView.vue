@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
 import { useSettings, useSiteContent, useTeachers } from '@/stores/content'
@@ -16,10 +16,17 @@ const { settings } = useSettings()
 const { content } = useSiteContent()
 const { teachers, retired, usingDefault } = useTeachers()
 
+// 彩蛋（3D 模型只有觸發時才下載）
+const StandeeViewer = defineAsyncComponent(() => import('@/components/eggs/StandeeViewer.vue'))
+const standee = ref(false)
+function teacherTap(t) {
+  if (t.title === '科主任') standee.value = true
+}
+
 // 最上面的目錄：先看到這頁有什麼、可以去哪
 const latestCraft = craftResults[0]
 const directory = [
-  { to: '/sig', title: '共學社群', desc: '學習資源、共學平台、解題系統', tag: '即將推出' },
+  { to: '/sig', title: '共學社群', desc: '解題系統上線了；學習資源、共學平台即將推出', tag: '解題系統' },
   { to: '/awards', title: '競賽成績', desc: `${latestCraft.year} 工科賽・歷屆技藝、技能競賽` },
   { to: { hash: '#department' }, title: '科系簡介', desc: '學什麼、課程、證照、升學' },
   { to: { hash: '#freshman' }, title: '新生專區', desc: '剛進資訊科先做這幾件事' },
@@ -100,7 +107,7 @@ const freshmanSteps = computed(() =>
       </div>
       <p class="sub-lead">資訊科的老師，科主任是{{ teachers.find((t) => t.title === '科主任')?.name ?? '—' }}老師</p>
       <ul class="teachers">
-        <li v-for="t in teachers" :key="t.id" class="teacher">
+        <li v-for="t in teachers" :key="t.id" class="teacher" @click="teacherTap(t)">
           <img v-if="t.photo" :src="t.photo" :alt="t.name" class="teacher-photo" loading="lazy" />
           <div>
             <p class="teacher-name">{{ t.name }}<span class="teacher-title">{{ t.title }}</span></p>
@@ -200,6 +207,7 @@ const freshmanSteps = computed(() =>
     </div>
     </div>
     </div>
+    <StandeeViewer v-if="standee" @close="standee = false" />
   </main>
 </template>
 <style scoped>

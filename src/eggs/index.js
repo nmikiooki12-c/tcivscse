@@ -20,7 +20,8 @@ export const EGGS = [
   { id: 'teapot', name: '418', hint: '叫終端機泡杯咖啡' },
   { id: 'logo', name: '暈頭轉向', hint: '上面的 logo 連點好多下' },
   { id: 'theme', name: '眼睛還好嗎', hint: '太陽、月亮，切個不停' },
-  { id: 'night', name: '夜貓子', hint: '凌晨還在逛科網' }
+  { id: 'night', name: '夜貓子', hint: '凌晨還在逛科網' },
+  { id: 'standee', name: '立牌', hint: '教師團隊裡，帶頭的那一位好像可以點' }
 ]
 
 const KEY = 'cse-eggs'

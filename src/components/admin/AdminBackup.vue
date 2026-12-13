@@ -8,6 +8,7 @@ import { useAuth } from '@/stores/auth'
 import { errorMessage } from '@/stores/admin'
 import { sealBackup, openBackup } from '@/utils/backupFormat'
 import { collectBackup, backupSize, diffBackup, restoreItem, COLLECTION_LABELS } from '@/utils/backup'
+import { markBackedUp } from '@/utils/backupReminder'
 
 const notify = inject('notify')
 const { state } = useAuth()
@@ -40,6 +41,7 @@ async function download() {
     a.download = `tcivs-cse-backup-${day}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+    markBackedUp()
     notify(`已下載備份（${Object.keys(backup.docs).length} 份資料）`)
     pw1.value = pw2.value = ''
   } catch (err) {
@@ -219,10 +221,10 @@ async function restore() {
     </template>
 
     <!-- 自動備份 -->
-    <h2 class="section-title block-title">每週自動備份</h2>
+    <h2 class="section-title block-title">多久備份一次</h2>
     <p class="muted lead">
-      設定好之後，GitHub 每週日凌晨會自動備份一次，保留 90 天，用的是另一組自動備份密碼。
-      下載：GitHub 的專案頁 → Actions →「備份資料庫」→ 點最新的一次 → 最下面的 Artifacts。設定方法在 HANDOVER.md「備份」。
+      建議兩週一次，大活動、換屆前也各做一次，檔案存在雲端硬碟。超過兩週沒備份，後台最上面會提醒。
+      （想要全自動的話，可以另外設定 GitHub 每週自動備份，選用，見 HANDOVER.md「備份」。）
     </p>
   </section>
 </template>

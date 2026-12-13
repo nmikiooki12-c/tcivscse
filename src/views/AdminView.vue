@@ -11,6 +11,7 @@ import AdminRoles from '@/components/admin/AdminRoles.vue'
 import AdminTeachers from '@/components/admin/AdminTeachers.vue'
 import AdminContent from '@/components/admin/AdminContent.vue'
 import AdminBackup from '@/components/admin/AdminBackup.vue'
+import { lastBackup, daysSinceBackup, REMIND_DAYS } from '@/utils/backupReminder'
 
 // 路由守衛（router/index.js）先擋一次；真正的限制在 firestore.rules
 const route = useRoute()
@@ -52,6 +53,10 @@ provide('notify', (msg) => {
 })
 
 const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[state.role] ?? '')
+
+// 管理員：太久沒備份就提醒（記在這台裝置，見 src/utils/backupReminder.js）
+const backupDays = computed(() => (lastBackup.value, daysSinceBackup()))
+const remindBackup = computed(() => isAdmin.value && tab.value.key !== 'backup' && (backupDays.value === null || backupDays.value >= REMIND_DAYS))
 </script>
 
 <template>
@@ -67,6 +72,10 @@ const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[sta
       </p>
     </PageHero>
     <div class="sheet">
+      <p v-if="remindBackup" class="backup-remind">
+        <span>{{ backupDays === null ? '這台裝置還沒備份過資料庫' : `已經 ${backupDays} 天沒備份資料庫` }}，下載一份比較安心。</span>
+        <button type="button" class="btn btn--sm" @click="select('backup')">去備份</button>
+      </p>
       <div class="segmented" role="tablist" aria-label="後台分頁">
         <button
           v-for="t in tabs"
@@ -90,6 +99,17 @@ const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[sta
 </template>
 
 <style scoped>
+/* 太久沒備份：一行提醒，粗線開頭（不用卡片框） */
+.backup-remind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 20px;
+  padding: 8px 0 8px 14px;
+  border-left: 3px solid var(--brand);
+  font-size: 0.9375rem;
+}
 .admin-who {
   display: flex;
   align-items: center;

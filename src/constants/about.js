@@ -93,6 +93,7 @@ export const ADMISSION_SOURCE = 'https://w3.tcivs.tc.edu.tw/ischool/publish_page
 
 // 學習資源：官網「學習資訊網」
 export const learningLinks = [
+  { label: 'TCIVS Judge 科內解題系統', note: '資訊科自己的練習題，用學校帳號登入', url: 'https://judge.tcivs.org' },
   { label: 'ZeroJudge 程式解題系統', note: '練習程式題目', url: 'https://zerojudge.tw/' },
   { label: 'APCS 大學程式設計先修檢測', note: '升學可以用的程式檢測', url: 'https://apcs.csie.ntnu.edu.tw/' },
   { label: '國際運算思維挑戰賽', note: 'Bebras，不用寫程式的思考題', url: 'https://bebras.csie.ntnu.edu.tw/' }
