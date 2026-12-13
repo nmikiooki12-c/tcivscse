@@ -367,6 +367,13 @@ describe('活動紀錄', () => {
   const video = { key: 'abcd1234efgh', type: 'video/mp4', size: 1800000, chunks: 2 }
   const chunk = (n) => ({ data: Bytes.fromUint8Array(new Uint8Array(n)) })
 
+  // 影片段要寫進「已經登記過 key」的活動紀錄底下：測試前先用不檢查規則的方式放一筆
+  async function seedActivity(id, extra = {}) {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'activities', id), { title: 'x', date: now(), updatedAt: now(), ...extra })
+    })
+  }
+
   it('訪客可以讀活動紀錄和影片', async () => {
     await assertSucceeds(getDoc(doc(guestDb(), 'activities', 'a1')))
     await assertSucceeds(getDoc(doc(guestDb(), 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0')))
@@ -374,20 +381,24 @@ describe('活動紀錄', () => {
 
   it('科幹可以新增活動紀錄、上傳影片、刪除', async () => {
     const db = dbAs('officer')
+    await assertSucceeds(setDoc(doc(db, 'activities', 'a1'), activity({ uploadKey: 'abcd1234efgh' })))
     await assertSucceeds(setDoc(doc(db, 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0'), chunk(900000)))
     await assertSucceeds(setDoc(doc(db, 'activities', 'a1'), activity({ video })))
+    await assertSucceeds(setDoc(doc(db, 'activities', 'a1', 'videoChunks', 'abcd1234efgh_1'), chunk(10)))
     await assertSucceeds(setDoc(doc(db, 'activities', 'a2'), activity({ videoUrl: 'https://youtu.be/abc' })))
     await assertSucceeds(deleteDoc(doc(db, 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0')))
     await assertSucceeds(deleteDoc(doc(db, 'activities', 'a1')))
   })
 
   it('學生和訪客不能新增活動紀錄或上傳影片', async () => {
+    await seedActivity('a1', { uploadKey: 'abcd1234efgh' })
     await assertFails(setDoc(doc(dbAs('student'), 'activities', 'a1'), activity()))
     await assertFails(setDoc(doc(dbAs('student'), 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0'), chunk(10)))
     await assertFails(setDoc(doc(guestDb(), 'activities', 'a1'), activity()))
   })
 
   it('格式不對會被擋：影片段太大、不是二進位、影片資訊不對、網址不是 https', async () => {
+    await seedActivity('a1', { uploadKey: 'abcd1234efgh' })
     const db = dbAs('officer')
     await assertFails(setDoc(doc(db, 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0'), chunk(960000)))
     await assertFails(setDoc(doc(db, 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0'), { data: 'AAAA' }))
@@ -396,6 +407,17 @@ describe('活動紀錄', () => {
     await assertFails(setDoc(doc(db, 'activities', 'a1'), activity({ video: { ...video, chunks: 99 } })))
     await assertFails(setDoc(doc(db, 'activities', 'a1'), activity({ videoUrl: 'javascript:alert(1)' })))
     await assertFails(setDoc(doc(db, 'activities', 'a1'), activity({ extra: 1 })))
+    await assertFails(setDoc(doc(db, 'activities', 'a1'), activity({ uploadKey: '../x' })))
+  })
+
+  it('影片段只能寫進登記過的影片，而且每支最多 20 段', async () => {
+    await seedActivity('a1', { uploadKey: 'abcd1234efgh' })
+    const db = dbAs('officer')
+    await assertSucceeds(setDoc(doc(db, 'activities', 'a1', 'videoChunks', 'abcd1234efgh_19'), chunk(10)))
+    await assertFails(setDoc(doc(db, 'activities', 'a1', 'videoChunks', 'abcd1234efgh_20'), chunk(10)))
+    await assertFails(setDoc(doc(db, 'activities', 'a1', 'videoChunks', 'zzzz9999zzzz_0'), chunk(10)))
+    // 活動紀錄不存在的話完全不能寫
+    await assertFails(setDoc(doc(db, 'activities', 'nope', 'videoChunks', 'abcd1234efgh_0'), chunk(10)))
   })
 })
 

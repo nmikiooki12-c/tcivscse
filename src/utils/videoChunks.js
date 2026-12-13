@@ -2,6 +2,7 @@
 // 存在 Firestore 的 activities/{id}/videoChunks/{key}_{n}（firestore.rules 限制每段 950,000 bytes、最多 20 段）。
 // 活動紀錄文件的 video 欄位記錄 { key, type, size, chunks }；看影片時把每一段讀回來接成一個檔案播放。
 // key 每次上傳都換新的，換影片時先存好新的再刪舊的，正在看的人不會讀到一半新一半舊。
+// 上傳順序：活動紀錄先存 uploadKey → 傳影片段 → 活動紀錄改存 video、拿掉 uploadKey → 刪舊影片。
 import { Bytes, deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore'
 import { db } from '@/firebase'
 
@@ -11,7 +12,8 @@ const CHUNK = 900_000
 
 const chunkRef = (activityId, key, n) => doc(db, 'activities', activityId, 'videoChunks', `${key}_${n}`)
 
-function newKey() {
+/** 每支影片一個新的隨機 key；上傳前要先登記在活動紀錄的 uploadKey（規則規定） */
+export function newVideoKey() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
   const buf = crypto.getRandomValues(new Uint8Array(16))
   return Array.from(buf, (b) => chars[b % chars.length]).join('')
@@ -31,10 +33,9 @@ export function formatBytes(n) {
 }
 
 /** 把影片切段上傳，回傳要存進活動紀錄的 video 欄位。onProgress(0~1) */
-export async function uploadVideo(activityId, file, onProgress = () => {}) {
+export async function uploadVideo(activityId, file, key, onProgress = () => {}) {
   const err = checkVideo(file)
   if (err) throw new Error(err)
-  const key = newKey()
   const bytes = new Uint8Array(await file.arrayBuffer())
   const chunks = Math.ceil(bytes.length / CHUNK)
   onProgress(0)

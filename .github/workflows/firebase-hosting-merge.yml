@@ -12,6 +12,11 @@ on:
     # 每天台灣時間凌晨 3:00 重新部署一次，順便更新學校行事曆（scripts/fetch-calendar.mjs）和資訊科官網消息（scripts/fetch-dept-news.mjs）
     - cron: '0 19 * * *'
 
+# GitHub 給這個流程的權限只開需要的：讀程式碼、在 commit 上標部署結果
+permissions:
+  contents: read
+  checks: write
+
 concurrency:
   group: deploy-live
   cancel-in-progress: false
@@ -48,7 +53,7 @@ jobs:
       - run: npm run calendar
       - run: npm run dept-news
       - run: npm run build
-      - uses: FirebaseExtended/action-hosting-deploy@v0
+      - uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0（鎖定版本，升級時換成新版的 commit）
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TCIVS_CSE }}

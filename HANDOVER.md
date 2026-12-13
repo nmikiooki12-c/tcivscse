@@ -168,6 +168,14 @@ npx firebase init hosting:github
 
 ---
 
+### 資安：要在後台設定、程式改不到的
+
+- **科幹、管理員的學校 Google 帳號都開兩步驟驗證**；管理員（admin）只留一兩位，換屆時把卸任的人改回 student
+- **Firebase 後台 → App Check**：開起來可以擋掉用程式狂抓影片吃光額度的人（要搭配前端設定，開之前先找會寫程式的人）
+- **Google Cloud 後台 → API 和服務 → 憑證**：把網頁 API 金鑰限制成只能從 `tcivs-cse.web.app`、`tcivs-cse.firebaseapp.com` 使用
+- **預算警示**：如果改用付費方案（Blaze），一定要先設預算警示
+- 資料沒有自動備份：重要的公告內容自己留一份；改用付費方案後可以設定 Firestore 定期匯出
+
 ## 6. 在自己電腦上開發
 
 需要：Node.js 22 以上、Java 21（Firebase Emulator 要用）、Git。

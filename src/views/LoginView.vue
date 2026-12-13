@@ -15,7 +15,10 @@ const { state, isAvailable, isSignedIn, isOfficer } = useAuth()
 watch(
   isOfficer,
   (ok) => {
-    if (ok) router.replace(typeof route.query.next === 'string' ? route.query.next : '/admin')
+    // 登入後回到原本要去的頁面；只接受站內路徑（/ 開頭、不是 // 開頭），避免被帶去別的網站
+    const next = route.query.next
+    const safe = typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : '/admin'
+    if (ok) router.replace(safe)
   },
   { immediate: true }
 )

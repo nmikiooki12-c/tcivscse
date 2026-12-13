@@ -88,6 +88,7 @@ export function saveActivity(id, form) {
   if (form.photo) data.photo = form.photo
   if (form.videoUrl?.trim()) data.videoUrl = form.videoUrl.trim()
   if (form.video) data.video = form.video
+  if (form.uploadKey) data.uploadKey = form.uploadKey
   return setDoc(doc(db, 'activities', id), data)
 }
 

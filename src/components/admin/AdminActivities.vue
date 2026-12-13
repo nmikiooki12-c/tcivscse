@@ -6,7 +6,7 @@ import { ref, reactive, computed, inject } from 'vue'
 import EditorDialog from './EditorDialog.vue'
 import { useActivities } from '@/stores/content'
 import { saveActivity, deleteActivity, newActivityId, errorMessage } from '@/stores/admin'
-import { uploadVideo, deleteVideo, checkVideo, formatBytes } from '@/utils/videoChunks'
+import { uploadVideo, deleteVideo, checkVideo, formatBytes, newVideoKey } from '@/utils/videoChunks'
 import { compressImage } from '@/utils/compressImage'
 import { formatFullDate, schoolYear } from '@/utils/date'
 import { toDateInput, fromDateInput } from '@/utils/dateInput'
@@ -108,7 +108,10 @@ async function submit() {
     let video = keepVideo.value ? oldVideo.value : null
     if (videoFile.value) {
       progress.value = 0
-      video = await uploadVideo(id, videoFile.value, (p) => (progress.value = p))
+      // 先在活動紀錄登記這支影片的 key，規則才允許寫入影片段
+      const key = newVideoKey()
+      await saveActivity(id, { ...form, date, video: oldVideo.value, uploadKey: key })
+      video = await uploadVideo(id, videoFile.value, key, (p) => (progress.value = p))
     }
     await saveActivity(id, { ...form, date, video })
     // 新的存好了才刪舊影片，正在看的人不會看到一半

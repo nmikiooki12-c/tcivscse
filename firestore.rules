@@ -142,7 +142,7 @@ service cloud.firestore {
     }
 
     function validActivity(d) {
-      return d.keys().hasOnly(['title', 'date', 'note', 'photo', 'videoUrl', 'video', 'updatedAt'])
+      return d.keys().hasOnly(['title', 'date', 'note', 'photo', 'videoUrl', 'video', 'uploadKey', 'updatedAt'])
         && d.keys().hasAll(['title', 'date', 'updatedAt'])
         && validTitle(d.title)
         && d.date is timestamp
@@ -150,6 +150,8 @@ service cloud.firestore {
         && validPhoto(d.get('photo', ''))
         && (d.get('videoUrl', '') == '' || (validText(d.videoUrl, 500) && d.videoUrl.matches('^https://.+')))
         && (d.get('video', null) == null || validVideo(d.video))
+        // 上傳中的影片：先把 key 登記在這裡，影片段才寫得進去（見下面 videoChunks）
+        && (d.get('uploadKey', '') == '' || (d.uploadKey is string && d.uploadKey.matches('^[A-Za-z0-9]{8,32}$')))
         && d.updatedAt == request.time;
     }
 
@@ -192,11 +194,20 @@ service cloud.firestore {
       allow create, update: if isOfficer() && validActivity(request.resource.data);
       allow delete: if isOfficer();
 
-      // 影片的一段：只有 data 一個欄位，是二進位資料（bytes），最多 950,000 bytes
+      // 影片的一段：只有 data 一個欄位，是二進位資料（bytes），最多 950,000 bytes。
+      // 只能寫進這筆活動紀錄登記過的影片（video.key 或上傳中的 uploadKey），每支最多 20 段（編號 0–19），
+      // 所以一筆活動紀錄底下最多兩支影片的份量，就算帳號被盜也灌不爆。
+      function registeredKey(key) {
+        let parent = get(/databases/$(database)/documents/activities/$(id)).data;
+        return key == parent.get('uploadKey', '') || key == parent.get('video', {}).get('key', '');
+      }
       match /videoChunks/{chunkId} {
         allow read: if true;
         allow create, update: if isOfficer()
           && chunkId.matches('^[A-Za-z0-9]{8,32}_[0-9]{1,2}$')
+          && int(chunkId.split('_')[1]) < 20
+          && exists(/databases/$(database)/documents/activities/$(id))
+          && registeredKey(chunkId.split('_')[0])
           && request.resource.data.keys().hasOnly(['data'])
           && request.resource.data.data is bytes
           && request.resource.data.data.size() <= 950000;
