@@ -467,7 +467,16 @@ const quickLinks = computed(() => [
   font-weight: 700;
 }
 
-/* 今天 */
+/* 今天：日期、時間上下都不加線 */
+.today .section-head {
+  padding-top: 0;
+}
+.today .section-head::before {
+  content: none;
+}
+.today .bell {
+  border-bottom: 0;
+}
 .clock {
   font-family: var(--font-mono);
   font-size: 0.875rem;
