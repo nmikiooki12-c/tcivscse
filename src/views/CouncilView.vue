@@ -1,10 +1,14 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
-import { useOfficers, useEvents } from '@/stores/content'
+import ActivityVideo from '@/components/ActivityVideo.vue'
+import { useOfficers, useActivities } from '@/stores/content'
 import { pastTerms, groupPhotos } from '@/constants/officers'
-import { formatDate, eventCountdown, schoolYear } from '@/utils/date'
+import { formatDate, schoolYear } from '@/utils/date'
+
+// 只有觸發的時候才下載
+const OfficerMerge = defineAsyncComponent(() => import('@/components/eggs/OfficerMerge.vue'))
 
 const route = useRoute()
 const router = useRouter()
@@ -12,15 +16,12 @@ const router = useRouter()
 // 科幹讀 Firestore（最新一屆），每一位都點得進去看個人頁（/council/:id）
 const { officers: currentOfficers, term: currentTerm, status: officersStatus } = useOfficers()
 
-// 活動紀錄 = 行事曆裡類型是「活動」、而且已經結束的事項，依學年度分組（新的在上面）。
-// 只算後台新增的（科學會自己的活動）；學校行事曆同步來的（社團、運動會…）不算科學會的活動紀錄。
-const { own, status: eventsStatus } = useEvents()
+// 活動紀錄 = 後台「活動紀錄」新增的（可以有照片、影片）＋ 行事曆裡科學會自己的活動（已結束），依學年度分組（新的在上面）。
+// 學校行事曆同步來的（社團、運動會…）不算科學會的活動紀錄。
+const { history: activityHistory, loading: activitiesLoading } = useActivities()
 const pastGroups = computed(() => {
-  const past = own.value
-    .filter((e) => e.type === 'activity' && eventCountdown(e).state === 'past')
-    .sort((a, b) => b.start - a.start)
   const map = new Map()
-  for (const e of past) {
+  for (const e of activityHistory.value) {
     const y = schoolYear(e.start)
     if (!map.has(y)) map.set(y, [])
     map.get(y).push(e)
@@ -44,8 +45,53 @@ function setTab(key) {
   router.replace({ query: { ...route.query, tab: key === 'officers' ? undefined : key } })
 }
 
-// 團體照：三張可以切換，第一張預設
+// 團體照：三張可以切換，第一張預設。點小圖，或在照片上左右滑（手機手指滑、電腦拖曳或觸控板左右滑）
 const shot = ref(0)
+const n = groupPhotos.length
+function go(step) {
+  shot.value = (shot.value + step + n) % n
+  noteSwipe()
+}
+
+let startX = 0
+let startY = 0
+let tracking = false
+function onDown(e) {
+  if (e.pointerType === 'mouse' && e.button !== 0) return
+  tracking = true
+  startX = e.clientX
+  startY = e.clientY
+}
+function onUp(e) {
+  if (!tracking) return
+  tracking = false
+  const dx = e.clientX - startX
+  const dy = e.clientY - startY
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1)
+}
+let wheelLock = 0
+function onWheel(e) {
+  // 只管左右滑（觸控板），上下捲動照常捲頁面
+  if (Math.abs(e.deltaX) < 24 || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return
+  e.preventDefault()
+  const t = performance.now()
+  if (t < wheelLock) return
+  wheelLock = t + 450
+  go(e.deltaX > 0 ? 1 : -1)
+}
+
+// 短時間內一直左右滑團體照（8 秒內換 6 次），就開出科幹合成遊戲
+const swipes = []
+const merging = ref(false)
+function noteSwipe() {
+  const t = performance.now()
+  swipes.push(t)
+  while (swipes.length && t - swipes[0] > 8000) swipes.shift()
+  if (swipes.length >= 6 && !merging.value) {
+    swipes.length = 0
+    merging.value = true
+  }
+}
 </script>
 
 <template>
@@ -61,7 +107,14 @@ const shot = ref(0)
     <div class="sheet">
       <!-- 團體照：像雜誌的跨頁照片，左下角壓一行屆別，右下角三張小圖切換 -->
       <figure v-reveal class="group">
-        <div class="group-frame">
+        <div
+          class="group-frame"
+          @pointerdown="onDown"
+          @pointerup="onUp"
+          @pointercancel="tracking = false"
+          @wheel="onWheel"
+          @dragstart.prevent
+        >
           <Transition name="shot">
             <img
               :key="shot"
@@ -89,7 +142,7 @@ const shot = ref(0)
             :aria-pressed="shot === i"
             :aria-label="`第 ${i + 1} 張團體照`"
             data-cursor="換一張"
-            @click="shot = i"
+            @click="shot !== i && go(i - shot)"
           >
             <img :src="g.small" alt="" loading="lazy" />
           </button>
@@ -140,7 +193,7 @@ const shot = ref(0)
             <h2 class="section-title">活動紀錄</h2>
             <span v-if="pastCount" class="head-note num">共 {{ pastCount }} 場</span>
           </div>
-          <p v-if="eventsStatus === 'loading' && !pastCount" class="empty">讀取中…</p>
+          <p v-if="activitiesLoading && !pastCount" class="empty">讀取中…</p>
           <p v-else-if="!pastCount" class="empty">還沒有活動紀錄。科學會辦完的活動會自動出現在這裡。</p>
 
           <div v-for="g in pastGroups" :key="g.year" class="year">
@@ -155,8 +208,17 @@ const shot = ref(0)
                     <span>{{ formatDate(a.start) }}</span>
                   </span>
                   <span class="entry-title">{{ a.title }}</span>
-                  <span v-if="a.note" class="entry-sub">{{ a.note }}</span>
+                  <span v-if="a.note" class="entry-sub record-note">{{ a.note }}</span>
                 </div>
+                <ActivityVideo
+                  v-if="a.photo || a.video || a.videoUrl"
+                  class="record-media"
+                  :activity-id="a.id"
+                  :title="a.title"
+                  :photo="a.photo"
+                  :video="a.video"
+                  :video-url="a.videoUrl"
+                />
               </li>
             </ul>
           </div>
@@ -186,6 +248,7 @@ const shot = ref(0)
         </section>
       </Transition>
     </div>
+    <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" @close="merging = false" />
   </main>
 </template>
 
@@ -205,6 +268,9 @@ const shot = ref(0)
   overflow: hidden;
   aspect-ratio: 3 / 2;
   background: var(--surface-2);
+  touch-action: pan-y; /* 上下照常捲頁面，左右滑交給照片切換 */
+  user-select: none;
+  -webkit-user-select: none;
 }
 @media (min-width: 900px) {
   .group-frame {
@@ -371,6 +437,21 @@ const shot = ref(0)
   a.entry:hover .avatar {
     transform: scale(1.12);
     background: var(--bg);
+  }
+}
+
+/* ---------- 活動紀錄 ---------- */
+.record-note {
+  white-space: pre-line;
+}
+/* 封面／影片接在那一列下面，夠寬時跟標題對齊（左邊空出日期那一欄） */
+.record-media {
+  max-width: 720px;
+  margin: -4px 0 22px;
+}
+@container (min-width: 600px) {
+  .record-media {
+    margin-left: calc(12em + 32px);
   }
 }
 

@@ -12,7 +12,8 @@ import {
   query,
   where,
   serverTimestamp,
-  Timestamp
+  Timestamp,
+  Bytes
 } from 'firebase/firestore'
 
 const PROJECT_ID = 'demo-tcivs-cse'
@@ -349,6 +350,52 @@ describe('老師介紹與網站內容', () => {
     await assertFails(setDoc(doc(db, 'content', 'links'), content(uid, { items: Array.from({ length: 61 }, () => ({})) })))
     // 不能冒用別人的名字
     await assertFails(setDoc(doc(db, 'content', 'links'), content(uid, { updatedBy: 'admin1' })))
+  })
+})
+
+// ---------- 活動紀錄與影片（影片切段存在 activities/{id}/videoChunks） ----------
+describe('活動紀錄', () => {
+  const activity = (overrides = {}) => ({
+    title: '資訊科迎新',
+    date: now(),
+    note: '在資訊大樓 4 樓',
+    photo: '',
+    videoUrl: '',
+    updatedAt: serverTimestamp(),
+    ...overrides
+  })
+  const video = { key: 'abcd1234efgh', type: 'video/mp4', size: 1800000, chunks: 2 }
+  const chunk = (n) => ({ data: Bytes.fromUint8Array(new Uint8Array(n)) })
+
+  it('訪客可以讀活動紀錄和影片', async () => {
+    await assertSucceeds(getDoc(doc(guestDb(), 'activities', 'a1')))
+    await assertSucceeds(getDoc(doc(guestDb(), 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0')))
+  })
+
+  it('科幹可以新增活動紀錄、上傳影片、刪除', async () => {
+    const db = dbAs('officer')
+    await assertSucceeds(setDoc(doc(db, 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0'), chunk(900000)))
+    await assertSucceeds(setDoc(doc(db, 'activities', 'a1'), activity({ video })))
+    await assertSucceeds(setDoc(doc(db, 'activities', 'a2'), activity({ videoUrl: 'https://youtu.be/abc' })))
+    await assertSucceeds(deleteDoc(doc(db, 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0')))
+    await assertSucceeds(deleteDoc(doc(db, 'activities', 'a1')))
+  })
+
+  it('學生和訪客不能新增活動紀錄或上傳影片', async () => {
+    await assertFails(setDoc(doc(dbAs('student'), 'activities', 'a1'), activity()))
+    await assertFails(setDoc(doc(dbAs('student'), 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0'), chunk(10)))
+    await assertFails(setDoc(doc(guestDb(), 'activities', 'a1'), activity()))
+  })
+
+  it('格式不對會被擋：影片段太大、不是二進位、影片資訊不對、網址不是 https', async () => {
+    const db = dbAs('officer')
+    await assertFails(setDoc(doc(db, 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0'), chunk(960000)))
+    await assertFails(setDoc(doc(db, 'activities', 'a1', 'videoChunks', 'abcd1234efgh_0'), { data: 'AAAA' }))
+    await assertFails(setDoc(doc(db, 'activities', 'a1', 'videoChunks', 'evil'), chunk(10)))
+    await assertFails(setDoc(doc(db, 'activities', 'a1'), activity({ video: { ...video, type: 'text/html' } })))
+    await assertFails(setDoc(doc(db, 'activities', 'a1'), activity({ video: { ...video, chunks: 99 } })))
+    await assertFails(setDoc(doc(db, 'activities', 'a1'), activity({ videoUrl: 'javascript:alert(1)' })))
+    await assertFails(setDoc(doc(db, 'activities', 'a1'), activity({ extra: 1 })))
   })
 })
 

@@ -72,6 +72,29 @@ export function deleteEvent(id) {
   return deleteDoc(doc(db, 'events', id))
 }
 
+// ---------- 活動紀錄 ----------
+/** 新的活動紀錄先拿一個編號（上傳影片時要用，影片存在這筆紀錄底下） */
+export function newActivityId() {
+  return doc(collection(db, 'activities')).id
+}
+
+/**
+ * 整份覆寫活動紀錄。form：{ title, date (Date), note, photo, videoUrl, video ({key,type,size,chunks} 或 null) }
+ * 影片要先用 src/utils/videoChunks.js 的 uploadVideo 傳好，再把它回傳的 video 放進來。
+ */
+export function saveActivity(id, form) {
+  const data = { title: form.title.trim(), date: form.date, updatedAt: serverTimestamp() }
+  if (form.note?.trim()) data.note = form.note.trim()
+  if (form.photo) data.photo = form.photo
+  if (form.videoUrl?.trim()) data.videoUrl = form.videoUrl.trim()
+  if (form.video) data.video = form.video
+  return setDoc(doc(db, 'activities', id), data)
+}
+
+export function deleteActivity(id) {
+  return deleteDoc(doc(db, 'activities', id))
+}
+
 // ---------- 網站設定 ----------
 export function saveSettings(form) {
   const data = {}

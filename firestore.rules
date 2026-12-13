@@ -128,6 +128,31 @@ service cloud.firestore {
         && d.updatedBy == request.auth.uid;
     }
 
+    // 活動紀錄（科學會頁「活動紀錄」分頁，後台「活動紀錄」分頁編輯）。
+    // 影片不用 Firebase Storage：在瀏覽器切成每段 900 KB 的二進位資料，存在 activities/{id}/videoChunks/{key}_{n}；
+    // 這份文件的 video 只記錄切了幾段、檔案類型和大小。也可以改貼影片網址（YouTube 等，https）。
+    function validVideo(v) {
+      return v is map
+        && v.keys().hasOnly(['key', 'type', 'size', 'chunks'])
+        && v.keys().hasAll(['key', 'type', 'size', 'chunks'])
+        && v.key is string && v.key.matches('^[A-Za-z0-9]{8,32}$')
+        && v.type is string && v.type.matches('^video/(mp4|webm|quicktime)$')
+        && v.size is int && v.size > 0 && v.size <= 15728640
+        && v.chunks is int && v.chunks >= 1 && v.chunks <= 20;
+    }
+
+    function validActivity(d) {
+      return d.keys().hasOnly(['title', 'date', 'note', 'photo', 'videoUrl', 'video', 'updatedAt'])
+        && d.keys().hasAll(['title', 'date', 'updatedAt'])
+        && validTitle(d.title)
+        && d.date is timestamp
+        && (d.get('note', '') == '' || validText(d.note, 2000))
+        && validPhoto(d.get('photo', ''))
+        && (d.get('videoUrl', '') == '' || (validText(d.videoUrl, 500) && d.videoUrl.matches('^https://.+')))
+        && (d.get('video', null) == null || validVideo(d.video))
+        && d.updatedAt == request.time;
+    }
+
     function validSettings(d) {
       return d.keys().hasOnly(['examDate', 'igUrl'])
         && (d.get('examDate', null) == null || d.examDate is timestamp)
@@ -160,6 +185,23 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if isOfficer() && validOfficer(request.resource.data);
       allow delete: if isOfficer();
+    }
+
+    match /activities/{id} {
+      allow read: if true;
+      allow create, update: if isOfficer() && validActivity(request.resource.data);
+      allow delete: if isOfficer();
+
+      // 影片的一段：只有 data 一個欄位，是二進位資料（bytes），最多 950,000 bytes
+      match /videoChunks/{chunkId} {
+        allow read: if true;
+        allow create, update: if isOfficer()
+          && chunkId.matches('^[A-Za-z0-9]{8,32}_[0-9]{1,2}$')
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() <= 950000;
+        allow delete: if isOfficer();
+      }
     }
 
     match /teachers/{id} {

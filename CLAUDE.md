@@ -30,6 +30,7 @@
 - `announcements/{id}`：title, body, category（活動/考試/行政/其他）, pinned (bool), audience（public / school）, createdAt, updatedAt, authorUid
 - `events/{id}`：title, type（exam / activity / holiday）, start (timestamp), end (timestamp，可省略), note
 - `officers/{id}`：name, position, duty, photo（`/images/...` 路徑或上傳的 data:image 網址）, order (number), term（例如 "115"）, postUrl（幹介貼文連結，https，可省略）
+- `activities/{id}`：title, date (timestamp), note, photo（16:9 封面，data:image）, videoUrl（https，可省略）, video（{ key, type, size, chunks }，可省略）, updatedAt。上傳的影片（15 MB 以內）切成每段 900 KB 存在 `activities/{id}/videoChunks/{key}_{n}`（欄位 data 是 bytes），見 `src/utils/videoChunks.js`。科學會頁的活動紀錄 = 這些 ＋ 行事曆裡已結束的科學會活動（同一天同名以 activities 為準）
 - `settings/site`：examDate（統測日期，首頁倒數用；沒填就用學校行事曆的「統一入學測驗」）, igUrl
 - `teachers/{id}`：name, title（職稱）, education, certificates, photo（`/images/...` 或 data:image）, order, retired (bool)。沒有資料時前台顯示 `src/constants/teachers.js`（資訊科官網抄來的）
 - `content/{section}`：section 是 bell（作息）/ links（常用連結）/ freshman（新生專區：steps, faq）/ building（資訊大樓）/ intro（科系簡介：lead, topics, certificates, future）；另有 updatedAt, updatedBy。沒有資料時用 `src/constants` 的預設內容
@@ -48,7 +49,7 @@
 - **更多** `/more`：作息時間、常用連結（不放課表和校務系統）、資訊大樓、新生專區、科系簡介、教師團隊
 - **登入**：網站上暫時不放登入入口（一般同學不用登入）。科幹打開 `/admin`，沒權限會被帶到 `/login`（沒有連結的隱藏頁）
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）
-  - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象）、行事曆（學校行事曆自動同步＋科學會自己的活動）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、資訊大樓、科系簡介）
+  - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象）、行事曆（學校行事曆自動同步＋科學會自己的活動）、活動紀錄（照片、上傳影片或影片網址）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、資訊大樓、科系簡介）
   - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role
 
 ## 設計原則

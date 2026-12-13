@@ -5,6 +5,7 @@ import { useAuth, signOut } from '@/stores/auth'
 import PageHero from '@/components/PageHero.vue'
 import AdminAnnouncements from '@/components/admin/AdminAnnouncements.vue'
 import AdminEvents from '@/components/admin/AdminEvents.vue'
+import AdminActivities from '@/components/admin/AdminActivities.vue'
 import AdminOfficers from '@/components/admin/AdminOfficers.vue'
 import AdminRoles from '@/components/admin/AdminRoles.vue'
 import AdminTeachers from '@/components/admin/AdminTeachers.vue'
@@ -23,6 +24,7 @@ watch(isOfficer, (ok) => {
 const tabs = computed(() => [
   { key: 'announcements', label: '公告', component: AdminAnnouncements },
   { key: 'events', label: '行事曆', component: AdminEvents },
+  { key: 'activities', label: '活動紀錄', component: AdminActivities },
   { key: 'officers', label: '科幹資料', component: AdminOfficers },
   { key: 'teachers', label: '老師', component: AdminTeachers },
   { key: 'content', label: '網站內容', component: AdminContent },
@@ -50,7 +52,7 @@ const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[sta
   <main class="page">
     <PageHero title="後台">
       <p class="hero-lead">
-        你是<strong>{{ roleLabel }}</strong>，可以編輯公告、行事曆、科幹、老師和網站內容<template v-if="isAdmin">，也可以設定其他人的權限</template>。
+        你是<strong>{{ roleLabel }}</strong>，可以編輯公告、行事曆、活動紀錄、科幹、老師和網站內容<template v-if="isAdmin">，也可以設定其他人的權限</template>。
         存檔後網站會馬上更新。
       </p>
       <p class="admin-who">

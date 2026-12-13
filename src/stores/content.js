@@ -217,6 +217,61 @@ export function useOfficers() {
   return { officers, all, stored, usingDefault, term, status }
 }
 
+// ---------- 活動紀錄 ----------
+// activities/{id}：後台「活動紀錄」分頁新增的（可以有封面照片、上傳的影片或影片網址）。
+// 科學會頁的活動紀錄 = 這些 ＋ 行事曆裡後台新增、類型是活動、已經結束的事項；
+// 同一天同名的只列一次，以活動紀錄這筆為準（後台可以替行事曆的活動「補照片／影片」）。
+function mapActivity(snap) {
+  const d = snap.data()
+  const v = d.video
+  return {
+    id: snap.id,
+    title: d.title ?? '',
+    start: toDate(d.date),
+    note: d.note ?? '',
+    photo: d.photo ?? '',
+    videoUrl: d.videoUrl ?? '',
+    video: v?.key ? { key: v.key, type: v.type, size: Number(v.size), chunks: Number(v.chunks) } : null,
+    source: 'record'
+  }
+}
+
+const activitiesSource = shared((data, status) => {
+  if (isDemo) {
+    data.value = []
+    status.value = 'ready'
+    return
+  }
+  listen(collection(db, 'activities'), (snap) => snap.docs.map(mapActivity).filter((a) => a.start), data, status)
+})
+
+/**
+ * records：後台新增的活動紀錄（後台用）
+ * history：科學會頁要列的全部活動紀錄（活動紀錄＋行事曆裡已結束的科學會活動），新的在前面
+ * pendingEvents：行事曆裡已結束、還沒補紀錄的科學會活動（後台「補照片／影片」用）
+ */
+export function useActivities() {
+  const { data, status } = activitiesSource()
+  const { own, status: eventsStatus } = useEvents()
+  const records = computed(() => (data.value ?? []).slice().sort((a, b) => b.start - a.start))
+  const pastEvents = computed(() =>
+    own.value.filter((e) => e.type === 'activity' && startOfDayTime(e.end ?? e.start) < startOfDayTime(new Date()))
+  )
+  const pendingEvents = computed(() => {
+    const have = new Set(records.value.map(dayKey))
+    return pastEvents.value.filter((e) => !have.has(dayKey(e))).sort((a, b) => b.start - a.start)
+  })
+  const history = computed(() => [...records.value, ...pendingEvents.value].sort((a, b) => b.start - a.start))
+  const loading = computed(() => status.value === 'loading' || eventsStatus.value === 'loading')
+  return { records, history, pendingEvents, status, loading }
+}
+
+function startOfDayTime(d) {
+  const x = new Date(d)
+  x.setHours(0, 0, 0, 0)
+  return x.getTime()
+}
+
 // ---------- 老師 ----------
 function mapTeacher(snap) {
   const d = snap.data()
