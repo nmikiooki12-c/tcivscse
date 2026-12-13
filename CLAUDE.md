@@ -10,7 +10,7 @@
   - Firestore：地區 `asia-east1`
 - 不使用 Firebase Storage。圖片放在 `public/images/`；後台上傳的科幹／老師照片在瀏覽器壓成 400×400 JPEG，以 data 網址存在該文件的 photo 欄位（規則限制 120,000 字元）。公告內文圖片、活動照片一張一份文件（見下面資料結構，`src/utils/imageDocs.js`），長邊 1600、規則限制 600,000 字元
 - 部署：GitHub Actions，push 到 main 就自動部署（用 `firebase init hosting:github` 產生）
-- 科網本身不做 Online Judge：解題系統由另一組製作、架在別台機器，跟科網的 Firebase 專案完全分開，科網只放連結（網域可共用：子網域或反向代理）
+- 科網本身不做 Online Judge：解題系統由另一組製作、架在別台機器，科網只放連結。帳號跟科網共用（見下面「之後的平台」），除此之外跟科網的 Firebase 專案分開
 
 ## 登入與權限
 - 只有學校 Google Workspace 網域 `@tcivs.tc.edu.tw` 的帳號可以登入。前端要加 `hd` 參數，並在登入後檢查 email，網域不對就馬上登出
@@ -81,7 +81,7 @@
 - 用 Firebase Emulator 在本機測試登入和規則；替規則寫測試（`@firebase/rules-unit-testing`），至少要測：校外帳號被擋、學生不能寫入、學生不能改自己的 role
 
 ## 之後的平台（規劃中，還沒動工）
-- **解題系統（OJ）**：2026-12 上線，https://judge.tcivs.org （另一組製作，repo `qnianjun/tcivs-judge`，Go＋Judge0，三台機器，網域 tcivs.org 由他們管）。帳號跟科網分開（學校 Google 登入，或學校信箱＋自取帳號＋密碼）。不能跟科網同一台機器、不能用科網的 Firebase 專案或部署金鑰。科網只在共學社群和常用連結放連結
+- **解題系統（OJ）**：2026-12 上線，https://judge.tcivs.org （另一組製作，repo `qnianjun/tcivs-judge`，Go＋Judge0，三台機器，網域 tcivs.org 由他們管）。**帳號跟科網共用**（2026-12 起）：解題系統登入頁用科網的 Firebase 登入（學校 Google 帳號），把 ID token 交給他們的後端驗證（aud／iss＝`tcivs-cse`、限學校網域），再發他們自己的登入狀態；`judge.tcivs.org` 已加進 Firebase Authentication 的授權網域。他們**只用科網的登入確認身分**，不能讀寫科網的 Firestore、不能拿科網的部署金鑰或服務帳號、不能跟科網同一台機器。管理員仍用他們自己的帳密。他們的頁面也從科網載入台北黑體（`public/fonts/taipei-sans/taipei-sans.css`，`firebase.json` 對 `/fonts/**` 開了跨網域）。科網只在共學社群和常用連結放連結
 - **共學社群（SIG）**：開放學生登入後，做學業和程式交流、放學習資源、依興趣分組。動工時權限要重新設計：每個人只能改自己的貼文、要有發文頻率限制、檢舉和管理員下架；目前規則只允許科幹寫入
 - 共用網域：`web.app` 不能開子網域，要共用網址得先買網域或向學校申請子網域
 

@@ -233,6 +233,13 @@ npx firebase init hosting:github
 
 共學社群頁（`/sig`）的內容在 `src/constants/platforms.js`。哪個平台上線了，把它的 `url` 填上正式網址、push 到 main，「即將推出」就會變成「前往」連結。解題系統已經上線（https://judge.tcivs.org ，另一組維護，repo `qnianjun/tcivs-judge`），題目、帳號都在他們那邊管。兩個平台都要另外架設，不要放進科網的 Firebase 專案（原因見 CLAUDE.md「之後的平台」）。
 
+**解題系統跟科網共用帳號**：同學在 judge.tcivs.org 按「用學校 Google 帳號登入」，用的是科網的登入（Firebase），所以在 Firebase 控制台 Authentication 的使用者清單裡也會看到他們。要注意的地方：
+
+- Firebase 控制台 → Authentication → 設定 → 授權網域，要留著 `judge.tcivs.org`。刪掉的話解題系統就不能登入。解題系統換網址時，這裡也要加新網址
+- 解題系統只拿科網的登入確認「是誰」，看不到也改不了科網的資料（公告、科幹、權限都不受影響）。不要把科網的服務帳號金鑰或部署金鑰給他們
+- 解題系統的管理員帳號、題目、提交紀錄都在他們那邊，有問題找他們
+- 他們的頁面用科網的台北黑體（`public/fonts/taipei-sans/taipei-sans.css`）。重新產生字型時這個檔會一起更新，不要刪
+
 ## 6. 在自己電腦上開發
 
 需要：Node.js 22 以上、Java 21（Firebase Emulator 要用）、Git。

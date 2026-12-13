@@ -67,4 +67,6 @@ for name, wrange in weights:
     print(name, 'done')
 
 Path('src/styles/fonts.css').write_text('\n'.join(css) + '\n', encoding='utf-8', newline='\n')
+# 解題系統（judge.tcivs.org）跨網域載入用的同一份，改成絕對網址（firebase.json 對 /fonts/** 開了 CORS）
+Path('public/fonts/taipei-sans/taipei-sans.css').write_text('\n'.join(css).replace('url(/fonts/', 'url(https://tcivs-cse.web.app/fonts/') + '\n', encoding='utf-8', newline='\n')
 print(f'{len(css) - 1} files, {total / 1024 / 1024:.1f} MB total')

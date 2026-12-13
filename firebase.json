@@ -20,6 +20,10 @@
         ]
       },
       {
+        "source": "/fonts/**",
+        "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+      },
+      {
         "source": "/sw.js",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
