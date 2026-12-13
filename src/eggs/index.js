@@ -6,6 +6,7 @@
 // - 網頁上不寫出彩蛋怎麼觸發；hint 只在終端機打 eggs hint 時，隨機給一個還沒找到的提示。
 // - 新增彩蛋：在 EGGS 加一筆，觸發的地方呼叫 unlock('id')。
 import { ref } from 'vue'
+import { dizzy, glitch, nightSky } from './effects'
 
 export const EGGS = [
   { id: 'snake', name: '貪吃蛇', hint: '網站載入的那兩秒，中間那個圖案好像可以點' },
@@ -97,6 +98,7 @@ export function noteThemeFlip() {
   themeFlips.push(now)
   if (themeFlips.length >= 8) {
     themeFlips = []
+    dizzy()
     unlock('theme')
   }
 }
@@ -118,6 +120,7 @@ function consoleBanner() {
   console.log('%c會打開這裡的人，一定也會喜歡寫程式。試試看輸入 cse.hello()', `${mono} font-size: 12px; color: #8a8a8a;`)
   window.cse = Object.freeze({
     hello() {
+      glitch()
       const fresh = unlock('console')
       return fresh ? '🥚 解鎖彩蛋「開發者」！網站還藏著其他的，去終端機打 eggs 看看' : '已經解鎖過了，去找找別的吧'
     },
@@ -137,5 +140,5 @@ export function initEggs() {
   consoleBanner()
   // 凌晨 0 點到 5 點來逛：等載入畫面消失再跳提示
   const h = new Date().getHours()
-  if (h < 5) setTimeout(() => unlock('night'), 3500)
+  if (h < 5) setTimeout(() => { if (!found.value.night) nightSky(); unlock('night') }, 3500)
 }
