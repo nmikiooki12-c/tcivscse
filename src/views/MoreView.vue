@@ -5,7 +5,7 @@ import PageHero from '@/components/PageHero.vue'
 import { useSettings, useSiteContent, useTeachers } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
 import { TEACHERS_SOURCE } from '@/constants/teachers'
-import { departmentHistory, curriculum, admissionRates, ADMISSION_SOURCE } from '@/constants/about'
+import { departmentHistory, curriculum, admissionRates, ADMISSION_SOURCE, learningLinks } from '@/constants/about'
 import { safeUrl } from '@/utils/safeUrl'
 import { craftResults } from '@/constants/competitions'
 
@@ -76,6 +76,12 @@ const freshmanSteps = computed(() =>
         <li v-for="l in links" :key="l.label">
           <a :href="safeUrl(l.url)" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
             <span>{{ l.label }}</span><AppIcon name="external" :size="16" class="link-go" />
+          </a>
+        </li>
+        <li v-for="l in learningLinks" :key="l.url">
+          <a :href="l.url" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
+            <span class="learn-text"><span>{{ l.label }}</span><span class="learn-note">{{ l.note }}</span></span>
+            <AppIcon name="external" :size="16" class="link-go" />
           </a>
         </li>
         <li v-if="settings.igUrl">
