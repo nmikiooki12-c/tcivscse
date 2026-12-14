@@ -95,7 +95,7 @@ function back() {
       <AppIcon name="lock" :size="32" />
       <p v-if="isSchoolMember">你沒有權限看這則公告。</p>
       <p v-else>這則公告只給校內同學看（也可能已經被刪除），請用學校帳號登入後再看一次。</p>
-      <RouterLink v-if="!isSchoolMember" to="/more" class="btn btn--ghost login-link">前往登入</RouterLink>
+      <RouterLink v-if="!isSchoolMember" to="/login" class="btn btn--ghost login-link">前往登入</RouterLink>
     </div>
 
     <div v-else-if="status === 'error'" class="empty">

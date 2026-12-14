@@ -1,24 +1,28 @@
 <script setup>
-// 網站上方的導覽列。左邊只放 logo；電腦右邊是文字連結，觸控手機只有 logo（分頁在底部導覽列）。
-// 右上角有登入（學校帳號）；登入後顯示看得出來的班級（或「我的帳號」），科幹另外多一個「後台」。
+// 網站上方的導覽列。
+//   左邊：頭像（點了打開選單：我的帳號、後台、資訊科的其他頁面，取代以前的「更多」）＋ logo
+//   中間（電腦）：文字連結；觸控手機的分頁在底部導覽列
+//   右邊：解題系統（OJ，外部網站）＋ 黑底／白底切換
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/stores/auth'
-import { studentClassOf } from '@/utils/studentClass'
 import LogoMark from '@/components/LogoMark.vue'
+import UserAvatar from '@/components/UserAvatar.vue'
+import AccountMenu from '@/components/AccountMenu.vue'
 import { useTheme } from '@/stores/theme'
+import { OJ_URL } from '@/constants/platforms'
 
 const route = useRoute()
-const { state: authState, isAvailable, isSignedIn, isOfficer } = useAuth()
-const account = computed(() => (isSignedIn.value ? studentClassOf(authState.user.email)?.name || '我的帳號' : '登入'))
+const { state: authState, isSignedIn, isOfficer } = useAuth()
 const { theme, toggleTheme } = useTheme()
+const menuOpen = ref(false)
 
 const links = computed(() => [
   { to: '/', label: '首頁' },
   { to: '/calendar', label: '行事曆' },
   { to: '/news', label: '公告' },
   { to: '/council', label: '科學會' },
-  { to: '/more', label: '更多' },
+  { to: '/sig', label: '共學社群' },
   ...(isOfficer.value ? [{ to: '/admin', label: '後台' }] : [])
 ])
 
@@ -39,6 +43,23 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 <template>
   <header class="site-header" :class="{ 'is-scrolled': scrolled }">
     <div class="inner">
+      <!-- 頭像：打開選單（我的帳號、後台、資訊科的其他頁面） -->
+      <button
+        type="button"
+        class="avatar-btn"
+        :aria-expanded="menuOpen"
+        :aria-label="isSignedIn ? `${authState.user.displayName}：打開選單` : '打開選單（登入、資訊科的其他頁面）'"
+        :data-cursor="isSignedIn ? '我的帳號' : '選單'"
+        @click="menuOpen = true"
+      >
+        <UserAvatar
+          :photo="authState.photo"
+          :google-photo="authState.user?.googlePhoto"
+          :name="authState.user?.displayName"
+          :size="34"
+        />
+      </button>
+
       <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁" data-cursor="首頁">
         <span class="mark"><LogoMark :size="34" /></span>
       </RouterLink>
@@ -56,17 +77,11 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         </RouterLink>
       </nav>
 
-      <!-- 登入：沒登入是「登入」，登入後是自己的班級；都連到 /login（登入／我的帳號） -->
-      <RouterLink
-        v-if="isAvailable"
-        :to="{ name: 'login' }"
-        class="account"
-        :class="{ 'is-in': isSignedIn }"
-        :aria-current="route.name === 'login' ? 'page' : undefined"
-        :data-cursor="isSignedIn ? '我的帳號' : '用學校帳號登入'"
-      >
-        {{ account }}
-      </RouterLink>
+      <!-- 解題系統（另一組做的外部網站，跟科網同一個帳號），從哪一頁都能直接去 -->
+      <a :href="OJ_URL" target="_blank" rel="noopener" class="oj" data-cursor="開啟解題系統 ↗">
+        <span class="oj-full">解題系統</span><span class="oj-short">OJ</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7" /></svg>
+      </a>
 
       <!-- 黑底／白底切換：太陽 ↔ 月亮。白底時是太陽（按了變黑底），黑底時是月亮 -->
       <button
@@ -91,6 +106,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
       </button>
     </div>
   </header>
+  <AccountMenu :open="menuOpen" @close="menuOpen = false" />
 </template>
 
 <style scoped>
@@ -153,29 +169,70 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 }
 
 /* 太陽 ↔ 月亮：太陽的光芒轉一圈收起來，圓心變大，被另一個圓「咬」掉一口變成月亮 */
-/* 登入／帳號：小的外框按鈕，跟主題按鈕排在一起 */
-.account {
+/* 頭像按鈕：點了打開選單 */
+.avatar-btn {
+  display: grid;
+  place-items: center;
   flex: none;
-  padding: 5px 14px;
+  width: 40px;
+  height: 40px;
+  margin-left: -3px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transition: transform var(--dur-2) var(--ease-spring);
+}
+.avatar-btn:active {
+  transform: scale(0.9);
+}
+.avatar-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.avatar-btn + .brand {
+  margin-left: -12px;
+}
+
+/* 解題系統：小的外框按鈕，跟主題按鈕排在一起；窄手機只寫「OJ」 */
+.oj {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 5px 12px 5px 14px;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
-  transition: box-shadow var(--dur-1), color var(--dur-1);
+  transition: box-shadow var(--dur-1);
 }
-.account:hover,
-.account[aria-current='page'] {
+.oj:hover {
   box-shadow: inset 0 0 0 1px var(--ink);
 }
-/* 跟右邊的主題按鈕靠近一點（.inner 的 gap 是給文字連結的） */
-.account + .theme-btn {
-  margin-left: -16px;
+.oj svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.account.is-in {
-  font-weight: 500;
-  color: var(--ink-2);
+.oj-short {
+  display: none;
+}
+@media (max-width: 374.98px) {
+  .oj-full {
+    display: none;
+  }
+  .oj-short {
+    display: inline;
+  }
+}
+/* 跟右邊的主題按鈕靠近一點（.inner 的 gap 是給文字連結的） */
+.oj + .theme-btn {
+  margin-left: -16px;
 }
 .theme-btn {
   display: grid;
@@ -239,6 +296,12 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .links {
   display: flex;
   gap: 32px;
+}
+/* 電腦視窗不夠寬時：連結排緊一點，才放得下解題系統和主題按鈕 */
+@media (max-width: 1099.98px) {
+  .links {
+    gap: 22px;
+  }
 }
 /* 電腦把視窗拉窄時：連結排緊一點，太窄就收掉網站名稱 */
 @media (max-width: 899.98px) {

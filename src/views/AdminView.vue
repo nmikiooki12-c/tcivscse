@@ -12,6 +12,7 @@ import AdminTeachers from '@/components/admin/AdminTeachers.vue'
 import AdminContent from '@/components/admin/AdminContent.vue'
 import AdminBackup from '@/components/admin/AdminBackup.vue'
 import AdminReports from '@/components/admin/AdminReports.vue'
+import AdminStudents from '@/components/admin/AdminStudents.vue'
 import { lastBackup, daysSinceBackup, REMIND_DAYS } from '@/utils/backupReminder'
 
 // 路由守衛（router/index.js）先擋一次；真正的限制在 firestore.rules
@@ -34,6 +35,7 @@ const tabs = computed(() => [
   { key: 'reports', label: '問題回報', component: AdminReports },
   ...(isAdmin.value
     ? [
+        { key: 'students', label: '學生名單', component: AdminStudents },
         { key: 'roles', label: '權限', component: AdminRoles },
         { key: 'backup', label: '備份', component: AdminBackup }
       ]

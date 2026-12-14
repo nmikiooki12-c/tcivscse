@@ -38,24 +38,25 @@
 - 歷屆科幹、團體照不在 Firestore：寫在 `src/constants/officers.js`（取自科學會 IG 幹介），照片在 `public/images/officers/`、`public/images/council/`
 - 資訊科班級課表不在 Firestore：`scripts/fetch-timetable.mjs` 從學校課表網站（https://ns.tcivs.tc.edu.tw/html2100/index_class.htm ，Big5、照座標排的網頁）抓資訊科六個班存成 `src/data/timetable.json`，每天部署時更新。登入的同學依帳號看出班級（`src/utils/studentClass.js`：u31 高三、u41 高二、u51 高一，接著 06 甲、07 乙；後面幾碼還沒確認，不看），首頁「今天」照該班課表顯示，時間用作息表（content/bell）
 - 學校行事曆不在 Firestore：`scripts/fetch-calendar.mjs` 從教務處公開 Google 日曆（reg@tcivs.tc.edu.tw）抓下來存成 `src/data/school-calendar.json`，每天部署時更新，前台和後台新增的 events 合併顯示（同一天同名以後台的為準）
-- `users/{uid}`：email, displayName, role, createdAt
+- `users/{uid}`：email, displayName, role, createdAt, photo（自己在「我的帳號」換的頭像，256×256 JPEG data 網址，規則限制 60,000 字元；空的就用 Google 帳號的頭像。只有自己和管理員看得到）
 
 ## 頁面
-導覽固定 5 格：首頁、行事曆、公告、科學會、更多（電腦在上方；手機在底部，只有觸控裝置才有底部導覽列）
+導覽固定 5 格：首頁、行事曆、公告、科學會、共學社群（電腦在上方；手機在底部，只有觸控裝置才有底部導覽列）。上方導覽列最左邊是頭像（點了打開選單，取代以前的「更多」：我的帳號、後台、登出，以及競賽成績、科系簡介、新生專區、教師團隊、常用連結，`src/components/AccountMenu.vue`），右邊有「解題系統 ↗」直接到 OJ（窄手機寫「OJ」）和黑底／白底切換
 
 - **首頁** `/`：統測倒數（最上方，數字要大）→ 今天（登入而且看得出班級的同學，照自己班的課表：現在／下一節上什麼、今天的課）→ 這週 → 共學社群（解題系統的入口和教學連結，放在上面比較顯眼）→ 近期事項 3 到 5 則（每則顯示「剩 N 天」）→ 置頂公告
 - **行事曆** `/calendar`：可切換月曆和清單；考試、活動、放假用三種顏色區分，畫面上要有色塊說明
 - **公告** `/news`，以及單篇公告 `/news/:id`：有分類篩選，置頂的排最前面
 - **科學會** `/council`：最上面是團體照，下面用分頁切換「本屆科幹／活動紀錄／歷屆科幹」（記在 `?tab=`）。科幹每位都點得進去 `/council/:id`（去背大頭照、幹介貼文連結）；活動紀錄是行事曆裡類型是「活動」且已結束的事項，依學年度分組；歷屆科幹是 IG 幹介封面。選舉專區暫時不做
-- **更多** `/more`：最上面是目錄（共學社群、競賽成績、科系簡介、新生專區、教師團隊），下面是常用連結（不放課表和校務系統）、教師團隊、新生專區（不放 Q&A）、科系簡介（含課程規劃、升學率，整理自資訊科官網，在 `src/constants/about.js`）。不放作息時間和資訊大樓
-- **共學社群** `/sig`（從更多頁進去）：SIG 底下三塊——學習資源、共學平台、解題系統（OJ）。解題系統已上線（https://judge.tcivs.org），另外兩塊顯示「即將推出」。內容在 `src/constants/platforms.js`，上線後填網址。頁內有「解題系統怎麼用」教學（`#oj-guide`：用科網帳號登入、送出、結果代碼、常見問題，內容在 `platforms.js` 的 `OJ_GUIDE`）。首頁、頁尾也有共學社群的入口。外部學習網站（科內解題系統、ZeroJudge、APCS、運算思維挑戰賽）放在更多頁的常用連結
-- **競賽成績** `/awards`（從更多頁進去）：工科技藝競賽（電腦軟體設計、電腦修護）和全國技能競賽（分區賽／全國賽），依職類整理，資料在 `src/constants/competitions.js`（整理自資訊科官網），新成績加在那裡
+- **關於資訊科** `/more`（以前叫「更多」，不在導覽列，從頭像選單的各項目進來）：最上面是目錄（共學社群、競賽成績、科系簡介、新生專區、教師團隊），下面是常用連結（不放課表和校務系統）、教師團隊、新生專區（不放 Q&A）、科系簡介（含課程規劃、升學率，整理自資訊科官網，在 `src/constants/about.js`）。不放作息時間和資訊大樓
+- **共學社群** `/sig`（導覽列第 5 格）：SIG 底下三塊——學習資源、共學平台、解題系統（OJ）。解題系統已上線（https://judge.tcivs.org），另外兩塊顯示「即將推出」。內容在 `src/constants/platforms.js`，上線後填網址。頁內有「解題系統怎麼用」教學（`#oj-guide`：用科網帳號登入、送出、結果代碼、常見問題，內容在 `platforms.js` 的 `OJ_GUIDE`）。首頁、頁尾也有共學社群的入口。外部學習網站（科內解題系統、ZeroJudge、APCS、運算思維挑戰賽）放在更多頁的常用連結
+- **競賽成績** `/awards`（從頭像選單進去）：工科技藝競賽（電腦軟體設計、電腦修護）和全國技能競賽（分區賽／全國賽），依職類整理，資料在 `src/constants/competitions.js`（整理自資訊科官網），新成績加在那裡
 - **程式裡的公告**：`src/constants/site-news.js` 的公告（id 用 site- 開頭）會跟 Firestore 的公告合併顯示，用在競賽成績這類一定要有的公告
-- **登入**：右上角有「登入」（手機、電腦都有），連到 `/login`。只收學校帳號，第一次登入的人是 student。登入後按鈕變成看得出來的班級（或「我的帳號」），`/login` 變成「我的帳號」頁（班級、身分、登出，科幹有「進後台」）。科幹打開 `/admin` 沒登入會被帶到 `/login?next=`，登入後回後台
+- **登入**：點左上角的頭像（沒登入是人形線條），選單最上面有「用學校帳號登入」，連到 `/login`。只收學校帳號，第一次登入的人是 student。登入後頭像換成自己的（自己換的 → Google 頭像 → 名字第一個字），`/login` 變成「我的帳號」頁（換頭像、班級、身分、登出，科幹有「進後台」）。科幹打開 `/admin` 沒登入會被帶到 `/login?next=`，登入後回後台
 - **加到主畫面提示**：觸控手機第一次來、不是從主畫面打開時，6 秒後從底部升起說明（`src/components/InstallPrompt.vue`，iPhone／Android 步驟不同、附示意圖），「之後再說」14 天內不再出現
 - **內部測試**（`src/constants/beta.js`，2026-12-14 08:00 到 12-16 16:00）：開始前和結束後一般人只看到「等待中」／「已結束」頁，管理員不受影響（上面一條「管理員模式」）；測試期間一定要登入，最上面一條「目前正在進行內部測試」＋「回報問題」（存在 `reports/{id}`：uid, email, kind（bug/idea/other）, text, page, device, status（open/done）, createdAt, shots（截圖 id 清單，最多 3 張，圖在 `reports/{id}/shots/{shotId}`，只有 data 欄位）；學生只能送、科幹看得到、admin 能刪），後台「問題回報」分頁看。本機 `npm run dev` 不受影響，網址加 `?beta=before／during／after` 看效果。正式開放時把 `ENABLED` 改成 false。測試清單在 `內測/`
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）
   - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象、內文插入圖片）、行事曆（學校行事曆自動同步＋科學會自己的活動）、活動紀錄（好幾張照片，選一張當封面）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、科系簡介）
+  - 「學生名單」分頁只有 admin 看得到：登入過的人數、各班人數、名單（頭像、名字、email、班級、第一次登入日），可以依班級篩選、用名字或 email 找（規則只允許 admin 列出 users）
   - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role；只有一位管理員時提醒再加一位
   - 「備份」分頁只有 admin 看得到：下載加密的備份檔、從備份勾選還原（`src/utils/backup.js`、格式在 `src/utils/backupFormat.js`）。超過 14 天沒備份，後台最上面提醒（`src/utils/backupReminder.js`，記在裝置上）。每週自動備份（`.github/workflows/backup.yml` ＋ `scripts/backup-firestore.mjs`）是選用的，要另外設定唯讀服務帳號
 - **分享預覽**：部署時 `scripts/make-share-pages.mjs` 替每篇公開公告做 `dist/news/{id}.html`（og 標籤、第一張圖當預覽圖），`firebase.json` 開了 cleanUrls；校內公告不做

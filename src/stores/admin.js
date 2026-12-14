@@ -169,6 +169,15 @@ export async function listStaff() {
   return snap.docs.map(mapUser).sort((a, b) => a.email.localeCompare(b.email))
 }
 
+/** 後台「學生名單」：所有登入過的人（規則只允許 admin 列出） */
+export async function listAllUsers() {
+  const snap = await getDocs(collection(db, 'users'))
+  return snap.docs.map((s) => {
+    const d = s.data()
+    return { ...mapUser(s), photo: d.photo ?? '', createdAt: d.createdAt?.toDate?.() ?? null }
+  })
+}
+
 export function setUserRole(uid, role) {
   return updateDoc(doc(db, 'users', uid), { role })
 }

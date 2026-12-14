@@ -223,6 +223,25 @@ describe('學生', () => {
   it('看不到別人的 users 文件', async () => {
     await assertFails(getDoc(doc(dbAs('student'), 'users', 'officer1')))
   })
+
+  it('可以換自己的頭像（壓好的 JPEG），也可以改回空白（用 Google 頭像）', async () => {
+    const db = dbAs('student')
+    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { photo: 'data:image/jpeg;base64,' + 'A'.repeat(40000) }))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { photo: '' }))
+  })
+
+  it('頭像太大、不是 JPEG、外部網址、換別人的頭像都被擋', async () => {
+    const db = dbAs('student')
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { photo: 'data:image/jpeg;base64,' + 'A'.repeat(60000) }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { photo: 'data:image/svg+xml;base64,PHN2Zz4=' }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { photo: 'https://evil.example/a.jpg' }))
+    await assertFails(updateDoc(doc(db, 'users', 'officer1'), { photo: '' }))
+    await assertFails(updateDoc(doc(dbAs('outsider'), 'users', 'outsider1'), { photo: '' }))
+  })
+
+  it('換頭像時不能順便改 role', async () => {
+    await assertFails(updateDoc(doc(dbAs('student'), 'users', 'student1'), { photo: '', role: 'admin' }))
+  })
 })
 
 describe('科幹', () => {
@@ -283,6 +302,13 @@ describe('管理員', () => {
 
   it('學生不能列出使用者', async () => {
     await assertFails(getDocs(collection(dbAs('student'), 'users')))
+  })
+
+  it('後台學生名單：只有管理員能列出所有使用者，科幹、訪客都不行', async () => {
+    await assertSucceeds(getDocs(collection(dbAs('admin'), 'users')))
+    await assertFails(getDocs(collection(dbAs('officer'), 'users')))
+    await assertFails(getDocs(collection(guestDb(), 'users')))
+    await assertFails(getDoc(doc(dbAs('officer'), 'users', 'student1')))
   })
 })
 

@@ -1520,3 +1520,8 @@ body::after {
     user-select: text;
   }
 }
+
+/* 左上角頭像選單打開時，後面的頁面不要跟著捲 */
+html.menu-open {
+  overflow: hidden;
+}

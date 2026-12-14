@@ -3,7 +3,7 @@
 // 內容在 src/constants/platforms.js（SIG_MODULES）。
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
-import { SIG_MODULES, OJ_GUIDE } from '@/constants/platforms'
+import { SIG_MODULES, OJ_GUIDE, OJ_URL } from '@/constants/platforms'
 import { safeUrl } from '@/utils/safeUrl'
 </script>
 
@@ -31,7 +31,7 @@ import { safeUrl } from '@/utils/safeUrl'
       <section id="oj-guide" v-reveal class="section">
         <div class="section-head">
           <h2 class="section-title">解題系統怎麼用<span class="tag num">How to</span></h2>
-          <a href="https://judge.tcivs.org" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題</a>
+          <a :href="OJ_URL" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題</a>
         </div>
         <ol class="steps">
           <li v-for="(s, i) in OJ_GUIDE.steps" :key="s.title">

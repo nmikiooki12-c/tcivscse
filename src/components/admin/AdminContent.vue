@@ -153,7 +153,7 @@ const KIND_OPTIONS = [
 <template>
   <section aria-label="網站內容管理">
     <p class="intro">
-      「更多」頁和首頁用到的內容。每個區塊改完各自按「儲存」，網站馬上更新；改壞了可以按「恢復預設」。
+      「關於資訊科」頁和首頁用到的內容。每個區塊改完各自按「儲存」，網站馬上更新；改壞了可以按「恢復預設」。
     </p>
     <p v-if="status === 'loading'" class="empty">載入中…</p>
 
@@ -164,7 +164,7 @@ const KIND_OPTIONS = [
           <h2 class="section-title">作息時間</h2>
           <span class="state" :class="{ 'is-custom': custom.bell }">{{ custom.bell ? '已修改' : '預設內容' }}</span>
         </div>
-        <p class="hint">首頁的「現在第幾節」和終端機的 <code>bell</code> 會用（「更多」頁不顯示作息表）。順序要從早排到晚。</p>
+        <p class="hint">首頁的「現在第幾節」和終端機的 <code>bell</code> 會用（「關於資訊科」頁不顯示作息表）。順序要從早排到晚。</p>
         <ListEditor
           v-model="draft.bell"
           add-label="新增一段"
@@ -189,7 +189,7 @@ const KIND_OPTIONS = [
           <h2 class="section-title">常用連結</h2>
           <span class="state" :class="{ 'is-custom': custom.links }">{{ custom.links ? '已修改' : '預設內容' }}</span>
         </div>
-        <p class="hint">顯示在首頁、「更多」頁和頁尾。科學會 IG 在「行事曆」分頁的首頁設定。</p>
+        <p class="hint">顯示在首頁、「關於資訊科」頁、左上角選單和頁尾。科學會 IG 在「行事曆」分頁的首頁設定。</p>
         <ListEditor
           v-model="draft.links"
           add-label="新增連結"

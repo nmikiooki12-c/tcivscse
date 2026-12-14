@@ -6,7 +6,7 @@ import { saveTeacher, deleteTeacher, importTeachers, errorMessage } from '@/stor
 import { defaultTeachers, TEACHERS_SOURCE } from '@/constants/teachers'
 import PhotoField from './PhotoField.vue'
 
-// 老師介紹：「更多」頁的教師團隊。Firestore 還沒有資料時，網站顯示資訊科官網抄來的預設名單
+// 老師介紹：「關於資訊科」頁的教師團隊。Firestore 還沒有資料時，網站顯示資訊科官網抄來的預設名單
 const notify = inject('notify')
 const { teachers, retired, all, usingDefault, status } = useTeachers()
 
@@ -101,7 +101,7 @@ const groups = computed(() => [
     </div>
 
     <div class="admin-bar">
-      <p>「更多」頁的教師團隊。老師退休或離校，編輯時勾「已退休／離校」就好，不用刪除。</p>
+      <p>「關於資訊科」頁的教師團隊。老師退休或離校，編輯時勾「已退休／離校」就好，不用刪除。</p>
       <button class="btn" :disabled="usingDefault" @click="startNew">＋ 新增老師</button>
     </div>
 

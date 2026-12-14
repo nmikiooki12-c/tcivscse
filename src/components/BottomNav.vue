@@ -15,7 +15,7 @@ const tabs = [
   { key: 'calendar', to: '/calendar', label: '行事曆' },
   { key: 'news', to: '/news', label: '公告' },
   { key: 'council', to: '/council', label: '科學會' },
-  { key: 'more', to: '/more', label: '更多' }
+  { key: 'sig', to: '/sig', label: '共學社群' }
 ]
 
 // /news/:id 也算在「公告」；後台等其他頁面沒有對應的分頁，膠囊就淡掉
@@ -64,8 +64,10 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
             <circle cx="12" cy="8" r="3.6" />
             <path d="M5 20a7 7 0 0 1 14 0z" />
           </template>
+          <!-- 共學社群：一本打開的書，中間的書脊是線 -->
           <template v-else>
-            <circle cx="7" cy="7" r="2.4" /><circle cx="17" cy="7" r="2.4" /><circle cx="7" cy="17" r="2.4" /><circle cx="17" cy="17" r="2.4" />
+            <path d="M12 6.6C9.9 5.1 7.3 4.6 4 4.9v13.4c3.3-.3 5.9.2 8 1.7 2.1-1.5 4.7-2 8-1.7V4.9c-3.3-.3-5.9.2-8 1.7z" />
+            <path class="line" d="M12 6.6V20" />
           </template>
         </svg>
         <span class="label">{{ tab.label }}</span>

@@ -19,8 +19,8 @@ const { announcements } = useAnnouncements()
 const { settings } = useSettings()
 const { officers, term } = useOfficers()
 
-const PAGES = { home: '/', calendar: '/calendar', news: '/news', council: '/council', more: '/more' }
-const PAGE_LABEL = { home: '首頁', calendar: '行事曆', news: '公告', council: '科學會', more: '更多' }
+const PAGES = { home: '/', calendar: '/calendar', news: '/news', council: '/council', sig: '/sig', more: '/more' }
+const PAGE_LABEL = { home: '首頁', calendar: '行事曆', news: '公告', council: '科學會', sig: '共學社群', more: '關於資訊科' }
 
 // 每一行輸出：{ kind: 'in' | 'out' | 'err' | 'dim' | 'ok', text, tone?, to? }
 const lines = ref([])

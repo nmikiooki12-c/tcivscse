@@ -60,6 +60,12 @@ service cloud.firestore {
         && d.data.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
     }
 
+    // 自己的頭像（「我的帳號」換的）：在瀏覽器裁成 256×256 的 JPEG，最多 60,000 字元（約 45 KB）；空字串 = 用 Google 頭像
+    function validAvatar(value) {
+      return value == ''
+        || (value is string && value.size() <= 60000 && value.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
+    }
+
     function validImageList(value, maxCount) {
       return value is list && value.size() <= maxCount;
     }
@@ -324,12 +330,13 @@ service cloud.firestore {
         && validTitle(request.resource.data.displayName)
         && request.resource.data.createdAt == request.time;
 
-      // 自己只能改 displayName；只有 admin 能改「別人」的 role（避免最後一位 admin 把自己降級）
+      // 自己只能改 displayName 和頭像（photo）；只有 admin 能改「別人」的 role（避免最後一位 admin 把自己降級）
       allow update: if (
           isSchool()
           && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo'])
           && validTitle(request.resource.data.displayName)
+          && validAvatar(request.resource.data.get('photo', ''))
         ) || (
           isAdmin()
           && request.auth.uid != uid

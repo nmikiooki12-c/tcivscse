@@ -22,9 +22,9 @@ function loadImage(file) {
 
 /**
  * width / height：輸出大小，預設 400×400（大頭照）。活動紀錄的封面用 800×450（16:9）。
- * 都是從原圖正中間裁出同樣比例再縮小。
+ * 都是從原圖正中間裁出同樣比例再縮小。maxChars：壓到幾個字元以內（自己的頭像用 256×256、50,000 字元）。
  */
-export async function compressImage(file, { width = SIZE, height = SIZE } = {}) {
+export async function compressImage(file, { width = SIZE, height = SIZE, maxChars = MAX_CHARS } = {}) {
   if (!file.type.startsWith('image/')) throw new Error('請選擇圖片檔（JPG、PNG）')
   const img = await loadImage(file)
   // 從中間裁出要的比例（大頭照通常人在中間）
@@ -47,7 +47,7 @@ export async function compressImage(file, { width = SIZE, height = SIZE } = {}) 
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h)
     for (const quality of [0.85, 0.75, 0.65, 0.55]) {
       const dataUrl = canvas.toDataURL('image/jpeg', quality)
-      if (dataUrl.length <= MAX_CHARS) return dataUrl
+      if (dataUrl.length <= maxChars) return dataUrl
     }
     w = Math.round(w * 0.8)
   }

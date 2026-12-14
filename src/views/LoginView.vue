@@ -3,12 +3,14 @@
 // 第一次登入的人身分是「學生」（users/{uid}.role，規則禁止自己改）。
 // 登入後：看得出班級的同學，首頁「今天」會照自己班的課表；科幹可以進後台。
 // 後台沒登入時也會帶到這裡（網址有 ?next=），登入成功而且是科幹就回到原本要去的頁面。
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
-import { useAuth, signIn, signOut } from '@/stores/auth'
+import UserAvatar from '@/components/UserAvatar.vue'
+import { useAuth, signIn, signOut, setMyPhoto } from '@/stores/auth'
 import { SCHOOL_DOMAIN } from '@/constants/school'
 import { studentClassOf } from '@/utils/studentClass'
+import { compressImage } from '@/utils/compressImage'
 
 const route = useRoute()
 const router = useRouter()
@@ -16,6 +18,42 @@ const { state, isAvailable, isSignedIn, isOfficer } = useAuth()
 
 const ROLE_NAME = { student: '學生', officer: '科幹', admin: '管理員' }
 const myClass = computed(() => studentClassOf(state.user?.email))
+
+// 換頭像：在瀏覽器裁成正方形、縮到 256×256 再存（規則限制 60,000 字元）。
+// 只有自己（左上角）和管理員（後台學生名單）看得到。
+const photoInput = ref(null)
+const photoBusy = ref(false)
+const photoMsg = ref('')
+async function pickPhoto(e) {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (!file) return
+  photoBusy.value = true
+  photoMsg.value = ''
+  try {
+    const dataUrl = await compressImage(file, { width: 256, height: 256, maxChars: 50000 })
+    await setMyPhoto(dataUrl)
+    photoMsg.value = '頭像換好了'
+  } catch (err) {
+    console.error(err)
+    photoMsg.value = err.code === 'permission-denied' ? '現在還存不了頭像，請晚一點再試。' : err.message || '換頭像失敗，請再試一次。'
+  } finally {
+    photoBusy.value = false
+  }
+}
+async function useGooglePhoto() {
+  photoBusy.value = true
+  photoMsg.value = ''
+  try {
+    await setMyPhoto('')
+    photoMsg.value = state.user.googlePhoto ? '改回 Google 帳號的頭像了' : '已移除，改成顯示名字的第一個字'
+  } catch (err) {
+    console.error(err)
+    photoMsg.value = '沒有改成功，請再試一次。'
+  } finally {
+    photoBusy.value = false
+  }
+}
 
 // 從後台被帶過來的（有 ?next=）：登入成功、而且是科幹以上，就回到原本要去的頁面
 watch(
@@ -40,6 +78,23 @@ watch(
       <section class="section login">
         <div class="section-head"><h2 class="section-title">{{ isSignedIn ? '已登入' : '用學校帳號登入' }}</h2></div>
         <template v-if="isSignedIn">
+          <div class="photo-row">
+            <UserAvatar :photo="state.photo" :google-photo="state.user.googlePhoto" :name="state.user.displayName" :size="88" />
+            <div class="photo-text">
+              <p class="photo-title">頭像</p>
+              <p class="muted photo-note">{{ state.photo ? '你自己換的' : state.user.googlePhoto ? '目前是 Google 帳號的頭像' : '目前是名字的第一個字' }}・只有你和管理員看得到</p>
+              <div class="photo-actions">
+                <button type="button" class="btn btn--sm" :disabled="photoBusy" @click="photoInput.click()">
+                  {{ photoBusy ? '處理中…' : '換頭像' }}
+                </button>
+                <button v-if="state.photo" type="button" class="btn btn--sm btn--plain" :disabled="photoBusy" @click="useGooglePhoto">
+                  {{ state.user.googlePhoto ? '改回 Google 頭像' : '移除' }}
+                </button>
+                <input ref="photoInput" type="file" accept="image/*" hidden @change="pickPhoto" />
+              </div>
+              <p v-if="photoMsg" class="photo-msg" role="status">{{ photoMsg }}</p>
+            </div>
+          </div>
           <ul class="entries entries--ruled facts">
             <li class="entry">
               <span class="fact-label">帳號</span>
@@ -87,6 +142,33 @@ watch(
 }
 .facts {
   margin-top: 8px;
+}
+/* 頭像：大圖在左，說明和按鈕在右 */
+.photo-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.photo-title {
+  margin: 0;
+  font-weight: 800;
+}
+.photo-note {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+}
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.photo-msg {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-2);
 }
 .facts .entry {
   display: grid;

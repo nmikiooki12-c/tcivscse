@@ -4,6 +4,9 @@
 // 架構原則見 CLAUDE.md「之後的平台」：
 // - 解題系統由另一組製作，架在別台機器；帳號跟科網共用（學校 Google 帳號），除此之外跟科網分開；科網只放連結
 // - 共學平台開放學生登入後使用，權限要重新設計
+// 解題系統的網址：上方導覽列的「解題系統」、共學社群頁都用這個
+export const OJ_URL = 'https://judge.tcivs.org'
+
 export const SIG_MODULES = [
   {
     id: 'resources',

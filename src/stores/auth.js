@@ -7,14 +7,15 @@ import {
   getRedirectResult,
   signOut as firebaseSignOut
 } from 'firebase/auth'
-import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
+import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
 import { auth, db, isFirebaseReady, useEmulator } from '@/firebase'
 import { SCHOOL_DOMAIN, isSchoolEmail } from '@/constants/school'
 
 // 這裡的檢查只影響畫面，真正的權限一律由 firestore.rules 決定。
 const state = reactive({
-  user: null, // { uid, email, displayName }
+  user: null, // { uid, email, displayName, googlePhoto }
   role: null, // 'student' | 'officer' | 'admin'；未登入為 null
+  photo: '', // 自己換的頭像（users/{uid}.photo，data:image）；沒換就用 Google 頭像
   ready: false, // 第一次確認登入狀態完成
   busy: false,
   error: ''
@@ -54,11 +55,13 @@ function watchRole(uid) {
       doc(db, 'users', uid),
       (snap) => {
         state.role = snap.data()?.role ?? null
+        state.photo = snap.data()?.photo ?? ''
         resolve()
       },
       (err) => {
         console.error(err)
         state.role = null
+        state.photo = ''
         resolve()
       }
     )
@@ -84,6 +87,7 @@ export function initAuth() {
     if (!user) {
       state.user = null
       state.role = null
+      state.photo = ''
       markReady()
       return
     }
@@ -96,7 +100,13 @@ export function initAuth() {
     }
 
     state.error = ''
-    state.user = { uid: user.uid, email: user.email, displayName: user.displayName || user.email }
+    state.user = {
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName || user.email,
+      // Google 帳號本身的大頭貼（只放 https 網址）；自己換過頭像就用 state.photo
+      googlePhoto: /^https:\/\//.test(user.photoURL || '') ? user.photoURL : ''
+    }
     try {
       await ensureUserDoc(user)
       await watchRole(user.uid)
@@ -141,6 +151,16 @@ export async function signOut() {
   if (!isFirebaseReady) return
   state.error = ''
   await firebaseSignOut(auth)
+}
+
+/**
+ * 換自己的頭像：dataUrl 是在瀏覽器裁成正方形、壓好的 JPEG（data:image/jpeg;base64,…）；
+ * 空字串 = 不用自己的，改回 Google 頭像。規則只允許改自己的 photo，大小有上限。
+ * 頭像只有自己（左上角）和管理員（後台學生名單）看得到。
+ */
+export async function setMyPhoto(dataUrl) {
+  if (!isFirebaseReady || !state.user) return
+  await updateDoc(doc(db, 'users', state.user.uid), { photo: dataUrl })
 }
 
 export function authReady() {
