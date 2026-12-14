@@ -1,5 +1,5 @@
 <script setup>
-// 圓形頭像：自己換的頭像 → Google 頭像 → 名字的第一個字；沒登入是一個人形線條。
+// 圓形頭像：自己換的頭像 → Google 頭像 → 名字的第一個字；沒登入、或自己選「不要頭像」是一個人形線條。
 // 圖片讀不到（Google 頭像過期之類）就退回名字的第一個字。
 import { computed, ref, watch } from 'vue'
 
@@ -12,7 +12,7 @@ const props = defineProps({
 
 const broken = ref(false)
 const src = computed(() => {
-  if (props.photo === 'none') return '' // 自己選「不要頭像」：只顯示名字的第一個字
+  if (props.photo === 'none') return '' // 自己選「不要頭像」：顯示空的頭像圖示
   if (props.photo && /^data:image\/(jpeg|png|webp);base64,/.test(props.photo)) return props.photo
   if (props.googlePhoto && /^https:\/\//.test(props.googlePhoto)) return props.googlePhoto
   return ''
@@ -20,7 +20,7 @@ const src = computed(() => {
 watch(src, () => (broken.value = false))
 
 // 名字的第一個字（中文名字取第一個字；英文、學號取第一個字母）
-const initial = computed(() => [...(props.name || '').trim()][0]?.toUpperCase() ?? '')
+const initial = computed(() => (props.photo === 'none' ? '' : [...(props.name || '').trim()][0]?.toUpperCase() ?? ''))
 </script>
 
 <template>
