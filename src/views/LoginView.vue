@@ -159,7 +159,7 @@ watch(
   <main class="page">
     <PageHero :title="isSignedIn ? '我的帳號' : '登入'">
       <p class="hero-lead">
-        用 @{{ SCHOOL_DOMAIN }} 學校帳號登入。登入後首頁會照<strong>你們班的課表</strong>顯示現在上什麼，解題系統也是同一個帳號。
+        用 @{{ SCHOOL_DOMAIN }} 學校帳號登入。登入後首頁會照<strong>{{ teacherName ? '您的課表' : '你們班的課表' }}</strong>顯示現在上什麼，解題系統也是同一個帳號。
       </p>
     </PageHero>
     <div class="sheet">
@@ -226,7 +226,7 @@ watch(
             </li>
             <li class="entry">
               <span class="fact-label">身分</span>
-              <span>{{ ROLE_NAME[state.role] || '讀取中…' }}</span>
+              <span>{{ state.role === 'student' && teacherName ? '老師' : ROLE_NAME[state.role] || '讀取中…' }}</span>
             </li>
           </ul>
           <div class="actions">
