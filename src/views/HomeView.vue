@@ -23,6 +23,7 @@ import TickerBand from '@/components/TickerBand.vue'
 import ScrollStatement from '@/components/ScrollStatement.vue'
 import ScrollRail from '@/components/ScrollRail.vue'
 import TerminalBox from '@/components/TerminalBox.vue'
+import { prettyNote } from '@/utils/note'
 import CountdownPicker from '@/components/CountdownPicker.vue'
 import LinkGroups from '@/components/LinkGroups.vue'
 import { usePrefs } from '@/stores/prefs'
@@ -396,7 +397,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 <span>{{ formatRange(e.start, e.end) }}</span>
               </span>
               <span class="entry-title">{{ e.title }}</span>
-              <span v-if="e.note" class="entry-sub">{{ e.note }}</span>
+              <span v-if="e.note" class="entry-sub">{{ prettyNote(e.note) }}</span>
               <span class="entry-aside num">
                 <template v-if="e.count.state === 'future'"><b>{{ e.count.days }}</b>天後</template>
                 <template v-else>{{ e.count.text }}</template>
@@ -637,6 +638,9 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   border-left: 1px solid var(--line);
 }
 @media (max-width: 519.98px) {
+  .cd-more {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .cd-item,
   .cd-item + .cd-item {
     grid-template-columns: minmax(0, 1fr) auto;

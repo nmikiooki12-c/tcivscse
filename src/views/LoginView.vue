@@ -440,7 +440,7 @@ watch(
   padding: 8px 0;
   cursor: pointer;
 }
-.toggle input[type='checkbox'] {
+.toggle input[type='checkbox']:not(.switch) {
   flex: none;
   width: 18px;
   height: 18px;

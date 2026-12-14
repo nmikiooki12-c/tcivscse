@@ -55,7 +55,10 @@ const choiceGroups = computed(() => {
     if (!groups.has(c.group)) groups.set(c.group, [])
     groups.get(c.group).push(c)
   }
-  return [...groups].map(([name, items]) => ({ name, items: items.slice(0, q ? 30 : 8) }))
+  const ORDER = ['常用', '考試', '放假', '活動', '其他']
+  return [...groups]
+    .sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]))
+    .map(([name, items]) => ({ name, items: items.slice(0, q ? 30 : 8) }))
 })
 
 function add(key) {
