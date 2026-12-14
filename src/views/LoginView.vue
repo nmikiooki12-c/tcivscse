@@ -3,13 +3,13 @@
 // 第一次登入的人身分是「學生」（users/{uid}.role，規則禁止自己改）。
 // 登入後：看得出班級的同學，首頁「今天」會照自己班的課表；科幹可以進後台。
 // 後台沒登入時也會帶到這裡（網址有 ?next=），登入成功而且是科幹就回到原本要去的頁面。
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
-import { useAuth, signIn, signOut, setMyPhoto } from '@/stores/auth'
+import { useAuth, signIn, signOut, setMyPhoto, updateMyProfile } from '@/stores/auth'
 import { SCHOOL_DOMAIN } from '@/constants/school'
-import { studentClassOf } from '@/utils/studentClass'
+import { CLASS_CHOICES, classOfUser, studentClassOf } from '@/utils/studentClass'
 import { compressImage } from '@/utils/compressImage'
 
 const route = useRoute()
@@ -17,10 +17,41 @@ const router = useRouter()
 const { state, isAvailable, isSignedIn, isOfficer } = useAuth()
 
 const ROLE_NAME = { student: '學生', officer: '科幹', admin: '管理員' }
-const myClass = computed(() => studentClassOf(state.user?.email))
+const myClass = computed(() => classOfUser(state.user?.email, state.classCode))
+const emailClass = computed(() => studentClassOf(state.user?.email))
+
+// 我的資料：名字（網站上顯示的，預設是 Google 帳號的名字）和班級（預設從帳號看）
+const NAME_MAX = 20
+const profile = reactive({ name: '', classCode: '' })
+const profileBusy = ref(false)
+const profileMsg = ref('')
+function loadProfile() {
+  profile.name = state.user?.displayName ?? ''
+  profile.classCode = state.classCode
+}
+watch(() => [state.user?.displayName, state.classCode], loadProfile, { immediate: true })
+const profileChanged = computed(
+  () => !!state.user && (profile.name.trim() !== state.user.displayName || profile.classCode !== state.classCode)
+)
+async function saveProfile() {
+  const name = profile.name.trim()
+  if (!name) return (profileMsg.value = '名字不能是空的')
+  if (name.length > NAME_MAX) return (profileMsg.value = `名字最多 ${NAME_MAX} 個字`)
+  profileBusy.value = true
+  profileMsg.value = ''
+  try {
+    await updateMyProfile({ displayName: name, classCode: profile.classCode })
+    profileMsg.value = '已儲存'
+  } catch (err) {
+    console.error(err)
+    profileMsg.value = err.code === 'permission-denied' ? '現在還存不了，請晚一點再試。' : '沒有存成功，請再試一次。'
+  } finally {
+    profileBusy.value = false
+  }
+}
 
 // 換頭像：在瀏覽器裁成正方形、縮到 256×256 再存（規則限制 60,000 字元）。
-// 只有自己（左上角）和管理員（後台學生名單）看得到。
+// 只有自己（右上角）和管理員（後台學生名單）看得到。
 const photoInput = ref(null)
 const photoBusy = ref(false)
 const photoMsg = ref('')
@@ -95,15 +126,30 @@ watch(
               <p v-if="photoMsg" class="photo-msg" role="status">{{ photoMsg }}</p>
             </div>
           </div>
+          <form class="profile" @submit.prevent="saveProfile">
+            <label class="field">
+              <span class="field-label">名字</span>
+              <input v-model="profile.name" class="input" :maxlength="NAME_MAX" autocomplete="nickname" />
+            </label>
+            <label class="field">
+              <span class="field-label">班級</span>
+              <select v-model="profile.classCode" class="input">
+                <option value="">{{ emailClass ? `照帳號：${emailClass.name}` : '照帳號（看不出是哪一班）' }}</option>
+                <option v-for="c in CLASS_CHOICES" :key="c.code" :value="c.code">{{ c.name }}</option>
+              </select>
+              <span class="field-hint muted">
+                {{ myClass ? `首頁「今天」會照${myClass.name}的課表` : '首頁照一般作息顯示' }}
+              </span>
+            </label>
+            <div class="profile-actions">
+              <button type="submit" class="btn btn--sm" :disabled="!profileChanged || profileBusy">{{ profileBusy ? '儲存中…' : '儲存' }}</button>
+              <span v-if="profileMsg" class="photo-msg" role="status">{{ profileMsg }}</span>
+            </div>
+          </form>
           <ul class="entries entries--ruled facts">
             <li class="entry">
               <span class="fact-label">帳號</span>
-              <span>{{ state.user.displayName }}<span class="muted">・{{ state.user.email }}</span></span>
-            </li>
-            <li class="entry">
-              <span class="fact-label">班級</span>
-              <span v-if="myClass">{{ myClass.name }}<span class="muted">・首頁「今天」會照這班的課表</span></span>
-              <span v-else class="muted">從帳號看不出是資訊科哪一班，首頁照一般作息顯示</span>
+              <span>{{ state.user.email }}</span>
             </li>
             <li class="entry">
               <span class="fact-label">身分</span>
@@ -169,6 +215,35 @@ watch(
   margin: 8px 0 0;
   font-size: 0.875rem;
   color: var(--ink-2);
+}
+.profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 559.98px) {
+  .profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.profile .field {
+  margin: 0;
+}
+.field-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.8125rem;
+}
+.profile-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.profile-actions .photo-msg {
+  margin: 0;
 }
 .facts .entry {
   display: grid;

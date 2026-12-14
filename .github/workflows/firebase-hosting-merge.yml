@@ -1,6 +1,6 @@
 # push 到 main 就自動部署到 Firebase Hosting（tcivs-cse.web.app）。
 # 先跑 firestore.rules 的測試，測試沒過就不會部署。每天凌晨也會自動部署一次，更新學校行事曆。
-# 只部署網站（Hosting）；firestore.rules 不會自動部署，要手動 `firebase deploy --only firestore:rules`（見 HANDOVER.md）。
+# 只部署網站（Hosting）；firestore.rules 由另一個流程 deploy-rules.yml 部署（規則有改才跑）。
 # 需要 GitHub repo 的 secret：FIREBASE_SERVICE_ACCOUNT_TCIVS_CSE（`firebase init hosting:github` 會自動建立）
 name: 部署到 Firebase Hosting
 

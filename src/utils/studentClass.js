@@ -8,6 +8,21 @@ export const GRADE_PREFIX = { u31: 3, u41: 2, u51: 1 }
 export const SECTION_CODE = { '06': { name: '甲', no: 1 }, '07': { name: '乙', no: 2 } }
 const GRADE_NAME = { 1: '一', 2: '二', 3: '三' }
 
+// 自己在「我的帳號」選的班級（users/{uid}.classCode，規則只接受這幾個）：帳號看不出來或看錯時用
+export const CLASS_CHOICES = [3, 2, 1].flatMap((grade) =>
+  Object.values(SECTION_CODE).map((s) => ({
+    grade,
+    section: s.name,
+    name: `資訊${GRADE_NAME[grade]}${s.name}`,
+    code: `C305${grade}0${s.no}`
+  }))
+)
+
+/** 先看自己選的班級，沒選就從帳號看 */
+export function classOfUser(email, classCode) {
+  return CLASS_CHOICES.find((c) => c.code === classCode) ?? studentClassOf(email)
+}
+
 export function studentClassOf(email) {
   const local = String(email || '').toLowerCase().split('@')[0]
   const grade = GRADE_PREFIX[local.slice(0, 3)]

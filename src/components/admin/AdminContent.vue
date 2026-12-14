@@ -189,7 +189,7 @@ const KIND_OPTIONS = [
           <h2 class="section-title">常用連結</h2>
           <span class="state" :class="{ 'is-custom': custom.links }">{{ custom.links ? '已修改' : '預設內容' }}</span>
         </div>
-        <p class="hint">顯示在首頁、「關於資訊科」頁、左上角選單和頁尾。科學會 IG 在「行事曆」分頁的首頁設定。</p>
+        <p class="hint">顯示在首頁、「關於資訊科」頁、右上角選單和頁尾。科學會 IG 在「行事曆」分頁的首頁設定。</p>
         <ListEditor
           v-model="draft.links"
           add-label="新增連結"

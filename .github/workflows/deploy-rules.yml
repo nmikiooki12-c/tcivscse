@@ -1,0 +1,57 @@
+# firestore.rules 改了、push 到 main，就先跑規則測試，通過才部署規則（2026-12-14 起負責人同意上線和部署直接做）。
+# 也可以在 GitHub 的 Actions 頁面手動按「Run workflow」重新部署一次。
+# 用的是自動部署網站的同一把服務帳號金鑰（secret：FIREBASE_SERVICE_ACCOUNT_TCIVS_CSE）。
+# 那個服務帳號要有「Firebase Rules 管理員」（roles/firebaserules.admin）權限才部署得了；
+# 沒有的話這一步會失敗，網站和舊規則照常運作，改用電腦手動部署（見 HANDOVER.md）。
+name: 部署資料庫規則
+
+on:
+  push:
+    branches: [main]
+    paths: ['firestore.rules']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-rules
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: 規則測試
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run test:rules
+
+  deploy:
+    name: 部署規則
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 部署 firestore.rules
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TCIVS_CSE }}
+        run: |
+          umask 077
+          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx firebase deploy --only firestore:rules --project tcivs-cse --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"

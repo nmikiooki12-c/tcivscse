@@ -196,9 +196,9 @@ IG 發了幹介貼文之後：後台 → 科幹資料 →「貼上名單」，�
 
 部署後手機上看到的還是舊版？PWA 會快取，把 App 完全關掉再打開，或是在瀏覽器重新整理一次就好。
 
-### firestore.rules：要手動部署，而且要先經過負責人同意
+### firestore.rules：push 後自動部署（測試通過才部署）
 
-規則決定誰能讀寫什麼，改錯可能讓任何人都能改公告，所以**不會**自動部署。
+規則決定誰能讀寫什麼，改錯可能讓任何人都能改公告，所以一定先跑規則測試。2026-12-14 起，`firestore.rules` 改了、push 到 main，GitHub Actions 的「部署資料庫規則」會先跑測試、通過才部署（`.github/workflows/deploy-rules.yml`）。這一步要網站部署用的服務帳號有「Firebase Rules 管理員」權限；如果它失敗，就照下面在電腦上手動部署。
 
 ```powershell
 npm run test:rules

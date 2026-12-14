@@ -1,6 +1,6 @@
 <script setup>
 // 網站上方的導覽列。
-//   左邊：頭像（點了打開選單：我的帳號、後台、資訊科的其他頁面，取代以前的「更多」）＋ logo
+//   左邊：logo；最右邊：頭像（點了打開選單：我的帳號、後台、資訊科的其他頁面，取代以前的「更多」）
 //   中間（電腦）：文字連結；觸控手機的分頁在底部導覽列
 //   右邊：解題系統（OJ，外部網站）＋ 黑底／白底切換
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -43,23 +43,6 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 <template>
   <header class="site-header" :class="{ 'is-scrolled': scrolled }">
     <div class="inner">
-      <!-- 頭像：打開選單（我的帳號、後台、資訊科的其他頁面） -->
-      <button
-        type="button"
-        class="avatar-btn"
-        :aria-expanded="menuOpen"
-        :aria-label="isSignedIn ? `${authState.user.displayName}：打開選單` : '打開選單（登入、資訊科的其他頁面）'"
-        :data-cursor="isSignedIn ? '我的帳號' : '選單'"
-        @click="menuOpen = true"
-      >
-        <UserAvatar
-          :photo="authState.photo"
-          :google-photo="authState.user?.googlePhoto"
-          :name="authState.user?.displayName"
-          :size="34"
-        />
-      </button>
-
       <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁" data-cursor="首頁">
         <span class="mark"><LogoMark :size="34" /></span>
       </RouterLink>
@@ -103,6 +86,23 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
             <path d="M12 1.5v2.2M12 20.3v2.2M1.5 12h2.2M20.3 12h2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" />
           </g>
         </svg>
+      </button>
+
+      <!-- 右上角頭像：打開選單（我的帳號、後台、資訊科的其他頁面） -->
+      <button
+        type="button"
+        class="avatar-btn"
+        :aria-expanded="menuOpen"
+        :aria-label="isSignedIn ? `${authState.user.displayName}：打開選單` : '打開選單（登入、資訊科的其他頁面）'"
+        :data-cursor="isSignedIn ? '我的帳號' : '選單'"
+        @click="menuOpen = true"
+      >
+        <UserAvatar
+          :photo="authState.photo"
+          :google-photo="authState.user?.googlePhoto"
+          :name="authState.user?.displayName"
+          :size="34"
+        />
       </button>
     </div>
   </header>
@@ -176,7 +176,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   flex: none;
   width: 40px;
   height: 40px;
-  margin-left: -3px;
+  margin-right: -3px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -190,8 +190,8 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   outline: 2px solid var(--brand);
   outline-offset: 1px;
 }
-.avatar-btn + .brand {
-  margin-left: -12px;
+.theme-btn + .avatar-btn {
+  margin-left: -14px;
 }
 
 /* 解題系統：小的外框按鈕，跟主題按鈕排在一起；窄手機只寫「OJ」 */
@@ -239,7 +239,6 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   place-items: center;
   width: 40px;
   height: 40px;
-  margin-right: -8px;
   padding: 0;
   border: 0;
   border-radius: 50%;

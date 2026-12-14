@@ -17,6 +17,8 @@ const H = 560
 const DANGER = 96 // 虛線的高度：球的頂端停在這條線上面太久就結束
 const MAX_LEVELS = 11
 const BEST_KEY = 'egg-merge-best'
+// 個別照片在球裡的放大倍數（預設 2.15，臉才不會太小）。有人的照片看起來太大，在這裡調小。
+const PHOTO_ZOOM = { 曾子瑜: 1.7 }
 
 // 合成順序：本屆科幹倒過來（最後一位最小），最多 11 級
 const levels = computed(() => {
@@ -226,9 +228,11 @@ function drawBall(ctx, x, y, level, s = 1, alpha = 1) {
   if (img && img.complete && img.naturalWidth) {
     ctx.save()
     ctx.clip()
-    // 照片裁成圓形，稍微放大一點，臉才不會太小
-    const side = r * 2.15
-    ctx.drawImage(img, x - side / 2, y - side / 2 + r * 0.08, side, side)
+    // 照片裁成圓形，稍微放大一點，臉才不會太小；調小的照片貼齊球的下緣，肩膀不會懸空
+    const zoom = PHOTO_ZOOM[l.name] ?? 2.15
+    const side = r * zoom
+    const top = zoom < 2.15 ? y + r * 1.02 - side : y - side / 2 + r * 0.08
+    ctx.drawImage(img, x - side / 2, top, side, side)
     ctx.restore()
   } else {
     ctx.fillStyle = colors.ink

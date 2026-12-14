@@ -26,7 +26,7 @@ import TerminalBox from '@/components/TerminalBox.vue'
 import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent, sigModules } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
 import { OJ_URL } from '@/constants/platforms'
-import { studentClassOf } from '@/utils/studentClass'
+import { classOfUser } from '@/utils/studentClass'
 
 const { settings, status: settingsStatus } = useSettings()
 const { events, status: eventsStatus } = useEvents()
@@ -82,7 +82,7 @@ const ojUrl = computed(() => safeUrl(SIG_MODULES.value.find((m) => m.id === 'oj'
 // ---------- 登入的同學：照自己班的課表 ----------
 // 班級從學校帳號看（src/utils/studentClass.js），課表是部署時從學校課表網站抓的（scripts/fetch-timetable.mjs）
 const { state: authState } = useAuth()
-const myClass = computed(() => studentClassOf(authState.user?.email))
+const myClass = computed(() => classOfUser(authState.user?.email, authState.classCode))
 const timetable = shallowRef(null)
 watch(
   myClass,

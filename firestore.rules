@@ -358,13 +358,15 @@ service cloud.firestore {
         && validTitle(request.resource.data.displayName)
         && request.resource.data.createdAt == request.time;
 
-      // 自己只能改 displayName 和頭像（photo）；只有 admin 能改「別人」的 role（避免最後一位 admin 把自己降級）
+      // 自己只能改名字（displayName）、頭像（photo）和班級（classCode，空的或資訊科六個班之一）；
+      // 只有 admin 能改「別人」的 role（避免最後一位 admin 把自己降級）
       allow update: if (
           isSchool()
           && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode'])
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
+          && request.resource.data.get('classCode', '') in ['', 'C30511', 'C30512', 'C30521', 'C30522', 'C30531', 'C30532']
         ) || (
           isAdmin()
           && request.auth.uid != uid

@@ -242,6 +242,16 @@ describe('學生', () => {
   it('換頭像時不能順便改 role', async () => {
     await assertFails(updateDoc(doc(dbAs('student'), 'users', 'student1'), { photo: '', role: 'admin' }))
   })
+
+  it('我的帳號：可以一起改名字和班級，班級只能選資訊科六個班或空白', async () => {
+    const db = dbAs('student')
+    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { displayName: '小明', classCode: 'C30521' }))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { classCode: '' }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C30599' }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { displayName: '' }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C30511', role: 'officer' }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { email: 'other@tcivs.tc.edu.tw' }))
+  })
 })
 
 describe('科幹', () => {

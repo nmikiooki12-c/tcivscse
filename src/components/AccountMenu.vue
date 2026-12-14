@@ -1,11 +1,11 @@
 <script setup>
-// 左上角點頭像打開的選單（取代以前的「更多」頁）：
+// 右上角點頭像打開的選單（取代以前的「更多」頁）：
 //   最上面是自己（頭像、名字、班級、身分）或「登入」→ 帳號（我的帳號、後台、登出）→ 資訊科的其他頁面。
 // 從左邊滑出來，點外面、按 Esc、換頁都會關。
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth, signOut } from '@/stores/auth'
-import { studentClassOf } from '@/utils/studentClass'
+import { classOfUser } from '@/utils/studentClass'
 import UserAvatar from '@/components/UserAvatar.vue'
 import AppIcon from '@/components/AppIcon.vue'
 
@@ -18,7 +18,7 @@ const { state, isAvailable, isSignedIn, isOfficer } = useAuth()
 const ROLE_NAME = { student: '學生', officer: '科幹', admin: '管理員' }
 const subtitle = computed(() => {
   if (!isSignedIn.value) return ''
-  const cls = studentClassOf(state.user.email)?.name
+  const cls = classOfUser(state.user.email, state.classCode)?.name
   return [cls, ROLE_NAME[state.role]].filter(Boolean).join('・')
 })
 
@@ -139,13 +139,13 @@ async function logout() {
 }
 .menu {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0 0 0 auto;
   width: min(340px, 86vw);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 24px);
   background: var(--bg);
-  box-shadow: 1px 0 0 var(--line-strong), 20px 0 50px -30px rgb(0 0 0 / 0.5);
+  box-shadow: -1px 0 0 var(--line-strong), -20px 0 50px -30px rgb(0 0 0 / 0.5);
 }
 
 .me {
@@ -267,7 +267,7 @@ async function logout() {
 }
 .menu-enter-from .menu,
 .menu-leave-to .menu {
-  transform: translateX(-100%);
+  transform: translateX(100%);
 }
 @media (prefers-reduced-motion: reduce) {
   .menu-enter-active,

@@ -13,9 +13,10 @@ import { SCHOOL_DOMAIN, isSchoolEmail } from '@/constants/school'
 
 // 這裡的檢查只影響畫面，真正的權限一律由 firestore.rules 決定。
 const state = reactive({
-  user: null, // { uid, email, displayName, googlePhoto }
+  user: null, // { uid, email, displayName（自己改過就用改過的）, googleName, googlePhoto }
   role: null, // 'student' | 'officer' | 'admin'；未登入為 null
   photo: '', // 自己換的頭像（users/{uid}.photo，data:image）；沒換就用 Google 頭像
+  classCode: '', // 自己選的班級（users/{uid}.classCode）；空的就從帳號看
   ready: false, // 第一次確認登入狀態完成
   busy: false,
   error: ''
@@ -54,14 +55,18 @@ function watchRole(uid) {
     unsubscribeUserDoc = onSnapshot(
       doc(db, 'users', uid),
       (snap) => {
-        state.role = snap.data()?.role ?? null
-        state.photo = snap.data()?.photo ?? ''
+        const d = snap.data() ?? {}
+        state.role = d.role ?? null
+        state.photo = d.photo ?? ''
+        state.classCode = d.classCode ?? ''
+        if (state.user) state.user.displayName = (typeof d.displayName === 'string' && d.displayName.trim()) || state.user.googleName
         resolve()
       },
       (err) => {
         console.error(err)
         state.role = null
         state.photo = ''
+        state.classCode = ''
         resolve()
       }
     )
@@ -88,6 +93,7 @@ export function initAuth() {
       state.user = null
       state.role = null
       state.photo = ''
+      state.classCode = ''
       markReady()
       return
     }
@@ -104,6 +110,7 @@ export function initAuth() {
       uid: user.uid,
       email: user.email,
       displayName: user.displayName || user.email,
+      googleName: user.displayName || user.email,
       // Google 帳號本身的大頭貼（只放 https 網址）；自己換過頭像就用 state.photo
       googlePhoto: /^https:\/\//.test(user.photoURL || '') ? user.photoURL : ''
     }
@@ -156,8 +163,14 @@ export async function signOut() {
 /**
  * 換自己的頭像：dataUrl 是在瀏覽器裁成正方形、壓好的 JPEG（data:image/jpeg;base64,…）；
  * 空字串 = 不用自己的，改回 Google 頭像。規則只允許改自己的 photo，大小有上限。
- * 頭像只有自己（左上角）和管理員（後台學生名單）看得到。
+ * 頭像只有自己（右上角）和管理員（後台學生名單）看得到。
  */
+/** 我的帳號：改自己的名字和班級（規則只讓自己改 displayName、photo、classCode） */
+export async function updateMyProfile({ displayName, classCode }) {
+  if (!isFirebaseReady || !state.user) return
+  await updateDoc(doc(db, 'users', state.user.uid), { displayName: displayName.trim(), classCode })
+}
+
 export async function setMyPhoto(dataUrl) {
   if (!isFirebaseReady || !state.user) return
   await updateDoc(doc(db, 'users', state.user.uid), { photo: dataUrl })

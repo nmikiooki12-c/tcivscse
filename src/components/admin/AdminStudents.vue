@@ -4,7 +4,7 @@
 import { computed, inject, onMounted, ref } from 'vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { listAllUsers, errorMessage } from '@/stores/admin'
-import { studentClassOf } from '@/utils/studentClass'
+import { classOfUser } from '@/utils/studentClass'
 
 const notify = inject('notify')
 const ROLE_NAME = { student: '學生', officer: '科幹', admin: '管理員' }
@@ -19,7 +19,7 @@ const loadedAt = ref(null)
 async function load() {
   loading.value = true
   try {
-    people.value = (await listAllUsers()).map((u) => ({ ...u, cls: studentClassOf(u.email)?.name ?? OTHER }))
+    people.value = (await listAllUsers()).map((u) => ({ ...u, cls: classOfUser(u.email, u.classCode)?.name ?? OTHER }))
     loadedAt.value = new Date()
   } catch (err) {
     notify(errorMessage(err))
