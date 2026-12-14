@@ -92,7 +92,6 @@ async function submit() {
 <template>
   <div class="beta-bar" role="status">
     <p class="beta-text">
-      <span class="beta-dot" aria-hidden="true"></span>
       <template v-if="props.adminPreview"><b>管理員模式</b><span class="beta-sub">其他人現在看到的是內部測試的等待頁</span></template>
       <template v-else><b>目前正在進行內部測試</b><span class="beta-sub">到 {{ endText }}・看到怪怪的地方請回報</span></template>
     </p>
@@ -173,13 +172,6 @@ async function submit() {
   min-width: 0;
   overflow: hidden;
 }
-.beta-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--brand);
-  animation: blink 1.6s var(--ease-out) infinite;
-}
 .beta-sub {
   opacity: 0.7;
 }
@@ -212,11 +204,6 @@ async function submit() {
 :global(html.has-beta-bar .site-header) {
   top: calc(var(--beta-h) + env(safe-area-inset-top));
   padding-top: 0;
-}
-@keyframes blink {
-  50% {
-    opacity: 0.25;
-  }
 }
 
 .report {
@@ -320,11 +307,6 @@ async function submit() {
 @media (max-width: 899.98px) {
   .beta-sub {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .beta-dot {
-    animation: none;
   }
 }
 </style>

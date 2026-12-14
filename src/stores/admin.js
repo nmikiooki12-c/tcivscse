@@ -288,3 +288,48 @@ export function saveContent(section, fields) {
 export function resetContent(section) {
   return deleteDoc(doc(db, 'content', section))
 }
+
+// ---------- 通知（notifications，只有 admin 能發、能刪；見 src/stores/notifications.js） ----------
+let demoSent = [
+  { id: 'd1', title: '明天第 5、6 節改到資訊大樓 3 樓上課', body: '電腦教室冷氣維修，資訊二甲、二乙這兩節改到 3 樓 301。', kind: 'important', audLabel: '資訊二甲、資訊二乙', count: 62, link: '/calendar', createdAt: new Date(Date.now() - 1080000) },
+  { id: 'd2', title: '二段考範圍已經公告', body: '各科範圍整理在公告頁，記得看自己班的。', kind: 'exam', audLabel: '全部', count: 1, link: '/news', createdAt: new Date(Date.now() - 18000000) }
+]
+export async function listNotifications() {
+  if (DEMO) return demoSent
+  const snap = await getDocs(collection(db, 'notifications'))
+  return snap.docs
+    .map((s) => {
+      const d = s.data()
+      return {
+        id: s.id,
+        title: d.title ?? '',
+        body: d.body ?? '',
+        kind: d.kind ?? 'notice',
+        audLabel: d.audLabel ?? '',
+        count: Array.isArray(d.aud) ? d.aud.length : 0,
+        link: d.link ?? '',
+        createdAt: d.createdAt?.toDate?.() ?? null
+      }
+    })
+    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+}
+
+/** aud：收件對象代碼（'all'、'staff'、'role:officer'、'u:{uid}'…），audLabel：給後台看的說明 */
+export function sendNotification({ title, body, kind, link, aud, audLabel }) {
+  if (DEMO) return Promise.resolve((demoSent = [{ id: `d${Date.now()}`, title, body, kind, audLabel, count: aud.length, link, createdAt: new Date() }, ...demoSent]))
+  return addDoc(collection(db, 'notifications'), {
+    title: title.trim().slice(0, 60),
+    body: (body ?? '').trim().slice(0, 500),
+    kind,
+    aud: [...new Set(aud)].slice(0, 300),
+    audLabel: (audLabel ?? '').slice(0, 100),
+    link: (link ?? '').trim(),
+    createdAt: serverTimestamp(),
+    by: useAuth().state.user.uid
+  })
+}
+
+export function deleteNotification(id) {
+  if (DEMO) return Promise.resolve((demoSent = demoSent.filter((n) => n.id !== id)))
+  return deleteDoc(doc(db, 'notifications', id))
+}

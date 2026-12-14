@@ -1021,11 +1021,6 @@ a.entry:active {
   font-size: 0.9375rem;
   cursor: pointer;
 }
-.check input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--brand);
-}
 .radio-row {
   display: flex;
   flex-wrap: wrap;
@@ -1582,4 +1577,138 @@ html.menu-open {
 }
 :root[data-motion='reduce'] body::after {
   display: none;
+}
+
+/* ---------- 勾選框、開關（全站共用，2026-12 統一） ----------
+   勾選框：圓形，勾的時候填滿、勾號一筆畫出來。開關：圓頭一路滑過去，按著的時候稍微拉長。
+   這兩個是「按了有沒有成功」的回饋，開了「減少動態效果」也保留很短的滑動（不然看起來像沒反應） */
+input[type='checkbox']:not(.switch) {
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  background: transparent;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: box-shadow var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+input[type='checkbox']:not(.switch)::after {
+  content: '';
+  width: 11px;
+  height: 11px;
+  background: var(--on-brand);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4 4.8 9 10 3.2' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4 4.8 9 10 3.2' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--dur-2) var(--ease-out);
+}
+input[type='checkbox']:not(.switch):hover {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+input[type='checkbox']:not(.switch):active {
+  transform: scale(0.88);
+}
+input[type='checkbox']:not(.switch):checked {
+  background: var(--brand);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+input[type='checkbox']:not(.switch):checked::after {
+  clip-path: inset(0 0 0 0);
+}
+input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+input[type='checkbox']:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.switch {
+  --sw-w: 46px;
+  --sw-h: 28px;
+  --sw-pad: 3px;
+  --sw-knob: calc(var(--sw-h) - var(--sw-pad) * 2);
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: var(--sw-w);
+  height: var(--sw-h);
+  margin: 0;
+  border-radius: 999px;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: background var(--dur-2) var(--ease-out);
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: var(--sw-pad);
+  left: var(--sw-pad);
+  width: var(--sw-knob);
+  height: var(--sw-knob);
+  border-radius: 999px;
+  background: var(--bg);
+  transition: transform var(--dur-2) var(--ease-spring), width var(--dur-1) var(--ease-out);
+}
+.switch:active::after {
+  width: calc(var(--sw-knob) + 6px);
+}
+.switch:checked {
+  background: var(--brand);
+}
+.switch:checked::after {
+  transform: translateX(calc(var(--sw-w) - var(--sw-knob) - var(--sw-pad) * 2));
+}
+.switch:checked:active::after {
+  transform: translateX(calc(var(--sw-w) - var(--sw-knob) - var(--sw-pad) * 2 - 6px));
+}
+.switch:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+:root[data-motion='reduce'] .switch,
+:root[data-motion='reduce'] .switch::after,
+:root[data-motion='reduce'] input[type='checkbox']::after {
+  transition-duration: var(--dur-1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::after,
+  input[type='checkbox']::after {
+    transition-duration: var(--dur-1) !important;
+  }
+}
+
+/* 狀態小標（「可以用了」這類）：跟 .kicker 一樣是等寬小字＋前面一條短線，線會畫出來 */
+.state-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.state-kicker::before {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left;
+  animation: draw var(--dur-3) var(--ease-out) backwards;
+}
+
+/* 底部（手機）／右邊（電腦）滑出來的面板開著時，後面的頁面不要跟著捲 */
+html.sheet-open {
+  overflow: hidden;
 }

@@ -119,8 +119,9 @@ service cloud.firestore {
     }
 
     // 自己的頭像（「我的帳號」換的）：在瀏覽器裁成 256×256 的 JPEG，最多 60,000 字元（約 45 KB）；空字串 = 用 Google 頭像
+    // 'none' = 自己選「不要頭像」（顯示名字的第一個字，也不用 Google 頭像）
     function validAvatar(value) {
-      return value == ''
+      return value == '' || value == 'none'
         || (value is string && value.size() <= 60000 && value.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
     }
 
@@ -488,6 +489,41 @@ service cloud.firestore {
       allow get, list, delete: if isAdmin();
     }
 
+    // ---------- 通知 ----------
+    // 一則通知一份文件（不是每個人複製一份）：aud 是收件對象的清單，
+    //   'all' 全部、'staff' 老師帳號、'role:officer'／'role:admin'、'u:{uid}' 指定的人（選班級時後台會換成那班每個人的 'u:{uid}'）。
+    // 每個人只讀得到寄給自己的；只有管理員能發、能刪；不能改。已讀記在自己的 users/{uid}（notifReadAt、notifRead）。
+    // 公告不另外存一份通知：鈴鐺直接把最近的公告一起列出來。
+    function myAudience() {
+      return ['all', 'u:' + request.auth.uid, 'role:' + myRole()]
+        .concat(isStaff() ? ['staff'] : []);
+    }
+
+    function validNotification(d) {
+      return d.keys().hasOnly(['title', 'body', 'kind', 'aud', 'audLabel', 'link', 'createdAt', 'by'])
+        && d.keys().hasAll(['title', 'kind', 'aud', 'createdAt', 'by'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 60
+        && validText(d.get('body', ''), 500)
+        && d.kind in ['notice', 'important', 'event', 'exam', 'system']
+        && d.aud is list && d.aud.size() > 0 && d.aud.size() <= 300
+        && validText(d.get('audLabel', ''), 100)
+        && (d.get('link', '') == ''
+            || (d.link is string && d.link.size() <= 200 && d.link.matches('^/[A-Za-z0-9/_?=&#%.-]*$')))
+        && d.by == request.auth.uid
+        && d.createdAt == request.time;
+    }
+
+    function validNotifRead(list) {
+      return list is list && list.size() <= 100;
+    }
+
+    match /notifications/{id} {
+      allow get, list: if isSchool() && (isAdmin() || resource.data.aud.hasAny(myAudience()));
+      allow create: if isAdmin() && validNotification(request.resource.data);
+      allow delete: if isAdmin();
+      allow update: if false;
+    }
+
     // ---------- 使用者 ----------
     match /users/{uid} {
       // 自己看自己；admin 可以看所有人（權限頁用 email 搜尋）
@@ -512,10 +548,14 @@ service cloud.firestore {
       allow update: if (
           isSchool()
           && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher', 'notifReadAt', 'notifRead'])
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
           && (!('prefs' in request.resource.data) || validPrefs(request.resource.data.prefs))
+          // 通知的已讀：notifReadAt（按「全部已讀」的時間，只能是現在）、notifRead（之後一則一則讀過的 id，最多 100 個）
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['notifReadAt'])
+              || request.resource.data.notifReadAt == request.time)
+          && (!('notifRead' in request.resource.data) || validNotifRead(request.resource.data.notifRead))
           // 班級代碼 = 學校課表網站的代碼（C305＋年級＋01 甲／02 乙），跟 src/utils/studentClass.js 的 CLASS_CHOICES 一樣
           && request.resource.data.get('classCode', '') in ['', 'C305101', 'C305102', 'C305201', 'C305202', 'C305301', 'C305302']
           // 我是哪位老師：只有老師格式的帳號能改；名字 1–20 字，'none' = 不是老師。只影響首頁和我的帳號顯示哪份課表

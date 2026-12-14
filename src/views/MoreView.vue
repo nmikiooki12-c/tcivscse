@@ -577,13 +577,9 @@ const freshmanSteps = computed(() =>
   font-weight: 800;
 }
 .dir-tag {
-  margin-left: 8px;
-  padding: 1px 7px;
-  border: 1px dashed var(--line-strong);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  margin-left: 10px;
+  font-size: 0.8125rem;
   font-weight: 500;
-  vertical-align: 0.15em;
   color: var(--ink-3);
 }
 .dir-desc {

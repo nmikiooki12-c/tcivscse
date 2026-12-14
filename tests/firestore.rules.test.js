@@ -1207,3 +1207,98 @@ describe('帳號封鎖／允許（access）', () => {
     await assertFails(setDoc(doc(dbAs('otherPupil'), 'announcements', 'x'), announcement({ authorUid: users.otherPupil.uid })))
   })
 })
+
+describe('通知（notifications）', () => {
+  const notif = (overrides = {}) => ({
+    title: '明天停課',
+    body: '颱風假',
+    kind: 'important',
+    aud: ['all'],
+    audLabel: '全部',
+    link: '/calendar',
+    createdAt: serverTimestamp(),
+    by: users.admin.uid,
+    ...overrides
+  })
+  const seed = (id, data) =>
+    testEnv.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'notifications', id), { ...data, createdAt: now() }))
+  const myKeys = (key, extra = []) => ['all', `u:${users[key].uid}`, `role:${users[key].role ?? 'student'}`, ...extra]
+  // 老師帳號、資訊科學生帳號：名單凍結前就登入過
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'users', users.teacher.uid), { email: users.teacher.token.email, displayName: '林老師', role: 'student', teacher: '林老師', createdAt: joinedEarly() })
+      await setDoc(doc(db, 'users', users.csePupil.uid), { email: users.csePupil.token.email, displayName: '乙班', role: 'student', createdAt: joinedEarly() })
+    })
+  })
+
+  it('只有管理員能發通知；科幹、學生、校外帳號都不行', async () => {
+    await assertSucceeds(setDoc(doc(dbAs('admin'), 'notifications', 'n1'), notif()))
+    await assertFails(setDoc(doc(dbAs('officer'), 'notifications', 'n2'), notif({ by: users.officer.uid })))
+    await assertFails(setDoc(doc(dbAs('student'), 'notifications', 'n3'), notif({ by: users.student.uid })))
+    await assertFails(setDoc(doc(dbAs('outsider'), 'notifications', 'n4'), notif({ by: users.outsider.uid })))
+  })
+
+  it('欄位、類型、對象、連結、發送人、時間不對都被擋；發出去就不能改，只有管理員能刪', async () => {
+    const db = dbAs('admin')
+    await assertFails(setDoc(doc(db, 'notifications', 'b1'), notif({ kind: 'spam' })))
+    await assertFails(setDoc(doc(db, 'notifications', 'b2'), notif({ aud: [] })))
+    await assertFails(setDoc(doc(db, 'notifications', 'b3'), notif({ title: '' })))
+    await assertFails(setDoc(doc(db, 'notifications', 'b4'), notif({ link: 'https://evil.example' })))
+    await assertFails(setDoc(doc(db, 'notifications', 'b5'), notif({ by: users.officer.uid })))
+    await assertFails(setDoc(doc(db, 'notifications', 'b6'), notif({ createdAt: now() })))
+    await assertFails(setDoc(doc(db, 'notifications', 'b7'), notif({ extra: 1 })))
+    await assertFails(setDoc(doc(db, 'notifications', 'b8'), notif({ body: 'x'.repeat(501) })))
+    await seed('s1', notif())
+    await assertFails(updateDoc(doc(db, 'notifications', 's1'), { title: '改掉' }))
+    await assertFails(deleteDoc(doc(dbAs('officer'), 'notifications', 's1')))
+    await assertSucceeds(deleteDoc(doc(db, 'notifications', 's1')))
+  })
+
+  it('每個人只讀得到寄給自己的：全部、指定自己、自己的身分、老師帳號', async () => {
+    await seed('all', notif())
+    await seed('toStudent', notif({ aud: [`u:${users.student.uid}`] }))
+    await seed('toOfficers', notif({ aud: ['role:officer'] }))
+    await seed('toStaff', notif({ aud: ['staff'] }))
+    const st = dbAs('student')
+    await assertSucceeds(getDoc(doc(st, 'notifications', 'all')))
+    await assertSucceeds(getDoc(doc(st, 'notifications', 'toStudent')))
+    await assertFails(getDoc(doc(st, 'notifications', 'toOfficers')))
+    await assertSucceeds(getDoc(doc(dbAs('officer'), 'notifications', 'toOfficers')))
+    await assertFails(getDoc(doc(dbAs('officer'), 'notifications', 'toStudent')))
+    await assertSucceeds(getDoc(doc(dbAs('teacher'), 'notifications', 'toStaff')))
+    await assertFails(getDoc(doc(dbAs('csePupil'), 'notifications', 'toStaff')))
+    await assertSucceeds(getDoc(doc(dbAs('csePupil'), 'notifications', 'all')))
+    await assertFails(getDoc(doc(guestDb(), 'notifications', 'all')))
+    await assertFails(getDoc(doc(dbAs('outsider'), 'notifications', 'all')))
+  })
+
+  it('列出自己的通知要照自己的對象查；查別人的、不加條件都被擋（管理員可以全部列出）', async () => {
+    await seed('all', notif())
+    await assertSucceeds(getDocs(query(collection(dbAs('student'), 'notifications'), where('aud', 'array-contains-any', myKeys('student')))))
+    await assertSucceeds(getDocs(query(collection(dbAs('teacher'), 'notifications'), where('aud', 'array-contains-any', myKeys('teacher', ['staff'])))))
+    await assertFails(getDocs(query(collection(dbAs('student'), 'notifications'), where('aud', 'array-contains-any', ['role:admin']))))
+    await assertFails(getDocs(query(collection(dbAs('student'), 'notifications'), where('aud', 'array-contains-any', [`u:${users.officer.uid}`]))))
+    await assertFails(getDocs(collection(dbAs('student'), 'notifications')))
+    await assertSucceeds(getDocs(collection(dbAs('admin'), 'notifications')))
+  })
+
+  it('已讀記在自己的帳號：時間只能是現在、清單最多 100 個；改不了別人的', async () => {
+    const st = dbAs('student')
+    const me = doc(st, 'users', users.student.uid)
+    await assertSucceeds(updateDoc(me, { notifReadAt: serverTimestamp(), notifRead: [] }))
+    await assertSucceeds(updateDoc(me, { notifRead: ['a:1', 'n:2'] }))
+    await assertFails(updateDoc(me, { notifReadAt: Timestamp.fromMillis(Date.now() - 60000) }))
+    await assertFails(updateDoc(me, { notifRead: Array.from({ length: 101 }, (_, i) => `n:${i}`) }))
+    await assertFails(updateDoc(doc(st, 'users', users.officer.uid), { notifRead: ['n:1'] }))
+  })
+})
+
+describe('不要頭像', () => {
+  it('自己可以選不要頭像（none），其他奇怪的值不行', async () => {
+    const me = doc(dbAs('student'), 'users', users.student.uid)
+    await assertSucceeds(updateDoc(me, { photo: 'none' }))
+    await assertSucceeds(updateDoc(me, { photo: '' }))
+    await assertFails(updateDoc(me, { photo: 'https://evil.example/a.jpg' }))
+  })
+})

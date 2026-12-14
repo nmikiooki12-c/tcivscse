@@ -39,14 +39,15 @@
 - 歷屆科幹、團體照不在 Firestore：寫在 `src/constants/officers.js`（取自科學會 IG 幹介），照片在 `public/images/officers/`、`public/images/council/`
 - 資訊科班級課表不在 Firestore：`scripts/fetch-timetable.mjs` 從學校課表網站（https://ns.tcivs.tc.edu.tw/html2100/index_class.htm ，Big5、照座標排的網頁）抓資訊科六個班存成 `src/data/timetable.json`，每天部署時更新。登入的同學依帳號看出班級（`src/utils/studentClass.js`：u 後兩碼是入學年，31 = 113 學年度入學、41 = 114、51 = 115，年級照現在的學年度自動算；接著 06 甲、07 乙；最後兩碼是座號）；不是 u＋數字開頭的是老師，第一次登入選是哪位老師（`users/{uid}.teacher`），看自己在資訊科班級的課，權限跟學生一樣，首頁「今天」照該班課表顯示，時間用作息表（content/bell）
 - 學校行事曆不在 Firestore：`scripts/fetch-calendar.mjs` 從教務處公開 Google 日曆（reg@tcivs.tc.edu.tw）抓下來存成 `src/data/school-calendar.json`，每天部署時更新，前台和後台新增的 events 合併顯示（同一天同名以後台的為準）
-- `users/{uid}`：termsVersion、termsAt（第一次登入同意的使用條款版本和時間，建立帳號時規則檢查；條款在 `src/constants/terms.js`，`/terms` 頁和第一次登入的 `TermsAsk.vue` 用）, teacher（老師帳號選的「我是哪位老師」，'none' = 不是老師；只有不是 u＋數字開頭的帳號能改）, email, displayName（自己在「我的帳號」可以改，網站上顯示這個）, classCode（自己選的班級，空的就從帳號看；規則只接受資訊科六個班的課表代碼）, role, createdAt, photo（自己在「我的帳號」換的頭像，256×256 JPEG data 網址，規則限制 60,000 字元；空的就用 Google 帳號的頭像。只有自己和管理員看得到）, prefs（自己的首頁設定：countdowns 最多 4 個倒數代碼，hide 要收起來的首頁區塊；規則限制格式。沒登入時存在瀏覽器 localStorage 的 cse-prefs）
+- `users/{uid}`：termsVersion、termsAt（第一次登入同意的使用條款版本和時間，建立帳號時規則檢查；條款在 `src/constants/terms.js`，`/terms` 頁和第一次登入的 `TermsAsk.vue` 用）, teacher（老師帳號選的「我是哪位老師」，'none' = 不是老師；只有不是 u＋數字開頭的帳號能改）, email, displayName（自己在「我的帳號」可以改，網站上顯示這個）, classCode（自己選的班級，空的就從帳號看；規則只接受資訊科六個班的課表代碼）, role, createdAt, photo（自己在「我的帳號」換的頭像，256×256 JPEG data 網址，規則限制 60,000 字元；空的就用 Google 帳號的頭像，'none' 是不要頭像、顯示名字第一個字。只有自己和管理員看得到）, prefs（自己的首頁設定：countdowns 最多 4 個倒數代碼，hide 要收起來的首頁區塊；規則限制格式。沒登入時存在瀏覽器 localStorage 的 cse-prefs）
 - `securityReports/{id}`：資安回報（/security，正式開放後也保留）。uid, email, where（在哪裡，可空）, text（最多 4000 字）, device, status（open/done）, createdAt。學校帳號都能送、只有 admin 讀得到／改狀態／刪（後台「資安回報」分頁）。頻率限制在 `securityReportLimits/{uid}`（lastAt, reportId，跟回報同一批寫入，同一帳號 10 分鐘一則）。原則和聯絡信箱在 `src/constants/security.js`，`public/.well-known/security.txt` 同一個信箱
 - `access/{uid}`：管理員封鎖／允許（後台學生名單，正式開放後也有效）。state（banned 封鎖：不管什麼身分都不能用、會被登出並看到封鎖說明頁；allowed 允許：不受內測限制）, email, note, by（哪位管理員）, at。自己讀得到自己的，只有 admin 能列出和寫，不能動自己。規則 `notBanned()`、`myAccess()`；說明在 `src/constants/access.js`
 - `betaBlocked/{uid}`：email, reason（other 不是資訊科／late 名單確定後才登入）, at。內測期間被擋的人登入時網站自己記一筆（只能記自己），只有 admin 讀得到，後台學生名單「內測被擋」用。判斷條件在 `src/utils/betaAccess.js`
+- `notifications/{id}`：通知（右上角鈴鐺）。title（≤60）, body（≤500）, kind（notice 一般／important 重要／event 活動／exam 考試／system 系統）, aud（收件對象代碼清單，最多 300：'all'、'staff' 老師、'role:officer'、'role:admin'、'u:{uid}'；後台選班級時在發送當下換成那班每個人的 u:uid）, audLabel（後台看的說明）, link（站內網址，可空）, createdAt, by。只有 admin 能發、能刪，不能改；每個人只讀得到 aud 有自己的（查詢用 array-contains-any，不用複合索引）。一則一份文件、不替每個人複製，已讀記在自己的 `users/{uid}`：notifReadAt（全部已讀的時間）、notifRead（之後一則一則讀過的 id，最多 100 個，例如 'n:{id}'、'a:{公告 id}'）。新公告直接從公告併進鈴鐺，不另外存。程式在 `src/stores/notifications.js`、`src/components/NotifPanel.vue`，後台「通知」分頁 `src/components/admin/AdminNotifs.vue`
 - `fees/{id}`：科費帳本一筆。term（學年度，例如 "115"）, seq（帳本順序，上期結餘是 0）, date（選填）, title（用途）, kind（opening 上期結餘／income 收入／expense 支出）, amount（整數，元）, note, updatedAt, updatedBy。來源是科學會的 Google 試算表（用途、餘額、收入、支出、結算），後台「科費收支」分頁可整份貼上匯入。只有校內帳號讀得到（/fees 頁沒登入只顯示登入按鈕），科幹以上能寫。程式裡不放任何金額
 
 ## 頁面
-導覽固定 5 格：首頁、行事曆、公告、科學會、共學社群（電腦在上方；手機在底部，只有觸控裝置才有底部導覽列）。上方導覽列最左邊是 logo，最右邊是頭像（點了從右邊打開選單，取代以前的「更多」：我的帳號、後台、登出，以及競賽成績、科系簡介、新生專區、教師團隊、常用連結，`src/components/AccountMenu.vue`），頭像左邊有「解題系統 ↗」直接到 OJ（窄手機寫「OJ」）和黑底／白底切換
+導覽固定 5 格：首頁、行事曆、公告、科學會、共學社群（電腦在上方；手機在底部，只有觸控裝置才有底部導覽列）。上方導覽列最左邊是 logo，最右邊是頭像（點了從右邊打開選單，取代以前的「更多」：我的帳號、後台、登出，以及競賽成績、科系簡介、新生專區、教師團隊、常用連結，`src/components/AccountMenu.vue`），頭像左邊有「解題系統 ↗」直接到 OJ（窄手機寫「OJ」）和通知鈴鐺（`NotifPanel.vue`）；黑底／白底切換在「我的帳號」→ 設定 → 外觀（`ThemeToggle.vue`）
 
 - **首頁** `/`：統測倒數（最上方，數字要大）→ 今天（登入而且看得出班級的同學，照自己班的課表：現在／下一節上什麼、今天的課）→ 這週 → 共學社群（解題系統的入口和教學連結，放在上面比較顯眼）→ 近期事項 3 到 5 則（每則顯示「剩 N 天」）→ 置頂公告
 - **行事曆** `/calendar`：可切換月曆和清單；考試、活動、放假用三種顏色區分，畫面上要有色塊說明
@@ -65,6 +66,7 @@
   - 「科費收支」分頁（科幹以上）：從試算表貼上匯入整份帳本（會先檢查結算），或一筆一筆改
   - 「學生名單」分頁只有 admin 看得到：登入過的人數、各班人數、名單（頭像、名字、email、班級、第一次登入日），可以依班級篩選、用名字或 email 找（規則只允許 admin 列出 users）；每個人可以封鎖／解封，內測被擋的人可以「允許使用」
   - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role；只有一位管理員時提醒再加一位
+  - 「通知」分頁只有 admin 看得到：選對象（全部／班級／老師／科幹／管理員／指定的人）和類型發通知，看發過的、刪除
   - 「資安回報」分頁只有 admin 看得到：從 /security 送來的資安回報，可以標已處理、刪除
   - 「備份」分頁只有 admin 看得到：下載加密的備份檔、從備份勾選還原（`src/utils/backup.js`、格式在 `src/utils/backupFormat.js`）。超過 14 天沒備份，後台最上面提醒（`src/utils/backupReminder.js`，記在裝置上）。每週自動備份（`.github/workflows/backup.yml` ＋ `scripts/backup-firestore.mjs`）是選用的，要另外設定唯讀服務帳號
 - **分享預覽**：部署時 `scripts/make-share-pages.mjs` 替每篇公開公告做 `dist/news/{id}.html`（og 標籤、第一張圖當預覽圖），`firebase.json` 開了 cleanUrls；校內公告不做
@@ -74,7 +76,7 @@
 - 黑白為主，輔色是 logo 原稿的紫色 `#8b3dff`；同一種顏色在整個網站只代表一種意思。紫色只用在主要按鈕、目前所在／今天、游標；考試紅、活動綠、放假橘只出現在小圓點、細線和「剩幾天」數字；其他一律黑白灰。顏色只用 `base.css` 的變數，元件裡不寫新色碼
 - 字型（皆為 SIL OFL）：中文台北黑體（切片放在 `public/fonts/taipei-sans`，用 `scripts/make-webfont.py` 產生）、英數字 Space Grotesk、程式碼風格小標 JetBrains Mono（後兩者用 Google Fonts）。不要用只有個人授權的字型
 - 電腦優先：內容最寬 1200px，電腦用上方導覽列和多欄版面；手機（360 到 430）也要好用，900px 以下改成單欄；底部導覽列只給 900px 以下的觸控裝置（電腦視窗拉窄也不出現），PWA 照常
-- 不用卡片框（圓角框、陰影、發光邊框）。像編排過的刊物：區塊用「粗線＋標題」開頭，內容用細線分隔的條列，靠字級和留白分層級。全站共用 `base.css` 裡的樣式（`.section-head`、`.entries`／`.entry`、`.link-list`），不要每頁自己發明
+- 不用卡片框（圓角框、陰影、發光邊框）。像編排過的刊物：區塊用「粗線＋標題」開頭，內容用細線分隔的條列，靠字級和留白分層級。全站共用 `base.css` 裡的樣式（`.section-head`、`.entries`／`.entry`、`.link-list`、圓形勾選、`.switch`），不要每頁自己發明。前台要跳出面板一律用 `src/components/AppSheet.vue`（手機從底部升起、電腦從右邊滑出，跟頭像選單同一套），`EditorDialog` 只給後台用；狀態不用圓點
 - 動畫要連貫、合理：全站共用同一組時間和曲線（`--dur-*`、`--ease-*`），進場一律「往上浮＋淡入」，換頁用 View Transitions（新頁從點擊位置圓形擴散開來）。招牌互動：標題解碼、倒數數字滾輪、條列滑過時顏色漲滿、游標（移動時拉長＋拖尾、顯示動作文字）、導覽文字翻轉、底片顆粒質感、首頁跑馬燈、釘住畫面的捲動動畫（大字逐字亮起、橫向時間軸）、互動式終端機。跟著滑鼠的效果（光暈、游標、磁吸按鈕、條列滑過）只在有滑鼠的電腦上；換頁和手機底部導覽列的動畫手機也有。都要尊重「減少動態效果」設定
 - 支援深色模式：預設跟著系統設定，右上角的太陽／月亮按鈕可以自己切換黑底／白底（記在 localStorage）；載入畫面也跟著底色
 - 文字一律用繁體中文

@@ -4,7 +4,7 @@
 // 選了之後首頁「今天」和我的帳號會照這位老師在資訊科班級的課表；權限跟學生一樣，不多給。
 // 選「我不是老師」之後不再問；按關閉只是這次先不選，下次打開網站再問。之後都可以在「我的帳號」改。
 import { computed, ref, shallowRef, watch } from 'vue'
-import EditorDialog from '@/components/admin/EditorDialog.vue'
+import AppSheet from '@/components/AppSheet.vue'
 import { useAuth, setMyTeacher } from '@/stores/auth'
 import { teacherChoices } from '@/utils/teacherTimetable'
 
@@ -69,68 +69,140 @@ function close() {
 </script>
 
 <template>
-  <EditorDialog :open="show" title="請問您是哪位老師？" :busy="busy" @close="close" @submit="save(picked)">
-    <p class="field-hint">
+  <AppSheet :open="show" kicker="老師帳號" title="請問您是哪位老師？" :busy="busy" @close="close" @submit="save(picked)">
+    <p class="sheet-hint">
       選了之後，首頁「今天」會照您在資訊科班級的課表顯示。網站上的權限跟同學一樣，之後可以在「我的帳號」改。
     </p>
-    <div class="field">
-      <label class="field-label" for="teacher-search">找名字</label>
-      <input id="teacher-search" v-model="query" class="input" type="search" placeholder="例如 林" @keydown.enter.prevent />
+    <input v-model="query" class="input" type="search" placeholder="找名字，例如 林" aria-label="找名字" @keydown.enter.prevent />
+    <div v-for="g in groups" :key="g.name" class="group">
+      <p class="group-name">{{ g.name }}</p>
+      <ul class="rows" role="radiogroup" :aria-label="g.name">
+        <li v-for="t in g.items" :key="t.name">
+          <button
+            type="button"
+            role="radio"
+            class="row"
+            :aria-checked="picked === t.name"
+            @click="picked = t.name"
+          >
+            <span class="row-mark" aria-hidden="true"></span>
+            <span class="row-title">{{ t.name }}</span>
+            <span v-if="t.classes?.length" class="row-sub">{{ t.classes.join('、') }}</span>
+          </button>
+        </li>
+      </ul>
     </div>
-    <div v-for="g in groups" :key="g.name" class="choice-group">
-      <p class="choice-name">{{ g.name }}</p>
-      <div class="choice-list" role="radiogroup" :aria-label="g.name">
-        <button
-          v-for="t in g.items"
-          :key="t.name"
-          type="button"
-          role="radio"
-          class="chip choice"
-          :aria-checked="picked === t.name"
-          @click="picked = t.name"
-        >
-          {{ t.name }}
-        </button>
-      </div>
-    </div>
-    <p v-if="!groups.length" class="field-hint">名單裡找不到「{{ query }}」。名單是從資訊科六個班的課表整理的。</p>
-    <p v-if="pickedInfo" class="picked-note">
-      {{ pickedInfo.name }}<template v-if="pickedInfo.classes.length">・這學期在{{ pickedInfo.classes.join('、') }}有課</template>
-    </p>
+    <p v-if="!groups.length" class="sheet-hint">名單裡找不到「{{ query }}」。名單是從資訊科六個班的課表整理的。</p>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
     <template #actions>
-      <button type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="save('none')">我不是老師</button>
+      <button type="button" class="linkish" :disabled="busy" @click="save('none')">我不是老師</button>
       <span class="spacer"></span>
-      <button type="submit" class="btn" :disabled="busy || !picked">{{ busy ? '儲存中…' : '確定' }}</button>
+      <button type="submit" class="btn" :disabled="busy || !picked">{{ busy ? '儲存中…' : pickedInfo ? `我是${pickedInfo.name}老師` : '確定' }}</button>
     </template>
-  </EditorDialog>
+  </AppSheet>
 </template>
 
 <style scoped>
-.choice-group {
-  display: grid;
-  gap: 6px;
-}
-.choice-name {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--ink-3);
-}
-.choice-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.choice[aria-checked='true'] {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
-}
-.picked-note {
+.sheet-hint {
   margin: 0;
   font-size: 0.875rem;
   color: var(--ink-2);
+}
+.group {
+  display: grid;
+}
+.group-name {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rows > li {
+  border-bottom: 1px solid var(--line);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row-title {
+  font-weight: 600;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.row-sub {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+  text-align: right;
+}
+/* 選到的：跟全站勾選框同一個圓，填滿、勾號畫出來 */
+.row-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  transition: box-shadow var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
+}
+.row-mark::after {
+  content: '';
+  width: 11px;
+  height: 11px;
+  background: var(--on-brand);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4 4.8 9 10 3.2' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4 4.8 9 10 3.2' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--dur-2) var(--ease-out);
+}
+.row[aria-checked='true'] .row-mark {
+  background: var(--brand);
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+.row[aria-checked='true'] .row-mark::after {
+  clip-path: inset(0 0 0 0);
+}
+.row[aria-checked='true'] .row-title {
+  font-weight: 800;
+}
+@media (hover: hover) {
+  .row:hover .row-title {
+    transform: translateX(6px);
+  }
+}
+.row:active {
+  opacity: 0.6;
+}
+.linkish {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.linkish:hover:not(:disabled) {
+  color: var(--ink);
 }
 </style>
