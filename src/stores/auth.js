@@ -192,9 +192,12 @@ export function initAuth() {
   if (/^tcivs-cse--/.test(location.hostname) && new URLSearchParams(location.search).get('demo') === 'teacherview') {
     const q = new URLSearchParams(location.search)
     const name = q.get('t') || '林居利'
-    state.user = { uid: 'demo-teacher', email: 'teacher.demo@tcivs.tc.edu.tw', displayName: `${name}老師`, googleName: `${name}老師`, googlePhoto: '' }
+    const stu = /^u[0-9]{6}$/.test(q.get('s') || '') ? q.get('s') : '' // &s=u410612 看學生帳號
+    state.user = stu
+      ? { uid: 'demo-student', email: `${stu}@tcivs.tc.edu.tw`, displayName: '示範同學', googleName: '示範同學', googlePhoto: '' }
+      : { uid: 'demo-teacher', email: 'teacher.demo@tcivs.tc.edu.tw', displayName: `${name}老師`, googleName: `${name}老師`, googlePhoto: '' }
     state.role = 'student'
-    state.teacher = name
+    state.teacher = stu ? '' : name
     state.photo = q.get('photo') === 'none' ? 'none' : ''
     markReady()
     return

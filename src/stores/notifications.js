@@ -21,7 +21,7 @@ let unsub = null
 const DEMO = /^tcivs-cse--/.test(location.hostname) && ['admin', 'teacherview'].includes(new URLSearchParams(location.search).get('demo'))
 const ago = (h) => new Date(Date.now() - h * 3600000)
 const DEMO_SENT = [
-  { id: 'n:d1', kind: 'important', title: '明天第 5、6 節改到資訊大樓 3 樓上課', body: '電腦教室冷氣維修，資訊二甲、二乙這兩節改到 3 樓 301。', link: '/calendar', at: ago(0.3) },
+  { id: 'n:d1', kind: 'important', title: '明天第 5、6 節改到資訊大樓 3 樓上課', body: '電腦教室冷氣維修，資訊二甲、二乙這兩節改到 3 樓 301。\n\n上課要用的隨身碟和講義照常帶，筆電可以先放在原本的教室，下課後再回去拿。有問題可以問科辦。', link: '/calendar', at: ago(0.3) },
   { id: 'n:d2', kind: 'exam', title: '二段考範圍已經公告', body: '各科範圍整理在公告頁，記得看自己班的。', link: '/news', at: ago(5) },
   { id: 'n:d3', kind: 'event', title: '科學會聖誕交換禮物報名到 12/20', body: '', link: '', at: ago(30) },
   { id: 'n:d4', kind: 'system', title: '內測期間有問題可以按上面的「回報問題」', body: '', link: '', at: ago(80) }
