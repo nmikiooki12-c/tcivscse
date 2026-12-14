@@ -174,7 +174,7 @@ export async function listAllUsers() {
   const snap = await getDocs(collection(db, 'users'))
   return snap.docs.map((s) => {
     const d = s.data()
-    return { ...mapUser(s), photo: d.photo ?? '', classCode: d.classCode ?? '', createdAt: d.createdAt?.toDate?.() ?? null }
+    return { ...mapUser(s), photo: d.photo ?? '', classCode: d.classCode ?? '', teacher: typeof d.teacher === 'string' ? d.teacher : '', createdAt: d.createdAt?.toDate?.() ?? null }
   })
 }
 

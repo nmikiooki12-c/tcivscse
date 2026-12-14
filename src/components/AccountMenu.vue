@@ -13,12 +13,15 @@ const props = defineProps({ open: Boolean })
 const emit = defineEmits(['close'])
 
 const route = useRoute()
-const { state, isAvailable, isSignedIn, isOfficer } = useAuth()
+const { state, isAvailable, isSignedIn, isOfficer, isStaff, teacherName } = useAuth()
 
 const ROLE_NAME = { student: '學生', officer: '科幹', admin: '管理員' }
 const subtitle = computed(() => {
   if (!isSignedIn.value) return ''
-  const cls = classOfUser(state.user.email, state.classCode)?.name
+  // 老師顯示「○○○老師」，權限一樣是學生，所以不另外寫身分；同學顯示班級和座號
+  if (teacherName.value) return `${teacherName.value}老師${state.role && state.role !== 'student' ? '・' + ROLE_NAME[state.role] : ''}`
+  const c = isStaff.value ? null : classOfUser(state.user.email, state.classCode)
+  const cls = c ? `${c.name}${c.seat ? ` ${c.seat} 號` : ''}` : ''
   return [cls, ROLE_NAME[state.role]].filter(Boolean).join('・')
 })
 

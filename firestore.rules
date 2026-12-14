@@ -23,6 +23,12 @@ service cloud.firestore {
         && request.auth.token.email.lower().matches('.*@tcivs[.]tc[.]edu[.]tw$');
     }
 
+    // 老師／職員：學校帳號但不是學生格式（學生是 u＋數字開頭，見 src/utils/studentClass.js 的 isStaffEmail）。
+    // 只用來決定能不能填 users/{uid}.teacher（我是哪位老師），不多給任何權限。
+    function isStaff() {
+      return isSchool() && !request.auth.token.email.lower().matches('^u[0-9].*');
+    }
+
     function myUserPath() {
       return /databases/$(database)/documents/users/$(request.auth.uid);
     }
@@ -384,11 +390,16 @@ service cloud.firestore {
       allow update: if (
           isSchool()
           && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher'])
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
           && (!('prefs' in request.resource.data) || validPrefs(request.resource.data.prefs))
-          && request.resource.data.get('classCode', '') in ['', 'C30511', 'C30512', 'C30521', 'C30522', 'C30531', 'C30532']
+          // 班級代碼 = 學校課表網站的代碼（C305＋年級＋01 甲／02 乙），跟 src/utils/studentClass.js 的 CLASS_CHOICES 一樣
+          && request.resource.data.get('classCode', '') in ['', 'C305101', 'C305102', 'C305201', 'C305202', 'C305301', 'C305302']
+          // 我是哪位老師：只有老師格式的帳號能改；名字 1–20 字，'none' = 不是老師。只影響首頁和我的帳號顯示哪份課表
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['teacher'])
+              || (isStaff() && request.resource.data.teacher is string
+                  && request.resource.data.teacher.size() > 0 && request.resource.data.teacher.size() <= 20))
         ) || (
           isAdmin()
           && request.auth.uid != uid
@@ -397,6 +408,19 @@ service cloud.firestore {
         );
 
       allow delete: if false;
+
+      // 彩蛋解鎖紀錄：users/{uid}/eggs/{彩蛋 id}，at = 解鎖時間（伺服器時間）。2026-12-14 起改成依帳號記，
+      // 一個彩蛋一份文件、只能新增，不能改、不能刪（避免改時間或刷紀錄）。
+      // 彩蛋 id 清單要跟 src/eggs/index.js 的 EGGS 一樣，新增彩蛋時兩邊一起改。
+      match /eggs/{eggId} {
+        allow get, list: if isSchool() && (request.auth.uid == uid || isAdmin());
+        allow create: if isSchool()
+          && request.auth.uid == uid
+          && eggId in ['snake', 'merge', 'konami', 'console', 'breakout', 'secret', 'sudo', 'matrix', 'teapot', 'logo', 'theme', 'night', 'standee']
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
     }
   }
 }

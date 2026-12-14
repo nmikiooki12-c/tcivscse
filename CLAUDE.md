@@ -37,9 +37,9 @@
 - `content/{section}`：section 是 bell（作息，首頁「現在第幾節」用）/ links（常用連結）/ freshman（新生專區：steps）/ intro（科系簡介：lead, topics, certificates, future） / sig（共學社群頁：lead, modules（id, label, tag, lead, points, url；url 空白＝即將推出）, steps, faq，後台「共學社群」分頁改）；另有 updatedAt, updatedBy。沒有資料時用 `src/constants` 的預設內容
 - 資訊科官網消息不在 Firestore：`scripts/fetch-dept-news.mjs` 從資訊科官網消息公佈欄抓標題和連結存成 `src/data/dept-news.json`，每天部署時更新，公告頁列在「資訊科官網」
 - 歷屆科幹、團體照不在 Firestore：寫在 `src/constants/officers.js`（取自科學會 IG 幹介），照片在 `public/images/officers/`、`public/images/council/`
-- 資訊科班級課表不在 Firestore：`scripts/fetch-timetable.mjs` 從學校課表網站（https://ns.tcivs.tc.edu.tw/html2100/index_class.htm ，Big5、照座標排的網頁）抓資訊科六個班存成 `src/data/timetable.json`，每天部署時更新。登入的同學依帳號看出班級（`src/utils/studentClass.js`：u31 高三、u41 高二、u51 高一，接著 06 甲、07 乙；後面幾碼還沒確認，不看），首頁「今天」照該班課表顯示，時間用作息表（content/bell）
+- 資訊科班級課表不在 Firestore：`scripts/fetch-timetable.mjs` 從學校課表網站（https://ns.tcivs.tc.edu.tw/html2100/index_class.htm ，Big5、照座標排的網頁）抓資訊科六個班存成 `src/data/timetable.json`，每天部署時更新。登入的同學依帳號看出班級（`src/utils/studentClass.js`：u 後兩碼是入學年，31 = 113 學年度入學、41 = 114、51 = 115，年級照現在的學年度自動算；接著 06 甲、07 乙；最後兩碼是座號）；不是 u＋數字開頭的是老師，第一次登入選是哪位老師（`users/{uid}.teacher`），看自己在資訊科班級的課，權限跟學生一樣，首頁「今天」照該班課表顯示，時間用作息表（content/bell）
 - 學校行事曆不在 Firestore：`scripts/fetch-calendar.mjs` 從教務處公開 Google 日曆（reg@tcivs.tc.edu.tw）抓下來存成 `src/data/school-calendar.json`，每天部署時更新，前台和後台新增的 events 合併顯示（同一天同名以後台的為準）
-- `users/{uid}`：email, displayName（自己在「我的帳號」可以改，網站上顯示這個）, classCode（自己選的班級，空的就從帳號看；規則只接受資訊科六個班的課表代碼）, role, createdAt, photo（自己在「我的帳號」換的頭像，256×256 JPEG data 網址，規則限制 60,000 字元；空的就用 Google 帳號的頭像。只有自己和管理員看得到）, prefs（自己的首頁設定：countdowns 最多 4 個倒數代碼，hide 要收起來的首頁區塊；規則限制格式。沒登入時存在瀏覽器 localStorage 的 cse-prefs）
+- `users/{uid}`：teacher（老師帳號選的「我是哪位老師」，'none' = 不是老師；只有不是 u＋數字開頭的帳號能改）, email, displayName（自己在「我的帳號」可以改，網站上顯示這個）, classCode（自己選的班級，空的就從帳號看；規則只接受資訊科六個班的課表代碼）, role, createdAt, photo（自己在「我的帳號」換的頭像，256×256 JPEG data 網址，規則限制 60,000 字元；空的就用 Google 帳號的頭像。只有自己和管理員看得到）, prefs（自己的首頁設定：countdowns 最多 4 個倒數代碼，hide 要收起來的首頁區塊；規則限制格式。沒登入時存在瀏覽器 localStorage 的 cse-prefs）
 - `fees/{id}`：科費帳本一筆。term（學年度，例如 "115"）, seq（帳本順序，上期結餘是 0）, date（選填）, title（用途）, kind（opening 上期結餘／income 收入／expense 支出）, amount（整數，元）, note, updatedAt, updatedBy。來源是科學會的 Google 試算表（用途、餘額、收入、支出、結算），後台「科費收支」分頁可整份貼上匯入。只有校內帳號讀得到（/fees 頁沒登入只顯示登入按鈕），科幹以上能寫。程式裡不放任何金額
 
 ## 頁面
@@ -76,7 +76,7 @@
 - 文字一律用繁體中文
 
 ## 彩蛋
-- 清單、解鎖紀錄、全站觸發在 `src/eggs/index.js`；解鎖呼叫 `unlock('id')`，紀錄存 localStorage `cse-eggs`（學生能登入後再同步到帳號）
+- 清單、解鎖紀錄、全站觸發在 `src/eggs/index.js`；解鎖呼叫 `unlock('id')`。2026-12-14 起紀錄依帳號記在 `users/{uid}/eggs/{id}`（at = 伺服器時間，只能新增），沒登入不記錄；舊的 localStorage `cse-eggs` 已作廢。新增彩蛋時 `firestore.rules` 的彩蛋 id 清單要一起加
 - 網頁上不寫觸發方式，HANDOVER、CHANGELOG 也不寫；終端機 `eggs` 看進度、`eggs hint` 給提示
 - 聖誕節、新年的特別裝飾和彩蛋之後再做（還沒上線）
 

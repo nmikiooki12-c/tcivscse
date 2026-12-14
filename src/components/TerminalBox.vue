@@ -9,7 +9,7 @@ import { EVENT_TYPES } from '@/constants/types'
 import { bellStatus } from '@/constants/schedule'
 import { daysUntil, eventCountdown, formatDate, formatRange, formatFullDate } from '@/utils/date'
 import { sortAnnouncements } from '@/utils/announcements'
-import { EGGS, isFound, unlock, termMode, setTermMode } from '@/eggs'
+import { EGGS, found, isFound, foundCount, eggsSignedIn, unlock, termMode, setTermMode } from '@/eggs'
 
 const router = useRouter()
 const { events } = useEvents()
@@ -60,15 +60,16 @@ const COMMANDS = {
   eggs: {
     desc: '彩蛋收集進度（eggs hint 給提示）',
     run([sub]) {
-      const n = EGGS.filter((e) => isFound(e.id)).length
+      const n = foundCount()
       if (sub === 'hint') {
-        const left = EGGS.filter((e) => !isFound(e.id))
+        const left = EGGS.filter((e) => !found.value[e.id])
         if (!left.length) return print('全部都找到了，你比做網站的人還熟 🏆', 'ok')
         return print(`提示：${left[Math.floor(Math.random() * left.length)].hint}`, 'ok')
       }
-      print(`已經找到 ${n} / ${EGGS.length} 個彩蛋（記在這台裝置上）`, n === EGGS.length ? 'ok' : 'dim')
+      if (!eggsSignedIn.value) print('還沒登入：找到的彩蛋不會記錄，登入後找到的才算在你的帳號', 'dim')
+      else print(`已經找到 ${n} / ${EGGS.length} 個彩蛋（記在你的帳號）`, n === EGGS.length ? 'ok' : 'dim')
       for (const e of EGGS) {
-        if (isFound(e.id)) print(`  ✔ ${e.name}`, 'ok')
+        if (found.value[e.id]) print(`  ✔ ${e.name}`, 'ok')
         else print(`  · ${'?'.repeat(e.name.length * 2)}`, 'dim')
       }
       if (n < EGGS.length) print('卡關了？打 eggs hint', 'dim')

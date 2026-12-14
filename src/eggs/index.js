@@ -1,11 +1,17 @@
 // 全站彩蛋：清單、解鎖紀錄、全站共用的觸發（Konami、F12 主控台、連點 logo、狂切主題、半夜來逛）。
 //
-// - 解鎖紀錄存在這台裝置的 localStorage（'cse-eggs' = { 彩蛋 id: 解鎖時間 }）。
-//   登入目前只開放給科幹，所以先不存到帳號；之後開放學生登入再同步到 users/{uid}（要改 firestore.rules）。
+// - 解鎖紀錄依帳號記（2026-12-14 起，舊的紀錄全部重來）：users/{uid}/eggs/{彩蛋 id}，at = 伺服器時間。
+//   一個彩蛋一份文件、只能新增（規則擋掉改時間和刪除），換裝置也一樣。
+// - 沒登入時效果照樣會出現，但不會記錄（提示會說登入才算）；這次開著網站的期間記在記憶體，
+//   只用來讓終端機的 snake、konami 指令可以重玩，不算進收集進度。
+// - 以前存在這台裝置 localStorage 'cse-eggs' 的紀錄不再使用，載入時清掉。
 // - 解鎖時送出 'egg-unlocked' 事件，EggToast 會跳出提示；終端機的 eggs 指令可以看收集進度。
 // - 網頁上不寫出彩蛋怎麼觸發；hint 只在終端機打 eggs hint 時，隨機給一個還沒找到的提示。
-// - 新增彩蛋：在 EGGS 加一筆，觸發的地方呼叫 unlock('id')。
-import { ref } from 'vue'
+// - 新增彩蛋：在 EGGS 加一筆，firestore.rules 的彩蛋 id 清單也要加，觸發的地方呼叫 unlock('id')。
+import { ref, watch } from 'vue'
+import { collection, doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore'
+import { db, isFirebaseReady } from '@/firebase'
+import { useAuth } from '@/stores/auth'
 import { dizzy, glitch, nightSky } from './effects'
 
 export const EGGS = [
@@ -24,34 +30,68 @@ export const EGGS = [
   { id: 'standee', name: '立牌', hint: '教師團隊裡，帶頭的那一位好像可以點' }
 ]
 
-const KEY = 'cse-eggs'
-function load() {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) || '{}')
-    return v && typeof v === 'object' ? v : {}
-  } catch (e) {
-    return {}
-  }
-}
+/** 帳號裡的紀錄 { id: 解鎖時間（ISO） }；沒登入是空的 */
+export const found = ref({})
+/** 登入了沒（沒登入的解鎖不記錄） */
+export const eggsSignedIn = ref(false)
+// 沒登入時這次找到的（只在記憶體）
+const sessionFound = new Set()
 
-/** { id: 解鎖時間（ISO） } */
-export const found = ref(load())
-
+/** 找到過沒（帳號裡有，或這次沒登入時找到過）：給終端機判斷能不能重玩 */
 export function isFound(id) {
-  return !!found.value[id]
+  return !!found.value[id] || sessionFound.has(id)
 }
+
+/** 帳號裡找到幾個 */
+export function foundCount() {
+  return EGGS.filter((e) => found.value[e.id]).length
+}
+
+let myUid = ''
 
 /** 解鎖彩蛋；第一次解鎖才會跳提示。回傳是不是新解鎖的 */
 export function unlock(id) {
   const egg = EGGS.find((e) => e.id === id)
-  if (!egg || found.value[id]) return false
+  if (!egg || isFound(id)) return false
+  if (!myUid) {
+    sessionFound.add(id)
+    window.dispatchEvent(new CustomEvent('egg-unlocked', { detail: { egg, guest: true, count: 0, total: EGGS.length } }))
+    return true
+  }
   found.value = { ...found.value, [id]: new Date().toISOString() }
-  try {
-    localStorage.setItem(KEY, JSON.stringify(found.value))
-  } catch (e) {}
-  const count = EGGS.filter((e) => found.value[e.id]).length
-  window.dispatchEvent(new CustomEvent('egg-unlocked', { detail: { egg, count, total: EGGS.length } }))
+  // 已經記過（另一台裝置剛解鎖）會被規則擋掉，忽略就好
+  setDoc(doc(db, 'users', myUid, 'eggs', id), { at: serverTimestamp() }).catch(() => {})
+  window.dispatchEvent(new CustomEvent('egg-unlocked', { detail: { egg, count: foundCount(), total: EGGS.length } }))
   return true
+}
+
+// 登入／登出時換成那個帳號的紀錄
+let unsubscribe = null
+function watchAccount() {
+  const { state } = useAuth()
+  watch(
+    () => state.user?.uid || '',
+    (uid) => {
+      unsubscribe?.()
+      unsubscribe = null
+      myUid = uid
+      eggsSignedIn.value = !!uid
+      found.value = {}
+      if (!uid || !isFirebaseReady) return
+      unsubscribe = onSnapshot(
+        collection(db, 'users', uid, 'eggs'),
+        (snap) => {
+          const next = {}
+          snap.forEach((d) => (next[d.id] = d.data().at?.toDate?.().toISOString() ?? new Date().toISOString()))
+          // 剛解鎖、伺服器還沒回來的也留著
+          for (const [k, v] of Object.entries(found.value)) if (!next[k]) next[k] = v
+          found.value = next
+        },
+        (err) => console.error(err)
+      )
+    },
+    { immediate: true }
+  )
 }
 
 // ---------- 綠色終端機模式（Konami Code） ----------
@@ -126,8 +166,8 @@ function consoleBanner() {
       return fresh ? '🥚 解鎖彩蛋「開發者」！網站還藏著其他的，去終端機打 eggs 看看' : '已經解鎖過了，去找找別的吧'
     },
     eggs() {
-      const n = EGGS.filter((e) => found.value[e.id]).length
-      return `已經找到 ${n} / ${EGGS.length} 個彩蛋`
+      if (!myUid) return '登入之後找到的彩蛋才會記在帳號裡'
+      return `已經找到 ${foundCount()} / ${EGGS.length} 個彩蛋`
     }
   })
 }
@@ -136,10 +176,14 @@ let started = false
 export function initEggs() {
   if (started) return
   started = true
+  try {
+    localStorage.removeItem('cse-eggs')
+  } catch (e) {}
+  watchAccount()
   window.addEventListener('keydown', onKey)
   window.addEventListener('click', onClick, true)
   consoleBanner()
   // 凌晨 0 點到 5 點來逛：等載入畫面消失再跳提示
   const h = new Date().getHours()
-  if (h < 5) setTimeout(() => { if (!found.value.night) nightSky(); unlock('night') }, 3500)
+  if (h < 5) setTimeout(() => { if (!isFound('night')) nightSky(); unlock('night') }, 3500)
 }

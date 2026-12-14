@@ -32,6 +32,7 @@ import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent, 
 import { useAuth } from '@/stores/auth'
 import { OJ_URL } from '@/constants/platforms'
 import { classOfUser } from '@/utils/studentClass'
+import { teacherWeek } from '@/utils/teacherTimetable'
 
 const { settings, status: settingsStatus } = useSettings()
 const { events, status: eventsStatus } = useEvents()
@@ -114,11 +115,13 @@ const ojUrl = computed(() => safeUrl(SIG_MODULES.value.find((m) => m.id === 'oj'
 
 // ---------- 登入的同學：照自己班的課表 ----------
 // 班級從學校帳號看（src/utils/studentClass.js），課表是部署時從學校課表網站抓的（scripts/fetch-timetable.mjs）
-const { state: authState } = useAuth()
-const myClass = computed(() => classOfUser(authState.user?.email, authState.classCode))
+// 老師帳號（選了是哪位老師）：照這位老師在資訊科班級的課（src/utils/teacherTimetable.js），列上的「誰」換成班級
+const { state: authState, teacherName } = useAuth()
+const myClass = computed(() => (teacherName.value ? null : classOfUser(authState.user?.email, authState.classCode)))
+const scheduleOwner = computed(() => (teacherName.value ? `${teacherName.value}老師` : myClass.value?.name ?? ''))
 const timetable = shallowRef(null)
 watch(
-  myClass,
+  () => myClass.value || teacherName.value,
   async (c) => {
     if (!c || timetable.value) return
     timetable.value = (await import('@/data/timetable.json')).default
@@ -132,10 +135,12 @@ const periodNo = (slot) => Number((slot?.label || '').match(/第\s*(\d+)\s*節/)
 const myLessons = computed(() => {
   const c = myClass.value
   const t = timetable.value
-  if (!c || !t?.classes?.[c.code] || isHolidayToday.value) return null
+  if (!t || isHolidayToday.value) return null
+  const days = teacherName.value ? teacherWeek(t, teacherName.value) : t.classes?.[c?.code]?.days
+  if (!days) return null
   const ymd = [now.value.getFullYear(), String(now.value.getMonth() + 1).padStart(2, '0'), String(now.value.getDate()).padStart(2, '0')].join('-')
   if ((t.from && ymd < t.from) || (t.to && ymd > t.to)) return null
-  const list = t.classes[c.code].days[now.value.getDay()] || []
+  const list = days[now.value.getDay()] || []
   if (!list.length) return null
   // 時間用網站的作息表（後台可以改）
   const times = new Map((content.value.bell.items.length ? content.value.bell.items : []).filter((s) => periodNo(s)).map((s) => [periodNo(s), s]))
@@ -304,7 +309,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             <!-- 登入的同學：今天自己班的課（手機收起來，點開才看） -->
             <details v-if="myLessons" class="lessons" :open="!isPhone">
               <summary class="lessons-head">
-                <span>{{ myClass.name }}今天的課</span>
+                <span>{{ scheduleOwner }}今天的課</span>
                 <span class="muted num">{{ myLessons.length }} 節</span>
               </summary>
               <ol class="lesson-list">

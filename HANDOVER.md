@@ -70,7 +70,7 @@ push 到 main ─┬─▶ 規則測試 ─▶ 建置網站 ─▶ 部署到 tci
 
 | 什麼時候 | 改什麼 | 在哪 |
 |---|---|---|
-| 8 月新學年 | 帳號開頭對應的年級（現在 `u31` 高三、`u41` 高二、`u51` 高一；新生進來大家往上一級，新的一年級可能是 `u61`） | `src/utils/studentClass.js` 的 `GRADE_PREFIX` |
+| 8 月新學年 | 不用改：年級是從帳號的入學年自動算的（`u31` = 113 學年度入學…，見 `src/utils/studentClass.js`）。只要確認新生帳號還是同樣格式 | `src/utils/studentClass.js` |
 | 8 月新學年 | 確認班別代碼還是 `06` 甲、`07` 乙 | 同上的 `SECTION_CODE` |
 | 每學期開學 | 學校課表網站網址還能抓（現在是 `html2100`，學校換學期可能換路徑）、作息時間 | `scripts/fetch-timetable.mjs`、後台「網站內容 → 作息」 |
 | 每學年 | 學校行事曆來源（教務處 Google 日曆）、統測日期 | `scripts/fetch-calendar.mjs`、後台「首頁設定」 |
@@ -145,7 +145,8 @@ push 到 main ─┬─▶ 規則測試 ─▶ 建置網站 ─▶ 部署到 tci
 ### 班級課表（登入的同學首頁照自己班的課）
 
 - 來源是學校課表網站 https://ns.tcivs.tc.edu.tw/html2100/index_class.htm ，部署前跑 `npm run timetable`（`scripts/fetch-timetable.mjs`）抓資訊科六個班，存成 `src/data/timetable.json`，每天凌晨自動更新。抓失敗會保留上一次的
-- 班級是從學校帳號看的（`src/utils/studentClass.js`）：u31 高三、u41 高二、u51 高一，接著 06 甲班、07 乙班。⚠ **每年 8 月換學年要更新 `GRADE_PREFIX`**（例如新生變成 u61，大家往上一年級），不然年級會錯
+- 班級是從學校帳號看的（`src/utils/studentClass.js`）：u 後面兩碼是入學年（31 = 113 學年度入學、41 = 114、51 = 115，第一碼＋110），再兩碼是班（06 甲、07 乙），最後兩碼是座號。年級用「現在的學年度 − 入學年 + 1」算（8 月起是新學年），換學年不用改程式
+- 不是 u＋數字開頭的學校帳號是老師／職員：第一次登入會問是哪位老師（`src/components/TeacherAsk.vue`，存在 `users/{uid}.teacher`，'none' = 不是老師）。老師的課表是從資訊科六個班的課表反過來整理的（`src/utils/teacherTimetable.js`），所以只有在資訊科班級的課。老師的權限跟學生一樣
 - 看不出班級的帳號（老師、其他科）首頁照一般作息顯示
 - 每節的時間用後台「網站內容」的作息表，課表只提供「上什麼、誰上」
 
@@ -385,7 +386,7 @@ npm run test:rules
 - [ ] 後台「網站設定」：更新統測日期
 - [ ] 行事曆：輸入新學年的段考、放假、活動
 - [ ] 檢查 `src/constants/about.js`（新生專區、科系簡介）和 `schedule.js`（作息時間）
-- [ ] 8 月新學年：更新 `src/utils/studentClass.js` 的 `GRADE_PREFIX`（帳號開頭對應幾年級），確認首頁課表顯示的是對的班
+- [ ] 8 月新學年：用一個新生帳號登入，確認首頁課表顯示的是對的班（年級是自動算的，見 `src/utils/studentClass.js`）
 - [ ] IG 發完幹介後，到後台把每位科幹的「幹介貼文連結」填上
 - [ ] 舊的、過期的公告不用刪，取消置頂就好
 - [ ] 把這份文件有變的地方更新（例如帳號擁有者換人）

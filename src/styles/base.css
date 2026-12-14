@@ -899,6 +899,39 @@ a.entry:active {
   border-bottom-color: var(--ink);
 }
 
+/* 選一個（外觀、星期…）：一條細框裡的幾個按鈕，選到的反白。全站共用 */
+.seg {
+  flex: none;
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+.seg button {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: transparent;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  transition: background var(--dur-1), color var(--dur-1);
+}
+.seg button[aria-checked='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+/* 只給螢幕閱讀器的文字 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

@@ -47,11 +47,12 @@ onBeforeUnmount(() => {
         <span class="egg-body">
           <span class="egg-toast-kicker">EASTER EGG 解鎖！</span>
           <span class="egg-toast-name">「{{ current.egg.name }}」</span>
-          <span class="egg-progress">
+          <span v-if="current.guest" class="egg-toast-hint">登入學校帳號後找到才會記錄</span>
+          <span v-else class="egg-progress">
             <span class="bar"><span class="fill" :style="{ '--p': current.count / current.total }"></span></span>
             <span class="num">{{ current.count }}/{{ current.total }}</span>
           </span>
-          <span class="egg-toast-hint">終端機打 eggs 看收集進度</span>
+          <span v-if="!current.guest" class="egg-toast-hint">終端機打 eggs 看收集進度</span>
         </span>
       </div>
     </Transition>

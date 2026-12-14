@@ -3,9 +3,12 @@
 // 第一次登入的人身分是「學生」（users/{uid}.role，規則禁止自己改）。
 // 登入後：看得出班級的同學，首頁「今天」會照自己班的課表；科幹可以進後台。
 // 後台沒登入時也會帶到這裡（網址有 ?next=），登入成功而且是科幹就回到原本要去的頁面。
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
+import TeacherAsk from '@/components/TeacherAsk.vue'
+import WeekTimetable from '@/components/WeekTimetable.vue'
+import { teacherWeek } from '@/utils/teacherTimetable'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { useAuth, signIn, signOut, setMyPhoto, updateMyProfile } from '@/stores/auth'
 import { SCHOOL_DOMAIN } from '@/constants/school'
@@ -20,11 +23,23 @@ import { motionReducedBySite, setReducedMotion } from '@/utils/motion'
 
 const route = useRoute()
 const router = useRouter()
-const { state, isAvailable, isSignedIn, isOfficer } = useAuth()
+const { state, isAvailable, isSignedIn, isOfficer, isStaff, teacherName } = useAuth()
 
 const ROLE_NAME = { student: '學生', officer: '科幹', admin: '管理員' }
 const myClass = computed(() => classOfUser(state.user?.email, state.classCode))
 const emailClass = computed(() => studentClassOf(state.user?.email))
+
+// 老師帳號：我是哪位老師、我的課表（資訊科班級的課，從班級課表反過來整理）
+const teacherAskOpen = ref(false)
+const timetable = shallowRef(null)
+watch(
+  teacherName,
+  async (n) => {
+    if (n && !timetable.value) timetable.value = (await import('@/data/timetable.json')).default
+  },
+  { immediate: true }
+)
+const myWeek = computed(() => (teacherName.value && timetable.value ? teacherWeek(timetable.value, teacherName.value) : null))
 
 // 我的資料：名字（網站上顯示的，預設是 Google 帳號的名字）和班級（預設從帳號看）
 const NAME_MAX = 20
@@ -178,14 +193,24 @@ watch(
               <span class="field-label">名字</span>
               <input v-model="profile.name" class="input" :maxlength="NAME_MAX" autocomplete="nickname" />
             </label>
-            <label class="field">
+            <div v-if="isStaff" class="field">
+              <span class="field-label">老師身分</span>
+              <div class="teacher-row">
+                <span>{{ teacherName ? `${teacherName}老師` : state.teacher === 'none' ? '不是老師' : '還沒選' }}</span>
+                <button type="button" class="btn btn--sm btn--plain" @click="teacherAskOpen = true">{{ state.teacher ? '更改' : '選擇' }}</button>
+              </div>
+              <span class="field-hint muted">
+                {{ teacherName ? '首頁「今天」和下面的課表照您在資訊科班級的課' : '選了之後首頁會照您的課表顯示' }}
+              </span>
+            </div>
+            <label v-else class="field">
               <span class="field-label">班級</span>
               <select v-model="profile.classCode" class="input">
                 <option value="">{{ emailClass ? `照帳號：${emailClass.name}` : '照帳號（看不出是哪一班）' }}</option>
                 <option v-for="c in CLASS_CHOICES" :key="c.code" :value="c.code">{{ c.name }}</option>
               </select>
               <span class="field-hint muted">
-                {{ myClass ? `首頁「今天」會照${myClass.name}的課表` : '首頁照一般作息顯示' }}
+                {{ myClass ? `首頁「今天」會照${myClass.name}的課表${emailClass?.seat ? `・帳號是 ${emailClass.seat} 號` : ''}` : '首頁照一般作息顯示' }}
               </span>
             </label>
             <div class="profile-actions">
@@ -224,6 +249,15 @@ watch(
             <li>會跳出 Google 的小視窗，被擋住的話請允許這個網站開啟彈出視窗</li>
           </ul>
         </template>
+      </section>
+
+      <!-- 老師：我的課表 -->
+      <section v-if="myWeek" class="section" aria-labelledby="tt-title">
+        <div class="section-head">
+          <h2 id="tt-title" class="section-title">我的課表</h2>
+          <span class="muted head-note">只有資訊科班級的課，{{ timetable?.term?.replace('課表', '') }}</span>
+        </div>
+        <WeekTimetable :days="myWeek" />
       </section>
 
       <!-- 設定：登入前後都可以調 -->
@@ -295,6 +329,7 @@ watch(
       </section>
     </div>
     <CountdownPicker :open="pickerOpen" @close="pickerOpen = false" />
+    <TeacherAsk v-if="isStaff" :open="teacherAskOpen" @close="teacherAskOpen = false" />
   </main>
 </template>
 
@@ -469,27 +504,13 @@ watch(
   margin-top: 8px;
   font-size: 0.875rem;
 }
-/* 三選一：一條細框裡的三個按鈕，選到的反白 */
-.seg {
-  flex: none;
-  display: inline-flex;
-  padding: 3px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-}
-.seg button {
-  border: 0;
-  border-radius: 999px;
-  padding: 6px 14px;
-  background: transparent;
-  font-size: 0.875rem;
-  color: var(--ink-2);
-  transition: background var(--dur-1), color var(--dur-1);
-}
-.seg button[aria-checked='true'] {
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 700;
+/* 老師身分：名字和「更改」 */
+.teacher-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
 }
 /* 開關 */
 .switch {

@@ -32,6 +32,9 @@ const users = {
   lookalike: { uid: 'lookalike1', token: { email: 'x@tcivs.tc.edu.tw.evil.com', email_verified: true, ...google } },
   unverified: { uid: 'unverified1', token: { email: 'fake@tcivs.tc.edu.tw', email_verified: false, ...google } },
   newbie: { uid: 'newbie1', token: school('newbie1@tcivs.tc.edu.tw') },
+  // 學生格式的帳號（u＋數字開頭）和老師格式的帳號
+  pupil: { uid: 'pupil1', token: school('u410612@tcivs.tc.edu.tw') },
+  teacher: { uid: 'teacher1', token: school('linjl@tcivs.tc.edu.tw') },
   // 學校 email，但不是用 Google 登入（例如有人在後台誤開 email／密碼登入、或用匿名登入）
   password: { uid: 'password1', token: { email: 'pw1@tcivs.tc.edu.tw', email_verified: true, firebase: { sign_in_provider: 'password' } } },
   anonymous: { uid: 'anon1', token: { firebase: { sign_in_provider: 'anonymous' } } }
@@ -250,11 +253,12 @@ describe('學生', () => {
 
   it('我的帳號：可以一起改名字和班級，班級只能選資訊科六個班或空白', async () => {
     const db = dbAs('student')
-    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { displayName: '小明', classCode: 'C30521' }))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { displayName: '小明', classCode: 'C305201' }))
     await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { classCode: '' }))
-    await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C30599' }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C305999' }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C30521' }))
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { displayName: '' }))
-    await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C30511', role: 'officer' }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C305101', role: 'officer' }))
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { email: 'other@tcivs.tc.edu.tw' }))
   })
 
@@ -791,5 +795,77 @@ describe('前端被改成 admin 也沒用（學生帳號直接打資料庫）', 
     const db = dbAs('admin')
     await assertFails(setDoc(doc(db, 'secrets', 'x'), { a: 1 }))
     await assertFails(getDoc(doc(db, 'secrets', 'x')))
+  })
+})
+
+
+describe('老師帳號：我是哪位老師（users/{uid}.teacher）', () => {
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      for (const key of ['pupil', 'teacher']) {
+        const u = users[key]
+        await setDoc(doc(db, 'users', u.uid), { email: u.token.email, displayName: key, role: 'student', createdAt: now() })
+      }
+    })
+  })
+
+  it('老師格式的帳號可以選自己是哪位老師，也可以選不是老師', async () => {
+    const ref = doc(dbAs('teacher'), 'users', 'teacher1')
+    await assertSucceeds(updateDoc(ref, { teacher: '林居利' }))
+    await assertSucceeds(updateDoc(ref, { teacher: 'none' }))
+  })
+
+  it('學生格式的帳號不能假裝是老師', async () => {
+    await assertFails(updateDoc(doc(dbAs('pupil'), 'users', 'pupil1'), { teacher: '林居利' }))
+  })
+
+  it('名字空白、太長、不是字串，或順便改 role 都被擋', async () => {
+    const ref = doc(dbAs('teacher'), 'users', 'teacher1')
+    await assertFails(updateDoc(ref, { teacher: '' }))
+    await assertFails(updateDoc(ref, { teacher: 'x'.repeat(21) }))
+    await assertFails(updateDoc(ref, { teacher: 1 }))
+    await assertFails(updateDoc(ref, { teacher: '林居利', role: 'officer' }))
+  })
+
+  it('選了老師之後權限跟學生一樣：不能寫公告、不能列出使用者', async () => {
+    const db = dbAs('teacher')
+    await assertSucceeds(updateDoc(doc(db, 'users', 'teacher1'), { teacher: '林居利' }))
+    await assertFails(setDoc(doc(db, 'announcements', 'x'), announcement({ authorUid: 'teacher1' })))
+    await assertFails(getDocs(collection(db, 'users')))
+    await assertFails(getDoc(doc(db, 'users', 'pupil1')))
+  })
+
+  it('不能替別人選', async () => {
+    await assertFails(updateDoc(doc(dbAs('teacher'), 'users', 'pupil1'), { teacher: '林居利' }))
+  })
+})
+
+describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
+  it('可以記自己的彩蛋，時間一定是伺服器時間', async () => {
+    const db = dbAs('pupil')
+    await assertSucceeds(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'snake'), { at: serverTimestamp() }))
+    await assertSucceeds(getDocs(collection(db, 'users', 'pupil1', 'eggs')))
+    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'merge'), { at: Timestamp.fromDate(new Date('2020-01-01')) }))
+  })
+
+  it('不在清單的彩蛋、多塞欄位、改或刪紀錄都被擋', async () => {
+    const db = dbAs('pupil')
+    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'fake'), { at: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo'), { at: serverTimestamp(), score: 999 }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo'), { at: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo'), { at: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo')))
+  })
+
+  it('不能替別人記、不能看別人的；管理員看得到；校外和沒登入的都不行', async () => {
+    await assertFails(setDoc(doc(dbAs('teacher'), 'users', 'pupil1', 'eggs', 'snake'), { at: serverTimestamp() }))
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users', 'pupil1', 'eggs', 'snake'), { at: now() })
+    })
+    await assertFails(getDocs(collection(dbAs('teacher'), 'users', 'pupil1', 'eggs')))
+    await assertSucceeds(getDocs(collection(dbAs('admin'), 'users', 'pupil1', 'eggs')))
+    await assertFails(setDoc(doc(dbAs('outsider'), 'users', 'outsider1', 'eggs', 'snake'), { at: serverTimestamp() }))
+    await assertFails(getDocs(collection(guestDb(), 'users', 'pupil1', 'eggs')))
   })
 })
