@@ -1,12 +1,12 @@
 <script setup>
-// 圓形頭像：自己換的頭像 → Google 頭像 → 名字的第一個字；沒登入、或自己選「不要頭像」是一個人形線條。
-// 圖片讀不到（Google 頭像過期之類）就退回名字的第一個字。
+// 圓形頭像：自己換的頭像 → Google 頭像；都沒有（沒登入、自己選「不要頭像」、沒有 Google 頭像）是一個人形線條。
+// 圖片讀不到（Google 頭像過期之類）也退回人形線條。不顯示文字。
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
   photo: { type: String, default: '' }, // 自己換的（data:image）；'none' = 不要頭像
   googlePhoto: { type: String, default: '' }, // Google 帳號的大頭貼（https）
-  name: { type: String, default: '' }, // 沒有圖時顯示第一個字；空的 = 沒登入
+  name: { type: String, default: '' }, // 目前沒用到，留著相容呼叫的地方
   size: { type: Number, default: 36 }
 })
 
@@ -18,15 +18,11 @@ const src = computed(() => {
   return ''
 })
 watch(src, () => (broken.value = false))
-
-// 名字的第一個字（中文名字取第一個字；英文、學號取第一個字母）
-const initial = computed(() => (props.photo === 'none' ? '' : [...(props.name || '').trim()][0]?.toUpperCase() ?? ''))
 </script>
 
 <template>
   <span class="avatar" :style="{ '--s': `${size}px` }" aria-hidden="true">
     <img v-if="src && !broken" :src="src" alt="" referrerpolicy="no-referrer" @error="broken = true" />
-    <span v-else-if="initial" class="initial">{{ initial }}</span>
     <svg v-else width="60%" height="60%" viewBox="0 0 24 24" class="guest">
       <circle cx="12" cy="8" r="3.6" />
       <path d="M5 20a7 7 0 0 1 14 0" />
@@ -52,11 +48,6 @@ const initial = computed(() => (props.photo === 'none' ? '' : [...(props.name ||
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.initial {
-  font-size: calc(var(--s) * 0.44);
-  font-weight: 700;
-  line-height: 1;
 }
 .guest {
   fill: none;
