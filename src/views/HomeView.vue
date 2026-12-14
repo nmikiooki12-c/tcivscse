@@ -585,6 +585,17 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     transform: scale(1.6) rotate(-72deg);
   }
 }
+/* 手機寬度：日期列放不下三段，聖誕倒數換到下一行 */
+@media (max-width: 599.98px) {
+  .dateline:has(.xmas-note) {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .xmas-note {
+    order: 10;
+    flex-basis: 100%;
+  }
+}
 
 /* 日期列：一行小字，不加線 */
 .dateline {

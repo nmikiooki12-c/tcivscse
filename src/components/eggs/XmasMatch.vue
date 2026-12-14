@@ -554,7 +554,12 @@ function onKey(e) {
 
 let prevOverflow = ''
 let mo = null
+let prevFocus = null
+const root = ref(null)
 onMounted(() => {
+  // 焦點移進遊戲，不然方向鍵、Enter 會同時打到後面的終端機
+  prevFocus = document.activeElement
+  root.value?.focus({ preventScroll: true })
   unlock('xmas')
   resize()
   reset()
@@ -573,13 +578,14 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('resize', resize)
   mo?.disconnect()
+  if (prevFocus?.isConnected) prevFocus.focus({ preventScroll: true })
 })
 
 const pad4 = (n) => String(n).padStart(4, '0')
 </script>
 
 <template>
-  <div class="egg" role="dialog" aria-modal="true" aria-label="點亮聖誕樹">
+  <div ref="root" class="egg" role="dialog" aria-modal="true" aria-label="點亮聖誕樹" tabindex="-1">
     <header class="egg-top">
       <span class="egg-tag">TCIVS / CSE <b>—</b> LIGHTS.EXE</span>
       <button class="egg-close" aria-label="關閉" data-cursor="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
@@ -636,6 +642,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
 
 <style scoped>
 .egg {
+  outline: none;
   position: fixed;
   inset: 0;
   z-index: 1100;
