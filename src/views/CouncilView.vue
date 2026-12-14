@@ -427,6 +427,9 @@ function noteSwipe() {
   .officer-wall {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .officer-wall .officer-photo {
+    aspect-ratio: 4 / 5;
+  }
 }
 @media (min-width: 900px) {
   .officer-wall {
@@ -447,7 +450,7 @@ function noteSwipe() {
 }
 .officer-photo {
   display: block;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1 / 1; /* 手機兩欄：方形，少捲一點 */
   border-radius: 14px;
   overflow: hidden;
   background: var(--surface-2); /* 去背照的底色跟著深淺模式 */

@@ -53,7 +53,7 @@ const shown = computed(() => (open.value ? props.rows : recent.value))
   display: grid;
   grid-template-columns: 3.2em minmax(0, 1fr) auto;
   grid-template-areas: 'lead main rank' 'lead place rank';
-  align-items: center;
+  align-items: baseline;
   column-gap: 14px;
   padding: 11px 0;
   border-bottom: 1px solid var(--line);
@@ -67,8 +67,6 @@ const shown = computed(() => (open.value ? props.rows : recent.value))
 }
 .ar-lead {
   grid-area: lead;
-  align-self: start;
-  padding-top: 2px;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   color: var(--ink-3);
@@ -126,6 +124,8 @@ const shown = computed(() => (open.value ? props.rows : recent.value))
   font-weight: 700;
 }
 .is-big .ar {
+  grid-template-columns: 5em minmax(0, 1fr) auto;
+  grid-template-areas: 'lead main rank';
   padding: 16px 0;
 }
 .is-big .ar-name {

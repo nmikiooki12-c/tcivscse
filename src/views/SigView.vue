@@ -52,7 +52,7 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
       <section id="oj-guide" v-reveal class="section">
         <div class="section-head">
           <h2 class="section-title">解題系統怎麼用<span class="tag num">How to</span></h2>
-          <a :href="ojUrl" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題 ↗</a>
+          <a :href="ojUrl" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題</a>
         </div>
         <ol class="steps">
           <li v-for="(s, i) in sig.steps" :key="i">
