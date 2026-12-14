@@ -172,7 +172,7 @@ export async function listStaff() {
 /** 後台「學生名單」：所有登入過的人（規則只允許 admin 列出） */
 // 截圖用（只在預覽網址的 ?demo=admin）：假的名單
 const DEMO = /^tcivs-cse--/.test(location.hostname) && new URLSearchParams(location.search).get('demo') === 'admin'
-const day = (d) => new Date(`2026-12-${d}T09:00:00+08:00`)
+const day = (d) => new Date(`2026-12-${String(d).padStart(2, '0')}T09:00:00+08:00`)
 const demoUser = (uid, email, displayName, extra = {}) => ({ uid, email, displayName, role: 'student', photo: '', classCode: '', teacher: '', createdAt: day(10), ...extra })
 const DEMO_USERS = [
   demoUser('d1', 'u310601@tcivs.tc.edu.tw', '王小明', { createdAt: day(8) }),

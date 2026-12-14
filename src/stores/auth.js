@@ -175,6 +175,7 @@ export function initAuth() {
   if (/^tcivs-cse--/.test(location.hostname) && new URLSearchParams(location.search).get('demo') === 'admin') {
     state.user = { uid: 'demo-admin', email: 'admin.demo@tcivs.tc.edu.tw', displayName: '示範管理員', googleName: '示範管理員', googlePhoto: '' }
     state.role = 'admin'
+    state.teacher = 'none'
     markReady()
     return
   }
