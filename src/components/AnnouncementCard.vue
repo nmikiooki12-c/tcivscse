@@ -23,7 +23,7 @@ const tone = computed(() => categoryTone(props.item.category))
     </span>
     <span class="entry-title">{{ item.title }}</span>
     <span class="entry-sub">{{ excerpt(item.body, 70) }}</span>
-    <span class="entry-aside"><span class="entry-go" aria-hidden="true">→</span></span>
+    <span class="entry-aside"><AppIcon name="arrow-right" :size="18" class="entry-go" /></span>
   </RouterLink>
 </template>
 

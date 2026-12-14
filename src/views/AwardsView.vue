@@ -198,10 +198,9 @@ const skillCounts = computed(() => {
   margin-top: 48px;
   background: var(--bg);
 }
-@media (max-width: 899.98px) and (hover: none) {
-  .awards-tabs {
-    top: 0;
-  }
+/* 手機 App 模式：貼在 App 列下面 */
+html.is-app .awards-tabs {
+  top: calc(env(safe-area-inset-top) + var(--topnav-h));
 }
 .awards-tabs button {
   font-size: 1.0625rem;

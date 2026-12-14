@@ -197,7 +197,7 @@ function onUp(e) {
   width: 48px;
   height: 48px;
   border: 1px solid color-mix(in srgb, var(--band-fg) 35%, transparent);
-  border-radius: 50%;
+  border-radius: var(--radius-ctl);
   background: none;
   color: inherit;
   cursor: pointer;

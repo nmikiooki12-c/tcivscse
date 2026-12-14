@@ -14,6 +14,7 @@ import {
   resolveCountdowns
 } from '@/utils/countdowns'
 import { formatDate } from '@/utils/date'
+import AppIcon from '@/components/AppIcon.vue'
 
 const props = defineProps({ open: { type: Boolean, default: false } })
 const emit = defineEmits(['close'])
@@ -116,8 +117,8 @@ async function save() {
           <span class="picked-title"><span v-if="c.tone" class="dot" :class="`dot--${c.tone}`"></span>{{ c.title }}</span>
           <span class="picked-sub num">{{ c.date ? formatDate(c.date) + '・' : '' }}{{ c.text }}</span>
         </span>
-        <button v-if="i > 0" type="button" class="icon-btn" :aria-label="`把「${c.title}」往前移`" @click="moveUp(i)">↑</button>
-        <button type="button" class="icon-btn" :aria-label="`拿掉「${c.title}」`" @click="remove(c.key)">×</button>
+        <button v-if="i > 0" type="button" class="icon-btn" :aria-label="`把「${c.title}」往前移`" @click="moveUp(i)"><AppIcon name="arrow-up" :size="16" /></button>
+        <button type="button" class="icon-btn" :aria-label="`拿掉「${c.title}」`" @click="remove(c.key)"><AppIcon name="close" :size="16" /></button>
       </li>
     </ol>
     <p v-else class="picked-empty">還沒選。首頁會顯示統測倒數。</p>
@@ -216,14 +217,15 @@ async function save() {
 }
 .icon-btn {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 34px;
   height: 34px;
+  padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-ctl);
   background: var(--surface-2);
   color: var(--ink-2);
-  font-size: 1rem;
-  line-height: 1;
 }
 .icon-btn:hover {
   color: var(--ink);

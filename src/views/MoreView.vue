@@ -121,8 +121,8 @@ const freshmanSteps = computed(() =>
           <div class="step-body">
             <p class="step-title">{{ s.title }}</p>
             <p class="step-desc">{{ s.desc }}</p>
-            <RouterLink v-if="s.action?.to" :to="s.action.to" class="step-link">{{ s.action.label }} →</RouterLink>
-            <a v-else-if="s.action?.href" :href="s.action.href" target="_blank" rel="noopener" class="step-link">{{ s.action.label }} ↗</a>
+            <RouterLink v-if="s.action?.to" :to="s.action.to" class="step-link">{{ s.action.label }}<AppIcon name="arrow-right" :size="15" class="go-ico" /></RouterLink>
+            <a v-else-if="s.action?.href" :href="s.action.href" target="_blank" rel="noopener" class="step-link">{{ s.action.label }}<AppIcon name="external" :size="14" class="go-ico go-ico--ext" /></a>
           </div>
         </li>
       </ol>

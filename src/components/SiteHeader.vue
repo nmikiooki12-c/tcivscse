@@ -3,8 +3,13 @@
 //   左邊：logo；最右邊：頭像（點了打開選單：我的帳號、後台、資訊科的其他頁面，取代以前的「更多」）
 //   中間（電腦）：文字連結；觸控手機的分頁在底部導覽列
 //   右邊：解題系統（OJ，外部網站）＋ 黑底／白底切換
+// 手機 App 模式（<html class="is-app">）：變成矮一點的 App 列
+//   左邊：分頁（首頁、行事曆…）放 logo；其他頁面（公告內文、科學會成員、選單裡的頁面）放「返回」
+//   中間：往下捲過大標題之後，頁名縮小放在這裡（像手機 App 的大標題收起來）
+//   右邊：解題系統只剩 icon、頭像；黑底／白底切換搬到頭像選單裡
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import AppIcon from '@/components/AppIcon.vue'
 import { useAuth } from '@/stores/auth'
 import LogoMark from '@/components/LogoMark.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -13,6 +18,7 @@ import { useTheme } from '@/stores/theme'
 import { OJ_URL } from '@/constants/platforms'
 
 const route = useRoute()
+const router = useRouter()
 const { state: authState, isSignedIn, isOfficer } = useAuth()
 const { theme, toggleTheme } = useTheme()
 const menuOpen = ref(false)
@@ -30,9 +36,26 @@ function isActive(to) {
   return to === '/' ? route.path === '/' : route.path.startsWith(to)
 }
 
+// App 模式：底部分頁列上的五頁不用「返回」，其他頁面都有
+const TAB_PATHS = ['/', '/calendar', '/news', '/council', '/sig']
+const PARENT = { 'news-detail': '/news', officer: '/council' }
+const isTab = computed(() => TAB_PATHS.includes(route.path))
+const backLabel = computed(() => (PARENT[route.name] === '/news' ? '公告' : PARENT[route.name] === '/council' ? '科學會' : '返回'))
+function back() {
+  // 從網站裡點進來的就回上一頁；直接打開連結進來的就回到所屬的分頁（沒有的話回首頁）
+  if (window.history.state?.back) router.back()
+  else router.push(PARENT[route.name] || '/')
+}
+// 頁名：捲過大標題才出現在中間（首頁不放，首頁的報頭就是日期）
+const barTitle = computed(() => (route.name === 'home' ? '' : route.meta.title || ''))
+
 // 一開始和頁面同底色、沒有線；往下捲之後才在下面加一條細線，讓它和內容分開
 const scrolled = ref(false)
-const onScroll = () => (scrolled.value = window.scrollY > 24)
+const collapsed = ref(false)
+const onScroll = () => {
+  scrolled.value = window.scrollY > 24
+  collapsed.value = window.scrollY > 72
+}
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
@@ -41,11 +64,17 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 </script>
 
 <template>
-  <header class="site-header" :class="{ 'is-scrolled': scrolled }">
+  <header class="site-header" :class="{ 'is-scrolled': scrolled, 'is-collapsed': collapsed, 'is-sub': !isTab }">
     <div class="inner">
+      <!-- App 模式、不是分頁的頁面：返回 -->
+      <button v-if="!isTab" type="button" class="app-back" :aria-label="`返回${backLabel === '返回' ? '' : backLabel}`" @click="back">
+        <AppIcon name="chevron-left" :size="24" />
+        <span class="app-back-label">{{ backLabel }}</span>
+      </button>
       <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁" data-cursor="首頁">
         <span class="mark"><LogoMark :size="34" /></span>
       </RouterLink>
+      <p v-if="barTitle" class="app-title" aria-hidden="true">{{ barTitle }}</p>
 
       <nav class="links desktop-only" aria-label="主要導覽">
         <RouterLink
@@ -62,8 +91,9 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
       <!-- 解題系統（另一組做的外部網站，跟科網同一個帳號），從哪一頁都能直接去 -->
       <a :href="OJ_URL" target="_blank" rel="noopener" class="oj" data-cursor="開啟解題系統 ↗">
+        <AppIcon name="oj" :size="20" class="oj-ico" />
         <span class="oj-full">解題系統</span><span class="oj-short">OJ</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7" /></svg>
+        <AppIcon name="external" :size="13" class="oj-go" />
       </a>
 
       <!-- 黑底／白底切換：太陽 ↔ 月亮。白底時是太陽（按了變黑底），黑底時是月亮 -->
@@ -201,7 +231,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   gap: 5px;
   flex: none;
   padding: 5px 12px 5px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-ctl);
   box-shadow: inset 0 0 0 1px var(--line-strong);
   font-size: 0.875rem;
   font-weight: 700;
@@ -212,12 +242,17 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .oj:hover {
   box-shadow: inset 0 0 0 1px var(--ink);
 }
-.oj svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.oj-ico {
+  display: none;
+}
+.oj-go {
+  stroke-width: 2.2;
+  transition: transform var(--dur-1) var(--ease-out);
+}
+@media (hover: hover) {
+  .oj:hover .oj-go {
+    transform: translate(2px, -2px);
+  }
 }
 .oj-short {
   display: none;
@@ -241,7 +276,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-ctl);
   background: transparent;
   color: var(--ink);
   transition: background var(--dur-1);
@@ -370,4 +405,99 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   background: var(--brand);
 }
 
+/* ---------- 手機 App 模式 ---------- */
+.app-back,
+.app-title {
+  display: none;
+}
+html.is-app .inner {
+  gap: 4px;
+  animation: none;
+}
+html.is-app .brand {
+  margin-right: 0;
+}
+/* 不是分頁的頁面：左邊是「返回」，logo 收起來 */
+html.is-app .is-sub .brand {
+  display: none;
+}
+html.is-app .app-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  height: 40px;
+  margin-left: -10px;
+  padding: 0 10px 0 2px;
+  border: 0;
+  border-radius: var(--radius-ctl);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+  animation: back-in var(--dur-2) var(--ease-out) backwards;
+}
+html.is-app .app-back:active {
+  background: var(--surface-2);
+}
+@keyframes back-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+/* 頁名：捲過大標題才從下面淡進來，置中 */
+html.is-app .app-title {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  margin: 0 4px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity var(--dur-1), transform var(--dur-2) var(--ease-out);
+}
+html.is-app .is-collapsed .app-title {
+  opacity: 1;
+  transform: none;
+}
+html.is-app .site-header:not(:has(.app-title)) .brand {
+  margin-right: auto;
+}
+/* 解題系統：只剩 icon（跟頭像排在一起），黑底／白底切換搬到頭像選單 */
+html.is-app .oj {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+  box-shadow: none;
+  border-radius: var(--radius-ctl);
+}
+html.is-app .oj:active {
+  background: var(--surface-2);
+}
+html.is-app .oj-ico {
+  display: block;
+}
+html.is-app .oj-full,
+html.is-app .oj-short,
+html.is-app .oj-go {
+  display: none;
+}
+html.is-app .theme-btn {
+  display: none;
+}
+html.is-app .avatar-btn {
+  margin-left: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.is-app .app-back {
+    animation: none;
+  }
+}
 </style>

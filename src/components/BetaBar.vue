@@ -6,6 +6,7 @@ import { BETA } from '@/constants/beta'
 import { MAX_SHOTS, REPORT_KINDS, prepareShot, sendReport } from '@/stores/reports'
 import { useAuth } from '@/stores/auth'
 import { formatFullDate } from '@/utils/date'
+import AppIcon from '@/components/AppIcon.vue'
 
 const props = defineProps({ adminPreview: { type: Boolean, default: false } }) // 開始前／結束後，只有管理員看得到網站時
 const route = useRoute()
@@ -119,7 +120,7 @@ async function submit() {
         <div class="shots">
           <figure v-for="(s, i) in shots" :key="i" class="shot">
             <img :src="s" :alt="`截圖 ${i + 1}`" />
-            <button type="button" class="shot-x" :aria-label="`拿掉截圖 ${i + 1}`" @click="removeShot(i)">×</button>
+            <button type="button" class="shot-x" :aria-label="`拿掉截圖 ${i + 1}`" @click="removeShot(i)"><AppIcon name="close" :size="14" /></button>
           </figure>
           <label v-if="shots.length < MAX_SHOTS" class="shot-add" :class="{ 'is-busy': shotBusy }">
             <input ref="fileInput" type="file" accept="image/*" multiple class="sr-only" :disabled="shotBusy" @change="addFiles($event.target.files)" />
@@ -186,7 +187,7 @@ async function submit() {
   flex: none;
   padding: 4px 12px;
   border: 1px solid currentColor;
-  border-radius: 999px;
+  border-radius: var(--radius-ctl);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -269,14 +270,15 @@ async function submit() {
   position: absolute;
   top: 2px;
   right: 2px;
+  display: grid;
+  place-items: center;
   width: 24px;
   height: 24px;
+  padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 6px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 1rem;
-  line-height: 1;
   cursor: pointer;
 }
 .shot-add {

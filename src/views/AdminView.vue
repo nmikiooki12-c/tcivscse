@@ -138,7 +138,7 @@ const remindBackup = computed(() => isAdmin.value && tab.value.key !== 'backup' 
   z-index: 30;
   max-width: calc(100vw - 32px);
   padding: 12px 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-ctl);
   background: var(--night);
   color: #fff;
   font-weight: 600;

@@ -322,7 +322,7 @@ async function submitPaste() {
 }
 .current {
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-tag);
   background: var(--brand-soft);
   color: var(--brand);
   font-size: 0.75rem;

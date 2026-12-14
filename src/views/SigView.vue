@@ -6,6 +6,7 @@ import PageHero from '@/components/PageHero.vue'
 import { OJ_GUIDE, OJ_URL } from '@/constants/platforms'
 import { useSiteContent, sigModules } from '@/stores/content'
 import { safeUrl } from '@/utils/safeUrl'
+import AppIcon from '@/components/AppIcon.vue'
 
 const { content } = useSiteContent()
 const sig = computed(() => content.value.sig)
@@ -33,7 +34,7 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
         </ul>
         <div class="live-actions">
           <a :href="safeUrl(m.url)" target="_blank" rel="noopener" class="btn live-go" data-cursor="開啟 ↗">
-            {{ m.id === 'oj' ? '開始解題' : `前往${m.label}` }}<span aria-hidden="true">↗</span>
+            {{ m.id === 'oj' ? '開始解題' : `前往${m.label}` }}<AppIcon name="external" :size="16" class="btn-ext" />
           </a>
           <a v-if="m.id === 'oj'" href="#oj-guide" class="btn btn--plain">第一次用？看教學</a>
         </div>
