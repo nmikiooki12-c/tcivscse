@@ -810,9 +810,6 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   color: var(--ink);
   font-weight: 700;
 }
-.sig-state.is-live::before {
-  content: '● ';
-}
 
 /* 今天自己班的課：細線分隔的條列，現在這一節用紫色標「目前所在」 */
 .lessons {

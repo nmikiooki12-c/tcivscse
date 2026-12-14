@@ -18,7 +18,8 @@ import CountdownPicker from '@/components/CountdownPicker.vue'
 import { usePrefs, HOME_SECTIONS } from '@/stores/prefs'
 import { resolveCountdowns } from '@/utils/countdowns'
 import { useEvents, useSettings } from '@/stores/content'
-import { themeMode, setThemeMode } from '@/stores/theme'
+import { theme, themeMode, setThemeMode } from '@/stores/theme'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { motionReducedBySite, setReducedMotion } from '@/utils/motion'
 
 const route = useRoute()
@@ -93,14 +94,13 @@ async function pickPhoto(e) {
     photoBusy.value = false
   }
 }
-async function useGooglePhoto() {
+async function setPhoto(value, done) {
   photoBusy.value = true
   photoMsg.value = ''
   try {
-    await setMyPhoto('')
-    photoMsg.value = state.user.googlePhoto ? '改回 Google 帳號的頭像了' : '已移除，改成顯示名字的第一個字'
-  } catch (err) {
-    console.error(err)
+    await setMyPhoto(value)
+    photoMsg.value = done
+  } catch {
     photoMsg.value = '沒有改成功，請再試一次。'
   } finally {
     photoBusy.value = false
@@ -140,11 +140,6 @@ async function showAllSections() {
     prefsMsg.value = '這台裝置已經換好，但沒有存進帳號，請晚一點再試。'
   }
 }
-const THEME_MODES = [
-  { id: 'system', label: '跟系統' },
-  { id: 'light', label: '白底' },
-  { id: 'dark', label: '黑底' }
-]
 const lessMotion = ref(motionReducedBySite())
 watch(lessMotion, (v) => setReducedMotion(v))
 
@@ -175,13 +170,19 @@ watch(
             <UserAvatar :photo="state.photo" :google-photo="state.user.googlePhoto" :name="state.user.displayName" :size="88" />
             <div class="photo-text">
               <p class="photo-title">頭像</p>
-              <p class="muted photo-note">{{ state.photo ? '你自己換的' : state.user.googlePhoto ? '目前是 Google 帳號的頭像' : '目前是名字的第一個字' }}・只有你和管理員看得到</p>
+              <p class="muted photo-note">{{ state.photo === 'none' ? '不用頭像，顯示名字的第一個字' : state.photo ? '你自己換的' : state.user.googlePhoto ? '目前是 Google 帳號的頭像' : '目前是名字的第一個字' }}・只有你和管理員看得到</p>
               <div class="photo-actions">
                 <button type="button" class="btn btn--sm" :disabled="photoBusy" @click="photoInput.click()">
                   {{ photoBusy ? '處理中…' : '換頭像' }}
                 </button>
-                <button v-if="state.photo" type="button" class="btn btn--sm btn--plain" :disabled="photoBusy" @click="useGooglePhoto">
-                  {{ state.user.googlePhoto ? '改回 Google 頭像' : '移除' }}
+                <button v-if="state.photo && state.photo !== 'none' && state.user.googlePhoto" type="button" class="btn btn--sm btn--plain" :disabled="photoBusy" @click="setPhoto('', '改回 Google 帳號的頭像了')">
+                  改回 Google 頭像
+                </button>
+                <button v-if="state.photo === 'none' && state.user.googlePhoto" type="button" class="btn btn--sm btn--plain" :disabled="photoBusy" @click="setPhoto('', '改用 Google 帳號的頭像了')">
+                  用 Google 頭像
+                </button>
+                <button v-if="state.photo !== 'none' && (state.photo || state.user.googlePhoto)" type="button" class="btn btn--sm btn--plain" :disabled="photoBusy" @click="setPhoto('none', '不用頭像了，改成顯示名字的第一個字')">
+                  不要頭像
                 </button>
                 <input ref="photoInput" type="file" accept="image/*" hidden @change="pickPhoto" />
               </div>
@@ -301,20 +302,13 @@ watch(
         <div class="pref-row">
           <div class="pref-text">
             <p class="pref-title">外觀</p>
-            <p class="pref-note">右上角的按鈕也可以切換</p>
+            <p class="pref-note">{{ themeMode === 'system' ? `跟著手機或電腦的設定，現在是${theme === 'dark' ? '黑底' : '白底'}` : `固定${theme === 'dark' ? '黑底' : '白底'}` }}・按右邊切換</p>
+            <label class="toggle toggle--inline">
+              <input type="checkbox" :checked="themeMode === 'system'" @change="setThemeMode($event.target.checked ? 'system' : theme)" />
+              <span class="toggle-label">跟著系統</span>
+            </label>
           </div>
-          <div class="seg" role="radiogroup" aria-label="外觀">
-            <button
-              v-for="m in THEME_MODES"
-              :key="m.id"
-              type="button"
-              role="radio"
-              :aria-checked="themeMode === m.id"
-              @click="setThemeMode(m.id)"
-            >
-              {{ m.label }}
-            </button>
-          </div>
+          <ThemeToggle />
         </div>
 
         <div class="pref-row">
@@ -475,12 +469,6 @@ watch(
   padding: 8px 0;
   cursor: pointer;
 }
-.toggle input[type='checkbox']:not(.switch) {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--brand);
-}
 .toggle-text {
   display: grid;
   min-width: 0;
@@ -491,6 +479,13 @@ watch(
 .toggle-desc {
   font-size: 0.8125rem;
   color: var(--ink-3);
+}
+.toggle--inline {
+  display: inline-flex;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 0;
+  font-size: 0.875rem;
 }
 .toggle--plain {
   width: 100%;
@@ -511,41 +506,6 @@ watch(
   justify-content: space-between;
   gap: 12px;
   padding: 6px 0;
-}
-/* 開關 */
-.switch {
-  flex: none;
-  appearance: none;
-  position: relative;
-  width: 44px;
-  height: 26px;
-  margin: 0;
-  border-radius: 999px;
-  background: var(--line-strong);
-  cursor: pointer;
-  transition: background var(--dur-1);
-}
-.switch::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-  transition: transform var(--dur-2) var(--ease-out);
-}
-.switch:checked {
-  background: var(--brand);
-}
-.switch:checked::after {
-  transform: translateX(18px);
-}
-.switch:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
 }
 @media (max-width: 519.98px) {
   .pref-row:not(.pref-row--stack) {

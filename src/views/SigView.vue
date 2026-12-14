@@ -25,8 +25,8 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
     <div class="sheet">
       <!-- 能用的先講：解題系統放最上面，一個大按鈕直接開始 -->
       <section v-for="m in liveModules" :id="m.id" :key="m.id" v-reveal class="live">
-        <span class="live-state">可以用了</span>
-        <h2 class="live-title">{{ m.label }}<span class="tag num">{{ m.tag }}</span></h2>
+        <span class="state-kicker">可以用了</span>
+        <h2 class="live-title">{{ m.label }}<span v-if="m.tag" class="live-alias">{{ m.tag }}</span></h2>
         <p class="live-lead">{{ m.lead }}</p>
         <ul class="points">
           <li v-for="p in m.points" :key="p">{{ p }}</li>
@@ -44,14 +44,14 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
         <li v-for="m in soonModules" :id="m.id" :key="m.id" class="soon-item">
           <span class="soon-name">{{ m.label }}</span>
           <span class="soon-lead">{{ m.lead }}</span>
-          <span class="soon-badge">即將推出</span>
+          <span class="soon-state">即將推出</span>
         </li>
       </ul>
 
       <!-- 解題系統教學：怎麼用科網帳號登入、怎麼送出、結果怎麼看 -->
       <section id="oj-guide" v-reveal class="section">
         <div class="section-head">
-          <h2 class="section-title">解題系統怎麼用<span class="tag num">How to</span></h2>
+          <h2 class="section-title">解題系統怎麼用</h2>
           <a :href="ojUrl" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題</a>
         </div>
         <ol class="steps">
@@ -148,33 +148,6 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   padding: 4px 0 36px;
   border-bottom: 1px solid var(--line);
 }
-.live-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--brand);
-}
-.live-state::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: live-pulse 2.4s var(--ease-out) infinite;
-}
-@keyframes live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .live-state::before {
-    animation: none;
-  }
-}
 .live-title {
   margin: 8px 0 0;
   font-size: clamp(2rem, 4.4vw, 3rem);
@@ -233,20 +206,19 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   margin: 8px 0 12px;
   color: var(--ink-2);
 }
-.tag {
-  margin-left: 10px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
+/* 標題後面的別名（Online Judge）：一般字、小一號、淡一點，不加框 */
+.live-alias {
+  margin-left: 0.4em;
+  font-size: 0.42em;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--ink-3);
 }
-.soon-badge {
-  padding: 3px 10px;
-  border: 1px dashed var(--line-strong);
+.soon-state {
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  letter-spacing: 0.06em;
   color: var(--ink-3);
+  white-space: nowrap;
 }
 .points {
   list-style: none;

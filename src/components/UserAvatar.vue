@@ -4,7 +4,7 @@
 import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
-  photo: { type: String, default: '' }, // 自己換的（data:image）
+  photo: { type: String, default: '' }, // 自己換的（data:image）；'none' = 不要頭像
   googlePhoto: { type: String, default: '' }, // Google 帳號的大頭貼（https）
   name: { type: String, default: '' }, // 沒有圖時顯示第一個字；空的 = 沒登入
   size: { type: Number, default: 36 }
@@ -12,6 +12,7 @@ const props = defineProps({
 
 const broken = ref(false)
 const src = computed(() => {
+  if (props.photo === 'none') return '' // 自己選「不要頭像」：只顯示名字的第一個字
   if (props.photo && /^data:image\/(jpeg|png|webp);base64,/.test(props.photo)) return props.photo
   if (props.googlePhoto && /^https:\/\//.test(props.googlePhoto)) return props.googlePhoto
   return ''

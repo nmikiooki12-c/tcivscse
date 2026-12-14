@@ -24,6 +24,9 @@ const state = reactive({
   classCode: '', // 自己選的班級（users/{uid}.classCode）；空的就從帳號看
   teacher: '', // 老師帳號第一次登入時選的「我是哪位老師」（users/{uid}.teacher）；'none' = 不是老師；空的 = 還沒選
   needsTerms: false, // 新帳號：還沒同意使用條款、還沒建立 users 文件（src/components/TermsAsk.vue 會問）
+  notifReadAt: null, // 通知「全部已讀」的時間（users/{uid}.notifReadAt）；這之前的都算讀過
+  notifRead: [], // 之後一則一則讀過的通知 id（'n:通知 id'、'a:公告 id'），見 src/stores/notifications.js
+  createdAt: null, // 帳號建立時間：沒按過已讀的人，從這之前一週開始算未讀
   prefs: null, // 自己的設定（users/{uid}.prefs：首頁倒數、首頁要顯示哪些區塊），見 src/stores/prefs.js
   access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'banned' 會被登出
   blocked: readBlocked(), // 被擋下來的帳號：{ reason: 'banned' | 'other' | 'late', email }，App.vue 顯示說明頁
@@ -148,6 +151,9 @@ function watchRole(uid) {
         state.classCode = d.classCode ?? ''
         state.teacher = typeof d.teacher === 'string' ? d.teacher : ''
         state.prefs = d.prefs && typeof d.prefs === 'object' ? d.prefs : {}
+        state.notifReadAt = d.notifReadAt?.toDate?.() ?? null
+        state.notifRead = Array.isArray(d.notifRead) ? d.notifRead.filter((x) => typeof x === 'string') : []
+        state.createdAt = d.createdAt?.toDate?.() ?? null
         if (state.user) state.user.displayName = (typeof d.displayName === 'string' && d.displayName.trim()) || state.user.googleName
         // 老師格式的帳號選了「不是老師」，或科幹被改回學生：內測期間登出
         const block = state.user && betaBlock(state.user.email, d, state.access)
@@ -164,6 +170,9 @@ function watchRole(uid) {
         state.classCode = ''
         state.teacher = ''
         state.prefs = null
+        state.notifReadAt = null
+        state.notifRead = []
+        state.createdAt = null
         resolve()
       }
     )
@@ -195,6 +204,9 @@ export function initAuth() {
       state.classCode = ''
       state.teacher = ''
       state.prefs = null
+      state.notifReadAt = null
+      state.notifRead = []
+      state.createdAt = null
       state.needsTerms = false
       state.access = ''
       markReady()
@@ -314,6 +326,24 @@ export async function setMyTeacher(name) {
   await updateDoc(doc(db, 'users', state.user.uid), { teacher: name })
 }
 
+/** 通知：把幾則標成已讀。清單滿了（規則最多 100 個）就改成「全部已讀」 */
+export async function markNotifRead(ids) {
+  if (!isFirebaseReady || !state.user || !ids.length) return
+  const next = [...new Set([...state.notifRead, ...ids])]
+  if (next.length > 100) return markAllNotifRead()
+  state.notifRead = next // 先在畫面上變成已讀
+  await updateDoc(doc(db, 'users', state.user.uid), { notifRead: next })
+}
+
+/** 通知：全部已讀（記現在的時間，清單清空） */
+export async function markAllNotifRead() {
+  if (!isFirebaseReady || !state.user) return
+  state.notifReadAt = new Date()
+  state.notifRead = []
+  await updateDoc(doc(db, 'users', state.user.uid), { notifReadAt: serverTimestamp(), notifRead: [] })
+}
+
+/** 'none' = 不要頭像（顯示名字的第一個字，也不用 Google 頭像） */
 export async function setMyPhoto(dataUrl) {
   if (!isFirebaseReady || !state.user) return
   await updateDoc(doc(db, 'users', state.user.uid), { photo: dataUrl })

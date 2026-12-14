@@ -264,3 +264,41 @@ export function saveContent(section, fields) {
 export function resetContent(section) {
   return deleteDoc(doc(db, 'content', section))
 }
+
+// ---------- 通知（notifications，只有 admin 能發、能刪；見 src/stores/notifications.js） ----------
+export async function listNotifications() {
+  const snap = await getDocs(collection(db, 'notifications'))
+  return snap.docs
+    .map((s) => {
+      const d = s.data()
+      return {
+        id: s.id,
+        title: d.title ?? '',
+        body: d.body ?? '',
+        kind: d.kind ?? 'notice',
+        audLabel: d.audLabel ?? '',
+        count: Array.isArray(d.aud) ? d.aud.length : 0,
+        link: d.link ?? '',
+        createdAt: d.createdAt?.toDate?.() ?? null
+      }
+    })
+    .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+}
+
+/** aud：收件對象代碼（'all'、'staff'、'role:officer'、'u:{uid}'…），audLabel：給後台看的說明 */
+export function sendNotification({ title, body, kind, link, aud, audLabel }) {
+  return addDoc(collection(db, 'notifications'), {
+    title: title.trim().slice(0, 60),
+    body: (body ?? '').trim().slice(0, 500),
+    kind,
+    aud: [...new Set(aud)].slice(0, 300),
+    audLabel: (audLabel ?? '').slice(0, 100),
+    link: (link ?? '').trim(),
+    createdAt: serverTimestamp(),
+    by: useAuth().state.user.uid
+  })
+}
+
+export function deleteNotification(id) {
+  return deleteDoc(doc(db, 'notifications', id))
+}

@@ -2,20 +2,31 @@
 // 網站上方的導覽列。
 //   左邊：logo；最右邊：頭像（點了打開選單：我的帳號、後台、資訊科的其他頁面，取代以前的「更多」）
 //   中間（電腦）：文字連結；觸控手機的分頁在底部導覽列
-//   右邊：解題系統（OJ，外部網站）＋ 黑底／白底切換
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+//   右邊：解題系統（OJ，外部網站）＋ 通知鈴（黑底／白底切換在「我的帳號 → 設定 → 外觀」）
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 import LogoMark from '@/components/LogoMark.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import AccountMenu from '@/components/AccountMenu.vue'
-import { useTheme } from '@/stores/theme'
+import NotifPanel from '@/components/NotifPanel.vue'
+import { useNotifications } from '@/stores/notifications'
 import { OJ_URL } from '@/constants/platforms'
 
 const route = useRoute()
 const { state: authState, isSignedIn, isOfficer } = useAuth()
-const { theme, toggleTheme } = useTheme()
 const menuOpen = ref(false)
+const notifOpen = ref(false)
+const { unreadCount } = useNotifications()
+// 未讀變多（有新通知進來）時鈴鐺搖一下
+const ringing = ref(false)
+watch(unreadCount, (n, old) => {
+  if (n > (old ?? 0) && old !== undefined) {
+    ringing.value = false
+    requestAnimationFrame(() => (ringing.value = true))
+    setTimeout(() => (ringing.value = false), 1000)
+  }
+})
 
 const links = computed(() => [
   { to: '/', label: '首頁' },
@@ -66,26 +77,23 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7" /></svg>
       </a>
 
-      <!-- 黑底／白底切換：太陽 ↔ 月亮。白底時是太陽（按了變黑底），黑底時是月亮 -->
+      <!-- 通知：科學會發的通知和新公告（以前這裡是黑底／白底切換，2026-12 移到「我的帳號 → 設定 → 外觀」） -->
       <button
-        class="theme-btn"
-        :class="{ 'is-dark': theme === 'dark' }"
         type="button"
-        :aria-label="theme === 'dark' ? '切換成白底' : '切換成黑底'"
-        :aria-pressed="theme === 'dark'"
-        :data-cursor="theme === 'dark' ? '白底' : '黑底'"
-        @click="toggleTheme"
+        class="bell-btn"
+        :class="{ 'is-ringing': ringing }"
+        :aria-label="unreadCount ? `通知，${unreadCount} 則還沒讀` : '通知'"
+        :aria-expanded="notifOpen"
+        data-cursor="通知"
+        @click="notifOpen = true"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-          <mask id="theme-moon">
-            <rect width="24" height="24" fill="#fff" />
-            <circle class="bite" cx="24" cy="4" r="7" fill="#000" />
-          </mask>
-          <circle class="core" cx="12" cy="12" r="5" mask="url(#theme-moon)" />
-          <g class="rays">
-            <path d="M12 1.5v2.2M12 20.3v2.2M1.5 12h2.2M20.3 12h2.2M4.6 4.6l1.5 1.5M17.9 17.9l1.5 1.5M4.6 19.4l1.5-1.5M17.9 6.1l1.5-1.5" />
-          </g>
+          <path class="bell-body" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" />
+          <path class="bell-clapper" d="M10 20.5a2.2 2.2 0 0 0 4 0" />
         </svg>
+        <Transition name="badge">
+          <span v-if="unreadCount" :key="unreadCount > 9 ? '9+' : unreadCount" class="bell-count num">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
+        </Transition>
       </button>
 
       <!-- 右上角頭像：打開選單（我的帳號、後台、資訊科的其他頁面） -->
@@ -107,6 +115,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
     </div>
   </header>
   <AccountMenu :open="menuOpen" @close="menuOpen = false" />
+  <NotifPanel :open="notifOpen" @close="notifOpen = false" />
 </template>
 
 <style scoped>
@@ -190,7 +199,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   outline: 2px solid var(--brand);
   outline-offset: 1px;
 }
-.theme-btn + .avatar-btn {
+.bell-btn + .avatar-btn {
   margin-left: -14px;
 }
 
@@ -230,11 +239,12 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
     display: inline;
   }
 }
-/* 跟右邊的主題按鈕靠近一點（.inner 的 gap 是給文字連結的） */
-.oj + .theme-btn {
+/* 跟右邊的通知鈴靠近一點（.inner 的 gap 是給文字連結的） */
+.oj + .bell-btn {
   margin-left: -16px;
 }
-.theme-btn {
+.bell-btn {
+  position: relative;
   display: grid;
   place-items: center;
   width: 40px;
@@ -246,50 +256,74 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   color: var(--ink);
   transition: background var(--dur-1);
 }
-.theme-btn:hover {
+.bell-btn:hover {
   background: var(--surface-2);
 }
-.theme-btn:active svg {
-  transform: scale(0.85);
+.bell-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
 }
-.theme-btn svg {
+.bell-btn svg {
   overflow: visible;
-  transition: transform var(--dur-2) var(--ease-spring);
-}
-.theme-btn .core {
-  fill: currentColor;
-  transform-origin: center;
-  transform-box: fill-box;
-  transition: transform var(--dur-2) var(--ease-spring);
-}
-.theme-btn .bite {
-  transition: transform var(--dur-2) var(--ease-out);
-}
-.theme-btn .rays {
+  fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
-  fill: none;
-  transform-origin: 12px 12px;
-  transition: transform var(--dur-2) var(--ease-spring), opacity var(--dur-1);
+  stroke-linejoin: round;
+  transform-origin: 12px 3px;
+  transition: transform var(--dur-2) var(--ease-spring);
 }
-.theme-btn.is-dark .core {
-  transform: scale(1.75);
-}
-.theme-btn.is-dark .bite {
-  transform: translate(-7px, 4px);
-}
-.theme-btn.is-dark .rays {
-  opacity: 0;
-  transform: rotate(90deg) scale(0.4);
+.bell-btn:active svg {
+  transform: scale(0.85);
 }
 @media (hover: hover) {
-  .theme-btn:hover .rays {
-    transform: rotate(45deg);
+  .bell-btn:hover svg {
+    transform: rotate(-12deg);
   }
-  .theme-btn.is-dark:hover svg {
-    transform: rotate(-20deg);
-  }
+}
+/* 有新通知：搖兩下 */
+.bell-btn.is-ringing svg {
+  animation: ring 0.9s var(--ease-out);
+}
+@keyframes ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(16deg); }
+  30% { transform: rotate(-14deg); }
+  45% { transform: rotate(10deg); }
+  60% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); }
+}
+/* 還沒讀幾則：黑底白字（黑底模式反過來）的小數字，不用紅點 */
+.bell-count {
+  position: absolute;
+  top: 3px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--bg);
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+.badge-enter-active {
+  transition: transform var(--dur-2) var(--ease-spring), opacity var(--dur-1);
+}
+.badge-leave-active {
+  transition: transform var(--dur-1) var(--ease-out), opacity var(--dur-1);
+}
+.badge-enter-from,
+.badge-leave-to {
+  opacity: 0;
+  transform: scale(0.4);
+}
+.badge-leave-active {
+  position: absolute;
 }
 
 .links {
