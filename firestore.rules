@@ -16,17 +16,40 @@ service cloud.firestore {
     // 規定要用 Google 登入：就算之後有人在 Firebase 後台誤開了 email／密碼、匿名等登入方式，
     // 用那些方式登入的帳號也進不來（2026-12-14 資安加強）。
     // 網域也寫在 src/constants/school.js，改的時候兩邊要一起改。
-    function isSchool() {
+    function isSchoolAccount() {
       return signedIn()
         && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email_verified == true
         && request.auth.token.email.lower().matches('.*@tcivs[.]tc[.]edu[.]tw$');
     }
 
+    // 內測只開放資訊科（2026-12-14）。跟 src/constants/beta.js 的 CSE_ONLY 一樣，正式開放時兩邊一起改成 false。
+    function cseOnly() {
+      return true;
+    }
+
+    // 資訊科學生帳號：u＋入學年兩碼（31、41、51…）＋06 甲／07 乙＋座號，見 src/utils/studentClass.js 的 isCseStudentEmail
+    function isCseStudent() {
+      return request.auth.token.email.lower().matches('^u[0-9]10[67][0-9]{2}@.*');
+    }
+
+    function myTeacherChoice() {
+      return exists(myUserPath()) ? get(myUserPath()).data.get('teacher', '') : '';
+    }
+
+    // 校內成員。內測期間（cseOnly）只算：資訊科學生、還沒選或選了是哪位老師的老師／職員帳號、科幹和管理員
+    function isSchool() {
+      return isSchoolAccount()
+        && (!cseOnly()
+            || isCseStudent()
+            || (isStaff() && myTeacherChoice() != 'none')
+            || myRole() in ['officer', 'admin']);
+    }
+
     // 老師／職員：學校帳號但不是學生格式（學生是 u＋數字開頭，見 src/utils/studentClass.js 的 isStaffEmail）。
     // 只用來決定能不能填 users/{uid}.teacher（我是哪位老師），不多給任何權限。
     function isStaff() {
-      return isSchool() && !request.auth.token.email.lower().matches('^u[0-9].*');
+      return isSchoolAccount() && !request.auth.token.email.lower().matches('^u[0-9].*');
     }
 
     function myUserPath() {
@@ -373,7 +396,8 @@ service cloud.firestore {
     // ---------- 使用者 ----------
     match /users/{uid} {
       // 自己看自己；admin 可以看所有人（權限頁用 email 搜尋）
-      allow get: if isSchool() && (request.auth.uid == uid || isAdmin());
+      // 讀自己的文件不受內測限制擋：網站要看自己是不是科幹，才知道要不要把人登出
+      allow get: if (isSchoolAccount() && request.auth.uid == uid) || isAdmin();
       allow list: if isAdmin();
 
       // 第一次登入時自己建立，role 一定是 student

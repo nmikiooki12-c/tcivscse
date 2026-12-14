@@ -35,6 +35,9 @@ const users = {
   // 學生格式的帳號（u＋數字開頭）和老師格式的帳號
   pupil: { uid: 'pupil1', token: school('u410612@tcivs.tc.edu.tw') },
   teacher: { uid: 'teacher1', token: school('linjl@tcivs.tc.edu.tw') },
+  // 內測只開放資訊科：資訊科乙班學生、其他科學生（班級代碼不是 06／07）
+  csePupil: { uid: 'csepupil1', token: school('u310705@tcivs.tc.edu.tw') },
+  otherPupil: { uid: 'otherpupil1', token: school('u410112@tcivs.tc.edu.tw') },
   // 學校 email，但不是用 Google 登入（例如有人在後台誤開 email／密碼登入、或用匿名登入）
   password: { uid: 'password1', token: { email: 'pw1@tcivs.tc.edu.tw', email_verified: true, firebase: { sign_in_provider: 'password' } } },
   anonymous: { uid: 'anon1', token: { firebase: { sign_in_provider: 'anonymous' } } }
@@ -867,5 +870,62 @@ describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
     await assertSucceeds(getDocs(collection(dbAs('admin'), 'users', 'pupil1', 'eggs')))
     await assertFails(setDoc(doc(dbAs('outsider'), 'users', 'outsider1', 'eggs', 'snake'), { at: serverTimestamp() }))
     await assertFails(getDocs(collection(guestDb(), 'users', 'pupil1', 'eggs')))
+  })
+})
+
+describe('內測只開放資訊科（cseOnly）', () => {
+  const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp() })
+
+  it('資訊科學生可以建立 users 文件、看校內公告、送回報、記彩蛋', async () => {
+    const db = dbAs('csePupil')
+    await assertSucceeds(setDoc(doc(db, 'users', 'csepupil1'), newUser('csePupil')))
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
+    await assertSucceeds(setDoc(doc(db, 'users', 'csepupil1', 'eggs', 'snake'), { at: serverTimestamp() }))
+  })
+
+  it('其他科學生：建不了 users 文件、看不到校內公告和科費、不能送回報和記彩蛋', async () => {
+    const db = dbAs('otherPupil')
+    await assertFails(setDoc(doc(db, 'users', 'otherpupil1'), newUser('otherPupil')))
+    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
+    await assertFails(getDocs(collection(db, 'fees')))
+    await assertFails(setDoc(doc(db, 'reports', 'r1'), {
+      uid: 'otherpupil1', email: users.otherPupil.token.email, kind: 'bug', text: 'x', page: '/', device: 'x', status: 'open', createdAt: serverTimestamp()
+    }))
+    await assertFails(setDoc(doc(db, 'users', 'otherpupil1', 'eggs', 'snake'), { at: serverTimestamp() }))
+    // 公開公告本來就公開
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'public1')))
+  })
+
+  it('以前登入過的其他科學生：讀得到自己的文件（網站才知道要登出），但不能改、也看不到校內內容', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users', 'otherpupil1'), { email: users.otherPupil.token.email, displayName: 'x', role: 'student', createdAt: now() })
+    })
+    const db = dbAs('otherPupil')
+    await assertSucceeds(getDoc(doc(db, 'users', 'otherpupil1')))
+    await assertFails(updateDoc(doc(db, 'users', 'otherpupil1'), { displayName: '新名字' }))
+    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
+    await assertFails(getDoc(doc(db, 'users', 'student1')))
+  })
+
+  it('其他科的科幹不受影響', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users', 'otherpupil1'), { email: users.otherPupil.token.email, displayName: 'x', role: 'officer', createdAt: now() })
+    })
+    const db = dbAs('otherPupil')
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
+    await assertSucceeds(setDoc(doc(db, 'announcements', 'x'), announcement({ authorUid: 'otherpupil1' })))
+  })
+
+  it('老師格式的帳號：還沒選或選了老師可以用，選「不是老師」就擋', async () => {
+    const db = dbAs('teacher')
+    await assertSucceeds(setDoc(doc(db, 'users', 'teacher1'), newUser('teacher')))
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'teacher1'), { teacher: '林居利' }))
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'users', 'teacher1'), { teacher: 'none' })
+    })
+    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
+    await assertSucceeds(getDoc(doc(db, 'users', 'teacher1')))
   })
 })

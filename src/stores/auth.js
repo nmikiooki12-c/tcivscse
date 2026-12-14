@@ -10,7 +10,8 @@ import {
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
 import { auth, db, isFirebaseReady, useEmulator } from '@/firebase'
 import { SCHOOL_DOMAIN, isSchoolEmail } from '@/constants/school'
-import { isStaffEmail } from '@/utils/studentClass'
+import { isStaffEmail, isCseStudentEmail } from '@/utils/studentClass'
+import { BETA } from '@/constants/beta'
 
 // 這裡的檢查只影響畫面，真正的權限一律由 firestore.rules 決定。
 const state = reactive({
@@ -26,6 +27,22 @@ const state = reactive({
 })
 
 const RANK = { student: 1, officer: 2, admin: 3 }
+
+// 內測只開放資訊科（src/constants/beta.js 的 CSE_ONLY）：真正的限制在 firestore.rules 的 cseOnly()，這裡負責把人登出、說明原因
+const CSE_ONLY_MESSAGE = '內部測試目前只開放資訊科的同學和老師，正式開放後就能登入。'
+function blockedByCseOnly(email, role, teacher) {
+  if (!BETA.CSE_ONLY) return false
+  if (role === 'officer' || role === 'admin') return false
+  if (isCseStudentEmail(email)) return false
+  if (isStaffEmail(email)) return teacher === 'none'
+  return true
+}
+async function kickOut() {
+  unsubscribeUserDoc?.()
+  unsubscribeUserDoc = null
+  await firebaseSignOut(auth)
+  state.error = CSE_ONLY_MESSAGE
+}
 
 let resolveReady
 const readyPromise = new Promise((resolve) => (resolveReady = resolve))
@@ -65,6 +82,11 @@ function watchRole(uid) {
         state.teacher = typeof d.teacher === 'string' ? d.teacher : ''
         state.prefs = d.prefs && typeof d.prefs === 'object' ? d.prefs : {}
         if (state.user) state.user.displayName = (typeof d.displayName === 'string' && d.displayName.trim()) || state.user.googleName
+        // 老師格式的帳號選了「不是老師」，或科幹被改回學生：內測期間登出
+        if (state.user && blockedByCseOnly(state.user.email, state.role, state.teacher)) {
+          kickOut()
+          return resolve()
+        }
         resolve()
       },
       (err) => {
@@ -112,6 +134,22 @@ export function initAuth() {
       state.error = `只能用 @${SCHOOL_DOMAIN} 的學校帳號登入，請換一個帳號。`
       await firebaseSignOut(auth)
       return
+    }
+
+    // 內測只開放資訊科：其他科的學生帳號先看是不是科幹／管理員（讀自己的 users 文件），不是就登出
+    if (BETA.CSE_ONLY && !isCseStudentEmail(user.email) && !isStaffEmail(user.email)) {
+      let role = null
+      try {
+        const snap = await getDoc(doc(db, 'users', user.uid))
+        role = snap.exists() ? snap.data().role : null
+      } catch {
+        role = null
+      }
+      if (blockedByCseOnly(user.email, role, '')) {
+        await firebaseSignOut(auth)
+        state.error = CSE_ONLY_MESSAGE
+        return
+      }
     }
 
     state.error = ''

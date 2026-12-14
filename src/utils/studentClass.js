@@ -48,6 +48,11 @@ export function isStaffEmail(email) {
   return !!local && !/^u[0-9]/.test(local)
 }
 
+/** 資訊科學生帳號（u＋入學年兩碼＋06 甲／07 乙＋座號）。規則用同一個條件（firestore.rules 的 isCseStudent） */
+export function isCseStudentEmail(email) {
+  return /^u[0-9]10[67][0-9]{2}@/.test(String(email || '').toLowerCase())
+}
+
 export function studentClassOf(email, now = new Date()) {
   const local = String(email || '').toLowerCase().split('@')[0]
   const m = local.match(/^u([0-9])1(0[67])([0-9]{2})/)
