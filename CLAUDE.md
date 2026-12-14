@@ -25,6 +25,7 @@
 | admin | ✓ | ✓ | ✓ | ✓ |
 
 - 使用者第一次登入時建立 `users/{uid}`，`role` 固定為 `student`。規則必須禁止使用者自己修改 role
+- 規則的「校內成員」要同時符合：用 Google 登入（`sign_in_provider == 'google.com'`）、email 已驗證、學校網域。資安原則和要在帳號後台做的設定見 `HANDOVER.md` 第 9 節；交接總表在第 0 節
 
 ## Firestore 資料結構
 - `announcements/{id}`：title, body, category（活動/考試/行政/其他）, pinned (bool), audience（public / school）, createdAt, updatedAt, authorUid, images（內文圖片 id 清單，最多 9 張；內文的 `[圖1]` 指第一張）。圖片在 `announcements/{id}/images/{imageId}`（只有 data 欄位），看得到公告的人才看得到圖

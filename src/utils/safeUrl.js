@@ -4,3 +4,10 @@ export function safeUrl(url) {
   const u = String(url ?? '').trim()
   return /^https?:\/\/[^\s]+$/i.test(u) ? u : null
 }
+
+// 站內連結（後台填 /開頭的路徑）：只接受「/ 加上不是 / 或 \ 的字」，
+// 避免 //evil.com、/\evil.com 這種瀏覽器會當成外部網站的寫法。
+export function safeInternalPath(path) {
+  const p = String(path ?? '').trim()
+  return /^\/(?![/\\])[^\s]*$/.test(p) ? p : null
+}

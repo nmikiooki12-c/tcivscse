@@ -5,6 +5,89 @@
 - 正式網址：https://tcivs-cse.web.app
 - 原始碼：這個 GitHub repo（`main` 分支就是正式站）
 - 技術：Vite + Vue 3、Firebase（Hosting、Authentication、Firestore），沒有自己的伺服器
+- 最後更新：2026-12-14（加上第 0 節交接總表、第 9 節資安）
+
+---
+
+## 0. 交接總表（先看這頁）
+
+> 一句話：**網站＝GitHub repo（程式）＋ Firebase 專案 `tcivs-cse`（網址、登入、資料庫）**。兩邊的鑰匙都在個人帳號手上，交接就是「把鑰匙交給下一屆、再從畢業的人手上收回來」。
+
+### 0-1 誰擁有什麼
+
+| 東西 | 現在在哪 | 誰能進去 | 交接時要做的事 |
+|---|---|---|---|
+| 程式碼 | GitHub `nmikiooki12-c/tcivscse`（**個人帳號**底下的公開 repo） | repo 擁有者＋Collaborators | 加新任資訊長 → 確認能 push → 移除畢業的人。建議改放組織，見 0-5 |
+| 網站、登入、資料庫 | Firebase 專案 `tcivs-cse`（Google Cloud 同一個專案） | 專案成員（IAM） | 新任資訊長設「擁有者」，**指導老師一直保留擁有者** |
+| 網址 | `tcivs-cse.web.app`（Firebase 給的，不用續約、不會過期） | 跟著 Firebase 專案 | 不用做事 |
+| 網站上的權限 | 資料庫 `users/{uid}.role`（student／officer／admin） | admin 在後台「權限」分頁改 | 新科幹設 officer，卸任改回 student，admin 至少兩位 |
+| 解題系統 judge.tcivs.org | **另一組的**（邱年均那組，網域 `tcivs.org` 也是他們管） | 他們 | 只借用科網的登入。換屆時確認對方聯絡人，見 0-4 |
+| 科學會 Instagram | 科學會自己 | 科學會 | 不在這裡管 |
+
+### 0-2 人員進出（換屆時照順序做，**先加新的、確認進得去，再移除舊的**）
+
+| 地方 | 加人 | 移除畢業的人 |
+|---|---|---|
+| GitHub repo | Settings → Collaborators → Add people | 同一頁 → Remove |
+| Firebase／Google Cloud | https://console.cloud.google.com/iam-admin/iam?project=tcivs-cse →「授予存取權」→ 填學校 email → 角色「擁有者」或「編輯者」 | 同一頁 → 那個人右邊的鉛筆 → 刪除角色 |
+| 網站後台 | 新的人先在網站登入一次 → admin 到後台「權限」用 email 找到他 → 改 role | 後台「權限」→ 改回 student |
+| 秘密（備份密碼等） | 交給新任資訊長，並確認老師也拿得到 | 卸任的人手上的副本請他刪掉；**有疑慮就輪換**（見 0-3） |
+
+> 學生畢業後學校帳號會停用。如果 Firebase 擁有者、GitHub 擁有者、網站 admin 剛好都只有一個學生，畢業那天網站就沒人管得到。**每一處都至少兩個人，其中一位是指導老師。**
+
+### 0-3 秘密放在哪、怎麼換
+
+| 秘密 | 放在哪 | 誰看得到 | 外洩了怎麼換 |
+|---|---|---|---|
+| 部署金鑰 `FIREBASE_SERVICE_ACCOUNT_TCIVS_CSE` | GitHub → Settings → Secrets and variables → Actions | 設了就看不到內容，只有 Actions 用 | Google Cloud → IAM → 服務帳戶 → `github-action-…` → 金鑰 → 新增 JSON 金鑰 → 貼進同名 secret → **刪掉舊金鑰** → Actions 手動跑一次確認部署成功 |
+| 備份金鑰 `FIRESTORE_BACKUP_SA`（唯讀） | 同上 | 同上 | 同上，服務帳戶是 `firestore-backup` |
+| 備份密碼 `BACKUP_PASSWORD` | 同上＋資訊長和老師的密碼管理器 | 資訊長、老師 | 換新密碼、更新 secret；**舊備份還是舊密碼才打得開**，舊密碼要留到舊備份都過期（90 天） |
+| Firebase 前端設定（`src/firebase-config.js` 的 apiKey 等） | repo 裡，公開的 | 所有人 | **不是秘密**，不用換；靠「API 金鑰限制網域」和資料庫規則保護（見第 9 節） |
+
+不要放進 repo 的：任何 `.json` 服務帳戶金鑰、`.env`、密碼、彩蛋一覽（`.gitignore` 已經擋掉）。**這個 repo 是公開的**，commit 過就算刪掉，歷史紀錄裡還看得到；不小心 commit 了金鑰，照上表立刻換掉。
+
+### 0-4 部署怎麼跑
+
+```
+push 到 main ─┬─▶ 規則測試 ─▶ 建置網站 ─▶ 部署到 tcivs-cse.web.app（每天凌晨 3:00 也自動跑一次）
+              └─▶（firestore.rules 有改才跑）規則測試 ─▶ 部署資料庫規則
+每週日 3:30 ─────▶ 加密備份（有設定 secret 才跑）
+```
+
+- 測試沒過就不會部署，舊版照常運作
+- 部署資料庫規則需要部署用的服務帳戶有「Firebase Rules 管理員」角色（設定方法見第 9 節）
+- 解題系統（judge.tcivs.org）用科網的 Firebase 登入：Firebase → Authentication → 設定 → 授權網域要留著 `judge.tcivs.org`。**對方的網域到期不續約的話，要把它從授權網域刪掉**（不然買走網域的人可以用科網的登入做假頁面）
+
+### 0-5 建議（選做，不是已經做好的事）
+
+| 建議 | 為什麼 | 怎麼做 |
+|---|---|---|
+| repo 搬到 GitHub 組織（例如「台中高工資訊科學會」） | 現在在個人帳號底下，帳號主人畢業不管了，repo 就卡住 | 建組織、加至少兩位擁有者（含老師）→ repo Settings → Transfer。**搬完要重新確認 Actions 的 secrets 還在、自動部署有跑**，Claude 的 GitHub App 也要裝到組織 |
+| Firebase 擁有者至少兩位，其中一位是老師 | 學生帳號畢業會停用 | 見 0-2 |
+| 自己的網域（例如向學校申請 `cse.tcivs.tc.edu.tw`） | web.app 不能開子網域，之後共學平台、解題系統想共用網址會卡 | 找學校資訊組；要改 Firebase Hosting 自訂網域、授權網域 |
+
+### 0-6 每學年一定要改的地方
+
+| 什麼時候 | 改什麼 | 在哪 |
+|---|---|---|
+| 8 月新學年 | 帳號開頭對應的年級（現在 `u31` 高三、`u41` 高二、`u51` 高一；新生進來大家往上一級，新的一年級可能是 `u61`） | `src/utils/studentClass.js` 的 `GRADE_PREFIX` |
+| 8 月新學年 | 確認班別代碼還是 `06` 甲、`07` 乙 | 同上的 `SECTION_CODE` |
+| 每學期開學 | 學校課表網站網址還能抓（現在是 `html2100`，學校換學期可能換路徑）、作息時間 | `scripts/fetch-timetable.mjs`、後台「網站內容 → 作息」 |
+| 每學年 | 學校行事曆來源（教務處 Google 日曆）、統測日期 | `scripts/fetch-calendar.mjs`、後台「首頁設定」 |
+| 換屆 | 新一屆科幹、團體照、歷屆科幹 | 見第 3 節「新增科幹」 |
+
+（班級選單的課表代碼 `C30511`…`C30532` 是學校課表系統的代碼，只要資訊科還是三個年級各甲乙兩班就不用改；改的話 `firestore.rules` 裡的清單也要一起改。）
+
+### 0-7 交接檢查清單（新舊兩屆一起坐下來做）
+
+- [ ] 新任資訊長：GitHub 能 push、Firebase 是擁有者、網站 admin（三個都要實際登入試過）
+- [ ] 指導老師：Firebase 擁有者、網站 admin 都還在
+- [ ] 拿到備份密碼，在後台「備份」用它打開最近一份備份試過
+- [ ] GitHub → Actions：最近一次「部署到 Firebase Hosting」是綠色勾勾
+- [ ] 讀過第 9 節資安，確認自己的學校帳號有開兩步驟驗證
+- [ ] 知道解題系統那組現在的聯絡人
+- [ ] 移除畢業的人（GitHub、Firebase、網站 role），三處都做
+- [ ] 把這份文件裡換人的地方更新
 
 ---
 
@@ -30,7 +113,7 @@
 | 角色 | 能做什麼 | 怎麼變成這個角色 |
 |---|---|---|
 | 訪客 | 看公開頁面 | 不用登入 |
-| student | 加看「只給校內」的公告 | 用 `@tcivs.tc.edu.tw` 帳號登入就自動是（目前網站沒有登入入口，所以「只給校內」的公告一般同學看不到，發公告時先選「所有人」） |
+| student | 加看「只給校內」的公告、科費收支、首頁自己班的課表 | 點右上角頭像 →「用學校帳號登入」，第一次登入就自動是 |
 | officer（科幹） | 進後台：公告、行事曆、科幹資料 | admin 在後台「權限」分頁設定 |
 | admin（管理員） | 科幹能做的＋改別人的角色 | admin 在後台設定；第一位要到 Console 手動設（見下面） |
 
@@ -41,7 +124,7 @@
 1. 請那個人先打開 `/login` 用學校帳號登入一次（這樣才會產生他的 `users` 文件）
 2. Firebase Console → Firestore Database → `users` 集合 → 找到 email 是他的那份文件
 3. 把 `role` 欄位從 `student` 改成 `admin`
-4. 請他重新整理網站，「更多」頁就會出現「後台管理」
+4. 請他重新整理網站，右上角頭像選單就會出現「後台」
 
 之後的人都可以由 admin 在後台「權限」分頁用 email 搜尋、直接改，不用再進 Console。
 
@@ -51,7 +134,7 @@
 
 ## 3. 日常維護（都在網站後台，不用寫程式）
 
-網站上**沒有登入按鈕**（一般同學不用登入）。科幹直接打開 https://tcivs-cse.web.app/admin ，沒登入會被帶到科幹登入頁 `/login`，登入後回到後台。登入後上方導覽列和「更多」頁才會出現「後台」。
+科幹點右上角頭像 →「用學校帳號登入」，登入後頭像選單會出現「後台」；也可以直接打開 https://tcivs-cse.web.app/admin ，沒登入會被帶到 `/login`，登入後回到後台。
 
 - **發公告**：後台 → 公告 → 新增。可以選「置頂」和「顯示對象」（所有人／只給校內）
 - **行事曆**：**學校的行事曆會自動同步**，不用自己輸入（見下面「學校行事曆自動同步」）。後台 → 行事曆只要新增**科學會自己的活動**；學校的事項想加備註或改類型，按該事項的「補充」。科學會頁的「活動紀錄」會自動列出已結束的科學會活動，要加照片到後台 →「活動紀錄」
@@ -231,13 +314,9 @@ npx firebase init hosting:github
 
 ---
 
-### 資安：要在後台設定、程式改不到的
+### 資安
 
-- **科幹、管理員的學校 Google 帳號都開兩步驟驗證**；管理員（admin）只留一兩位，換屆時把卸任的人改回 student
-- **Firebase 後台 → App Check**：開起來可以擋掉用程式狂抓影片吃光額度的人（要搭配前端設定，開之前先找會寫程式的人）
-- **Google Cloud 後台 → API 和服務 → 憑證**：把網頁 API 金鑰限制成只能從 `tcivs-cse.web.app`、`tcivs-cse.firebaseapp.com` 使用
-- **預算警示**：如果改用付費方案（Blaze），一定要先設預算警示
-- 備份：後台「備份」分頁隨時可以手動備份，每週也會自動備份（見「備份」）
+見第 9 節。
 
 ### 競賽成績
 
@@ -250,7 +329,7 @@ npx firebase init hosting:github
 **解題系統跟科網共用帳號**：同學在 judge.tcivs.org 按「用學校 Google 帳號登入」，用的是科網的登入（Firebase），所以在 Firebase 控制台 Authentication 的使用者清單裡也會看到他們。要注意的地方：
 
 - Firebase 控制台 → Authentication → 設定 → 授權網域，要留著 `judge.tcivs.org`。刪掉的話解題系統就不能登入。解題系統換網址時，這裡也要加新網址
-- 解題系統只拿科網的登入確認「是誰」，看不到也改不了科網的資料（公告、科幹、權限都不受影響）。不要把科網的服務帳號金鑰或部署金鑰給他們
+- 解題系統的伺服器只拿科網的登入確認「是誰」。但他們的登入頁拿得到同學的科網登入狀態，細節和降低風險的方法見第 9 節 9-3。不要把科網的服務帳號金鑰或部署金鑰給他們
 - 解題系統的管理員帳號、題目、提交紀錄都在他們那邊，有問題找他們
 - 他們的頁面用科網的台北黑體（`public/fonts/taipei-sans/taipei-sans.css`）。重新產生字型時這個檔會一起更新，不要刪
 
@@ -298,7 +377,7 @@ npm run test:rules
 
 每年換屆照著做一遍：
 
-- [ ] Firebase 專案、GitHub repo 加上新任資訊長，確認進得去後再移除畢業的人（老師保留）
+- [ ] 照第 0 節 0-2、0-7 做人員交接（先加新的、確認進得去，再移除畢業的人，老師保留）
 - [ ] 換屆前先到後台「備份」下載一份備份
 - [ ] 後台「權限」：新科幹設成 officer、新資訊長設成 admin；卸任的人改回 student（管理員至少保留兩位，含指導老師）
 - [ ] 確認新任資訊長拿得到自動備份的密碼（見「備份」）
@@ -319,8 +398,55 @@ npm run test:rules
 
 **後台進不去**：先確認是開 `/admin` 並在 `/login` 用學校帳號登入；登入了還是進不去，代表帳號的 role 不是 officer 或 admin。請 admin 在後台「權限」分頁幫你改，改完重新整理。
 
-**改了 `firestore.rules` 但沒生效**：規則不會自動部署，見第 5 節手動部署。
+**改了 `firestore.rules` 但沒生效**：到 GitHub → Actions 看「部署資料庫規則」是不是紅色。紅色而且錯誤是 `403 The caller does not have permission`，代表部署用的服務帳戶少了「Firebase Rules 管理員」角色，見第 9 節 9-2 第 1 點；或照第 5 節在電腦上手動部署。
 
 **Actions 一直失敗、說找不到 secret**：自動部署還沒設定好，見第 5 節「第一次設定自動部署」。
 
 **想加新功能**：先讀 `CLAUDE.md`（技術選擇、設計規則都在裡面），照著現有的樣式做。
+
+---
+
+## 9. 資安
+
+**原則：前端（畫面）怎麼改都沒關係，真正的權限全部寫在 `firestore.rules`。** 有人用 mitmproxy 把回應改成 admin，畫面會出現後台，但每個寫入和後台資料都會被資料庫擋掉；`tests/firestore.rules.test.js` 的「前端被改成 admin 也沒用」那一組測試就是在驗證這件事。
+
+### 9-1 目前的保護（2026-12-14 檢查過）
+
+| 項目 | 怎麼擋 |
+|---|---|
+| 自己改自己的 role | 建立時只能是 student；之後自己只能改名字、頭像、班級；只有 admin 能改「別人」的 role |
+| 看別人的個人資料 | users 只能看自己；admin 才能列出所有人 |
+| 校外帳號、沒驗證的 email、不是用 Google 登入的帳號 | 規則一律當訪客 |
+| 只給校內的公告、科費收支 | 規則只讓校內帳號讀 |
+| 上傳的圖片 | 只收壓好的 JPEG／PNG／WebP data 網址，有大小上限、張數上限；不用 Firebase Storage |
+| 後台填的連結 | 規則限 https（科幹貼文、IG）；清單裡的網址前台只接受 http/https，站內路徑擋掉 `//`（避免跳到外部網站） |
+| 網頁被嵌進別的網站、MIME 偽裝 | `firebase.json` 的安全標頭（CSP frame-ancestors、X-Frame-Options、nosniff、HSTS 等） |
+| 程式裡的秘密 | 沒有；只有公開的 Firebase 前端設定 |
+| 套件漏洞 | 正式網站用到的套件 `npm audit --omit=dev` 是 0 個；開發工具（firebase-tools、firebase-admin 的相依套件）有幾個要等上游更新，只在 GitHub Actions 和自己電腦上用，不會到網站上 |
+
+### 9-2 要在帳號後台設定、程式改不到的（由擁有者自己做）
+
+1. **讓自動流程能部署資料庫規則**（最重要；沒做的話新規則都還沒上線）
+   Google Cloud → https://console.cloud.google.com/iam-admin/iam?project=tcivs-cse → 找到 `github-action-…@tcivs-cse.iam.gserviceaccount.com` → 鉛筆 →「新增其他角色」→ **Firebase Rules 管理員** → 儲存 → GitHub → Actions →「部署資料庫規則」→ Run workflow，變綠色就好。
+   不想給這個權限的話，改用電腦手動部署：`npm run test:rules` 通過後 `npx firebase deploy --only firestore:rules`
+2. **兩步驟驗證**：Firebase 擁有者、網站 admin、科幹的學校 Google 帳號，以及 GitHub 帳號都要開
+3. **只開 Google 登入**：Firebase → Authentication → 登入方式，除了 Google 其他都停用（規則已經會擋，這是雙重保險）
+4. **限制網頁 API 金鑰能從哪裡用**：Google Cloud → API 和服務 → 憑證 → Browser key（Firebase 自動建立的）→ 應用程式限制選「網站」，加上
+   `https://tcivs-cse.web.app/*`、`https://tcivs-cse.firebaseapp.com/*`、`https://judge.tcivs.org/*`（會在自己電腦用 `npm run dev` 連正式資料的話，再加 `http://localhost:5173/*`；用 Emulator 不用）
+   ⚠ **一定要包含 `judge.tcivs.org`**，不然解題系統不能登入。改完用手機實際登入科網和解題系統各一次
+5. **App Check（只對 Firestore 開，不要對 Authentication 開）**：Firebase → App Check → 註冊網頁應用程式（reCAPTCHA，網域只填 `tcivs-cse.web.app`）。對 Authentication 強制執行會讓解題系統不能登入。要搭配前端程式，先拿到 site key 再改程式，觀察一週「已驗證的要求」比例接近 100% 再按「強制執行」
+6. **GitHub 安全設定**：repo → Settings → Code security → 開「Dependabot alerts」「Secret scanning」「Push protection」（公開 repo 免費），不小心 push 金鑰時 GitHub 會擋下來
+7. **定期看成員**：每學期看一次 Google Cloud IAM 成員、GitHub Collaborators、後台「權限」的 admin 清單，有不認識或已畢業的就移除
+
+### 9-3 跟解題系統共用登入要知道的事
+
+解題系統的登入頁在 `judge.tcivs.org` 上跑科網的 Firebase 登入，所以**同學在那邊登入時，那個網頁也拿到了「科網的登入狀態」**，理論上能用他的身分讀寫科網資料庫（能做的事跟他在科網上一樣，不會更多）。平常沒事，但如果對方的網站被入侵，用 admin 帳號登入過解題系統的人就有風險。降低風險的做法：
+
+- 上面第 5 點的 App Check（只對 Firestore）：開了之後只有 `tcivs-cse.web.app` 能讀寫科網資料庫，解題系統的網頁就算拿到登入狀態也用不了
+- 請解題系統那組在換成他們自己的登入後，把科網的 Firebase 登入登出（`signOut`），不要一直留著
+- 他們不能拿到科網的服務帳戶金鑰、部署金鑰，也不能加進 Firebase 專案成員
+
+### 9-4 已知限制
+
+- 免費方案（Spark）超過每日讀取上限，當天資料庫會停止回應；規則擋不住有人用學校帳號一直送「回報問題」（每則最多 3 張截圖）。內測結束後如果不需要回報功能，可以把規則的 `reports` 改成只有科幹能送
+- 規則沒辦法限制「多久能發一次」，之後做共學社群（學生能發文）時要重新設計，見 CLAUDE.md「之後的平台」

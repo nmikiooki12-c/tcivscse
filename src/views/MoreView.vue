@@ -6,7 +6,7 @@ import { useSettings, useSiteContent, useTeachers } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
 import { TEACHERS_SOURCE } from '@/constants/teachers'
 import { departmentHistory, curriculum, admissionRates, ADMISSION_SOURCE, learningLinks } from '@/constants/about'
-import { safeUrl } from '@/utils/safeUrl'
+import { safeUrl, safeInternalPath } from '@/utils/safeUrl'
 import { craftResults } from '@/constants/competitions'
 
 // 網站暫時沒有登入入口；科幹登入後這裡會多一個「後台管理」
@@ -44,7 +44,10 @@ const freshmanSteps = computed(() =>
   content.value.freshman.steps.map((s) => {
     if (s.action) return s
     if (!s.link || !s.linkLabel) return { ...s, action: null }
-    if (s.link.startsWith('/')) return { ...s, action: { label: s.linkLabel, to: s.link } }
+    if (s.link.startsWith('/')) {
+      const to = safeInternalPath(s.link)
+      return { ...s, action: to ? { label: s.linkLabel, to } : null }
+    }
     const href = safeUrl(s.link)
     return { ...s, action: href ? { label: s.linkLabel, href } : null }
   })

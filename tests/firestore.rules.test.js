@@ -20,16 +20,21 @@ const PROJECT_ID = 'demo-tcivs-cse'
 let testEnv
 
 // ---------- 測試用身分 ----------
-const school = (email) => ({ email, email_verified: true })
+// 正式站只開 Google 登入，所以測試身分預設都是「用 Google 登入」
+const google = { firebase: { sign_in_provider: 'google.com' } }
+const school = (email) => ({ email, email_verified: true, ...google })
 
 const users = {
   student: { uid: 'student1', token: school('student1@tcivs.tc.edu.tw'), role: 'student' },
   officer: { uid: 'officer1', token: school('officer1@tcivs.tc.edu.tw'), role: 'officer' },
   admin: { uid: 'admin1', token: school('admin1@tcivs.tc.edu.tw'), role: 'admin' },
-  outsider: { uid: 'outsider1', token: { email: 'someone@gmail.com', email_verified: true } },
-  lookalike: { uid: 'lookalike1', token: { email: 'x@tcivs.tc.edu.tw.evil.com', email_verified: true } },
-  unverified: { uid: 'unverified1', token: { email: 'fake@tcivs.tc.edu.tw', email_verified: false } },
-  newbie: { uid: 'newbie1', token: school('newbie1@tcivs.tc.edu.tw') }
+  outsider: { uid: 'outsider1', token: { email: 'someone@gmail.com', email_verified: true, ...google } },
+  lookalike: { uid: 'lookalike1', token: { email: 'x@tcivs.tc.edu.tw.evil.com', email_verified: true, ...google } },
+  unverified: { uid: 'unverified1', token: { email: 'fake@tcivs.tc.edu.tw', email_verified: false, ...google } },
+  newbie: { uid: 'newbie1', token: school('newbie1@tcivs.tc.edu.tw') },
+  // 學校 email，但不是用 Google 登入（例如有人在後台誤開 email／密碼登入、或用匿名登入）
+  password: { uid: 'password1', token: { email: 'pw1@tcivs.tc.edu.tw', email_verified: true, firebase: { sign_in_provider: 'password' } } },
+  anonymous: { uid: 'anon1', token: { firebase: { sign_in_provider: 'anonymous' } } }
 }
 
 function dbAs(name) {
@@ -672,5 +677,97 @@ describe('科費收支', () => {
     await assertSucceeds(setDoc(doc(db, 'fees', 'd1'), noDate))
     await assertSucceeds(setDoc(doc(db, 'fees', 'd2'), fee('officer1', { title: '上期結餘', kind: 'opening', amount: 67686, seq: 0 })))
     await assertSucceeds(setDoc(doc(db, 'fees', 'd3'), fee('officer1', { title: '上期結餘', kind: 'opening', amount: 0, seq: 0 })))
+  })
+})
+
+// ---------- 2026-12-14 資安加強 ----------
+describe('不是用 Google 登入的帳號被擋', () => {
+  it('學校 email ＋ 密碼登入：不能建立 users 文件、讀不到校內公告和科費', async () => {
+    const db = dbAs('password')
+    await assertFails(
+      setDoc(doc(db, 'users', 'password1'), {
+        email: 'pw1@tcivs.tc.edu.tw',
+        displayName: 'x',
+        role: 'student',
+        createdAt: serverTimestamp()
+      })
+    )
+    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
+    await assertFails(getDocs(collection(db, 'fees')))
+  })
+
+  it('就算資料庫裡有寫著 admin 的文件，不是用 Google 登入也沒有任何權限', async () => {
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'users', 'password1'), {
+        email: 'pw1@tcivs.tc.edu.tw',
+        displayName: 'x',
+        role: 'admin',
+        createdAt: now()
+      })
+    )
+    const db = dbAs('password')
+    await assertFails(setDoc(doc(db, 'announcements', 'x'), announcement({ authorUid: 'password1' })))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { role: 'admin' }))
+    await assertFails(getDocs(collection(db, 'users')))
+  })
+
+  it('匿名登入跟訪客一樣：只看得到公開內容', async () => {
+    const db = dbAs('anonymous')
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'public1')))
+    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
+    await assertFails(setDoc(doc(db, 'events', 'x'), { title: 'x', type: 'exam', start: now() }))
+  })
+})
+
+// 有人用 mitmproxy 之類的工具把網站收到的回應改成 admin，畫面會出現後台按鈕，
+// 但資料庫是照 users/{uid}.role 判斷的，所以每一個管理動作都還是被擋。
+describe('前端被改成 admin 也沒用（學生帳號直接打資料庫）', () => {
+  it('列出使用者、讀別人的資料、改任何人的 role 都被擋', async () => {
+    const db = dbAs('student')
+    await assertFails(getDocs(collection(db, 'users')))
+    await assertFails(getDoc(doc(db, 'users', 'admin1')))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { role: 'admin' }))
+    await assertFails(updateDoc(doc(db, 'users', 'officer1'), { role: 'student' }))
+    await assertFails(setDoc(doc(db, 'users', 'student1'), { email: 'student1@tcivs.tc.edu.tw', displayName: 'x', role: 'admin', createdAt: now() }))
+    await assertFails(deleteDoc(doc(db, 'users', 'student1')))
+  })
+
+  it('改名字時夾帶 role、email 也會被擋', async () => {
+    const db = dbAs('student')
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { displayName: '新名字', role: 'admin' }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { displayName: '新名字', email: 'admin1@tcivs.tc.edu.tw' }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { displayName: '新名字', createdAt: now() }))
+  })
+
+  it('後台的寫入全部被擋：公告、行事曆、科幹、老師、網站內容、設定、活動紀錄、科費', async () => {
+    const db = dbAs('student')
+    await assertFails(setDoc(doc(db, 'announcements', 'x'), announcement({ authorUid: 'student1' })))
+    await assertFails(updateDoc(doc(db, 'announcements', 'public1'), { pinned: true }))
+    await assertFails(deleteDoc(doc(db, 'announcements', 'public1')))
+    await assertFails(deleteDoc(doc(db, 'events', 'e1')))
+    await assertFails(setDoc(doc(db, 'officers', 'x'), { name: 'x', position: 'x', order: 1, term: '115' }))
+    await assertFails(setDoc(doc(db, 'teachers', 'x'), { name: 'x', order: 1 }))
+    await assertFails(setDoc(doc(db, 'content', 'links'), { items: [], updatedAt: serverTimestamp(), updatedBy: 'student1' }))
+    await assertFails(setDoc(doc(db, 'settings', 'site'), { igUrl: 'https://example.com' }))
+    await assertFails(setDoc(doc(db, 'activities', 'x'), { title: 'x', date: now(), updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'fees', 'x'), { term: '115', seq: 1, title: 'x', kind: 'income', amount: 1, updatedAt: serverTimestamp(), updatedBy: 'student1' }))
+  })
+
+  it('後台才看得到的資料讀不到：問題回報、學生名單', async () => {
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'reports', 'r9'), {
+        uid: 'officer1', email: 'officer1@tcivs.tc.edu.tw', kind: 'bug', text: 'x', page: '/', device: 'x', status: 'open', createdAt: now()
+      })
+    )
+    const db = dbAs('student')
+    await assertFails(getDoc(doc(db, 'reports', 'r9')))
+    await assertFails(getDocs(collection(db, 'reports')))
+    await assertFails(getDocs(query(collection(db, 'users'), where('role', '==', 'admin'))))
+  })
+
+  it('規則沒寫到的集合一律擋掉', async () => {
+    const db = dbAs('admin')
+    await assertFails(setDoc(doc(db, 'secrets', 'x'), { a: 1 }))
+    await assertFails(getDoc(doc(db, 'secrets', 'x')))
   })
 })

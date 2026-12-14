@@ -2,7 +2,7 @@ rules_version = '2';
 
 // 台中高工資訊科 科網：真正的權限限制都在這裡，前端的檢查只負責畫面。
 // 角色存在 users/{uid}.role：student（預設）、officer（科幹）、admin（管理員）。
-// 修改後要先跑 `npm run test:rules`，部署前要先經過負責人同意。
+// 修改後要先跑 `npm run test:rules`、補測試；push 到 main 後由 GitHub Actions 測試通過才部署（見 HANDOVER.md）。
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -12,10 +12,13 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // 只有學校網域、且 Google 已驗證的 email 才算校內成員。
+    // 只有「用 Google 登入」、學校網域、且 Google 已驗證的 email 才算校內成員。
+    // 規定要用 Google 登入：就算之後有人在 Firebase 後台誤開了 email／密碼、匿名等登入方式，
+    // 用那些方式登入的帳號也進不來（2026-12-14 資安加強）。
     // 網域也寫在 src/constants/school.js，改的時候兩邊要一起改。
     function isSchool() {
       return signedIn()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email_verified == true
         && request.auth.token.email.lower().matches('.*@tcivs[.]tc[.]edu[.]tw$');
     }
