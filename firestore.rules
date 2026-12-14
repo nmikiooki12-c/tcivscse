@@ -508,7 +508,8 @@ service cloud.firestore {
         && d.aud is list && d.aud.size() > 0 && d.aud.size() <= 300
         && validText(d.get('audLabel', ''), 100)
         && (d.get('link', '') == ''
-            || (d.link is string && d.link.size() <= 200 && d.link.matches('^/[A-Za-z0-9/_?=&#%.-]*$')))
+            || (d.link is string && d.link.size() <= 200 && d.link.matches('^/[A-Za-z0-9/_?=&#%.-]*$')
+                && !d.link.matches('^//.*')))
         && d.by == request.auth.uid
         && d.createdAt == request.time;
     }

@@ -34,13 +34,19 @@ const emailClass = computed(() => studentClassOf(state.user?.email))
 const teacherAskOpen = ref(false)
 const timetable = shallowRef(null)
 watch(
-  teacherName,
+  () => teacherName.value || myClass.value?.code,
   async (n) => {
     if (n && !timetable.value) timetable.value = (await import('@/data/timetable.json')).default
   },
   { immediate: true }
 )
-const myWeek = computed(() => (teacherName.value && timetable.value ? teacherWeek(timetable.value, teacherName.value) : null))
+// 老師：從班級課表反過來整理；學生：自己班的課表（跟首頁「今天」同一個班）
+const myWeek = computed(() => {
+  if (!timetable.value) return null
+  if (teacherName.value) return teacherWeek(timetable.value, teacherName.value)
+  const days = myClass.value && timetable.value.classes?.[myClass.value.code]?.days
+  return days && Object.keys(days).length ? days : null
+})
 
 // 我的資料：名字（網站上顯示的，預設是 Google 帳號的名字）和班級（預設從帳號看）
 const NAME_MAX = 20
@@ -252,11 +258,11 @@ watch(
         </template>
       </section>
 
-      <!-- 老師：我的課表 -->
+      <!-- 我的課表：老師是自己在資訊科班級的課，學生是自己班的課 -->
       <section v-if="myWeek" class="section" aria-labelledby="tt-title">
         <div class="section-head">
           <h2 id="tt-title" class="section-title">我的課表</h2>
-          <span class="muted head-note">只有資訊科班級的課，{{ timetable?.term?.replace('課表', '') }}</span>
+          <span class="muted head-note">{{ teacherName ? '只有資訊科班級的課' : myClass?.name }}，{{ timetable?.term?.replace('課表', '') }}</span>
         </div>
         <WeekTimetable :days="myWeek" />
       </section>
