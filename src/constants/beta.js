@@ -11,11 +11,14 @@ export const BETA = {
   AFTER_END: 'closed'
 }
 
+// Firebase Hosting 的預覽頻道網址長這樣：tcivs-cse--pr12-xxxx.web.app（正式站是 tcivs-cse.web.app）
+const isPreviewHost = () => typeof location !== 'undefined' && /^tcivs-cse--[a-z0-9-]+\.web\.app$/.test(location.hostname)
+
 /** 'before' | 'during' | 'after' | 'off' */
 export function betaPhase(now = new Date()) {
   if (!BETA.ENABLED) return 'off'
-  // 本機開發：預設不擋；網址有 ?beta=... 時照那個顯示（測試用）
-  if (import.meta.env.DEV) {
+  // 本機開發和 PR 預覽網址（tcivs-cse--pr…web.app，7 天後失效）：預設不擋；網址有 ?beta=... 時照那個顯示（測試用）
+  if (import.meta.env.DEV || isPreviewHost()) {
     // 換頁後網址的 ?beta 會不見，所以記在這個分頁裡（sessionStorage）；?beta=off 取消
     let q = new URLSearchParams(window.location.search).get('beta')
     if (q) sessionStorage.setItem('cse-beta-preview', q)

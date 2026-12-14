@@ -1,0 +1,33 @@
+# 一次性：把科費 Google 試算表匯入 Firestore（scripts/import-fees.mjs）。
+# 用 repository_dispatch（event_type: import-fees）觸發，試算表網址放在 client_payload.sheet_url，不寫進這個公開的 repo。
+# 紀錄裡只印筆數，不印金額。用完就刪掉這個檔案。
+name: 匯入科費試算表
+
+on:
+  repository_dispatch:
+    types: [import-fees]
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    name: 匯入
+    runs-on: ubuntu-latest
+    steps:
+      - name: 遮住試算表網址
+        env:
+          SHEET_URL: ${{ github.event.client_payload.sheet_url }}
+        run: echo "::add-mask::$SHEET_URL"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/import-fees.mjs
+        env:
+          SHEET_URL: ${{ github.event.client_payload.sheet_url }}
+          TERM_YEAR: ${{ github.event.client_payload.term }}
+          REPLACE: ${{ github.event.client_payload.replace }}
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TCIVS_CSE }}

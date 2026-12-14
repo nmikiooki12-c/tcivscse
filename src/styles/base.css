@@ -1288,14 +1288,17 @@ body::after {
 /* 瀏覽器支援捲動驅動動畫（Chrome、Edge）才有的部分；不支援就是一般的捲動，不影響使用 */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    /* 首頁的倒數：捲走時比頁面慢一點、慢慢變淡（視差），「今天」那一欄則快一點 */
-    .scroll-drift {
-      animation: drift-out linear both;
-      animation-timeline: view();
-      animation-range: exit 0% exit 100%;
-    }
-    .scroll-drift--fast {
-      animation-name: drift-out-fast;
+    /* 首頁的倒數：捲走時比頁面慢一點、慢慢變淡（視差），「今天」那一欄則快一點。
+       只在電腦（兩欄並排）才做：手機上兩塊是上下疊的，一個往下飄、一個往上飄會疊在一起（2026-12-14 回報） */
+    @media (min-width: 900px) {
+      .scroll-drift {
+        animation: drift-out linear both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 100%;
+      }
+      .scroll-drift--fast {
+        animation-name: drift-out-fast;
+      }
     }
     @keyframes drift-out {
       to {
