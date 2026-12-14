@@ -178,6 +178,15 @@ export async function listAllUsers() {
   })
 }
 
+/** 內測被擋的帳號（betaBlocked，被擋的人登入時記的，只有 admin 讀得到） */
+export async function listBetaBlocked() {
+  const snap = await getDocs(collection(db, 'betaBlocked'))
+  return snap.docs.map((s) => {
+    const d = s.data()
+    return { uid: s.id, email: d.email ?? '', reason: d.reason ?? 'other', at: d.at?.toDate?.() ?? null }
+  })
+}
+
 export function setUserRole(uid, role) {
   return updateDoc(doc(db, 'users', uid), { role })
 }

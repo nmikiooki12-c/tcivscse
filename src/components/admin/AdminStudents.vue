@@ -3,8 +3,10 @@
 // 列出登入過本站的人：先看總數和各班人數，點班級篩選，也可以用名字或 email 找。
 import { computed, inject, onMounted, ref } from 'vue'
 import UserAvatar from '@/components/UserAvatar.vue'
-import { listAllUsers, errorMessage } from '@/stores/admin'
+import { listAllUsers, listBetaBlocked, errorMessage } from '@/stores/admin'
 import { classOfUser, isStaffEmail } from '@/utils/studentClass'
+import { betaBlock, BLOCK_REASON } from '@/utils/betaAccess'
+import { BETA } from '@/constants/beta'
 
 const notify = inject('notify')
 const ROLE_NAME = { student: '學生', officer: '科幹', admin: '管理員' }
@@ -25,11 +27,30 @@ function describe(u) {
 const people = ref([])
 const loading = ref(true)
 const loadedAt = ref(null)
+// 內測被擋（src/utils/betaAccess.js）：登入過但現在不能用的人，加上名單確定後才來、還沒有帳號資料的人（betaBlocked 記的）
+const BLOCKED = '內測被擋'
+const blockedOnly = ref([])
 
 async function load() {
   loading.value = true
   try {
-    people.value = (await listAllUsers()).map((u) => ({ ...u, ...describe(u) }))
+    const [list, tried] = await Promise.all([listAllUsers(), BETA.CSE_ONLY ? listBetaBlocked() : []])
+    const triedAt = Object.fromEntries(tried.map((t) => [t.uid, t.at]))
+    people.value = list.map((u) => ({ ...u, ...describe(u), block: betaBlock(u.email, u), triedAt: triedAt[u.uid] ?? null }))
+    const known = new Set(list.map((u) => u.uid))
+    blockedOnly.value = tried
+      .filter((t) => !known.has(t.uid))
+      .map((t) => ({
+        uid: t.uid,
+        email: t.email,
+        displayName: t.email.split('@')[0],
+        photo: '',
+        role: 'student',
+        createdAt: null,
+        ...describe(t),
+        block: t.reason,
+        triedAt: t.at
+      }))
     loadedAt.value = new Date()
   } catch (err) {
     notify(errorMessage(err))
@@ -45,14 +66,16 @@ const counts = computed(() => {
   return map
 })
 const deptCount = computed(() => people.value.length - counts.value[OTHER] - counts.value[TEACHER])
+const blockedList = computed(() => [...people.value.filter((p) => p.block), ...blockedOnly.value])
 
 const cls = ref('') // '' = 全部
 const keyword = ref('')
 const shown = computed(() => {
   const k = keyword.value.trim().toLowerCase()
   const rank = (c) => (c === OTHER ? 99 : c === TEACHER ? 50 : CLASS_ORDER.indexOf(c))
-  return people.value
-    .filter((p) => !cls.value || p.cls === cls.value)
+  const base = cls.value === BLOCKED ? blockedList.value : people.value
+  return base
+    .filter((p) => !cls.value || cls.value === BLOCKED || p.cls === cls.value)
     .filter((p) => !k || p.email.toLowerCase().includes(k) || p.displayName.toLowerCase().includes(k))
     .sort((a, b) => rank(a.cls) - rank(b.cls) || a.email.localeCompare(b.email))
 })
@@ -82,6 +105,16 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
       >
         {{ c.replace('資訊', '') }} <span class="num">{{ counts[c] }}</span>
       </button>
+      <button
+        v-if="BETA.CSE_ONLY"
+        type="button"
+        class="chip"
+        :aria-pressed="cls === BLOCKED"
+        :disabled="!blockedList.length"
+        @click="cls = cls === BLOCKED ? '' : BLOCKED"
+      >
+        {{ BLOCKED }} <span class="num">{{ blockedList.length }}</span>
+      </button>
     </div>
 
     <div class="tools">
@@ -95,13 +128,17 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
         <UserAvatar :photo="p.photo" :name="p.displayName" :size="36" />
         <div class="admin-main">
           <p class="admin-title">{{ p.displayName }}<span v-if="p.role !== 'student'" class="role">{{ ROLE_NAME[p.role] }}</span></p>
-          <p class="admin-meta"><span>{{ p.email }}</span></p>
+          <p class="admin-meta">
+            <span>{{ p.email }}</span>
+            <span v-if="p.block">{{ BLOCK_REASON[p.block] }}<template v-if="p.triedAt">・{{ fmt(p.triedAt) }} 試過登入</template></span>
+          </p>
         </div>
         <span class="cls">{{ p.cls === TEACHER ? p.who : p.cls }}<template v-if="p.who && p.cls !== TEACHER"> {{ p.who }}</template></span>
         <span class="since num" :title="'第一次登入'">{{ fmt(p.createdAt) }}</span>
       </li>
     </ul>
     <p v-if="loadedAt" class="foot muted">「日期」是第一次登入的那天。名單在打開這頁時讀取，有新同學登入請按「重新整理」。</p>
+    <p v-if="loadedAt && BETA.CSE_ONLY" class="foot muted">「內測被擋」是內部測試期間不能用的帳號：其他科、選了「不是老師」的老師帳號，以及名單確定（{{ fmt(BETA.MEMBERS_UNTIL) }} 18:40）後才第一次登入的人。正式開放後這一格會消失。</p>
   </section>
 </template>
 

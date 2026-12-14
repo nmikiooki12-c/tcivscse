@@ -955,3 +955,26 @@ describe('內測只開放資訊科（cseOnly）', () => {
     await assertFails(setDoc(doc(dbAs('teacher'), 'users', 'teacher1'), newUser('teacher')))
   })
 })
+
+describe('內測被擋紀錄（betaBlocked）', () => {
+  const rec = (key, overrides = {}) => ({ email: users[key].token.email, reason: 'other', at: serverTimestamp(), ...overrides })
+
+  it('被擋的人可以記自己的一筆，admin 看得到、刪得掉', async () => {
+    await assertSucceeds(setDoc(doc(dbAs('otherPupil'), 'betaBlocked', 'otherpupil1'), rec('otherPupil')))
+    await assertSucceeds(setDoc(doc(dbAs('csePupil'), 'betaBlocked', 'csepupil1'), rec('csePupil', { reason: 'late' })))
+    await assertSucceeds(getDocs(collection(dbAs('admin'), 'betaBlocked')))
+    await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'betaBlocked', 'otherpupil1')))
+  })
+
+  it('不能替別人記、冒用 email、亂填原因或時間、多塞欄位；學生和科幹看不到', async () => {
+    await assertFails(setDoc(doc(dbAs('otherPupil'), 'betaBlocked', 'student1'), rec('otherPupil')))
+    await assertFails(setDoc(doc(dbAs('otherPupil'), 'betaBlocked', 'otherpupil1'), rec('otherPupil', { email: 'admin1@tcivs.tc.edu.tw' })))
+    await assertFails(setDoc(doc(dbAs('otherPupil'), 'betaBlocked', 'otherpupil1'), rec('otherPupil', { reason: 'admin' })))
+    await assertFails(setDoc(doc(dbAs('otherPupil'), 'betaBlocked', 'otherpupil1'), rec('otherPupil', { at: now() })))
+    await assertFails(setDoc(doc(dbAs('otherPupil'), 'betaBlocked', 'otherpupil1'), rec('otherPupil', { role: 'admin' })))
+    await assertFails(setDoc(doc(dbAs('outsider'), 'betaBlocked', 'outsider1'), rec('outsider')))
+    await assertFails(getDocs(collection(dbAs('student'), 'betaBlocked')))
+    await assertFails(getDocs(collection(dbAs('officer'), 'betaBlocked')))
+    await assertFails(getDoc(doc(dbAs('otherPupil'), 'betaBlocked', 'otherpupil1')))
+  })
+})

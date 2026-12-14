@@ -402,6 +402,18 @@ service cloud.firestore {
       }
     }
 
+    // ---------- 內測被擋的帳號（後台學生名單「內測被擋」） ----------
+    // 被擋的人登入時網站幫他記一筆（只能記自己、email 一定是自己的、時間是伺服器時間），只有 admin 看得到、刪得掉
+    match /betaBlocked/{uid} {
+      allow create, update: if isSchoolAccount()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'reason', 'at'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.reason in ['other', 'late']
+        && request.resource.data.at == request.time;
+      allow get, list, delete: if isAdmin();
+    }
+
     // ---------- 使用者 ----------
     match /users/{uid} {
       // 自己看自己；admin 可以看所有人（權限頁用 email 搜尋）

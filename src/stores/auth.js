@@ -10,7 +10,8 @@ import {
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
 import { auth, db, isFirebaseReady, useEmulator } from '@/firebase'
 import { SCHOOL_DOMAIN, isSchoolEmail } from '@/constants/school'
-import { isStaffEmail, isCseStudentEmail } from '@/utils/studentClass'
+import { isStaffEmail } from '@/utils/studentClass'
+import { betaBlock } from '@/utils/betaAccess'
 import { BETA } from '@/constants/beta'
 
 // 這裡的檢查只影響畫面，真正的權限一律由 firestore.rules 決定。
@@ -35,21 +36,18 @@ const BLOCK_MESSAGE = {
   other: `內部測試只開放資訊科，這個帳號目前不能使用。${contactLine}`,
   late: `內部測試的名單已經確定，這個帳號要等正式開放才能使用。${contactLine}`
 }
-const toDate = (t) => (t && typeof t.toDate === 'function' ? t.toDate() : null)
-/** 內測期間這個帳號能不能用：false = 可以；'other' = 不是資訊科；'late' = 名單凍結後才第一次登入 */
-function betaBlock(email, data) {
-  if (!BETA.CSE_ONLY) return false
-  const role = data?.role
-  if (role === 'officer' || role === 'admin') return false
-  const created = toDate(data?.createdAt)
-  if (isCseStudentEmail(email) || (isStaffEmail(email) && data?.teacher !== 'none')) {
-    return created && created < BETA.MEMBERS_UNTIL ? false : 'late'
+// 被擋的人記一筆在 betaBlocked/{uid}（只有自己能寫、admin 能看），後台學生名單的「內測被擋」用
+async function recordBlocked(user, reason) {
+  try {
+    await setDoc(doc(db, 'betaBlocked', user.uid), { email: user.email, reason, at: serverTimestamp() })
+  } catch (err) {
+    console.error(err)
   }
-  return 'other'
 }
-async function kickOut(reason) {
+async function kickOut(user, reason) {
   unsubscribeUserDoc?.()
   unsubscribeUserDoc = null
+  await recordBlocked(user, reason)
   await firebaseSignOut(auth)
   state.error = BLOCK_MESSAGE[reason] || BLOCK_MESSAGE.other
 }
@@ -95,7 +93,7 @@ function watchRole(uid) {
         // 老師格式的帳號選了「不是老師」，或科幹被改回學生：內測期間登出
         const block = state.user && betaBlock(state.user.email, d)
         if (block) {
-          kickOut(block)
+          kickOut({ uid, email: state.user.email }, block)
           return resolve()
         }
         resolve()
@@ -158,6 +156,7 @@ export function initAuth() {
       }
       const block = betaBlock(user.email, data)
       if (block) {
+        await recordBlocked(user, block)
         await firebaseSignOut(auth)
         state.error = BLOCK_MESSAGE[block]
         return
