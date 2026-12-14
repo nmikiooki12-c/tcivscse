@@ -187,6 +187,31 @@ export async function listBetaBlocked() {
   })
 }
 
+// ---------- 帳號封鎖／允許（access/{uid}，只有 admin；見 src/constants/access.js） ----------
+export async function listAccess() {
+  const snap = await getDocs(collection(db, 'access'))
+  return snap.docs.map((s) => {
+    const d = s.data()
+    return { uid: s.id, state: d.state ?? '', email: d.email ?? '', note: d.note ?? '', at: d.at?.toDate?.() ?? null }
+  })
+}
+
+/** state：'banned' 封鎖（不管什麼身分都不能用）或 'allowed' 允許（不受內測限制） */
+export function setAccess(uid, email, state, note = '') {
+  return setDoc(doc(db, 'access', uid), {
+    state,
+    email: (email || '').slice(0, 200),
+    note: note.trim().slice(0, 200),
+    by: useAuth().state.user.uid,
+    at: serverTimestamp()
+  })
+}
+
+/** 解封／取消允許：刪掉文件，回到一般狀態 */
+export function clearAccess(uid) {
+  return deleteDoc(doc(db, 'access', uid))
+}
+
 export function setUserRole(uid, role) {
   return updateDoc(doc(db, 'users', uid), { role })
 }

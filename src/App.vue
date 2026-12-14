@@ -27,6 +27,8 @@ const phase = computed(() => betaPhase(now.value))
 const demo = /^tcivs-cse--/.test(location.hostname) ? new URLSearchParams(location.search).get('demo') : null
 if (demo === 'other' || demo === 'late') authState.error = BLOCK_MESSAGE[demo]
 const gate = computed(() => {
+  // 被擋下來的帳號（管理員封鎖，或內測不開放）：不管內測有沒有開，都先看說明頁（BetaGate 的 blocked）
+  if (authState.blocked && !isSignedIn.value) return 'blocked'
   if (phase.value === 'off' || isAdmin.value) return null
   if (phase.value === 'during') return authState.ready && isSignedIn.value ? null : 'signin'
   return phase.value

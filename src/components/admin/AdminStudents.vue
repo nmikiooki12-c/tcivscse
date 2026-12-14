@@ -1,14 +1,17 @@
 <script setup>
 // 學生名單（只有 admin 看得到；規則也只允許 admin 列出所有使用者）。
 // 列出登入過本站的人：先看總數和各班人數，點班級篩選，也可以用名字或 email 找。
+// 每個人可以封鎖／解封（access/{uid}，正式開放後也有效）；內測被擋的人可以個別「允許使用」。
 import { computed, inject, onMounted, ref } from 'vue'
+import { useAuth } from '@/stores/auth'
 import UserAvatar from '@/components/UserAvatar.vue'
-import { listAllUsers, listBetaBlocked, errorMessage } from '@/stores/admin'
+import { listAllUsers, listBetaBlocked, listAccess, setAccess, clearAccess, errorMessage } from '@/stores/admin'
 import { classOfUser, isStaffEmail } from '@/utils/studentClass'
 import { betaBlock, BLOCK_REASON } from '@/utils/betaAccess'
 import { BETA } from '@/constants/beta'
 
 const notify = inject('notify')
+const { state: authState } = useAuth()
 const ROLE_NAME = { student: '學生', officer: '科幹', admin: '管理員' }
 // 班級的排列順序；看不出班級的（老師、其他科）放最後
 const CLASS_ORDER = ['資訊一甲', '資訊一乙', '資訊二甲', '資訊二乙', '資訊三甲', '資訊三乙']
@@ -29,17 +32,27 @@ const loading = ref(true)
 const loadedAt = ref(null)
 // 內測被擋（src/utils/betaAccess.js）：登入過但現在不能用的人，加上名單確定後才來、還沒有帳號資料的人（betaBlocked 記的）
 const BLOCKED = '內測被擋'
+const BANNED = '已封鎖'
 const blockedOnly = ref([])
+const access = ref({}) // uid → { state, email, note, at }
 
 async function load() {
   loading.value = true
   try {
-    const [list, tried] = await Promise.all([listAllUsers(), BETA.CSE_ONLY ? listBetaBlocked() : []])
+    const [list, tried, acc] = await Promise.all([listAllUsers(), BETA.CSE_ONLY ? listBetaBlocked() : [], listAccess()])
+    access.value = Object.fromEntries(acc.map((a) => [a.uid, a]))
+    const accessOf = (uid) => access.value[uid]?.state ?? ''
     const triedAt = Object.fromEntries(tried.map((t) => [t.uid, t.at]))
-    people.value = list.map((u) => ({ ...u, ...describe(u), block: betaBlock(u.email, u), triedAt: triedAt[u.uid] ?? null }))
+    people.value = list.map((u) => ({ ...u, ...describe(u), block: betaBlock(u.email, u, accessOf(u.uid)), triedAt: triedAt[u.uid] ?? null }))
     const known = new Set(list.map((u) => u.uid))
-    blockedOnly.value = tried
-      .filter((t) => !known.has(t.uid))
+    // 沒有帳號資料的人：內測被擋時網站記的（betaBlocked），以及被封鎖、被允許但還沒建立帳號的（access）
+    const extra = [
+      ...tried.map((t) => ({ uid: t.uid, email: t.email, reason: t.reason, at: t.at })),
+      ...acc.map((a) => ({ uid: a.uid, email: a.email, reason: '', at: null }))
+    ]
+    const seen = new Set()
+    blockedOnly.value = extra
+      .filter((t) => !known.has(t.uid) && !seen.has(t.uid) && seen.add(t.uid))
       .map((t) => ({
         uid: t.uid,
         email: t.email,
@@ -48,8 +61,10 @@ async function load() {
         role: 'student',
         createdAt: null,
         ...describe(t),
-        block: t.reason,
-        triedAt: t.at
+        block: BETA.CSE_ONLY && accessOf(t.uid) !== 'allowed' ? t.reason || 'other' : false,
+        reason: t.reason,
+        triedAt: t.at,
+        noAccount: true
       }))
     loadedAt.value = new Date()
   } catch (err) {
@@ -66,16 +81,46 @@ const counts = computed(() => {
   return map
 })
 const deptCount = computed(() => people.value.length - counts.value[OTHER] - counts.value[TEACHER])
-const blockedList = computed(() => [...people.value.filter((p) => p.block), ...blockedOnly.value])
+const everyone = computed(() => [...people.value, ...blockedOnly.value])
+const blockedList = computed(() => everyone.value.filter((p) => p.block && stateOf(p) !== 'banned'))
+const bannedList = computed(() => everyone.value.filter((p) => stateOf(p) === 'banned'))
+const stateOf = (p) => access.value[p.uid]?.state ?? ''
+
+// 封鎖／解封／允許：寫 access/{uid}（規則只讓 admin 寫、不能動自己）
+const working = ref('')
+async function change(p, next) {
+  const name = p.displayName || p.email
+  if (next === 'banned' && !confirm(`封鎖 ${name}（${p.email}）？\n封鎖後他會馬上被登出，不能再登入，直到你解封。`)) return
+  working.value = p.uid
+  try {
+    if (next) await setAccess(p.uid, p.email, next)
+    else await clearAccess(p.uid)
+    if (next) access.value = { ...access.value, [p.uid]: { state: next, email: p.email, note: '', at: new Date() } }
+    else {
+      const { [p.uid]: _, ...rest } = access.value
+      access.value = rest
+    }
+    // 內測被擋的狀態跟著重算（允許使用 = 不受內測限制）
+    people.value = people.value.map((x) => (x.uid === p.uid ? { ...x, block: betaBlock(x.email, x, next || '') } : x))
+    blockedOnly.value = blockedOnly.value.map((x) =>
+      x.uid === p.uid ? { ...x, block: BETA.CSE_ONLY && next !== 'allowed' ? x.reason || 'other' : false } : x
+    )
+    notify(next === 'banned' ? `已封鎖 ${name}` : next === 'allowed' ? `已允許 ${name} 使用` : `已恢復 ${name} 的一般狀態`)
+  } catch (err) {
+    notify(errorMessage(err))
+  } finally {
+    working.value = ''
+  }
+}
 
 const cls = ref('') // '' = 全部
 const keyword = ref('')
 const shown = computed(() => {
   const k = keyword.value.trim().toLowerCase()
   const rank = (c) => (c === OTHER ? 99 : c === TEACHER ? 50 : CLASS_ORDER.indexOf(c))
-  const base = cls.value === BLOCKED ? blockedList.value : people.value
+  const base = cls.value === BLOCKED ? blockedList.value : cls.value === BANNED ? bannedList.value : people.value
   return base
-    .filter((p) => !cls.value || cls.value === BLOCKED || p.cls === cls.value)
+    .filter((p) => !cls.value || cls.value === BLOCKED || cls.value === BANNED || p.cls === cls.value)
     .filter((p) => !k || p.email.toLowerCase().includes(k) || p.displayName.toLowerCase().includes(k))
     .sort((a, b) => rank(a.cls) - rank(b.cls) || a.email.localeCompare(b.email))
 })
@@ -115,6 +160,15 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
       >
         {{ BLOCKED }} <span class="num">{{ blockedList.length }}</span>
       </button>
+      <button
+        type="button"
+        class="chip"
+        :aria-pressed="cls === BANNED"
+        :disabled="!bannedList.length"
+        @click="cls = cls === BANNED ? '' : BANNED"
+      >
+        {{ BANNED }} <span class="num">{{ bannedList.length }}</span>
+      </button>
     </div>
 
     <div class="tools">
@@ -130,14 +184,28 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
           <p class="admin-title">{{ p.displayName }}<span v-if="p.role !== 'student'" class="role">{{ ROLE_NAME[p.role] }}</span></p>
           <p class="admin-meta">
             <span>{{ p.email }}</span>
-            <span v-if="p.block">{{ BLOCK_REASON[p.block] }}<template v-if="p.triedAt">・{{ fmt(p.triedAt) }} 試過登入</template></span>
+            <span v-if="stateOf(p) === 'banned'" class="state">已封鎖</span>
+            <span v-else-if="stateOf(p) === 'allowed'" class="state">已允許使用</span>
+            <span v-if="p.block && stateOf(p) !== 'banned'">{{ BLOCK_REASON[p.block] }}<template v-if="p.triedAt">・{{ fmt(p.triedAt) }} 試過登入</template></span>
           </p>
         </div>
         <span class="cls">{{ p.cls === TEACHER ? p.who : p.cls }}<template v-if="p.who && p.cls !== TEACHER"> {{ p.who }}</template></span>
         <span class="since num" :title="'第一次登入'">{{ fmt(p.createdAt) }}</span>
+        <div v-if="p.uid !== authState.user?.uid" class="admin-actions">
+          <template v-if="stateOf(p) === 'banned'">
+            <button type="button" class="btn btn--sm btn--plain" :disabled="working === p.uid" @click="change(p, '')">解封</button>
+          </template>
+          <template v-else>
+            <button v-if="p.block" type="button" class="btn btn--sm btn--ghost" :disabled="working === p.uid" @click="change(p, 'allowed')">允許使用</button>
+            <button v-else-if="stateOf(p) === 'allowed'" type="button" class="btn btn--sm btn--plain" :disabled="working === p.uid" @click="change(p, '')">取消允許</button>
+            <button type="button" class="btn btn--sm btn--plain" :disabled="working === p.uid" @click="change(p, 'banned')">封鎖</button>
+          </template>
+        </div>
       </li>
     </ul>
     <p v-if="loadedAt" class="foot muted">「日期」是第一次登入的那天。名單在打開這頁時讀取，有新同學登入請按「重新整理」。</p>
+    <p v-if="loadedAt" class="foot muted">「封鎖」的帳號不管是什麼身分都不能用，會馬上被登出，登入時看到封鎖說明和聯絡信箱；按「解封」就恢復。正式開放後也一樣有效。</p>
+    <p v-if="loadedAt && BETA.CSE_ONLY" class="foot muted">「允許使用」讓內測被擋的人（例如其他科）個別可以用，不會多給任何權限。</p>
     <p v-if="loadedAt && BETA.CSE_ONLY" class="foot muted">「內測被擋」是內部測試期間不能用的帳號：其他科、選了「不是老師」的老師帳號，以及名單確定（{{ fmt(BETA.MEMBERS_UNTIL) }} 18:40）後才第一次登入的人。正式開放後這一格會消失。</p>
   </section>
 </template>
@@ -186,6 +254,13 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
   font-weight: 500;
   color: var(--ink-3);
 }
+.state {
+  color: var(--ink);
+  font-weight: 700;
+}
+.person .admin-actions {
+  flex: none;
+}
 .cls {
   flex: none;
   font-size: 0.875rem;
@@ -202,6 +277,13 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
 @media (max-width: 559.98px) {
   .since {
     display: none;
+  }
+  .person {
+    flex-wrap: wrap;
+  }
+  .person .admin-actions {
+    width: 100%;
+    padding-left: 52px;
   }
 }
 .foot {

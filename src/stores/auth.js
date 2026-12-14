@@ -14,6 +14,7 @@ import { isStaffEmail } from '@/utils/studentClass'
 import { betaBlock } from '@/utils/betaAccess'
 import { BETA } from '@/constants/beta'
 import { TERMS_VERSION } from '@/constants/terms'
+import { ACCESS_CONTACT } from '@/constants/access'
 
 // 這裡的檢查只影響畫面，真正的權限一律由 firestore.rules 決定。
 const state = reactive({
@@ -24,6 +25,8 @@ const state = reactive({
   teacher: '', // 老師帳號第一次登入時選的「我是哪位老師」（users/{uid}.teacher）；'none' = 不是老師；空的 = 還沒選
   needsTerms: false, // 新帳號：還沒同意使用條款、還沒建立 users 文件（src/components/TermsAsk.vue 會問）
   prefs: null, // 自己的設定（users/{uid}.prefs：首頁倒數、首頁要顯示哪些區塊），見 src/stores/prefs.js
+  access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'banned' 會被登出
+  blocked: readBlocked(), // 被擋下來的帳號：{ reason: 'banned' | 'other' | 'late', email }，App.vue 顯示說明頁
   ready: false, // 第一次確認登入狀態完成
   busy: false,
   error: ''
@@ -36,7 +39,38 @@ const RANK = { student: 1, officer: 2, admin: 3 }
 const contactLine = `有問題請聯絡 ${BETA.CONTACT}。`
 export const BLOCK_MESSAGE = {
   other: `內部測試只開放資訊科，這個帳號目前不能使用。${contactLine}`,
-  late: `內部測試的名單已經確定，這個帳號要等正式開放才能使用。${contactLine}`
+  late: `內部測試的名單已經確定，這個帳號要等正式開放才能使用。${contactLine}`,
+  banned: `這個帳號已被網站管理員封鎖，不能使用科網。有問題請聯絡 ${ACCESS_CONTACT}。`
+}
+
+// 被擋下來時記在這個分頁（sessionStorage），重新整理後說明頁還在；按「換一個帳號登入」或「我知道了」就清掉
+function readBlocked() {
+  try {
+    const b = JSON.parse(sessionStorage.getItem('cse-blocked') || 'null')
+    return b && typeof b.reason === 'string' && typeof b.email === 'string' ? b : null
+  } catch {
+    return null
+  }
+}
+function setBlocked(b) {
+  state.blocked = b
+  try {
+    if (b) sessionStorage.setItem('cse-blocked', JSON.stringify(b))
+    else sessionStorage.removeItem('cse-blocked')
+  } catch {
+    /* 無痕模式等存不了就算了 */
+  }
+}
+export const clearBlocked = () => setBlocked(null)
+
+// 讀自己的 access/{uid}（規則讓自己一定讀得到）
+async function readAccess(uid) {
+  try {
+    const snap = await getDoc(doc(db, 'access', uid))
+    return snap.exists() ? snap.data().state ?? '' : ''
+  } catch {
+    return ''
+  }
 }
 // 被擋的人記一筆在 betaBlocked/{uid}（只有自己能寫、admin 能看），後台學生名單的「內測被擋」用
 async function recordBlocked(user, reason) {
@@ -49,9 +83,25 @@ async function recordBlocked(user, reason) {
 async function kickOut(user, reason) {
   unsubscribeUserDoc?.()
   unsubscribeUserDoc = null
-  await recordBlocked(user, reason)
+  unsubscribeAccess?.()
+  unsubscribeAccess = null
+  if (reason !== 'banned') await recordBlocked(user, reason)
   await firebaseSignOut(auth)
   state.error = BLOCK_MESSAGE[reason] || BLOCK_MESSAGE.other
+  setBlocked({ reason, email: user.email })
+}
+
+// 管理員在後台封鎖或允許：即時反映（登入中被封鎖就馬上登出）
+let unsubscribeAccess = null
+function watchAccess(uid, email) {
+  unsubscribeAccess = onSnapshot(
+    doc(db, 'access', uid),
+    (snap) => {
+      state.access = snap.exists() ? snap.data().state ?? '' : ''
+      if (state.access === 'banned') kickOut({ uid, email }, 'banned')
+    },
+    () => {}
+  )
 }
 
 let resolveReady
@@ -100,7 +150,7 @@ function watchRole(uid) {
         state.prefs = d.prefs && typeof d.prefs === 'object' ? d.prefs : {}
         if (state.user) state.user.displayName = (typeof d.displayName === 'string' && d.displayName.trim()) || state.user.googleName
         // 老師格式的帳號選了「不是老師」，或科幹被改回學生：內測期間登出
-        const block = state.user && betaBlock(state.user.email, d)
+        const block = state.user && betaBlock(state.user.email, d, state.access)
         if (block) {
           kickOut({ uid, email: state.user.email }, block)
           return resolve()
@@ -135,6 +185,8 @@ export function initAuth() {
   onAuthStateChanged(auth, async (user) => {
     unsubscribeUserDoc?.()
     unsubscribeUserDoc = null
+    unsubscribeAccess?.()
+    unsubscribeAccess = null
 
     if (!user) {
       state.user = null
@@ -144,6 +196,7 @@ export function initAuth() {
       state.teacher = ''
       state.prefs = null
       state.needsTerms = false
+      state.access = ''
       markReady()
       return
     }
@@ -152,6 +205,13 @@ export function initAuth() {
     if (!isSchoolEmail(user.email)) {
       state.error = `只能用 @${SCHOOL_DOMAIN} 的學校帳號登入，請換一個帳號。`
       await firebaseSignOut(auth)
+      return
+    }
+
+    // 管理員封鎖的帳號：不管什麼身分、有沒有內測都登出並說明（規則也擋）
+    state.access = await readAccess(user.uid)
+    if (state.access === 'banned') {
+      await kickOut(user, 'banned')
       return
     }
 
@@ -164,16 +224,15 @@ export function initAuth() {
       } catch {
         data = null
       }
-      const block = betaBlock(user.email, data)
+      const block = betaBlock(user.email, data, state.access)
       if (block) {
-        await recordBlocked(user, block)
-        await firebaseSignOut(auth)
-        state.error = BLOCK_MESSAGE[block]
+        await kickOut(user, block)
         return
       }
     }
 
     state.error = ''
+    setBlocked(null)
     state.user = {
       uid: user.uid,
       email: user.email,
@@ -184,6 +243,7 @@ export function initAuth() {
     }
     try {
       await ensureUserDoc(user)
+      watchAccess(user.uid, user.email)
       await watchRole(user.uid)
     } catch (err) {
       console.error(err)

@@ -1101,3 +1101,109 @@ describe('資安回報（securityReports）', () => {
     await assertFails(getDoc(doc(dbAs('officer'), 'securityReportLimits', users.student.uid)))
   })
 })
+
+describe('帳號封鎖／允許（access）', () => {
+  const acc = (key, state, overrides = {}) => ({
+    state,
+    email: users[key].token.email,
+    note: '',
+    by: users.admin.uid,
+    at: serverTimestamp(),
+    ...overrides
+  })
+  const seedAccess = (key, state) =>
+    testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'access', users[key].uid), { state, email: users[key].token.email, by: users.admin.uid, at: now() })
+    )
+
+  it('只有管理員能封鎖、允許、解封別人；科幹、學生、校外帳號都不行', async () => {
+    await assertSucceeds(setDoc(doc(dbAs('admin'), 'access', users.student.uid), acc('student', 'banned')))
+    await assertSucceeds(setDoc(doc(dbAs('admin'), 'access', users.otherPupil.uid), acc('otherPupil', 'allowed')))
+    await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'access', users.student.uid)))
+    await assertFails(setDoc(doc(dbAs('officer'), 'access', users.student.uid), acc('student', 'banned', { by: users.officer.uid })))
+    await assertFails(setDoc(doc(dbAs('student'), 'access', users.student.uid), acc('student', 'allowed', { by: users.student.uid })))
+    await assertFails(setDoc(doc(dbAs('outsider'), 'access', users.student.uid), acc('student', 'banned', { by: users.outsider.uid })))
+    await assertFails(deleteDoc(doc(dbAs('officer'), 'access', users.otherPupil.uid)))
+  })
+
+  it('管理員不能封鎖自己；狀態、欄位、操作人、時間不對都被擋', async () => {
+    await assertFails(setDoc(doc(dbAs('admin'), 'access', users.admin.uid), acc('admin', 'banned')))
+    await assertFails(setDoc(doc(dbAs('admin'), 'access', users.student.uid), acc('student', 'gone')))
+    await assertFails(setDoc(doc(dbAs('admin'), 'access', users.student.uid), acc('student', 'banned', { extra: 1 })))
+    await assertFails(setDoc(doc(dbAs('admin'), 'access', users.student.uid), acc('student', 'banned', { by: users.officer.uid })))
+    await assertFails(setDoc(doc(dbAs('admin'), 'access', users.student.uid), acc('student', 'banned', { at: now() })))
+    await assertFails(setDoc(doc(dbAs('admin'), 'access', users.student.uid), acc('student', 'banned', { note: 'x'.repeat(201) })))
+  })
+
+  it('自己讀得到自己的狀態（被封鎖也讀得到），別人讀不到；只有管理員能列出', async () => {
+    await seedAccess('student', 'banned')
+    await assertSucceeds(getDoc(doc(dbAs('student'), 'access', users.student.uid)))
+    await assertFails(getDoc(doc(dbAs('officer'), 'access', users.student.uid)))
+    await assertFails(getDocs(collection(dbAs('officer'), 'access')))
+    await assertSucceeds(getDocs(collection(dbAs('admin'), 'access')))
+  })
+
+  it('被封鎖的學生讀不到校內公告、不能改自己的資料、不能送資安回報；自己的 users 文件還讀得到', async () => {
+    await seedAccess('student', 'banned')
+    const db = dbAs('student')
+    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
+    await assertFails(updateDoc(doc(db, 'users', users.student.uid), { displayName: '改名' }))
+    await assertSucceeds(getDoc(doc(db, 'users', users.student.uid)))
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'securityReports', 's1'), { uid: users.student.uid, email: users.student.token.email, where: '', text: 'x', device: 't', status: 'open', createdAt: serverTimestamp() })
+    batch.set(doc(db, 'securityReportLimits', users.student.uid), { lastAt: serverTimestamp(), reportId: 's1' })
+    await assertFails(batch.commit())
+    // 公開頁面照樣看得到（跟訪客一樣）
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'public1')))
+  })
+
+  it('封鎖比身分優先：被封鎖的科幹不能寫公告，被封鎖的管理員不能改權限', async () => {
+    await seedAccess('officer', 'banned')
+    await assertFails(setDoc(doc(dbAs('officer'), 'announcements', 'x'), announcement()))
+    await seedAccess('admin', 'banned')
+    await assertFails(updateDoc(doc(dbAs('admin'), 'users', users.student.uid), { role: 'officer' }))
+    await assertFails(getDocs(collection(dbAs('admin'), 'users')))
+  })
+
+  it('被封鎖的老師帳號不能建立 users 文件', async () => {
+    await seedAccess('teacher', 'banned')
+    await assertFails(
+      setDoc(doc(dbAs('teacher'), 'users', users.teacher.uid), {
+        email: users.teacher.token.email,
+        displayName: '林老師',
+        role: 'student',
+        createdAt: serverTimestamp(),
+        termsVersion: '2026-12-14',
+        termsAt: serverTimestamp()
+      })
+    )
+  })
+
+  it('解封後恢復正常', async () => {
+    await seedAccess('student', 'banned')
+    await assertFails(getDoc(doc(dbAs('student'), 'announcements', 'school1')))
+    await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'access', users.student.uid)))
+    await assertSucceeds(getDoc(doc(dbAs('student'), 'announcements', 'school1')))
+  })
+
+  it('內測期間：管理員允許的其他科學生可以建立帳號、讀校內公告；沒允許的不行', async () => {
+    const newUser = (key) => ({
+      email: users[key].token.email,
+      displayName: '化工同學',
+      role: 'student',
+      createdAt: serverTimestamp(),
+      termsVersion: '2026-12-14',
+      termsAt: serverTimestamp()
+    })
+    await assertFails(setDoc(doc(dbAs('otherPupil'), 'users', users.otherPupil.uid), newUser('otherPupil')))
+    await assertFails(getDoc(doc(dbAs('otherPupil'), 'announcements', 'school1')))
+    await seedAccess('otherPupil', 'allowed')
+    await assertSucceeds(setDoc(doc(dbAs('otherPupil'), 'users', users.otherPupil.uid), newUser('otherPupil')))
+    await assertSucceeds(getDoc(doc(dbAs('otherPupil'), 'announcements', 'school1')))
+  })
+
+  it('允許不會多給權限：被允許的學生還是不能寫公告', async () => {
+    await seedAccess('otherPupil', 'allowed')
+    await assertFails(setDoc(doc(dbAs('otherPupil'), 'announcements', 'x'), announcement({ authorUid: users.otherPupil.uid })))
+  })
+})
