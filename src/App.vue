@@ -13,7 +13,7 @@ import { supportsViewTransition } from './router'
 import BetaGate from './components/BetaGate.vue'
 import BetaBar from './components/BetaBar.vue'
 import { betaPhase } from './constants/beta'
-import { useAuth } from './stores/auth'
+import { useAuth, BLOCK_MESSAGE } from './stores/auth'
 
 // 內部測試（src/constants/beta.js）：開始前、結束後一般人只看到等待頁；測試期間要登入才能用。
 // 管理員不受影響。這只是畫面上的門，公開資料本來就是公開的；真正的權限還是在 firestore.rules。
@@ -23,6 +23,9 @@ let clock
 onMounted(() => (clock = setInterval(() => (now.value = new Date()), 15000)))
 onBeforeUnmount(() => clearInterval(clock))
 const phase = computed(() => betaPhase(now.value))
+// 截圖用（只在預覽網址）：?demo=other／late（被擋的警示，配 ?beta=during）、teacher、terms
+const demo = /^tcivs-cse--/.test(location.hostname) ? new URLSearchParams(location.search).get('demo') : null
+if (demo === 'other' || demo === 'late') authState.error = BLOCK_MESSAGE[demo]
 const gate = computed(() => {
   if (phase.value === 'off' || isAdmin.value) return null
   if (phase.value === 'during') return authState.ready && isSignedIn.value ? null : 'signin'
@@ -60,7 +63,8 @@ function closeSnake() {
   <SelectionToolbar />
   <EggToast />
   <InstallPrompt />
-  <TermsAsk />
-  <TeacherAsk />
+  <TermsAsk :demo="demo === 'terms'" />
+  <TeacherAsk v-if="demo === 'teacher'" :open="true" />
+  <TeacherAsk v-else />
   </template>
 </template>

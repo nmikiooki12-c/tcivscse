@@ -6,6 +6,7 @@ import EditorDialog from '@/components/admin/EditorDialog.vue'
 import { useAuth, acceptTerms, signOut } from '@/stores/auth'
 import { TERMS } from '@/constants/terms'
 
+const props = defineProps({ demo: { type: Boolean, default: false } })
 const { state } = useAuth()
 const agreed = ref(false)
 const busy = ref(false)
@@ -37,7 +38,7 @@ async function decline() {
 </script>
 
 <template>
-  <EditorDialog :open="!!state.user && state.needsTerms" title="使用條款" :busy="busy" @close="decline" @submit="submit">
+  <EditorDialog :open="props.demo || (!!state.user && state.needsTerms)" title="使用條款" :busy="busy" @close="decline" @submit="submit">
     <p class="field-hint">第一次登入，請先讀完下面的使用條款，同意後才會建立帳號。</p>
     <ol class="terms">
       <li v-for="(t, i) in TERMS" :key="i">{{ t }}</li>

@@ -34,7 +34,7 @@ const RANK = { student: 1, officer: 2, admin: 3 }
 // 內測只開放資訊科（src/constants/beta.js 的 CSE_ONLY），名單在 MEMBERS_UNTIL 凍結。
 // 真正的限制在 firestore.rules 的 cseOnly()，這裡負責把人登出、說明原因和聯絡人
 const contactLine = `有問題請聯絡 ${BETA.CONTACT}。`
-const BLOCK_MESSAGE = {
+export const BLOCK_MESSAGE = {
   other: `內部測試只開放資訊科，這個帳號目前不能使用。${contactLine}`,
   late: `內部測試的名單已經確定，這個帳號要等正式開放才能使用。${contactLine}`
 }
