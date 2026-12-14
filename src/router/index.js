@@ -31,10 +31,33 @@ const routes = [
   { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue'), meta: { title: '找不到頁面' } }
 ]
 
+// 回首頁時停在上次離開首頁的位置。加到主畫面的 App 沒有「上一頁」，大家是按「首頁」回來的，
+// 瀏覽器不會替這種換頁記位置，所以離開首頁時自己記下來（只記在這次開著的期間，重新打開就從最上面開始）
+let homeScrollY = 0
+
+// 首頁的內容（公告等）是慢慢載入的，頁面還不夠長就捲不下去：等它夠長再捲，最多等 1.5 秒
+function scrollWhenReady(top) {
+  if (!top) return { top: 0 }
+  return new Promise((resolve) => {
+    const start = performance.now()
+    const tick = () => {
+      // 舊頁面還在換頁動畫裡就先不捲，等畫面上只剩首頁
+      const ready = document.querySelector('main.home') && document.querySelectorAll('main.page').length === 1
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      if ((ready && max >= top) || performance.now() - start > 1500) resolve({ top })
+      else requestAnimationFrame(tick)
+    }
+    tick()
+  })
+}
+
 const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior(to, from, saved) {
+    if (to.name === 'home' && from.name !== 'home' && from.matched.length && !to.hash) {
+      return scrollWhenReady(saved?.top ?? homeScrollY)
+    }
     if (saved) return saved
     // 同一頁只換分頁（?tab=，例如科學會、後台），不要跳回最上面
     if (to.path === from.path && !to.hash) return false
@@ -42,6 +65,10 @@ const router = createRouter({
     if (to.hash) return new Promise((r) => setTimeout(() => r({ el: to.hash, top: 96 }), 120))
     return { top: 0 }
   }
+})
+
+router.beforeEach((to, from) => {
+  if (from.name === 'home' && to.name !== 'home') homeScrollY = window.scrollY
 })
 
 router.beforeEach(async (to) => {

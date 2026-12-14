@@ -19,6 +19,12 @@ const SKIP =
 const HOLIDAY = /放假|紀念日|國慶日|春節|除夕|清明|端午|中秋|兒童節|勞動節|寒假開始|暑假開始|連假|補假/
 const EXAM = /評量|模擬考|段考|考試|競試|作業考|補考|統一入學測驗|統測|檢定|學科測試/
 
+// 學校日曆裡打錯的標題，抓下來時改正（學校那邊改好之後這裡留著也不影響）
+const TITLE_FIXES = [
+  [/^題實作及創意競賽/, '專題實作及創意競賽'] // 2026-12 同學回報：少了「專」
+]
+const fixTitle = (title) => TITLE_FIXES.reduce((t, [from, to]) => t.replace(from, to), title)
+
 // 只留最近一年和未來的事項（活動紀錄要用到去年的活動）
 const KEEP_DAYS_BACK = 400
 
@@ -53,7 +59,7 @@ function parseIcs(text) {
   for (const block of unfolded.split('BEGIN:VEVENT').slice(1)) {
     const body = block.split('END:VEVENT')[0]
     const get = (key) => body.match(new RegExp(`^${key}(?:;[^:\\n]*)?:(.*)$`, 'm'))?.[1]?.trim() ?? ''
-    const title = get('SUMMARY').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\n/gi, ' ').trim()
+    const title = fixTitle(get('SUMMARY').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\n/gi, ' ').trim())
     const rawStart = get('DTSTART')
     const rawEnd = get('DTEND')
     if (!title || !rawStart || get('STATUS') === 'CANCELLED') continue
