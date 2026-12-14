@@ -21,7 +21,8 @@ const site = [
   { to: '/awards', label: '競賽成績' },
   { to: '/fees', label: '科費收支' },
   { to: '/more', label: '關於資訊科' },
-  { to: '/terms', label: '使用條款' }
+  { to: '/terms', label: '使用條款' },
+  { to: '/security', label: '資安回報' }
 ]
 </script>
 

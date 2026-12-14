@@ -13,7 +13,8 @@ import {
   where,
   serverTimestamp,
   Timestamp,
-  Bytes
+  Bytes,
+  writeBatch
 } from 'firebase/firestore'
 
 const PROJECT_ID = 'demo-tcivs-cse'
@@ -1024,5 +1025,79 @@ describe('使用條款（新帳號要同意才建得了）', () => {
 
   it('還沒建帳號（沒同意條款）的老師帳號看不到校內內容', async () => {
     await assertFails(getDoc(doc(dbAs('newbie'), 'announcements', 'school1')))
+  })
+})
+
+// ---------- 資安回報（/security） ----------
+describe('資安回報（securityReports）', () => {
+  const sec = (key, overrides = {}) => ({
+    uid: users[key].uid,
+    email: users[key].token.email,
+    where: '/fees',
+    text: '沒登入也看得到科費',
+    device: 'test',
+    status: 'open',
+    createdAt: serverTimestamp(),
+    ...overrides
+  })
+  // 網站送出的方式：回報和頻率限制同一批寫入
+  function send(key, id = 's1', overrides = {}, limitOverrides = {}) {
+    const db = dbAs(key)
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'securityReports', id), sec(key, overrides))
+    batch.set(doc(db, 'securityReportLimits', users[key].uid), { lastAt: serverTimestamp(), reportId: id, ...limitOverrides })
+    return batch.commit()
+  }
+
+  it('學校帳號可以送；不是資訊科（內測被擋的）也可以', async () => {
+    await assertSucceeds(send('student'))
+    await assertSucceeds(send('otherPupil', 's2'))
+  })
+
+  it('訪客、校外帳號、冒用別人、多餘欄位、空白、太長、狀態不是 open 都被擋', async () => {
+    await assertFails(setDoc(doc(guestDb(), 'securityReports', 's1'), sec('student')))
+    await assertFails(send('outsider'))
+    await assertFails(send('student', 's1', { uid: 'officer1' }))
+    await assertFails(send('student', 's1', { email: 'officer1@tcivs.tc.edu.tw' }))
+    await assertFails(send('student', 's1', { extra: 1 }))
+    await assertFails(send('student', 's1', { text: '' }))
+    await assertFails(send('student', 's1', { text: 'x'.repeat(4001) }))
+    await assertFails(send('student', 's1', { status: 'done' }))
+  })
+
+  it('沒有一起寫頻率限制，或限制指到別則、時間不對，都被擋', async () => {
+    await assertFails(setDoc(doc(dbAs('student'), 'securityReports', 's1'), sec('student')))
+    await assertFails(send('student', 's1', {}, { reportId: 'other' }))
+    await assertFails(send('student', 's1', {}, { lastAt: Timestamp.fromDate(new Date('2026-01-01')) }))
+    // 也不能只寫限制文件（例如把時間往回改）
+    await assertFails(setDoc(doc(dbAs('student'), 'securityReportLimits', users.student.uid), { lastAt: serverTimestamp(), reportId: 'x' }))
+  })
+
+  it('同一個帳號 10 分鐘內不能再送；超過 10 分鐘可以', async () => {
+    await assertSucceeds(send('student', 's1'))
+    await assertFails(send('student', 's2'))
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'securityReportLimits', users.student.uid), { lastAt: Timestamp.fromMillis(Date.now() - 11 * 60000), reportId: 's1' })
+    )
+    await assertSucceeds(send('student', 's3'))
+  })
+
+  it('只有 admin 讀得到、能標已處理、能刪；科幹和送出的人都看不到', async () => {
+    await assertSucceeds(send('student'))
+    await assertFails(getDoc(doc(dbAs('student'), 'securityReports', 's1')))
+    await assertFails(getDoc(doc(dbAs('officer'), 'securityReports', 's1')))
+    await assertFails(getDocs(collection(dbAs('officer'), 'securityReports')))
+    await assertSucceeds(getDoc(doc(dbAs('admin'), 'securityReports', 's1')))
+    await assertFails(updateDoc(doc(dbAs('officer'), 'securityReports', 's1'), { status: 'done' }))
+    await assertSucceeds(updateDoc(doc(dbAs('admin'), 'securityReports', 's1'), { status: 'done' }))
+    await assertFails(updateDoc(doc(dbAs('admin'), 'securityReports', 's1'), { text: '改掉' }))
+    await assertFails(deleteDoc(doc(dbAs('officer'), 'securityReports', 's1')))
+    await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'securityReports', 's1')))
+  })
+
+  it('自己看得到自己的頻率限制，別人看不到', async () => {
+    await assertSucceeds(send('student'))
+    await assertSucceeds(getDoc(doc(dbAs('student'), 'securityReportLimits', users.student.uid)))
+    await assertFails(getDoc(doc(dbAs('officer'), 'securityReportLimits', users.student.uid)))
   })
 })

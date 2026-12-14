@@ -129,6 +129,7 @@ async function submit() {
         <span class="field-hint">電腦可以直接按 Ctrl+V 貼上剛截的圖。截圖裡如果有別人的名字或私人資料，請先裁掉</span>
       </div>
 
+      <p class="field-hint">發現資安漏洞（看得到或改得到不該碰的資料）請不要寫在這裡，改用<RouterLink :to="{ path: '/security', query: { from: route.fullPath } }" class="sec-link" @click="close">資安回報</RouterLink>，只有管理員看得到。</p>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
       <div class="report-actions">
         <button class="btn" :disabled="sending || shotBusy || !text.trim()">{{ sending ? '送出中…' : '送出' }}</button>
@@ -305,6 +306,12 @@ async function submit() {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+.sec-link {
+  margin: 0 2px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .report-actions {
   display: flex;
