@@ -188,6 +188,17 @@ export function initAuth() {
     markReady()
     return
   }
+  // 截圖用（只在預覽網址）：?demo=teacherview&t=老師名字 假裝是那位老師的帳號（沒有連線、不動正式資料）；&photo=none 看不要頭像
+  if (/^tcivs-cse--/.test(location.hostname) && new URLSearchParams(location.search).get('demo') === 'teacherview') {
+    const q = new URLSearchParams(location.search)
+    const name = q.get('t') || '林居利'
+    state.user = { uid: 'demo-teacher', email: 'teacher.demo@tcivs.tc.edu.tw', displayName: `${name}老師`, googleName: `${name}老師`, googlePhoto: '' }
+    state.role = 'student'
+    state.teacher = name
+    state.photo = q.get('photo') === 'none' ? 'none' : ''
+    markReady()
+    return
+  }
   if (!isFirebaseReady) {
     markReady()
     return

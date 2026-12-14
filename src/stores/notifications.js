@@ -18,7 +18,7 @@ const local = ref(readLocal())
 let started = false
 let unsub = null
 // 截圖用（只在預覽網址的 ?demo=admin）：假的通知，已讀只記在這台裝置
-const DEMO = /^tcivs-cse--/.test(location.hostname) && new URLSearchParams(location.search).get('demo') === 'admin'
+const DEMO = /^tcivs-cse--/.test(location.hostname) && ['admin', 'teacherview'].includes(new URLSearchParams(location.search).get('demo'))
 const ago = (h) => new Date(Date.now() - h * 3600000)
 const DEMO_SENT = [
   { id: 'n:d1', kind: 'important', title: '明天第 5、6 節改到資訊大樓 3 樓上課', body: '電腦教室冷氣維修，資訊二甲、二乙這兩節改到 3 樓 301。', link: '/calendar', at: ago(0.3) },
