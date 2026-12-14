@@ -29,6 +29,7 @@ if (demo === 'other' || demo === 'late') authState.error = BLOCK_MESSAGE[demo]
 // ?demo=banned／blocked-other：封鎖說明頁
 if (demo === 'banned') authState.blocked = { reason: 'banned', email: 'u410722@tcivs.tc.edu.tw' }
 if (demo === 'blocked-other') authState.blocked = { reason: 'other', email: 'u410112@tcivs.tc.edu.tw' }
+if (demo === 'blocked-late') authState.blocked = { reason: 'late', email: 'u510633@tcivs.tc.edu.tw' }
 const gate = computed(() => {
   // 被擋下來的帳號（管理員封鎖，或內測不開放）：不管內測有沒有開，都先看說明頁（BetaGate 的 blocked）
   if (authState.blocked && !isSignedIn.value) return 'blocked'
