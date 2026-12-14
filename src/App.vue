@@ -24,6 +24,8 @@ onMounted(() => (clock = setInterval(() => (now.value = new Date()), 15000)))
 onBeforeUnmount(() => clearInterval(clock))
 const phase = computed(() => betaPhase(now.value))
 const gate = computed(() => {
+  // 被擋下來的帳號（管理員封鎖，或內測不開放）：不管內測有沒有開，都先看說明頁（BetaGate 的 blocked）
+  if (authState.blocked && !isSignedIn.value) return 'blocked'
   if (phase.value === 'off' || isAdmin.value) return null
   if (phase.value === 'during') return authState.ready && isSignedIn.value ? null : 'signin'
   return phase.value

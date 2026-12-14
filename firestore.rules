@@ -46,11 +46,27 @@ service cloud.firestore {
       return exists(myUserPath()) && get(myUserPath()).data.createdAt < betaMembersUntil();
     }
 
-    // 校內成員。內測期間（cseOnly）只算：科幹和管理員、老師／職員帳號（選「不是老師」的不算；不受名單凍結影響），
-    // 以及名單凍結前就登入過的資訊科學生
+    // 管理員在後台設的帳號狀態（access/{uid}.state）：'banned' 封鎖（不管什麼身分都不能用，正式開放後也有效）、
+    // 'allowed' 允許（不受內測限制）；沒有文件 = ''，照一般規則。見 src/constants/access.js
+    function myAccessPath() {
+      return /databases/$(database)/documents/access/$(request.auth.uid);
+    }
+
+    function myAccess() {
+      return exists(myAccessPath()) ? get(myAccessPath()).data.get('state', '') : '';
+    }
+
+    function notBanned() {
+      return myAccess() != 'banned';
+    }
+
+    // 校內成員。被管理員封鎖的一律不算。內測期間（cseOnly）只算：管理員允許的、科幹和管理員、
+    // 老師／職員帳號（選「不是老師」的不算；不受名單凍結影響），以及名單凍結前就登入過的資訊科學生
     function isSchool() {
       return isSchoolAccount()
+        && notBanned()
         && (!cseOnly()
+            || myAccess() == 'allowed'
             || myRole() in ['officer', 'admin']
             || (isStaff() && exists(myUserPath()) && myTeacherChoice() != 'none')
             || (isCseStudent() && joinedBeforeFreeze()));
@@ -413,6 +429,7 @@ service cloud.firestore {
     }
     match /securityReports/{reportId} {
       allow create: if isSchoolAccount()
+        && notBanned()
         && request.resource.data.keys().hasOnly(['uid', 'email', 'where', 'text', 'device', 'status', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.email == request.auth.token.email
@@ -442,6 +459,23 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/securityReports/$(request.resource.data.reportId));
     }
 
+    // ---------- 帳號封鎖／允許（後台學生名單，只有 admin 能改） ----------
+    // state：'banned' 封鎖、'allowed' 允許（不受內測限制）。刪掉文件 = 回到一般狀態（解封）。
+    // 自己讀得到自己的（網站要知道自己被封鎖才能顯示說明頁）；不能封鎖自己，避免把最後一位管理員關在外面
+    match /access/{uid} {
+      allow get: if (isSchoolAccount() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['state', 'email', 'note', 'by', 'at'])
+        && request.resource.data.state in ['banned', 'allowed']
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200
+        && validText(request.resource.data.get('note', ''), 200)
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time;
+      allow delete: if isAdmin() && request.auth.uid != uid;
+    }
+
     // ---------- 內測被擋的帳號（後台學生名單「內測被擋」） ----------
     // 被擋的人登入時網站幫他記一筆（只能記自己、email 一定是自己的、時間是伺服器時間），只有 admin 看得到、刪得掉
     match /betaBlocked/{uid} {
@@ -463,7 +497,7 @@ service cloud.firestore {
 
       // 第一次登入時自己建立，role 一定是 student；要先同意使用條款（版本跟 src/constants/terms.js 的 TERMS_VERSION 一樣、時間是伺服器時間）。
       // 內測期間學生的新帳號建不了（isSchool 要名單凍結前就有文件），老師格式的帳號可以（isStaff）
-      allow create: if (isSchool() || (cseOnly() && isStaff()))
+      allow create: if (isSchool() || (cseOnly() && isStaff() && notBanned()))
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt', 'termsVersion', 'termsAt'])
         && request.resource.data.termsVersion == '2026-12-14'
