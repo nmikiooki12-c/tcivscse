@@ -155,6 +155,13 @@ push 到 main ─┬─▶ 規則測試 ─▶ 建置網站 ─▶ 部署到 tci
 - 內容在 `src/constants/terms.js`，頁尾「使用條款」（/terms）看得到全文。新帳號第一次登入要勾選同意才會建立帳號，同意的版本和時間存在 `users/{uid}.termsVersion`、`termsAt`
 - 改條款：改 `TERMS`，`TERMS_VERSION` 換成新日期，`firestore.rules` 建立帳號那段檢查的版本也改成一樣，跑規則測試。已經有帳號的人目前不會再被問，要大家重新同意得另外做
 
+### 資安回報（2026-12-14 起，正式開放後也保留）
+
+- 頁尾「資安回報」（/security），原則和聯絡信箱在 `src/constants/security.js`；`public/.well-known/security.txt` 寫同一個信箱（`Expires` 到 2027 年底，之前要更新；換聯絡人時兩邊一起改）
+- 回報存在 `securityReports`，**只有 admin** 看得到（後台「資安回報」分頁）。確認後用回報人的學校信箱回覆，修好再按「已處理」，修好前不要公開細節
+- 頻率限制：送出時同一批寫 `securityReportLimits/{uid}`，規則要上一則超過 10 分鐘才寫得進去
+- 跟「問題回報」一樣不在備份範圍內
+
 ### 內部測試（2026-12）
 
 - 設定在 `src/constants/beta.js`：`START`、`END`、結束後要關起來還是開放（`AFTER_END`）。**正式開放時把 `ENABLED` 改成 false**，push 到 main

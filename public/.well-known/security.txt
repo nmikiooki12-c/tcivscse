@@ -1,0 +1,7 @@
+# 台中高工資訊科 科網（tcivs-cse.web.app）資安回報
+# 登入後也可以在網站上的 /security 頁回報
+Contact: mailto:u410631@tcivs.tc.edu.tw
+Contact: https://tcivs-cse.web.app/security
+Expires: 2027-12-31T23:59:00+08:00
+Preferred-Languages: zh-TW, en
+Canonical: https://tcivs-cse.web.app/.well-known/security.txt

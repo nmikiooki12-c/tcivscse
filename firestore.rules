@@ -403,6 +403,45 @@ service cloud.firestore {
       }
     }
 
+    // ---------- 資安回報（/security，正式開放後也保留） ----------
+    // 學校帳號（不管是不是資訊科、內測有沒有被擋）都能送；只有 admin 讀得到、能標已處理、能刪。
+    // 頻率限制：同一批寫入 securityReportLimits/{uid}（lastAt＝伺服器時間、reportId＝這一則），
+    // 上一則要超過 10 分鐘才寫得進去，所以同一個帳號 10 分鐘只能送一則。
+    function securityGapOk(uid) {
+      return !exists(/databases/$(database)/documents/securityReportLimits/$(uid))
+        || get(/databases/$(database)/documents/securityReportLimits/$(uid)).data.lastAt + duration.value(10, 'm') <= request.time;
+    }
+    match /securityReports/{reportId} {
+      allow create: if isSchoolAccount()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'where', 'text', 'device', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && validText(request.resource.data.where, 300)
+        && validText(request.resource.data.text, 4000)
+        && request.resource.data.text.size() > 0
+        && validText(request.resource.data.device, 300)
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && securityGapOk(request.auth.uid)
+        && getAfter(/databases/$(database)/documents/securityReportLimits/$(request.auth.uid)).data.reportId == reportId
+        && getAfter(/databases/$(database)/documents/securityReportLimits/$(request.auth.uid)).data.lastAt == request.time;
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['open', 'done'];
+    }
+    match /securityReportLimits/{uid} {
+      allow get: if isSchoolAccount() && request.auth.uid == uid;
+      allow create, update: if isSchoolAccount()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastAt', 'reportId'])
+        && request.resource.data.lastAt == request.time
+        && request.resource.data.reportId is string
+        && securityGapOk(uid)
+        && existsAfter(/databases/$(database)/documents/securityReports/$(request.resource.data.reportId))
+        && !exists(/databases/$(database)/documents/securityReports/$(request.resource.data.reportId));
+    }
+
     // ---------- 內測被擋的帳號（後台學生名單「內測被擋」） ----------
     // 被擋的人登入時網站幫他記一筆（只能記自己、email 一定是自己的、時間是伺服器時間），只有 admin 看得到、刪得掉
     match /betaBlocked/{uid} {

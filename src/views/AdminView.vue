@@ -12,6 +12,7 @@ import AdminTeachers from '@/components/admin/AdminTeachers.vue'
 import AdminContent from '@/components/admin/AdminContent.vue'
 import AdminBackup from '@/components/admin/AdminBackup.vue'
 import AdminReports from '@/components/admin/AdminReports.vue'
+import AdminSecurity from '@/components/admin/AdminSecurity.vue'
 import AdminStudents from '@/components/admin/AdminStudents.vue'
 import AdminSig from '@/components/admin/AdminSig.vue'
 import AdminFees from '@/components/admin/AdminFees.vue'
@@ -39,6 +40,7 @@ const tabs = computed(() => [
   { key: 'reports', label: '問題回報', component: AdminReports },
   ...(isAdmin.value
     ? [
+        { key: 'security', label: '資安回報', component: AdminSecurity },
         { key: 'students', label: '學生名單', component: AdminStudents },
         { key: 'roles', label: '權限', component: AdminRoles },
         { key: 'backup', label: '備份', component: AdminBackup }
