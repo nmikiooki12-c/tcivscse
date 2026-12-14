@@ -1,6 +1,7 @@
 <script setup>
 // 後台共用的編輯對話框（原生 <dialog>：會擋住背景、按 Esc 可以關、鍵盤焦點留在框裡）
 import { ref, watch, onMounted } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -34,7 +35,7 @@ function onCancel(e) {
     <form class="editor-inner" @submit.prevent="emit('submit')">
       <header class="editor-head">
         <h2>{{ title }}</h2>
-        <button type="button" class="close" aria-label="關閉" :disabled="busy" @click="emit('close')">×</button>
+        <button type="button" class="close" aria-label="關閉" :disabled="busy" @click="emit('close')"><AppIcon name="close" :size="18" /></button>
       </header>
       <div class="editor-body">
         <slot />
@@ -86,13 +87,18 @@ function onCancel(e) {
   font-weight: 800;
 }
 .close {
+  display: grid;
+  place-items: center;
   width: 36px;
   height: 36px;
+  padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-ctl);
   background: var(--surface-2);
-  font-size: 1.375rem;
-  line-height: 1;
+  color: var(--ink-2);
+}
+.close:hover:not(:disabled) {
+  color: var(--ink);
 }
 .editor-body {
   display: grid;

@@ -66,7 +66,7 @@ function back() {
   <main class="page">
     <PageHero :title="ready ? item.title : '公告'">
       <template #top>
-        <button class="hero-btn back" @click="back"><AppIcon name="chevron-left" :size="18" />公告</button>
+        <button class="hero-btn back page-back" @click="back"><AppIcon name="chevron-left" :size="18" />公告</button>
       </template>
       <p v-if="ready" class="hero-lead num">發布於 {{ formatFullDate(item.createdAt) }}</p>
     </PageHero>

@@ -4,6 +4,7 @@
 import { EVENT_TYPES } from '@/constants/types'
 import { eventCountdown, formatRange } from '@/utils/date'
 import { splitNote } from '@/utils/note'
+import AppIcon from '@/components/AppIcon.vue'
 
 defineProps({
   events: { type: Array, required: true }
@@ -21,7 +22,7 @@ defineProps({
         <span class="entry-title">{{ e.title }}</span>
         <span v-if="e.note" class="entry-sub"
           ><template v-for="(p, i) in splitNote(e.note)" :key="i"
-            ><a v-if="p.url" :href="p.url" target="_blank" rel="noopener noreferrer" class="note-link">{{ p.text }} ↗</a
+            ><a v-if="p.url" :href="p.url" target="_blank" rel="noopener noreferrer" class="note-link">{{ p.text }}<AppIcon name="external" :size="12" class="go-ico go-ico--ext" /></a
             ><template v-else>{{ p.text }}</template></template
           ></span
         >

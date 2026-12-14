@@ -423,7 +423,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
           <p class="kicker">公告</p>
           <h2 id="news-title" class="display">最新公告</h2>
           <p class="display-lead">置頂的排在最前面。考試、活動的公告用和行事曆一樣的顏色標示。</p>
-          <RouterLink v-magnetic to="/news" class="btn news-btn"><span class="roll"><span>全部公告 →</span></span></RouterLink>
+          <RouterLink v-magnetic to="/news" class="btn news-btn"><span class="roll"><span>全部公告</span></span><AppIcon name="arrow-right" :size="18" /></RouterLink>
         </div>
 
         <p v-if="newsStatus === 'loading' && !latestNews.length" class="empty">載入中…</p>
@@ -438,7 +438,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 <span>{{ formatDate(a.createdAt) }}</span>
               </span>
               <span class="entry-title">{{ a.title }}</span>
-              <span class="entry-aside"><span class="entry-go" aria-hidden="true">→</span></span>
+              <span class="entry-aside"><AppIcon name="arrow-right" :size="18" class="entry-go" /></span>
             </RouterLink>
           </li>
         </ul>
@@ -612,7 +612,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   gap: 5px;
   padding: 5px 12px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-ctl);
   background: transparent;
   font-size: 0.8125rem;
   font-weight: 700;

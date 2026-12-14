@@ -5,6 +5,7 @@ import PageHero from '@/components/PageHero.vue'
 import { useOfficers, useActivities } from '@/stores/content'
 import { pastTerms, groupPhotos } from '@/constants/officers'
 import { formatDate, schoolYear } from '@/utils/date'
+import AppIcon from '@/components/AppIcon.vue'
 
 // 活動照片相簿：點封面才下載
 const PhotoGallery = defineAsyncComponent(() => import('@/components/PhotoGallery.vue'))
@@ -188,7 +189,7 @@ function noteSwipe() {
                 <span class="entry-aside">
                   <img v-if="o.photo" :src="o.photo" alt="" class="avatar" loading="lazy" />
                   <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
-                  <span class="entry-go" aria-hidden="true">→</span>
+                  <AppIcon name="arrow-right" :size="18" class="entry-go" />
                 </span>
               </RouterLink>
             </li>
@@ -227,7 +228,7 @@ function noteSwipe() {
                   @click="openGallery(a)"
                 >
                   <img :src="a.photo" alt="" class="record-photo" loading="lazy" />
-                  <span class="record-count num">{{ a.photos.length }} 張照片 →</span>
+                  <span class="record-count num">{{ a.photos.length }} 張照片<AppIcon name="arrow-right" :size="14" class="go-ico" /></span>
                 </button>
                 <img v-else-if="a.photo" :src="a.photo" :alt="a.title" class="record-media record-photo" loading="lazy" />
               </li>
@@ -396,10 +397,9 @@ function noteSwipe() {
   margin-top: 36px;
   background: var(--bg);
 }
-@media (max-width: 899.98px) and (hover: none) {
-  .council-tabs {
-    top: 0;
-  }
+/* 手機 App 模式：貼在 App 列下面 */
+html.is-app .council-tabs {
+  top: calc(env(safe-area-inset-top) + var(--topnav-h));
 }
 .council-tabs button {
   font-size: 1.0625rem;

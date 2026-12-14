@@ -19,6 +19,20 @@
         try {
           if (localStorage.getItem('cse-motion') === 'reduce') document.documentElement.dataset.motion = 'reduce'
         } catch (e) {}
+        // 手機「App 模式」（900px 以下的觸控裝置）：底部分頁列、上方 App 列、從下面拉起來的選單。
+        // 電腦就算把視窗拉窄也維持原本的版面。網址加 ?app=1／?app=0 可以在電腦上預覽（記到關掉分頁為止）
+        var force = null
+        try {
+          var p = new URLSearchParams(location.search).get('app')
+          if (p === '1' || p === '0') sessionStorage.setItem('cse-app', p)
+          force = sessionStorage.getItem('cse-app')
+        } catch (e) {}
+        var mq = window.matchMedia('(max-width: 899.98px) and (hover: none)')
+        var setApp = function () {
+          document.documentElement.classList.toggle('is-app', force ? force === '1' : mq.matches)
+        }
+        setApp()
+        if (mq.addEventListener) mq.addEventListener('change', setApp)
       })()
     </script>
     <meta name="color-scheme" content="light dark" />

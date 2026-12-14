@@ -38,7 +38,7 @@ function back() {
 
     <div class="profile-wrap">
       <div class="profile-top">
-        <button class="hero-btn" data-cursor="返回" @click="back"><AppIcon name="chevron-left" :size="18" />科學會</button>
+        <button class="hero-btn page-back" data-cursor="返回" @click="back"><AppIcon name="chevron-left" :size="18" />科學會</button>
         <span v-if="sameTerm.length > 1" class="profile-count num">{{ pad(index + 1) }} / {{ pad(sameTerm.length) }}</span>
       </div>
 
@@ -74,12 +74,12 @@ function back() {
 
           <nav v-if="prev || next" class="pager" aria-label="同屆的上一位、下一位">
             <RouterLink v-if="prev" :to="`/council/${prev.id}`" class="pager-link" data-cursor="上一位">
-              <span class="pager-dir">← 上一位</span>
+              <span class="pager-dir"><AppIcon name="arrow-left" :size="14" />上一位</span>
               <span class="pager-name"><span class="pager-pos">{{ prev.position }}</span>{{ prev.name }}</span>
             </RouterLink>
             <span v-else></span>
             <RouterLink v-if="next" :to="`/council/${next.id}`" class="pager-link pager-link--next" data-cursor="下一位">
-              <span class="pager-dir">下一位 →</span>
+              <span class="pager-dir">下一位<AppIcon name="arrow-right" :size="14" /></span>
               <span class="pager-name"><span class="pager-pos">{{ next.position }}</span>{{ next.name }}</span>
             </RouterLink>
           </nav>
@@ -340,6 +340,9 @@ function back() {
   text-align: right;
 }
 .pager-dir {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--ink-3);

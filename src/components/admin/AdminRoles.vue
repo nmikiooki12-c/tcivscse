@@ -170,13 +170,13 @@ async function changeRole(user, role) {
 .role-pick {
   display: inline-flex;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-ctl);
   background: var(--surface-2);
 }
 .role-btn {
   padding: 6px 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: calc(var(--radius-ctl) - 3px);
   background: transparent;
   font-size: 0.875rem;
   color: var(--ink-2);
@@ -206,7 +206,7 @@ async function changeRole(user, role) {
 .you {
   margin-left: 8px;
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-tag);
   background: var(--brand-soft);
   color: var(--brand);
   font-size: 0.75rem;

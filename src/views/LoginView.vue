@@ -512,7 +512,8 @@ watch(
   gap: 12px;
   padding: 6px 0;
 }
-/* 開關 */
+/* 開關：方角的細框，裡面一塊小方塊。打開時整條變成墨色（不用紫色：紫色只給「目前所在」和主要按鈕），
+   按住時小方塊會稍微拉長，放開才滑過去 */
 .switch {
   flex: none;
   appearance: none;
@@ -520,28 +521,36 @@ watch(
   width: 44px;
   height: 26px;
   margin: 0;
-  border-radius: 999px;
-  background: var(--line-strong);
+  border-radius: var(--radius-ctl);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
   cursor: pointer;
-  transition: background var(--dur-1);
+  transition: background var(--dur-1), box-shadow var(--dur-1);
 }
 .switch::after {
   content: '';
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: 5px;
+  left: 5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--ink-3);
+  transition: transform var(--dur-2) var(--ease-spring), width var(--dur-1) var(--ease-out), background var(--dur-1);
+}
+.switch:active::after {
   width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-  transition: transform var(--dur-2) var(--ease-out);
 }
 .switch:checked {
-  background: var(--brand);
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 .switch:checked::after {
+  background: var(--bg);
   transform: translateX(18px);
+}
+.switch:checked:active::after {
+  transform: translateX(14px);
 }
 .switch:focus-visible {
   outline: 2px solid var(--brand);

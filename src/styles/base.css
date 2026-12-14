@@ -61,6 +61,13 @@
 
   --radius: 16px;
   --radius-sm: 10px;
+  /* 按鈕、篩選、標籤這類「可以按的東西」的圓角：小圓角的方塊，不用藥丸形。
+   * 和 icon 的方頭線條是同一家：像排版用的方框，不像預設元件 */
+  --radius-ctl: 8px;
+  --radius-tag: 4px;
+  /* 給 CSS 用的 icon（跟 src/components/AppIcon.vue 同樣的線條） */
+  --ico-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5'/%3E%3C/svg%3E");
+  --ico-external: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M7 17 17 7M9 7h8v8'/%3E%3C/svg%3E");
 
   --nav-space: 0px; /* 底部導覽列佔掉的高度（只有觸控手機才有） */
   --topnav-h: 56px; /* 上方導覽列 */
@@ -96,11 +103,12 @@
     --topnav-h: 72px;
   }
 }
-/* 觸控手機：底部有浮動導覽列 */
-@media (max-width: 899.98px) and (hover: none) {
-  :root {
-    --nav-space: calc(84px + env(safe-area-inset-bottom));
-  }
+/* 手機 App 模式（<html class="is-app">，index.html 開頭判斷：900px 以下的觸控裝置）：
+ * 底部是貼齊畫面的分頁列，上方是比較矮的 App 列 */
+:root.is-app {
+  --nav-space: calc(58px + env(safe-area-inset-bottom));
+  --topnav-h: 52px;
+  --gutter: 20px;
 }
 
 /* 深色模式（黑底）：<html data-theme="dark">。
@@ -203,16 +211,12 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* 只在某種裝置顯示（以「有沒有底部導覽列」為準） */
-@media not ((max-width: 899.98px) and (hover: none)) {
-  .mobile-only {
-    display: none !important;
-  }
+/* 只在某種裝置顯示（以「是不是手機 App 模式」為準） */
+:root:not(.is-app) .mobile-only {
+  display: none !important;
 }
-@media (max-width: 899.98px) and (hover: none) {
-  .desktop-only {
-    display: none !important;
-  }
+:root.is-app .desktop-only {
+  display: none !important;
 }
 
 /* ---------- 版面 ---------- */
@@ -344,7 +348,7 @@ button {
   height: 34px;
   padding: 0 12px 0 6px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-ctl);
   background: transparent;
   color: var(--ink);
   font-size: 0.875rem;
@@ -489,10 +493,22 @@ button {
   font-weight: 700;
   color: var(--ink);
 }
+/* 後面的箭頭：跟 AppIcon 的 arrow-right 同一個形狀（方頭線條），用遮罩畫，顏色跟著字 */
 .section-link::after {
-  content: ' →';
+  content: '';
   display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-left: 0.3em;
+  vertical-align: -0.14em;
+  background: currentColor;
+  -webkit-mask: var(--ico-arrow) center / contain no-repeat;
+  mask: var(--ico-arrow) center / contain no-repeat;
   transition: transform var(--dur-2) var(--ease-out);
+}
+.section-link[target='_blank']::after {
+  -webkit-mask-image: var(--ico-external);
+  mask-image: var(--ico-external);
 }
 .section-link:hover::after {
   transform: translateX(4px);
@@ -605,6 +621,7 @@ button {
 }
 .entry-go {
   display: inline-block;
+  vertical-align: middle;
   color: var(--ink-3);
   font-size: 1.125rem;
   transition: transform var(--dur-2) var(--ease-out), color var(--dur-1);
@@ -800,7 +817,7 @@ a.entry:active {
   align-items: center;
   gap: 5px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-tag);
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.75;
@@ -848,7 +865,7 @@ a.entry:active {
   flex: none;
   border: 1px solid var(--line-strong);
   background: var(--surface);
-  border-radius: 999px;
+  border-radius: var(--radius-ctl);
   padding: 6px 16px;
   font-size: 0.9375rem;
   color: var(--ink-2);
@@ -905,11 +922,11 @@ a.entry:active {
   display: inline-flex;
   padding: 3px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-ctl);
 }
 .seg button {
   border: 0;
-  border-radius: 999px;
+  border-radius: calc(var(--radius-ctl) - 3px);
   padding: 6px 14px;
   background: transparent;
   font-size: 0.875rem;
@@ -938,7 +955,7 @@ a.entry:active {
   justify-content: center;
   gap: 6px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-ctl);
   padding: 10px 22px;
   font-weight: 700;
   background: var(--brand);
@@ -950,6 +967,38 @@ a.entry:active {
 }
 .btn:active:not(:disabled) {
   transform: scale(0.97);
+}
+/* 按鈕裡的箭頭 icon：滑過時往前推一點 */
+.btn .app-icon {
+  flex: none;
+  margin-right: -4px;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+@media (hover: hover) {
+  .btn:hover:not(:disabled) .app-icon {
+    transform: translateX(3px);
+  }
+  .btn:hover:not(:disabled) .app-icon.btn-ext {
+    transform: translate(2px, -2px);
+  }
+}
+/* 文字連結後面的小箭頭（→ 前往、↗ 外部網站）：跟字一樣大，滑過時往箭頭的方向推一點 */
+.go-ico {
+  flex: none;
+  display: inline-block;
+  vertical-align: -0.12em;
+  margin-left: 0.25em;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+@media (hover: hover) {
+  a:hover > .go-ico,
+  button:hover > .go-ico {
+    transform: translateX(3px);
+  }
+  a:hover > .go-ico--ext,
+  button:hover > .go-ico--ext {
+    transform: translate(2px, -2px);
+  }
 }
 .btn:disabled {
   opacity: 0.4;
@@ -1289,6 +1338,27 @@ body::after {
   animation-play-state: running;
 }
 
+/* icon（AppIcon）：那一顆點是實心的；「目前所在」變紫色，變的時候彈一下 */
+.app-icon-dot {
+  fill: currentColor;
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: fill var(--dur-2) var(--ease-out);
+}
+.app-icon.is-active .app-icon-dot,
+[aria-current='page'] > .app-icon .app-icon-dot {
+  fill: var(--brand);
+  animation: dot-pop var(--dur-2) var(--ease-spring);
+}
+@keyframes dot-pop {
+  0% {
+    transform: scale(0.2);
+  }
+  60% {
+    transform: scale(1.35);
+  }
+}
 /* icon（AppIcon）：第一次出現時把線條「畫」出來；連結滑過時再畫一次 */
 .app-icon path {
   stroke-dasharray: 1;
@@ -1582,4 +1652,104 @@ html.menu-open {
 }
 :root[data-motion='reduce'] body::after {
   display: none;
+}
+
+/* ==========================================================================
+ * 手機 App 模式（<html class="is-app">，index.html 開頭判斷）
+ *   同一套設計語言（黑白、細線、方頭 icon、紫色只給目前所在），只是做成手機 App 的用法：
+ *   上方矮的 App 列（SiteHeader）、貼底的分頁列（BottomNav）、從下面拉起來的選單（AccountMenu）、
+ *   大標題靠左、點下去有灰底回饋、換頁用「推進來／退出去」。電腦版不受影響。
+ * ========================================================================== */
+html.is-app .hero-inner {
+  padding-top: calc(env(safe-area-inset-top) + var(--topnav-h) + 10px);
+  padding-bottom: 18px;
+}
+html.is-app .hero-title {
+  font-size: 2rem;
+}
+/* 頁面自己的「← 公告」這種返回鈕：App 列左上角已經有返回了 */
+html.is-app .page-back {
+  display: none;
+}
+/* 點下去：整列淡淡的灰底（比變透明更像 App），往外多鋪一點，不要貼著字 */
+html.is-app a.entry,
+html.is-app .link-row {
+  border-radius: var(--radius-ctl);
+  transition: background var(--dur-1), box-shadow var(--dur-1);
+  -webkit-tap-highlight-color: transparent;
+}
+html.is-app a.entry:active,
+html.is-app .link-row:active {
+  opacity: 1;
+  background: var(--surface-2);
+  box-shadow: 0 0 0 10px var(--surface-2);
+}
+/* 按鈕在手機上大一點、好按 */
+html.is-app .btn {
+  min-height: 44px;
+}
+html.is-app .chip {
+  padding: 8px 16px;
+}
+
+/* 換頁：App 模式不用圓形擴散，改成手機 App 的方式
+ *   點進去（公告內文、選單裡的頁面）：新頁從右邊推進來，舊頁往左退一點、變暗
+ *   返回：反過來
+ *   底部分頁之間切換：很快的淡入，往上浮一點點
+ * 方向由 router（src/router/index.js）寫在 <html data-vt>。 */
+html.is-app[data-vt='forward']::view-transition-old(root) {
+  animation: vt-push-out 0.42s var(--ease-out) both;
+}
+html.is-app[data-vt='forward']::view-transition-new(root) {
+  animation: vt-push-in 0.42s var(--ease-out) both;
+}
+html.is-app[data-vt='back']::view-transition-old(root) {
+  z-index: 1;
+  animation: vt-pop-out 0.36s var(--ease-out) both;
+}
+html.is-app[data-vt='back']::view-transition-new(root) {
+  animation: vt-pop-in 0.36s var(--ease-out) both;
+}
+html.is-app[data-vt='tab']::view-transition-old(root) {
+  animation: vt-fade-out 0.16s linear both;
+}
+html.is-app[data-vt='tab']::view-transition-new(root) {
+  animation: vt-tab-in 0.32s var(--ease-out) both;
+}
+@keyframes vt-push-in {
+  from {
+    transform: translateX(100%);
+    box-shadow: -20px 0 40px -20px rgb(0 0 0 / 0.3);
+  }
+  to {
+    box-shadow: -20px 0 40px -20px rgb(0 0 0 / 0);
+  }
+}
+@keyframes vt-push-out {
+  to {
+    transform: translateX(-28%);
+    filter: brightness(0.88);
+  }
+}
+@keyframes vt-pop-in {
+  from {
+    transform: translateX(-28%);
+    filter: brightness(0.88);
+  }
+}
+@keyframes vt-pop-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }

@@ -68,7 +68,7 @@ function showDept() {
     <section v-if="filter === '全部' && deptPreview.length" v-reveal class="section">
       <div class="section-head">
         <h2 class="section-title">資訊科官網消息</h2>
-        <button class="head-link" data-cursor="看全部" @click="showDept">全部 {{ dept.length }} 則 →</button>
+        <button class="head-link" data-cursor="看全部" @click="showDept">全部 {{ dept.length }} 則<AppIcon name="arrow-right" :size="16" class="go-ico" /></button>
       </div>
       <ul class="entries">
         <li v-for="(n, i) in deptPreview" :key="n.id" v-reveal="i * 50">

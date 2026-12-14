@@ -4,6 +4,7 @@ import LogoMark from '@/components/LogoMark.vue'
 import { useSettings, useSiteContent, isDemo } from '@/stores/content'
 import { safeUrl } from '@/utils/safeUrl'
 import { departmentHistory } from '@/constants/about'
+import AppIcon from '@/components/AppIcon.vue'
 
 const { settings } = useSettings()
 const { content } = useSiteContent()
@@ -41,14 +42,14 @@ const site = [
         </nav>
         <nav class="col" aria-label="常用連結">
           <p class="col-title">常用連結</p>
-          <a v-for="l in links" :key="l.label" :href="safeUrl(l.url)" target="_blank" rel="noopener">{{ l.label }} ↗</a>
-          <a v-if="settings.igUrl" :href="settings.igUrl" target="_blank" rel="noopener">科學會 Instagram ↗</a>
+          <a v-for="l in links" :key="l.label" :href="safeUrl(l.url)" target="_blank" rel="noopener">{{ l.label }}<AppIcon name="external" :size="13" class="go-ico go-ico--ext" /></a>
+          <a v-if="settings.igUrl" :href="settings.igUrl" target="_blank" rel="noopener">科學會 Instagram<AppIcon name="external" :size="13" class="go-ico go-ico--ext" /></a>
         </nav>
       </div>
 
       <div class="bottom">
         <span>© {{ year }} 台中高工資訊科科學會<template v-if="isDemo">・目前顯示示範資料（尚未設定 Firebase）</template></span>
-        <a href="#" @click.prevent="toTop">回到頂端 ↑</a>
+        <a href="#" @click.prevent="toTop">回到頂端<AppIcon name="arrow-up" :size="13" class="go-ico" /></a>
       </div>
     </div>
   </footer>

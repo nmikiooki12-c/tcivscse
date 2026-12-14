@@ -98,10 +98,21 @@ if (supportsViewTransition) {
   })
 }
 
+// 手機 App 模式的換頁方向：底部分頁（深度 0）→ 選單裡的頁面（1）→ 公告內文、科學會成員（2）。
+// 往深處走是「推進來」，往回走是「退出去」，同一層之間是分頁切換（動畫在 base.css 最後）
+const TAB_PATHS = ['/', '/calendar', '/news', '/council', '/sig']
+const depthOf = (r) => (TAB_PATHS.includes(r.path) ? 0 : r.name === 'news-detail' || r.name === 'officer' ? 2 : 1)
+function directionOf(to, from) {
+  const a = depthOf(from)
+  const b = depthOf(to)
+  return b > a ? 'forward' : b < a ? 'back' : 'tab'
+}
+
 router.beforeResolve((to, from) => {
   // 第一次載入、只換 query（例如後台切分頁）都不做換頁動畫
   if (!supportsViewTransition || !from.matched.length || to.path === from.path) return
   const root = document.documentElement
+  root.dataset.vt = directionOf(to, from)
   const fresh = lastPointer && Date.now() - lastPointer.t < 1500
   root.style.setProperty('--vt-x', fresh ? `${lastPointer.x}px` : '50%')
   root.style.setProperty('--vt-y', fresh ? `${lastPointer.y}px` : '50%')
@@ -116,7 +127,10 @@ router.beforeResolve((to, from) => {
     // 連續快速換頁時，前一個動畫會被跳過，ready 會丟 AbortError：這是正常的，不用報錯
     transition.ready.catch(() => {})
     root.classList.add('is-view-transition')
-    transition.finished.finally(() => root.classList.remove('is-view-transition'))
+    transition.finished.finally(() => {
+      root.classList.remove('is-view-transition')
+      delete root.dataset.vt
+    })
   })
 })
 
