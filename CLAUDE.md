@@ -39,6 +39,7 @@
 - 資訊科班級課表不在 Firestore：`scripts/fetch-timetable.mjs` 從學校課表網站（https://ns.tcivs.tc.edu.tw/html2100/index_class.htm ，Big5、照座標排的網頁）抓資訊科六個班存成 `src/data/timetable.json`，每天部署時更新。登入的同學依帳號看出班級（`src/utils/studentClass.js`：u31 高三、u41 高二、u51 高一，接著 06 甲、07 乙；後面幾碼還沒確認，不看），首頁「今天」照該班課表顯示，時間用作息表（content/bell）
 - 學校行事曆不在 Firestore：`scripts/fetch-calendar.mjs` 從教務處公開 Google 日曆（reg@tcivs.tc.edu.tw）抓下來存成 `src/data/school-calendar.json`，每天部署時更新，前台和後台新增的 events 合併顯示（同一天同名以後台的為準）
 - `users/{uid}`：email, displayName, role, createdAt, photo（自己在「我的帳號」換的頭像，256×256 JPEG data 網址，規則限制 60,000 字元；空的就用 Google 帳號的頭像。只有自己和管理員看得到）
+- `fees/{id}`：科費帳本一筆。term（學年度，例如 "115"）, seq（帳本順序，上期結餘是 0）, date（選填）, title（用途）, kind（opening 上期結餘／income 收入／expense 支出）, amount（整數，元）, note, updatedAt, updatedBy。來源是科學會的 Google 試算表（用途、餘額、收入、支出、結算），後台「科費收支」分頁可整份貼上匯入。只有校內帳號讀得到（/fees 頁沒登入只顯示登入按鈕），科幹以上能寫。程式裡不放任何金額
 
 ## 頁面
 導覽固定 5 格：首頁、行事曆、公告、科學會、共學社群（電腦在上方；手機在底部，只有觸控裝置才有底部導覽列）。上方導覽列最左邊是頭像（點了打開選單，取代以前的「更多」：我的帳號、後台、登出，以及競賽成績、科系簡介、新生專區、教師團隊、常用連結，`src/components/AccountMenu.vue`），右邊有「解題系統 ↗」直接到 OJ（窄手機寫「OJ」）和黑底／白底切換
@@ -57,6 +58,7 @@
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）
   - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象、內文插入圖片）、行事曆（學校行事曆自動同步＋科學會自己的活動）、活動紀錄（好幾張照片，選一張當封面）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、科系簡介）
   - 「共學社群」分頁（科幹以上）：改共學社群頁的說明、每一塊、解題系統教學、常見問題（`src/components/admin/AdminSig.vue`）
+  - 「科費收支」分頁（科幹以上）：從試算表貼上匯入整份帳本（會先檢查結算），或一筆一筆改
   - 「學生名單」分頁只有 admin 看得到：登入過的人數、各班人數、名單（頭像、名字、email、班級、第一次登入日），可以依班級篩選、用名字或 email 找（規則只允許 admin 列出 users）
   - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role；只有一位管理員時提醒再加一位
   - 「備份」分頁只有 admin 看得到：下載加密的備份檔、從備份勾選還原（`src/utils/backup.js`、格式在 `src/utils/backupFormat.js`）。超過 14 天沒備份，後台最上面提醒（`src/utils/backupReminder.js`，記在裝置上）。每週自動備份（`.github/workflows/backup.yml` ＋ `scripts/backup-firestore.mjs`）是選用的，要另外設定唯讀服務帳號

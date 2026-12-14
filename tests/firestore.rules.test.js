@@ -611,3 +611,56 @@ describe('問題回報', () => {
     await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'reports', 'r1')))
   })
 })
+
+// ---------- 科費收支 ----------
+describe('科費收支', () => {
+  const fee = (uid, overrides = {}) => ({
+    term: '115',
+    seq: 1,
+    date: now(),
+    title: '科費收入',
+    kind: 'income',
+    amount: 1200,
+    note: '',
+    updatedAt: serverTimestamp(),
+    updatedBy: uid,
+    ...overrides
+  })
+
+  it('校內帳號都看得到；訪客、校外帳號看不到', async () => {
+    await testEnv.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'fees', 'f1'), fee('officer1', { updatedAt: now() })))
+    await assertSucceeds(getDocs(collection(dbAs('student'), 'fees')))
+    await assertFails(getDocs(collection(guestDb(), 'fees')))
+    await assertFails(getDocs(collection(dbAs('outsider'), 'fees')))
+  })
+
+  it('科幹可以新增、修改、刪除；學生不行', async () => {
+    const db = dbAs('officer')
+    await assertSucceeds(setDoc(doc(db, 'fees', 'a'), fee('officer1')))
+    await assertSucceeds(setDoc(doc(db, 'fees', 'a'), fee('officer1', { kind: 'expense', amount: 350, note: '膠帶' })))
+    await assertSucceeds(deleteDoc(doc(db, 'fees', 'a')))
+    await assertFails(setDoc(doc(dbAs('student'), 'fees', 'b'), fee('student1')))
+  })
+
+  it('金額要是正整數、類型只能是收入或支出、不能冒用別人、不能多欄位', async () => {
+    const db = dbAs('officer')
+    await assertFails(setDoc(doc(db, 'fees', 'c1'), fee('officer1', { amount: 0 })))
+    await assertFails(setDoc(doc(db, 'fees', 'c2'), fee('officer1', { amount: 12.5 })))
+    await assertFails(setDoc(doc(db, 'fees', 'c3'), fee('officer1', { amount: '100' })))
+    await assertFails(setDoc(doc(db, 'fees', 'c4'), fee('officer1', { kind: 'refund' })))
+    await assertFails(setDoc(doc(db, 'fees', 'c5'), fee('admin1')))
+    await assertFails(setDoc(doc(db, 'fees', 'c6'), fee('officer1', { receipt: 'x' })))
+    await assertFails(setDoc(doc(db, 'fees', 'c7'), fee('officer1', { term: 'abc' })))
+    await assertFails(setDoc(doc(db, 'fees', 'c8'), fee('officer1', { seq: 1.5 })))
+    await assertFails(setDoc(doc(db, 'fees', 'c9'), fee('officer1', { kind: 'expense', amount: -30 })))
+    await assertFails(setDoc(doc(db, 'fees', 'c10'), fee('officer1', { date: '2026-12-01' })))
+  })
+
+  it('照試算表匯入：沒有日期也行，上期結餘可以是 0', async () => {
+    const db = dbAs('officer')
+    const { date, ...noDate } = fee('officer1', { title: '飲料錢', kind: 'expense', amount: 160, seq: 12 })
+    await assertSucceeds(setDoc(doc(db, 'fees', 'd1'), noDate))
+    await assertSucceeds(setDoc(doc(db, 'fees', 'd2'), fee('officer1', { title: '上期結餘', kind: 'opening', amount: 67686, seq: 0 })))
+    await assertSucceeds(setDoc(doc(db, 'fees', 'd3'), fee('officer1', { title: '上期結餘', kind: 'opening', amount: 0, seq: 0 })))
+  })
+})

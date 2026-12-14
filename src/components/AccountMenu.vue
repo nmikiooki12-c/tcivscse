@@ -25,6 +25,7 @@ const subtitle = computed(() => {
 // 以前「更多」頁的目錄
 const pages = [
   { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽' },
+  { to: '/fees', label: '科費收支', desc: '收了多少、花在哪' },
   { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、升學' },
   { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事' },
   { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師' },

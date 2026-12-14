@@ -282,6 +282,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ---------- 科費收支（/fees，後台「科費收支」分頁） ----------
+    // 校內帳號都看得到（公開透明）；科幹以上才能新增、修改、刪除。每一筆記錄最後是誰改的（updatedBy）。
+    // 科費收支一筆：seq 是在帳本裡的順序（照科學會的試算表由上往下排），
+    // kind = opening（上期結餘，可以是 0 或負數）/ income（收入）/ expense（支出），收入支出一定大於 0。
+    // 日期選填（試算表沒有日期也能放）。
+    function validFee(d) {
+      return d.keys().hasOnly(['term', 'seq', 'date', 'title', 'kind', 'amount', 'note', 'updatedAt', 'updatedBy'])
+        && d.keys().hasAll(['term', 'seq', 'title', 'kind', 'amount', 'updatedAt', 'updatedBy'])
+        && d.term is string && d.term.matches('^[0-9]{2,3}$')
+        && d.seq is int && d.seq >= 0 && d.seq <= 100000
+        && (!('date' in d) || d.date is timestamp)
+        && validTitle(d.title)
+        && d.kind in ['opening', 'income', 'expense']
+        && d.amount is int && d.amount <= 10000000
+        && (d.kind == 'opening' ? d.amount >= -10000000 : d.amount > 0)
+        && (d.get('note', '') == '' || validText(d.note, 300))
+        && d.updatedAt == request.time
+        && d.updatedBy == request.auth.uid;
+    }
+
+    match /fees/{id} {
+      allow read: if isSchool();
+      allow create, update: if isOfficer() && validFee(request.resource.data);
+      allow delete: if isOfficer();
+    }
+
     // ---------- 問題回報（內部測試用，網站上方的「回報問題」） ----------
     // 校內帳號才能送，只能用自己的名字送；內容 2000 字以內。科幹以上看得到、能標成「已處理」，admin 能刪。
     // 截圖最多 3 張：id 先登記在 shots，再一張一份文件寫到 reports/{id}/shots/{shotId}（只有送出的人能寫，寫了不能改）。
