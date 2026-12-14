@@ -8,6 +8,7 @@
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { unlock } from '@/eggs'
 import { reducedMotion } from '@/utils/motion'
+import { previewFlag } from '@/constants/seasons'
 import { SIZE, createBoard, findRuns, findMove, trySwap, swapCells, clearRuns, blastStar, settle, shuffle, isAdjacent } from '@/eggs/xmasBoard'
 
 const emit = defineEmits(['close'])
@@ -16,6 +17,8 @@ const MOVES = 25
 const GOAL = 2400
 const BULBS = 10
 const BEST_KEY = 'egg-xmas-best'
+// 預覽網址加 ?xmasdemo：從差 60 分、剩 2 步開始，方便看「樹點亮了」的畫面（正式站沒有作用）
+const DEMO = previewFlag('xmasdemo')
 
 const canvas = ref(null)
 const score = ref(0)
@@ -102,6 +105,10 @@ function reset() {
   score.value = 0
   shown.value = 0
   moves.value = MOVES
+  if (DEMO) {
+    score.value = shown.value = GOAL - 60
+    moves.value = 2
+  }
   combo.value = 0
   over.value = false
   busy = false
@@ -221,7 +228,7 @@ function countUp() {
 
 function finish() {
   over.value = true
-  if (score.value > best.value) {
+  if (!DEMO && score.value > best.value) {
     best.value = score.value
     try {
       localStorage.setItem(BEST_KEY, String(best.value))

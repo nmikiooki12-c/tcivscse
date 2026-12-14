@@ -27,6 +27,12 @@ function override() {
   return q === 'on' ? true : q === 'off' ? false : null
 }
 
+/** 只在本機開發和 PR 預覽網址有效的網址開關（例如 ?xmasdemo），正式站永遠是 false */
+export function previewFlag(name) {
+  if (typeof window === 'undefined' || !(import.meta.env.DEV || isPreviewHost())) return false
+  return new URLSearchParams(window.location.search).has(name)
+}
+
 /** 現在是不是聖誕節期間（12/18–12/25，台灣時間） */
 export function isXmas(now = new Date()) {
   const o = override()
