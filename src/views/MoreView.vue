@@ -1,17 +1,17 @@
 <script setup>
 import { computed, defineAsyncComponent, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import LinkGroups from '@/components/LinkGroups.vue'
 import PageHero from '@/components/PageHero.vue'
-import { useSettings, useSiteContent, useTeachers } from '@/stores/content'
+import { useSiteContent, useTeachers } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
 import { TEACHERS_SOURCE } from '@/constants/teachers'
-import { departmentHistory, curriculum, admissionRates, ADMISSION_SOURCE, learningLinks } from '@/constants/about'
+import { departmentHistory, curriculum, admissionRates, ADMISSION_SOURCE } from '@/constants/about'
 import { safeUrl, safeInternalPath } from '@/utils/safeUrl'
 import { craftResults } from '@/constants/competitions'
 
 // 網站暫時沒有登入入口；科幹登入後這裡會多一個「後台管理」
 const { isOfficer } = useAuth()
-const { settings } = useSettings()
 // 連結、新生專區、科系簡介：後台「網站內容」分頁改，沒改過就是預設內容
 const { content } = useSiteContent()
 const { teachers, retired, usingDefault } = useTeachers()
@@ -30,10 +30,10 @@ const directory = [
   { to: '/awards', title: '競賽成績', desc: `${latestCraft.year} 工科賽・歷屆技藝、技能競賽` },
   { to: { hash: '#department' }, title: '科系簡介', desc: '學什麼、課程、證照、升學' },
   { to: { hash: '#freshman' }, title: '新生專區', desc: '剛進資訊科先做這幾件事' },
-  { to: { hash: '#teachers' }, title: '教師團隊', desc: '資訊科的老師' }
+  { to: { hash: '#teachers' }, title: '教師團隊', desc: '資訊科的老師' },
+  { to: { hash: '#links' }, title: '常用連結', desc: '統測、科教館、科展、解題網站' }
 ]
 
-const links = computed(() => content.value.links.items.filter((l) => safeUrl(l.url)))
 const departmentIntro = computed(() => content.value.intro)
 const latestRate = admissionRates[0]
 // 長條從 70% 開始畫，差幾個百分點才看得出來（數字照實寫在旁邊）
@@ -82,24 +82,7 @@ const freshmanSteps = computed(() =>
 
     <section id="links" v-reveal class="section">
       <div class="section-head"><h2 class="section-title">常用連結</h2></div>
-      <ul class="link-list">
-        <li v-for="l in links" :key="l.label">
-          <a :href="safeUrl(l.url)" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
-            <span>{{ l.label }}</span><AppIcon name="external" :size="16" class="link-go" />
-          </a>
-        </li>
-        <li v-for="l in learningLinks" :key="l.url">
-          <a :href="l.url" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
-            <span class="learn-text"><span>{{ l.label }}</span><span class="learn-note">{{ l.note }}</span></span>
-            <AppIcon name="external" :size="16" class="link-go" />
-          </a>
-        </li>
-        <li v-if="settings.igUrl">
-          <a :href="settings.igUrl" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
-            <span>科學會 Instagram</span><AppIcon name="external" :size="16" class="link-go" />
-          </a>
-        </li>
-      </ul>
+      <LinkGroups />
     </section>
 
 

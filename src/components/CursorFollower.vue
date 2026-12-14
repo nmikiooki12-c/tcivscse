@@ -4,6 +4,7 @@
 // 元素有 data-cursor="閱讀" 時，外圈變成一顆實心紫色圓，中間寫著那個字（告訴你點下去會做什麼）。
 // 移動時：外圈順著移動方向拉長（越快拉越長），後面拖著一串越來越小的點，停下來就收回去。
 // 只在有滑鼠的電腦上出現；手機、觸控和「減少動態效果」都不顯示。
+import { reducedMotion } from '@/utils/motion'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 
 const ring = ref(null)
@@ -124,7 +125,7 @@ const leave = () => setVisible(false)
 onMounted(() => {
   const ok =
     window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    !reducedMotion()
   if (!ok) return
   enabled.value = true
   window.addEventListener('pointermove', move, { passive: true })

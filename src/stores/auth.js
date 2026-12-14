@@ -17,6 +17,7 @@ const state = reactive({
   role: null, // 'student' | 'officer' | 'admin'；未登入為 null
   photo: '', // 自己換的頭像（users/{uid}.photo，data:image）；沒換就用 Google 頭像
   classCode: '', // 自己選的班級（users/{uid}.classCode）；空的就從帳號看
+  prefs: null, // 自己的設定（users/{uid}.prefs：首頁倒數、首頁要顯示哪些區塊），見 src/stores/prefs.js
   ready: false, // 第一次確認登入狀態完成
   busy: false,
   error: ''
@@ -59,6 +60,7 @@ function watchRole(uid) {
         state.role = d.role ?? null
         state.photo = d.photo ?? ''
         state.classCode = d.classCode ?? ''
+        state.prefs = d.prefs && typeof d.prefs === 'object' ? d.prefs : {}
         if (state.user) state.user.displayName = (typeof d.displayName === 'string' && d.displayName.trim()) || state.user.googleName
         resolve()
       },
@@ -67,6 +69,7 @@ function watchRole(uid) {
         state.role = null
         state.photo = ''
         state.classCode = ''
+        state.prefs = null
         resolve()
       }
     )
@@ -94,6 +97,7 @@ export function initAuth() {
       state.role = null
       state.photo = ''
       state.classCode = ''
+      state.prefs = null
       markReady()
       return
     }
@@ -169,6 +173,12 @@ export async function signOut() {
 export async function updateMyProfile({ displayName, classCode }) {
   if (!isFirebaseReady || !state.user) return
   await updateDoc(doc(db, 'users', state.user.uid), { displayName: displayName.trim(), classCode })
+}
+
+/** 我的帳號：自己的設定（規則只接受 prefs.countdowns、prefs.hide 兩個字串清單） */
+export async function updateMyPrefs(prefs) {
+  if (!isFirebaseReady || !state.user) return
+  await updateDoc(doc(db, 'users', state.user.uid), { prefs })
 }
 
 export async function setMyPhoto(dataUrl) {

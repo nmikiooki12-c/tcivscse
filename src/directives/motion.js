@@ -6,8 +6,8 @@
 // 跟著游標的效果只在有滑鼠的電腦上做；「減少動態效果」打開時全部不做。
 
 import { splashDone } from '@/utils/splash'
+import { reducedMotion } from '@/utils/motion'
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const finePointer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches
 
 let observer

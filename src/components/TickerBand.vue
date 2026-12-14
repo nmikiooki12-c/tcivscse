@@ -3,6 +3,7 @@
 //   - 平常慢慢跑；往下捲時跟著加速、文字微微傾斜，往上捲就倒著跑，停下來後慢慢回到原本的速度
 //   - 滑鼠移上去會放慢，方便看清楚
 //   - 「減少動態效果」打開時不動，只排成一行
+import { reducedMotion } from '@/utils/motion'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 defineProps({
@@ -46,7 +47,7 @@ function onScroll() {
 }
 
 onMounted(() => {
-  reduced.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  reduced.value = reducedMotion()
   if (reduced.value) return
   lastScroll = window.scrollY
   window.addEventListener('scroll', onScroll, { passive: true })

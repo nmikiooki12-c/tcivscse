@@ -4,6 +4,7 @@
 //   不用每一格都讓 Vue 重新渲染。
 // 「減少動態效果」打開時不釘住、--p 固定是 1（直接顯示最後的樣子），reduced 會是 true。
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { reducedMotion } from '@/utils/motion'
 
 export function useScrollScene(elRef, { onProgress } = {}) {
   const reduced = ref(false)
@@ -24,7 +25,7 @@ export function useScrollScene(elRef, { onProgress } = {}) {
   }
 
   onMounted(() => {
-    reduced.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    reduced.value = reducedMotion()
     if (reduced.value) {
       elRef.value?.style.setProperty('--p', '1')
       return

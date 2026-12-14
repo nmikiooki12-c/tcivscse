@@ -69,6 +69,24 @@ service cloud.firestore {
         || (value is string && value.size() <= 60000 && value.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
     }
 
+    // 我的帳號的偏好設定（src/stores/prefs.js）：首頁倒數最多 4 個短字串、收起來的首頁區塊（固定幾個 id）
+    function validCountdownAt(list, i) {
+      return list.size() <= i || (list[i] is string && list[i].size() > 0 && list[i].size() <= 80);
+    }
+    function validPrefs(p) {
+      return p is map
+        && p.keys().hasOnly(['countdowns', 'hide'])
+        && p.get('countdowns', []) is list
+        && p.get('countdowns', []).size() <= 4
+        && validCountdownAt(p.get('countdowns', []), 0)
+        && validCountdownAt(p.get('countdowns', []), 1)
+        && validCountdownAt(p.get('countdowns', []), 2)
+        && validCountdownAt(p.get('countdowns', []), 3)
+        && p.get('hide', []) is list
+        && p.get('hide', []).size() <= 12
+        && p.get('hide', []).hasOnly(['week', 'ticker', 'sig', 'statement', 'rail', 'upcoming', 'news', 'council', 'terminal', 'links']);
+    }
+
     function validImageList(value, maxCount) {
       return value is list && value.size() <= maxCount;
     }
@@ -361,14 +379,15 @@ service cloud.firestore {
         && validTitle(request.resource.data.displayName)
         && request.resource.data.createdAt == request.time;
 
-      // 自己只能改名字（displayName）、頭像（photo）和班級（classCode，空的或資訊科六個班之一）；
+      // 自己只能改名字（displayName）、頭像（photo）、班級（classCode，空的或資訊科六個班之一）和偏好設定（prefs）；
       // 只有 admin 能改「別人」的 role（避免最後一位 admin 把自己降級）
       allow update: if (
           isSchool()
           && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs'])
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
+          && (!('prefs' in request.resource.data) || validPrefs(request.resource.data.prefs))
           && request.resource.data.get('classCode', '') in ['', 'C30511', 'C30512', 'C30521', 'C30522', 'C30531', 'C30532']
         ) || (
           isAdmin()

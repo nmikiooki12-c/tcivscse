@@ -23,6 +23,10 @@ import TickerBand from '@/components/TickerBand.vue'
 import ScrollStatement from '@/components/ScrollStatement.vue'
 import ScrollRail from '@/components/ScrollRail.vue'
 import TerminalBox from '@/components/TerminalBox.vue'
+import CountdownPicker from '@/components/CountdownPicker.vue'
+import LinkGroups from '@/components/LinkGroups.vue'
+import { usePrefs } from '@/stores/prefs'
+import { resolveCountdowns } from '@/utils/countdowns'
 import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent, sigModules } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
 import { OJ_URL } from '@/constants/platforms'
@@ -69,6 +73,34 @@ const chips = computed(() =>
 )
 
 const chipTitles = computed(() => new Set(chips.value.map((c) => c.title)))
+
+// ---------- 自己選的倒數（第一個大字，其他排在下面） ----------
+const { prefs, isHidden } = usePrefs()
+const pickerOpen = ref(false)
+const countdowns = computed(() => {
+  const keys = prefs.value.countdowns.length ? prefs.value.countdowns : ['exam']
+  return resolveCountdowns(keys, { examDate: examDate.value, events: events.value, now: now.value })
+})
+const hero = computed(() => countdowns.value[0])
+const others = computed(() => countdowns.value.slice(1))
+const heroLoading = computed(
+  () => hero.value.kind === 'exam' && hero.value.state === 'unknown' && settingsStatus.value === 'loading'
+)
+const heroLabel = computed(() => {
+  const h = hero.value
+  const name = h.kind === 'exam' ? `${examYear.value ? ` ${examYear.value} ` : ''}統測` : `「${h.title}」`
+  if (heroLoading.value || ['future', 'soon'].includes(h.state)) return `距離${name}還有`
+  return h.kind === 'exam' ? `${examYear.value ? examYear.value + ' ' : ''}統測` : h.title
+})
+const heroWord = computed(() => {
+  const h = hero.value
+  if (h.state === 'today') return h.kind === 'exam' ? '就是今天，加油！' : '就是今天'
+  if (h.state === 'ongoing') return '進行中'
+  if (h.state === 'past') return h.kind === 'exam' ? '統測已結束' : '已經過了'
+  if (h.state === 'unknown') return h.kind === 'exam' ? '統測日期尚未設定' : '行事曆上找不到了'
+  return ''
+})
+const heroWeeks = computed(() => (hero.value.days >= 14 ? Math.floor(hero.value.days / 7) : 0))
 
 // ---------- 今天 ----------
 const todayEvents = computed(() => events.value.filter((e) => eventCoversDay(e, today.value)))
@@ -203,11 +235,6 @@ const statement = computed(() => {
 
 // 訪客查不到校內公告（規則擋掉），所以這裡拿到的就是「看得到的」公告
 const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0, 4))
-
-const quickLinks = computed(() => [
-  ...content.value.links.items.filter((l) => safeUrl(l.url)),
-  ...(settings.value.igUrl ? [{ label: '科學會 Instagram', url: settings.value.igUrl }] : [])
-])
 </script>
 
 <template>
@@ -222,23 +249,37 @@ const quickLinks = computed(() => [
         </div>
 
         <div class="top-grid">
-          <!-- 統測倒數 -->
+          <!-- 倒數：每個人自己選（預設統測），第一個大字 -->
           <section class="countdown scroll-drift" aria-labelledby="exam-label">
-            <h1 id="exam-label" class="exam-label">距離{{ examYear ? ` ${examYear} ` : '' }}統測還有</h1>
+            <div class="cd-head">
+              <h1 id="exam-label" class="exam-label">{{ heroLabel }}</h1>
+              <button type="button" class="cd-edit" data-cursor="調整" @click="pickerOpen = true">
+                <AppIcon name="settings" :size="14" />調整
+              </button>
+            </div>
             <p
-              v-if="examDays > 0 || (examDays == null && settingsStatus === 'loading')"
+              v-if="heroLoading || hero.days > 0 && ['future', 'soon'].includes(hero.state)"
               class="exam-count num"
-              :aria-label="examDays ? `${examDays} 天` : '載入中'"
+              :aria-label="heroLoading ? '載入中' : `${hero.days} 天`"
             >
-              <span class="exam-num"><span v-if="examDays == null" aria-hidden="true">—</span><RollingNumber v-else :value="examDays" /></span><span class="exam-unit">天</span>
+              <span class="exam-num"><span v-if="heroLoading" aria-hidden="true">—</span><RollingNumber v-else :value="hero.days" /></span><span class="exam-unit">天</span>
             </p>
-            <p v-else-if="examDays === 0" class="exam-word">就是今天，加油！</p>
-            <p v-else-if="examDays != null" class="exam-word">統測已結束</p>
-            <p v-else class="exam-word exam-word--muted">統測日期尚未設定</p>
-            <p v-if="examDate" class="exam-date num">
-              {{ formatFullDate(examDate) }}<template v-if="examWeeks">・大約還有 {{ examWeeks }} 週</template>
+            <p v-else class="exam-word" :class="{ 'exam-word--muted': hero.state === 'unknown' || hero.state === 'past' }">{{ heroWord }}</p>
+            <p v-if="hero.date" class="exam-date num">
+              {{ formatFullDate(hero.date) }}<template v-if="hero.state === 'ongoing' && hero.end">・到 {{ formatDate(hero.end) }}</template><template v-if="heroWeeks">・大約還有 {{ heroWeeks }} 週</template>
             </p>
-            <ul v-if="chips.length" class="hero-chips" aria-label="下一個事項">
+            <!-- 其他選的倒數 -->
+            <ul v-if="others.length" class="cd-more" aria-label="其他倒數">
+              <li v-for="c in others" :key="c.key" class="cd-item" :class="c.missing && 'is-missing'">
+                <span class="cd-title"><span v-if="c.tone" class="dot" :class="`dot--${c.tone}`"></span>{{ c.short }}</span>
+                <span class="cd-days num" :class="c.tone && `tone-${c.tone}`">
+                  <template v-if="c.state === 'future' && c.days > 1"><b>{{ c.days }}</b>天</template>
+                  <template v-else>{{ c.text }}</template>
+                </span>
+              </li>
+            </ul>
+            <!-- 只選一個的時候：下一場考試、下一次放假、下一個活動 -->
+            <ul v-else-if="chips.length" class="hero-chips" aria-label="下一個事項">
               <li v-for="c in chips" :key="c.type" class="hero-chip">
                 <span class="dot" :class="`dot--${c.tone}`"></span>{{ c.title }}
                 <b class="chip-days num" :class="`tone-${c.tone}`">{{ c.text }}</b>
@@ -284,7 +325,7 @@ const quickLinks = computed(() => [
         </div>
 
         <!-- 這週 -->
-        <section class="week" aria-labelledby="week-title">
+        <section v-if="!isHidden('week')" class="week" aria-labelledby="week-title">
           <h2 id="week-title" class="week-title">
             這週<span class="muted">{{ weekCount ? `有 ${weekCount} 件事` : '沒有排定的事' }}</span>
           </h2>
@@ -306,10 +347,10 @@ const quickLinks = computed(() => [
       </div>
     </header>
 
-    <TickerBand :items="ticker" />
+    <TickerBand v-if="!isHidden('ticker')" :items="ticker" />
 
     <!-- 共學社群：放在首頁上面，解題系統用科網帳號就能登入 -->
-    <section class="band sig-band" aria-labelledby="sig-title">
+    <section v-if="!isHidden('sig')" class="band sig-band" aria-labelledby="sig-title">
       <div class="container sig-grid">
         <div v-reveal>
           <p class="kicker">共學社群</p>
@@ -331,11 +372,11 @@ const quickLinks = computed(() => [
     </section>
 
     <!-- 釘住畫面、捲動推動畫的兩段 -->
-    <ScrollStatement kicker="現在的狀況" :segments="statement" />
-    <ScrollRail :events="events" />
+    <ScrollStatement v-if="!isHidden('statement')" kicker="現在的狀況" :segments="statement" />
+    <ScrollRail v-if="!isHidden('rail')" :events="events" />
 
     <!-- 近期事項 -->
-    <section id="upcoming" class="band" aria-labelledby="upcoming-title">
+    <section v-if="!isHidden('upcoming')" id="upcoming" class="band" aria-labelledby="upcoming-title">
       <div class="container">
         <div v-reveal class="band-head">
           <div>
@@ -370,7 +411,7 @@ const quickLinks = computed(() => [
     </section>
 
     <!-- 公告 -->
-    <section class="band band--tint" aria-labelledby="news-title">
+    <section v-if="!isHidden('news')" class="band band--tint" aria-labelledby="news-title">
       <div class="container news-layout">
         <div v-reveal class="news-intro">
           <p class="kicker">公告</p>
@@ -399,7 +440,7 @@ const quickLinks = computed(() => [
     </section>
 
     <!-- 科學會 -->
-    <section v-if="team.length" class="band" aria-labelledby="council-title">
+    <section v-if="team.length && !isHidden('council')" class="band" aria-labelledby="council-title">
       <div class="container">
         <div v-reveal class="band-head">
           <div>
@@ -426,7 +467,7 @@ const quickLinks = computed(() => [
     </section>
 
     <!-- 終端機 -->
-    <section class="band" aria-labelledby="term-title">
+    <section v-if="!isHidden('terminal')" class="band" aria-labelledby="term-title">
       <div class="container term-layout">
         <div v-reveal class="term-intro">
           <p class="kicker">終端機</p>
@@ -438,7 +479,7 @@ const quickLinks = computed(() => [
     </section>
 
     <!-- 常用連結 -->
-    <section class="band band--tint" aria-labelledby="links-title">
+    <section v-if="!isHidden('links')" class="band band--tint" aria-labelledby="links-title">
       <div class="container">
         <div v-reveal class="band-head">
           <div>
@@ -447,16 +488,11 @@ const quickLinks = computed(() => [
           </div>
           <RouterLink to="/more" class="section-link">新生專區、科系簡介</RouterLink>
         </div>
-        <ul class="link-list link-list--2">
-          <li v-for="(l, i) in quickLinks" :key="l.label" v-reveal="i * 40">
-            <a :href="l.url" target="_blank" rel="noopener" class="link-row" data-cursor="開啟 ↗">
-              <span>{{ l.label }}</span>
-              <AppIcon name="external" :size="18" class="link-go" />
-            </a>
-          </li>
-        </ul>
+        <LinkGroups />
       </div>
     </section>
+
+    <CountdownPicker :open="pickerOpen" @close="pickerOpen = false" />
   </main>
 </template>
 
@@ -555,6 +591,88 @@ const quickLinks = computed(() => [
     padding: 0;
     border-left: 0;
   }
+}
+/* 倒數標題列：右邊一個小小的「調整」 */
+.cd-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cd-edit {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  transition: color var(--dur-1), border-color var(--dur-1), background var(--dur-1);
+}
+.cd-edit:hover {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+/* 其他倒數：兩到三格並排，數字比主角小、比小字大 */
+.cd-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.cd-item {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px 2px 0;
+  min-width: 0;
+}
+.cd-item + .cd-item {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+@media (max-width: 519.98px) {
+  .cd-item,
+  .cd-item + .cd-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    padding: 12px 0;
+    border-left: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
+.cd-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cd-days {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--tone, var(--ink));
+}
+.cd-days b {
+  margin-right: 2px;
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.cd-item.is-missing .cd-days {
+  font-size: 0.875rem;
+  color: var(--ink-3);
 }
 .chip-days {
   margin-left: 2px;

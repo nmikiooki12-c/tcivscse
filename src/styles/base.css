@@ -1528,3 +1528,25 @@ body::after {
 html.menu-open {
   overflow: hidden;
 }
+
+/* 「我的帳號」打開「減少動態效果」（這台裝置，src/utils/motion.js）：
+   跟系統設定的「減少動態效果」一樣，動畫和轉場都直接跳到結果，捲動動畫、底片顆粒都拿掉 */
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion='reduce'] .scroll-drift,
+:root[data-motion='reduce'] .band--tint,
+:root[data-motion='reduce'] .site-footer > .inner,
+:root[data-motion='reduce'] body::after {
+  animation: none !important;
+}
+:root[data-motion='reduce'] body::after {
+  display: none;
+}

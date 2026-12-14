@@ -2,6 +2,7 @@
 // 滾輪數字：每一位數是一條 0～9 的直條，轉到目標數字停下來（像里程表）。
 // 高位數轉比較多圈、比較晚停，看起來是一位一位「卡」到位。
 // 等載入畫面收起來才開始轉；「減少動態效果」打開時直接顯示。
+import { reducedMotion } from '@/utils/motion'
 import { computed, onMounted, ref, watch } from 'vue'
 import { splashDone } from '@/utils/splash'
 
@@ -11,7 +12,7 @@ const props = defineProps({
 
 const digits = computed(() => String(Math.max(0, props.value)).split('').map(Number))
 const started = ref(false)
-const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const reduced = typeof window !== 'undefined' && reducedMotion()
 
 onMounted(async () => {
   await splashDone()

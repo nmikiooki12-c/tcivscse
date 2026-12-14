@@ -1,5 +1,6 @@
 // 載入畫面：index.html 裡的 #splash 在 JS 下載期間就會顯示，
 // 等 Vue 掛載好、而且動畫跑完之後才收起來。
+import { reducedMotion } from '@/utils/motion'
 
 let resolveReady
 const ready = new Promise((r) => (resolveReady = r))
@@ -18,7 +19,7 @@ export function hideSplash() {
     return
   }
 
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const reduced = reducedMotion()
   // 每次都讓整段動畫跑完（logo 描邊 → 填滿 → 科名升起 → 數到 100），從動畫真正開始的時間算起。
   // 時間要和 index.html 裡 #splash 的動畫一致；「減少動態效果」就不等。
   const SPLASH_MS = 2300

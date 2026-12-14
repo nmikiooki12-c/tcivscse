@@ -11,6 +11,12 @@ import { useAuth, signIn, signOut, setMyPhoto, updateMyProfile } from '@/stores/
 import { SCHOOL_DOMAIN } from '@/constants/school'
 import { CLASS_CHOICES, classOfUser, studentClassOf } from '@/utils/studentClass'
 import { compressImage } from '@/utils/compressImage'
+import CountdownPicker from '@/components/CountdownPicker.vue'
+import { usePrefs, HOME_SECTIONS } from '@/stores/prefs'
+import { resolveCountdowns } from '@/utils/countdowns'
+import { useEvents, useSettings } from '@/stores/content'
+import { themeMode, setThemeMode } from '@/stores/theme'
+import { motionReducedBySite, setReducedMotion } from '@/utils/motion'
 
 const route = useRoute()
 const router = useRouter()
@@ -85,6 +91,47 @@ async function useGooglePhoto() {
     photoBusy.value = false
   }
 }
+
+// ---------- 設定：首頁倒數、首頁區塊、外觀、動態效果 ----------
+// 倒數和區塊登入後存在帳號（換裝置也一樣），沒登入就存在這台裝置；外觀和動態效果只存在這台裝置
+const { prefs, synced, savePrefs, isHidden } = usePrefs()
+const { events } = useEvents()
+const { settings } = useSettings()
+const pickerOpen = ref(false)
+const countdownNames = computed(() =>
+  resolveCountdowns(prefs.value.countdowns.length ? prefs.value.countdowns : ['exam'], {
+    examDate: settings.value.examDate,
+    events: events.value
+  })
+    .map((c) => c.short)
+    .join('、')
+)
+const prefsMsg = ref('')
+async function toggleSection(id, show) {
+  const hide = show ? prefs.value.hide.filter((x) => x !== id) : [...prefs.value.hide, id]
+  prefsMsg.value = ''
+  try {
+    await savePrefs({ hide })
+  } catch (err) {
+    console.error(err)
+    prefsMsg.value = '這台裝置已經換好，但沒有存進帳號，請晚一點再試。'
+  }
+}
+async function showAllSections() {
+  prefsMsg.value = ''
+  try {
+    await savePrefs({ hide: [] })
+  } catch {
+    prefsMsg.value = '這台裝置已經換好，但沒有存進帳號，請晚一點再試。'
+  }
+}
+const THEME_MODES = [
+  { id: 'system', label: '跟系統' },
+  { id: 'light', label: '白底' },
+  { id: 'dark', label: '黑底' }
+]
+const lessMotion = ref(motionReducedBySite())
+watch(lessMotion, (v) => setReducedMotion(v))
 
 // 從後台被帶過來的（有 ?next=）：登入成功、而且是科幹以上，就回到原本要去的頁面
 watch(
@@ -178,7 +225,76 @@ watch(
           </ul>
         </template>
       </section>
+
+      <!-- 設定：登入前後都可以調 -->
+      <section class="section prefs" aria-labelledby="prefs-title">
+        <div class="section-head">
+          <h2 id="prefs-title" class="section-title">設定</h2>
+          <span class="muted head-note">{{ synced ? '倒數和首頁區塊存在帳號裡' : '登入前只存在這台裝置' }}</span>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <p class="pref-title">首頁倒數</p>
+            <p class="pref-note">{{ countdownNames }}</p>
+          </div>
+          <button type="button" class="btn btn--sm btn--plain" @click="pickerOpen = true">調整</button>
+        </div>
+
+        <div class="pref-row pref-row--stack">
+          <div class="pref-text">
+            <p class="pref-title">首頁要顯示的區塊</p>
+            <p class="pref-note">最上面的倒數和「今天」一定會顯示，下面這些可以收起來。</p>
+          </div>
+          <ul class="toggles">
+            <li v-for="sec in HOME_SECTIONS" :key="sec.id">
+              <label class="toggle">
+                <input type="checkbox" :checked="!isHidden(sec.id)" @change="toggleSection(sec.id, $event.target.checked)" />
+                <span class="toggle-text">
+                  <span class="toggle-label">{{ sec.label }}</span>
+                  <span class="toggle-desc">{{ sec.desc }}</span>
+                </span>
+              </label>
+            </li>
+          </ul>
+          <div v-if="prefs.hide.length" class="pref-foot">
+            <span class="muted">收起來 {{ prefs.hide.length }} 個</span>
+            <button type="button" class="btn btn--sm btn--plain" @click="showAllSections">全部打開</button>
+          </div>
+          <p v-if="prefsMsg" class="photo-msg" role="status">{{ prefsMsg }}</p>
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <p class="pref-title">外觀</p>
+            <p class="pref-note">右上角的按鈕也可以切換</p>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="外觀">
+            <button
+              v-for="m in THEME_MODES"
+              :key="m.id"
+              type="button"
+              role="radio"
+              :aria-checked="themeMode === m.id"
+              @click="setThemeMode(m.id)"
+            >
+              {{ m.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="pref-row">
+          <label class="toggle toggle--plain">
+            <span class="pref-text">
+              <span class="pref-title">減少動態效果</span>
+              <span class="pref-note">關掉捲動、換頁的動畫。手機或電腦本來就有開「減少動態效果」的話，不用另外開。</span>
+            </span>
+            <input v-model="lessMotion" type="checkbox" class="switch" />
+          </label>
+        </div>
+      </section>
     </div>
+    <CountdownPicker :open="pickerOpen" @close="pickerOpen = false" />
   </main>
 </template>
 
@@ -276,5 +392,143 @@ watch(
   font-size: 0.9375rem;
   display: grid;
   gap: 4px;
+}
+/* 設定 */
+.prefs {
+  max-width: 640px;
+}
+.head-note {
+  font-size: 0.8125rem;
+}
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pref-row--stack {
+  display: block;
+}
+.pref-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.pref-title {
+  margin: 0;
+  font-weight: 800;
+}
+.pref-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.toggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 0 24px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.toggle input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+}
+.toggle-text {
+  display: grid;
+  min-width: 0;
+}
+.toggle-label {
+  font-weight: 700;
+}
+.toggle-desc {
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.toggle--plain {
+  width: 100%;
+  justify-content: space-between;
+  padding: 0;
+}
+.pref-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+/* 三選一：一條細框裡的三個按鈕，選到的反白 */
+.seg {
+  flex: none;
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+.seg button {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: transparent;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  transition: background var(--dur-1), color var(--dur-1);
+}
+.seg button[aria-checked='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+}
+/* 開關 */
+.switch {
+  flex: none;
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: background var(--dur-1);
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.switch:checked {
+  background: var(--brand);
+}
+.switch:checked::after {
+  transform: translateX(18px);
+}
+.switch:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+@media (max-width: 519.98px) {
+  .pref-row:not(.pref-row--stack) {
+    flex-wrap: wrap;
+  }
 }
 </style>

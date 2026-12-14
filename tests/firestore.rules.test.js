@@ -257,6 +257,28 @@ describe('學生', () => {
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C30511', role: 'officer' }))
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { email: 'other@tcivs.tc.edu.tw' }))
   })
+
+  it('我的帳號：可以存首頁倒數和要收起來的區塊，格式不對就不行', async () => {
+    const db = dbAs('student')
+    const ref = doc(db, 'users', 'student1')
+    await assertSucceeds(updateDoc(ref, { prefs: { countdowns: ['exam', 'ev:期末考', 'c:2027-01-20:寒假'], hide: ['ticker', 'terminal'] } }))
+    await assertSucceeds(updateDoc(ref, { prefs: { countdowns: [], hide: [] } }))
+    await assertSucceeds(updateDoc(ref, { prefs: { countdowns: ['exam'] } }))
+    // 倒數最多 4 個、每個最多 80 字、只能是字串
+    await assertFails(updateDoc(ref, { prefs: { countdowns: ['a', 'b', 'c', 'd', 'e'], hide: [] } }))
+    await assertFails(updateDoc(ref, { prefs: { countdowns: ['x'.repeat(81)], hide: [] } }))
+    await assertFails(updateDoc(ref, { prefs: { countdowns: [1], hide: [] } }))
+    await assertFails(updateDoc(ref, { prefs: { countdowns: [''], hide: [] } }))
+    // 區塊只能是固定那幾個
+    await assertFails(updateDoc(ref, { prefs: { countdowns: [], hide: ['admin'] } }))
+    // 不能多塞別的欄位、不能是字串
+    await assertFails(updateDoc(ref, { prefs: { countdowns: [], hide: [], role: 'admin' } }))
+    await assertFails(updateDoc(ref, { prefs: 'exam' }))
+    // 不能順便改 role
+    await assertFails(updateDoc(ref, { prefs: { countdowns: ['exam'], hide: [] }, role: 'admin' }))
+    // 別人的不能改
+    await assertFails(updateDoc(doc(dbAs('officer'), 'users', 'student1'), { prefs: { countdowns: [], hide: [] } }))
+  })
 })
 
 describe('科幹', () => {

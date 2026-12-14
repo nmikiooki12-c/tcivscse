@@ -2,6 +2,7 @@ import { nextTick } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { hasRole, authReady } from '@/stores/auth'
 import HomeView from '@/views/HomeView.vue'
+import { reducedMotion } from '@/utils/motion'
 
 const routes = [
   { path: '/', name: 'home', component: HomeView, meta: { title: '首頁' } },
@@ -85,7 +86,7 @@ router.beforeEach(async (to) => {
 export const supportsViewTransition =
   typeof document !== 'undefined' &&
   'startViewTransition' in document &&
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  !reducedMotion()
 let finishTransition = null
 
 // 記住最後一次點擊的位置，新頁面從那裡圓形擴散開來（沒有點擊，例如按上一頁，就從畫面中間）

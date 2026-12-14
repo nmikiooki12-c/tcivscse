@@ -295,6 +295,15 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .links {
   display: flex;
   gap: 32px;
+  /* 視窗拉窄（但不是觸控手機，沒有底部導覽列）時不要把字擠成一個字一行：放不下就左右滑 */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.links::-webkit-scrollbar {
+  display: none;
 }
 /* 電腦視窗不夠寬時：連結排緊一點，才放得下解題系統和主題按鈕 */
 @media (max-width: 1099.98px) {
@@ -309,11 +318,24 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   }
   .links {
     gap: 18px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
+    padding-right: 18px;
+  }
+}
+@media (max-width: 899.98px) and (hover: hover) {
+  .oj-full {
+    display: none;
+  }
+  .oj-short {
+    display: inline;
   }
 }
 /* 文字連結：底線從左邊長出來 */
 .link {
   position: relative;
+  flex: none;
+  white-space: nowrap;
   animation: rise var(--dur-3) var(--ease-out) backwards;
   animation-delay: calc(0.1s + var(--i) * 0.05s);
   padding: 6px 0;

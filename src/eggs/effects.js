@@ -1,6 +1,7 @@
 // 彩蛋的小特效：只用 CSS 動畫（樣式在 base.css 的「彩蛋特效」），播完就把加上的元素和 class 拿掉。
 // 「減少動態效果」開著的話全部不播。
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+import { reducedMotion } from '@/utils/motion'
+const reduced = () => reducedMotion()
 
 function flashClass(cls, ms) {
   const root = document.documentElement
