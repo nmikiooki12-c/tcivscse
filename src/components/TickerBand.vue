@@ -7,7 +7,7 @@ import { reducedMotion } from '@/utils/motion'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 defineProps({
-  // [{ id, title, tone, text }]
+  // [{ id, title, tone, text }]；tone 是 exam／activity／holiday，聖誕節那一則是 star
   items: { type: Array, required: true }
 })
 
@@ -72,7 +72,9 @@ onBeforeUnmount(() => {
     <div ref="track" class="track">
       <template v-for="copy in reduced ? 1 : 2" :key="copy">
         <span v-for="it in items" :key="`${copy}-${it.id}`" class="item" :aria-hidden="copy === 2 ? 'true' : undefined">
-          <span class="dot" :class="`dot--${it.tone}`"></span>
+          <!-- 聖誕節那一則用星星代替類型圓點（不是考試／活動／放假，所以不用顏色） -->
+          <svg v-if="it.tone === 'star'" class="star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.5 5.6 6.1.6-4.6 4.1 1.3 6-5.3-3.1-5.3 3.1 1.3-6L1.4 7.7l6.1-.6z" /></svg>
+          <span v-else class="dot" :class="`dot--${it.tone}`"></span>
           <span class="title">{{ it.title }}</span>
           <b class="days num" :class="`tone-${it.tone}`">{{ it.text }}</b>
           <span class="sep" aria-hidden="true">／</span>
@@ -116,6 +118,12 @@ onBeforeUnmount(() => {
 }
 .dot {
   box-shadow: 0 0 0 2px var(--band-bg);
+}
+.star {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  fill: currentColor;
 }
 /* 深底上類型色要亮一點才看得清楚：用深色模式那組（在淺色模式的黑底上） */
 .days {

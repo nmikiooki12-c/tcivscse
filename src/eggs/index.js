@@ -8,6 +8,7 @@
 // - 解鎖時送出 'egg-unlocked' 事件，EggToast 會跳出提示；終端機的 eggs 指令可以看收集進度。
 // - 網頁上不寫出彩蛋怎麼觸發；hint 只在終端機打 eggs hint 時，隨機給一個還沒找到的提示。
 // - 新增彩蛋：在 EGGS 加一筆，firestore.rules 的彩蛋 id 清單也要加，觸發的地方呼叫 unlock('id')。
+// - 開遊戲的彩蛋（貪吃蛇、點亮聖誕樹）由 App.vue 聽事件打開：openXmas() 送 'xmas-egg'。
 import { ref, watch } from 'vue'
 import { collection, doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db, isFirebaseReady } from '@/firebase'
@@ -27,7 +28,8 @@ export const EGGS = [
   { id: 'logo', name: '暈頭轉向', hint: '上面的 logo 連點好多下' },
   { id: 'theme', name: '眼睛還好嗎', hint: '太陽、月亮，切個不停' },
   { id: 'night', name: '夜貓子', hint: '凌晨還在逛科網' },
-  { id: 'standee', name: '立牌', hint: '教師團隊裡，帶頭的那一位好像可以點' }
+  { id: 'standee', name: '立牌', hint: '教師團隊裡，帶頭的那一位好像可以點' },
+  { id: 'xmas', name: '點亮聖誕樹', hint: '聖誕節前後，首頁報頭多了一顆星星；終端機裡也種了一棵樹' }
 ]
 
 /** 帳號裡的紀錄 { id: 解鎖時間（ISO） }；沒登入是空的 */
@@ -186,4 +188,9 @@ export function initEggs() {
   // 凌晨 0 點到 5 點來逛：等載入畫面消失再跳提示
   const h = new Date().getHours()
   if (h < 5) setTimeout(() => { if (!isFound('night')) nightSky(); unlock('night') }, 3500)
+}
+
+// ---------- 點亮聖誕樹：報頭的星星（聖誕節期間）、終端機 unwrap 都會打開 ----------
+export function openXmas() {
+  window.dispatchEvent(new Event('xmas-egg'))
 }

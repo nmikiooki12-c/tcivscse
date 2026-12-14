@@ -881,6 +881,12 @@ describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
     await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'merge'), { at: Timestamp.fromDate(new Date('2020-01-01')) }))
   })
 
+  it('聖誕節的彩蛋（xmas）也記得到', async () => {
+    const db = dbAs('pupil')
+    await assertSucceeds(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'xmas'), { at: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'xmas'), { at: serverTimestamp() }))
+  })
+
   it('不在清單的彩蛋、多塞欄位、改或刪紀錄都被擋', async () => {
     const db = dbAs('pupil')
     await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'fake'), { at: serverTimestamp() }))

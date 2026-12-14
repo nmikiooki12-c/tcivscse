@@ -33,6 +33,9 @@ import { useAuth } from '@/stores/auth'
 import { OJ_URL } from '@/constants/platforms'
 import { classOfUser } from '@/utils/studentClass'
 import { teacherWeek } from '@/utils/teacherTimetable'
+import XmasSnow from '@/components/XmasSnow.vue'
+import { xmasOn, xmasLine } from '@/constants/seasons'
+import { openXmas } from '@/eggs'
 
 const { settings, status: settingsStatus } = useSettings()
 const { events, status: eventsStatus } = useEvents()
@@ -222,10 +225,33 @@ const upcoming = computed(() =>
 )
 const within30 = computed(() => activeEvents.value.filter((e) => daysUntil(e.start) <= 30).length)
 
-// 跑馬燈：接下來 8 件事
-const ticker = computed(() =>
-  activeEvents.value.slice(0, 8).map((e) => ({ id: e.id, title: e.title, tone: EVENT_TYPES[e.type].tone, text: eventCountdown(e).text }))
-)
+// 跑馬燈：接下來 8 件事（聖誕節期間最前面多一則聖誕節）
+const ticker = computed(() => {
+  const list = activeEvents.value.slice(0, 8).map((e) => ({ id: e.id, title: e.title, tone: EVENT_TYPES[e.type].tone, text: eventCountdown(e).text }))
+  if (xmasOn.value) list.unshift({ id: 'xmas', title: '聖誕節', tone: 'star', text: xmasTicker.value })
+  return list
+})
+
+// ---------- 聖誕節（12/18–12/25，src/constants/seasons.js） ----------
+// 報頭中間多一行「聖誕節還有幾天」，前面一顆星星；報頭飄雪；跑馬燈最前面多一則。
+const xmasText = computed(() => xmasLine(now.value))
+const xmasTicker = computed(() => {
+  const left = 25 - Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Taipei', day: 'numeric' }).format(now.value))
+  return left <= 0 ? '今天' : left === 1 ? '明天' : `剩 ${left} 天`
+})
+// 彩蛋：星星連點 3 下（2.5 秒內）打開「點亮聖誕樹」。每點一下星星閃一下
+const starPoke = ref(0)
+let starClicks = []
+function pokeStar() {
+  const t = Date.now()
+  starClicks = starClicks.filter((c) => t - c < 2500)
+  starClicks.push(t)
+  starPoke.value++
+  if (starClicks.length >= 3) {
+    starClicks = []
+    openXmas()
+  }
+}
 
 // 釘住畫面的大字：捲動時一個字一個字亮起來
 const statement = computed(() => {
@@ -246,10 +272,17 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 <template>
   <main class="page home">
     <!-- 報頭 + 倒數 + 今天 -->
-    <header class="masthead">
+    <header class="masthead" :class="{ 'is-xmas': xmasOn }">
+      <XmasSnow v-if="xmasOn" :count="30" :strength="0.32" />
       <div class="container">
         <div class="dateline num">
           <span>{{ formatFullDate(now) }}</span>
+          <span v-if="xmasOn" class="xmas-note">
+            <svg :key="starPoke" class="xmas-star" :class="{ poked: starPoke }" viewBox="0 0 20 20" aria-hidden="true" @click="pokeStar">
+              <path d="M10 1.5l2.5 5.6 6.1.6-4.6 4.1 1.3 6-5.3-3.1-5.3 3.1 1.3-6L1.4 7.7l6.1-.6z" />
+            </svg>
+            {{ xmasText }}
+          </span>
           <span class="desktop-only">{{ schoolTerm }}</span>
           <span class="dateline-clock" aria-hidden="true">{{ clock }}</span>
         </div>
@@ -516,6 +549,41 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 .masthead .container > :nth-child(3) { animation-delay: 0.16s; }
 .is-loading .masthead .container > * {
   animation-play-state: paused;
+}
+
+/* 聖誕節：報頭飄雪在最底層，內容疊在上面 */
+.masthead.is-xmas {
+  position: relative;
+}
+.masthead.is-xmas > .container {
+  position: relative;
+  z-index: 1;
+}
+.xmas-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+/* 星星：實心、跟字一樣黑；點一下轉一下（彩蛋入口，不寫出來） */
+.xmas-star {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+  cursor: pointer;
+  /* 點擊範圍比星星大一點，手機也點得到 */
+  padding: 6px;
+  margin: -6px;
+  box-sizing: content-box;
+}
+.xmas-star.poked {
+  animation: star-poke var(--dur-3) var(--ease-spring);
+}
+@keyframes star-poke {
+  from {
+    transform: scale(1.6) rotate(-72deg);
+  }
 }
 
 /* 日期列：一行小字，不加線 */
