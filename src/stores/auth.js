@@ -171,6 +171,13 @@ function watchRole(uid) {
 }
 
 export function initAuth() {
+  // 截圖用（只在預覽網址）：?demo=admin 假裝是管理員，看後台學生名單的封鎖按鈕（資料是假的）
+  if (/^tcivs-cse--/.test(location.hostname) && new URLSearchParams(location.search).get('demo') === 'admin') {
+    state.user = { uid: 'demo-admin', email: 'admin.demo@tcivs.tc.edu.tw', displayName: '示範管理員', googleName: '示範管理員', googlePhoto: '' }
+    state.role = 'admin'
+    markReady()
+    return
+  }
   if (!isFirebaseReady) {
     markReady()
     return

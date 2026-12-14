@@ -170,7 +170,27 @@ export async function listStaff() {
 }
 
 /** 後台「學生名單」：所有登入過的人（規則只允許 admin 列出） */
+// 截圖用（只在預覽網址的 ?demo=admin）：假的名單
+const DEMO = /^tcivs-cse--/.test(location.hostname) && new URLSearchParams(location.search).get('demo') === 'admin'
+const day = (d) => new Date(`2026-12-${d}T09:00:00+08:00`)
+const demoUser = (uid, email, displayName, extra = {}) => ({ uid, email, displayName, role: 'student', photo: '', classCode: '', teacher: '', createdAt: day(10), ...extra })
+const DEMO_USERS = [
+  demoUser('d1', 'u310601@tcivs.tc.edu.tw', '王小明', { createdAt: day(8) }),
+  demoUser('d2', 'u310715@tcivs.tc.edu.tw', '陳怡君', { role: 'officer', createdAt: day(5) }),
+  demoUser('d3', 'u410603@tcivs.tc.edu.tw', '林子晴', { createdAt: day(12) }),
+  demoUser('d4', 'u410722@tcivs.tc.edu.tw', '張家豪', { createdAt: day(13) }),
+  demoUser('d5', 'u510608@tcivs.tc.edu.tw', '黃柏翰', { createdAt: day(14) }),
+  demoUser('d6', 'chenteacher@tcivs.tc.edu.tw', '陳老師', { teacher: '陳', createdAt: day(14) }),
+  demoUser('d7', 'u410112@tcivs.tc.edu.tw', '李同學', { createdAt: day(11) })
+]
+const DEMO_BLOCKED = [
+  { uid: 'd7', email: 'u410112@tcivs.tc.edu.tw', reason: 'other', at: day(14) },
+  { uid: 'd8', email: 'u410205@tcivs.tc.edu.tw', reason: 'other', at: day(14) }
+]
+let demoAccess = [{ uid: 'd4', state: 'banned', email: 'u410722@tcivs.tc.edu.tw', note: '', at: day(14) }]
+
 export async function listAllUsers() {
+  if (DEMO) return DEMO_USERS
   const snap = await getDocs(collection(db, 'users'))
   return snap.docs.map((s) => {
     const d = s.data()
@@ -180,6 +200,7 @@ export async function listAllUsers() {
 
 /** 內測被擋的帳號（betaBlocked，被擋的人登入時記的，只有 admin 讀得到） */
 export async function listBetaBlocked() {
+  if (DEMO) return DEMO_BLOCKED
   const snap = await getDocs(collection(db, 'betaBlocked'))
   return snap.docs.map((s) => {
     const d = s.data()
@@ -189,6 +210,7 @@ export async function listBetaBlocked() {
 
 // ---------- 帳號封鎖／允許（access/{uid}，只有 admin；見 src/constants/access.js） ----------
 export async function listAccess() {
+  if (DEMO) return demoAccess
   const snap = await getDocs(collection(db, 'access'))
   return snap.docs.map((s) => {
     const d = s.data()
@@ -198,6 +220,7 @@ export async function listAccess() {
 
 /** state：'banned' 封鎖（不管什麼身分都不能用）或 'allowed' 允許（不受內測限制） */
 export function setAccess(uid, email, state, note = '') {
+  if (DEMO) return Promise.resolve((demoAccess = [...demoAccess.filter((a) => a.uid !== uid), { uid, state, email, note, at: new Date() }]))
   return setDoc(doc(db, 'access', uid), {
     state,
     email: (email || '').slice(0, 200),
@@ -209,6 +232,7 @@ export function setAccess(uid, email, state, note = '') {
 
 /** 解封／取消允許：刪掉文件，回到一般狀態 */
 export function clearAccess(uid) {
+  if (DEMO) return Promise.resolve((demoAccess = demoAccess.filter((a) => a.uid !== uid)))
   return deleteDoc(doc(db, 'access', uid))
 }
 
