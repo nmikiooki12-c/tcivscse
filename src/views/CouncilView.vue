@@ -179,17 +179,16 @@ function noteSwipe() {
           </div>
           <p v-if="officersStatus === 'loading'" class="empty">載入中…</p>
           <p v-else-if="!currentOfficers.length" class="empty">科幹資料還沒建立</p>
-          <ul v-else class="entries officer-list">
-            <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="(i % 6) * 50">
-              <RouterLink :to="`/council/${o.id}`" class="entry officer" data-cursor="認識">
-                <span class="entry-meta">{{ o.position }}</span>
-                <span class="entry-title">{{ o.name }}</span>
-                <span v-if="o.duty" class="entry-sub">{{ o.duty }}</span>
-                <span class="entry-aside">
-                  <img v-if="o.photo" :src="o.photo" alt="" class="avatar" loading="lazy" />
-                  <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
-                  <span class="entry-go" aria-hidden="true">→</span>
+          <ul v-else class="officer-wall">
+            <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="(i % 5) * 40">
+              <RouterLink :to="`/council/${o.id}`" class="officer" data-cursor="認識">
+                <span class="officer-photo">
+                  <img v-if="o.photo" :src="o.photo" alt="" loading="lazy" />
+                  <span v-else class="officer-initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
                 </span>
+                <span class="officer-name">{{ o.name }}</span>
+                <span class="officer-pos">{{ o.position }}</span>
+                <span v-if="o.duty" class="officer-duty">{{ o.duty }}</span>
               </RouterLink>
             </li>
           </ul>
@@ -415,49 +414,93 @@ function noteSwipe() {
   margin-top: 28px;
 }
 
-/* ---------- 本屆科幹 ---------- */
-@media (min-width: 900px) {
-  .officer-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 48px;
+/* ---------- 本屆科幹：照片牆 ---------- */
+.officer-wall {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 16px;
+}
+@media (min-width: 640px) {
+  .officer-wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.officer .entry-title {
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
-  font-weight: 900;
+@media (min-width: 900px) {
+  .officer-wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 40px 24px;
+  }
 }
-.officer .entry-aside {
+@media (min-width: 1200px) {
+  .officer-wall {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.officer {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
 }
-.avatar {
+.officer-photo {
   display: block;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  object-fit: cover;
+  aspect-ratio: 4 / 5;
+  border-radius: 14px;
+  overflow: hidden;
   background: var(--surface-2); /* 去背照的底色跟著深淺模式 */
-  transition: transform var(--dur-2) var(--ease-out), background var(--dur-1);
+  margin-bottom: 12px;
 }
-.avatar--initial {
+.officer-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-3) var(--ease-out);
+}
+.officer-initial {
   display: grid;
   place-items: center;
-  background: var(--ink);
-  color: var(--bg);
+  width: 100%;
+  height: 100%;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 900;
+  color: var(--ink-3);
+  transition: color var(--dur-2);
+}
+.officer-name {
+  font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+  font-weight: 900;
+  line-height: 1.3;
+}
+.officer-pos {
+  margin-top: 2px;
   font-size: 0.875rem;
   font-weight: 700;
+  color: var(--brand);
+}
+.officer-duty {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-3);
 }
 @media (hover: hover) and (pointer: fine) {
-  a.entry:hover .avatar--initial {
-    background: var(--bg);
-    color: var(--ink);
+  .officer:hover .officer-photo img {
+    transform: scale(1.04);
   }
-  a.entry:hover .avatar {
-    transform: scale(1.12);
-    background: var(--bg);
+  .officer:hover .officer-initial {
+    color: var(--brand);
   }
+}
+.officer:focus-visible {
+  outline: none;
+}
+.officer:focus-visible .officer-photo {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
 }
 
 /* ---------- 活動紀錄 ---------- */

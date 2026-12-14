@@ -98,8 +98,12 @@ const listGroups = computed(() => {
     <PageHero title="行事曆">
       <p class="hero-lead">
         <template v-if="monthSummary.length">
-          {{ cursor.getMonth() + 1 }} 月有
-          <template v-for="(p, i) in monthSummary" :key="p.type"><template v-if="i > 0">、</template><strong>{{ p.text }}</strong></template>
+          <span class="month-sum">
+            <span class="month-sum-m num">{{ cursor.getMonth() + 1 }} 月</span>
+            <span v-for="p in monthSummary" :key="p.type" class="month-sum-i" :class="`tone-${EVENT_TYPES[p.type].tone}`"
+              ><span class="dot" :class="`dot--${EVENT_TYPES[p.type].tone}`"></span><strong class="num">{{ p.text }}</strong></span
+            >
+          </span>
         </template>
         <template v-else-if="status === 'loading'">讀取行事曆中…</template>
         <template v-else-if="status === 'error'">行事曆讀取失敗，請重新整理再試一次</template>
@@ -188,6 +192,25 @@ const listGroups = computed(() => {
 </template>
 
 <style scoped>
+/* 頁首：這個月有幾場考試、幾個活動、幾天放假，用行事曆一樣的顏色 */
+.month-sum {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+.month-sum-m {
+  color: var(--ink-3);
+}
+.month-sum-i {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.month-sum-i strong {
+  color: var(--tone, var(--ink));
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

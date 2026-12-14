@@ -11,6 +11,9 @@ const { content } = useSiteContent()
 const sig = computed(() => content.value.sig)
 const SIG_MODULES = computed(() => sigModules(sig.value.modules))
 const ojUrl = computed(() => safeUrl(SIG_MODULES.value.find((m) => m.id === 'oj')?.url) || OJ_URL)
+// 已經能用的放最上面大大的，還在做的縮成一列小的
+const liveModules = computed(() => SIG_MODULES.value.filter((m) => safeUrl(m.url)))
+const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.url)))
 </script>
 
 <template>
@@ -20,22 +23,36 @@ const ojUrl = computed(() => safeUrl(SIG_MODULES.value.find((m) => m.id === 'oj'
     </PageHero>
 
     <div class="sheet">
-      <!-- 三塊一覽：先講結論，哪些能用、哪些還在做 -->
-      <ol v-reveal class="modules" aria-label="共學社群的內容">
-        <li v-for="(m, i) in SIG_MODULES" :key="m.id">
-          <a :href="`#${m.id}`" class="module" data-cursor="看看">
-            <span class="module-no num">0{{ i + 1 }}</span>
-            <span class="module-name">{{ m.label }}</span>
-            <span class="module-state" :class="{ 'is-live': safeUrl(m.url) }">{{ safeUrl(m.url) ? '可以用了' : '即將推出' }}</span>
+      <!-- 能用的先講：解題系統放最上面，一個大按鈕直接開始 -->
+      <section v-for="m in liveModules" :id="m.id" :key="m.id" v-reveal class="live">
+        <span class="live-state">可以用了</span>
+        <h2 class="live-title">{{ m.label }}<span class="tag num">{{ m.tag }}</span></h2>
+        <p class="live-lead">{{ m.lead }}</p>
+        <ul class="points">
+          <li v-for="p in m.points" :key="p">{{ p }}</li>
+        </ul>
+        <div class="live-actions">
+          <a :href="safeUrl(m.url)" target="_blank" rel="noopener" class="btn live-go" data-cursor="開啟 ↗">
+            {{ m.id === 'oj' ? '開始解題' : `前往${m.label}` }}<span aria-hidden="true">↗</span>
           </a>
+          <a v-if="m.id === 'oj'" href="#oj-guide" class="btn btn--plain">第一次用？看教學</a>
+        </div>
+      </section>
+
+      <!-- 還在做的：縮成小小一列 -->
+      <ul v-if="soonModules.length" v-reveal class="soon-list" aria-label="即將推出">
+        <li v-for="m in soonModules" :id="m.id" :key="m.id" class="soon-item">
+          <span class="soon-name">{{ m.label }}</span>
+          <span class="soon-lead">{{ m.lead }}</span>
+          <span class="soon-badge">即將推出</span>
         </li>
-      </ol>
+      </ul>
 
       <!-- 解題系統教學：怎麼用科網帳號登入、怎麼送出、結果怎麼看 -->
       <section id="oj-guide" v-reveal class="section">
         <div class="section-head">
           <h2 class="section-title">解題系統怎麼用<span class="tag num">How to</span></h2>
-          <a :href="ojUrl" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題</a>
+          <a :href="ojUrl" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題 ↗</a>
         </div>
         <ol class="steps">
           <li v-for="(s, i) in sig.steps" :key="i">
@@ -63,17 +80,6 @@ const ojUrl = computed(() => safeUrl(SIG_MODULES.value.find((m) => m.id === 'oj'
         </dl>
       </section>
 
-      <section v-for="m in SIG_MODULES" :id="m.id" :key="m.id" v-reveal class="section soon">
-        <div class="section-head">
-          <h2 class="section-title">{{ m.label }}<span class="tag num">{{ m.tag }}</span></h2>
-          <a v-if="safeUrl(m.url)" :href="safeUrl(m.url)" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">前往</a>
-          <span v-else class="soon-badge">即將推出</span>
-        </div>
-        <p class="sub-lead">{{ m.lead }}</p>
-        <ul class="points">
-          <li v-for="p in m.points" :key="p">{{ p }}</li>
-        </ul>
-      </section>
     </div>
   </main>
 </template>
@@ -137,66 +143,86 @@ const ojUrl = computed(() => safeUrl(SIG_MODULES.value.find((m) => m.id === 'oj'
   color: var(--ink-2);
   font-size: 0.9375rem;
 }
-.modules {
-  list-style: none;
-  margin: 0 0 8px;
-  padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  border-top: 2px solid var(--ink);
-}
-@media (min-width: 720px) {
-  .modules {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .modules > li + li {
-    border-left: 1px solid var(--line);
-  }
-}
-.modules > li {
+/* 能用的：大區塊 */
+.live {
+  padding: 4px 0 36px;
   border-bottom: 1px solid var(--line);
 }
-.module {
+.live-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--brand);
+}
+.live-state::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: live-pulse 2.4s var(--ease-out) infinite;
+}
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-state::before {
+    animation: none;
+  }
+}
+.live-title {
+  margin: 8px 0 0;
+  font-size: clamp(2rem, 4.4vw, 3rem);
+  font-weight: 900;
+  line-height: 1.15;
+}
+.live-lead {
+  margin: 8px 0 14px;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  color: var(--ink-2);
+}
+.live .points {
+  max-width: 40em;
+}
+.live-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.live-go {
+  gap: 8px;
+  padding: 14px 28px;
+  font-size: 1.0625rem;
+}
+/* 還在做的：一列小字 */
+.soon-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.soon-item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 12px;
-  padding: 18px 4px;
-  transition: background var(--dur-2) var(--ease-out);
+  column-gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
 }
-@media (min-width: 720px) {
-  .module {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    padding: 20px 20px 22px;
-  }
-}
-@media (hover: hover) {
-  .module:hover {
-    background: var(--surface);
-  }
-}
-.module-no {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-}
-.module-name {
-  font-size: clamp(1.125rem, 1.8vw, 1.5rem);
+.soon-name {
   font-weight: 800;
 }
-.module-state {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+.soon-lead {
+  font-size: 0.875rem;
   color: var(--ink-3);
-}
-.module-state.is-live {
-  color: var(--ink);
-  font-weight: 700;
-}
-.module-state.is-live::before {
-  content: '● ';
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .head-note {
   font-family: var(--font-mono);

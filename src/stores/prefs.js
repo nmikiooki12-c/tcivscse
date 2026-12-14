@@ -21,6 +21,9 @@ export const HOME_SECTIONS = [
   { id: 'links', label: '常用連結', desc: '學校、升學、競賽的網站' }
 ]
 const SECTION_IDS = new Set(HOME_SECTIONS.map((s) => s.id))
+// 沒設定過的人預設收起來的區塊：「現在的狀況」「時間軸」講的和「近期事項」是同一批事，
+// 首頁只留近期事項一個；想看的人可以在「我的帳號 → 設定」打開
+export const DEFAULT_HIDE = ['statement', 'rail']
 const cleanHide = (list) => (Array.isArray(list) ? [...new Set(list.filter((id) => SECTION_IDS.has(id)))] : [])
 
 function readLocal() {
@@ -36,7 +39,7 @@ const local = ref(readLocal())
 function normalize(src) {
   return {
     countdowns: Array.isArray(src?.countdowns) ? cleanKeys(src.countdowns) : [...DEFAULT_COUNTDOWNS],
-    hide: cleanHide(src?.hide)
+    hide: Array.isArray(src?.hide) ? cleanHide(src.hide) : [...DEFAULT_HIDE]
   }
 }
 

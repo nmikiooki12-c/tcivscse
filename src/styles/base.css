@@ -69,8 +69,8 @@
   /* 動畫：時間和曲線全站共用 */
   --dur-1: 0.18s; /* 顏色、透明度這類小變化 */
   --dur-2: 0.45s; /* 移動、底線長出來 */
-  --dur-3: 0.9s; /* 進場 */
-  --dur-page: 0.75s; /* 換頁 */
+  --dur-3: 0.7s; /* 進場（短一點、距離小一點，捲動時比較舒服） */
+  --dur-page: 0.6s; /* 換頁 */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* 快速出發、慢慢停下，像真的有重量 */
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-spring: cubic-bezier(0.3, 1.25, 0.5, 1); /* 只在導覽列指示器這種「被甩過去」的東西用，回彈很小 */
@@ -228,7 +228,7 @@ button {
 }
 
 /* ---------- 頁首（淺色，像刊物的報頭） ----------
- * 每頁開頭：上面一行小字（科名／頁名），大標題，一句結論，底下一條細線收尾。
+ * 每頁開頭：標題和一句結論，底下一條細線收尾。做得矮，一進來就看得到內容。
  * 不用深色底、光暈、漂浮光球；頁尾才是深色。 */
 .hero {
   position: relative;
@@ -247,12 +247,12 @@ button {
   position: relative;
   max-width: calc(var(--content-max) + var(--gutter) * 2);
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + var(--topnav-h) + 28px) var(--gutter) 28px;
+  padding: calc(env(safe-area-inset-top) + var(--topnav-h) + 16px) var(--gutter) 20px;
 }
 @media (min-width: 900px) {
   .hero-inner {
-    padding-top: calc(var(--topnav-h) + 56px);
-    padding-bottom: 40px;
+    padding-top: calc(var(--topnav-h) + 32px);
+    padding-bottom: 28px;
   }
 }
 
@@ -262,6 +262,7 @@ button {
   justify-content: space-between;
   gap: 12px;
   min-height: 34px;
+  margin-bottom: 6px;
 }
 /* 小標：等寬字，前面一條短線 */
 .hero-eyebrow,
@@ -286,8 +287,7 @@ button {
 }
 
 .hero-title {
-  margin-top: 10px;
-  font-size: clamp(2.125rem, 5vw, 4rem);
+  font-size: clamp(1.875rem, 3.6vw, 2.75rem);
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: -0.02em;
@@ -305,9 +305,9 @@ button {
 
 /* 頁首的結論句 */
 .hero-lead {
-  margin-top: 10px;
+  margin-top: 8px;
   max-width: 40em;
-  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  font-size: clamp(0.9375rem, 1.2vw, 1.0625rem);
   color: var(--ink-2);
 }
 .hero-lead strong {
@@ -377,11 +377,11 @@ button {
   max-width: calc(var(--content-max) + var(--gutter) * 2);
   min-height: 40vh;
   margin: 0 auto;
-  padding: 36px var(--gutter) 64px;
+  padding: 28px var(--gutter) 64px;
 }
 @media (min-width: 900px) {
   .sheet {
-    padding-top: 64px;
+    padding-top: 40px;
     padding-bottom: 120px;
   }
 }
@@ -710,7 +710,7 @@ a.entry:active {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -757,7 +757,7 @@ a.entry:active {
 }
 .page-enter-from {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(10px);
 }
 .page-leave-to {
   opacity: 0;
@@ -773,7 +773,7 @@ a.entry:active {
 }
 .swap-enter-from {
   opacity: 0;
-  transform: translateY(12px);
+  transform: translateY(8px);
 }
 .swap-leave-to {
   opacity: 0;
@@ -1200,8 +1200,8 @@ body::after {
 }
 @keyframes vt-sink {
   to {
-    transform: scale(0.94);
-    filter: brightness(0.55);
+    transform: scale(0.98);
+    filter: brightness(0.8);
   }
 }
 @keyframes vt-reveal {

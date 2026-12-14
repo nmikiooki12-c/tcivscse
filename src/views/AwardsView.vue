@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
+import AwardList from '@/components/AwardList.vue'
 import {
   craftResults,
   CRAFT_CATEGORIES,
@@ -24,11 +25,21 @@ function setTab(key) {
   router.replace({ query: { ...route.query, tab: key === 'craft' ? undefined : key, cat: undefined } })
 }
 
-const rankText = (r) => (typeof r === 'number' ? `第 ${r} 名` : r || '參賽')
 const isTop = (r) => typeof r === 'number' && r <= 3
 
 // ---------- 最新成績（最上面先講結論） ----------
 const latest = craftResults[0]
+const latestRows = latest.entries.map((e) => ({
+  key: e.name,
+  lead: e.category.replace('電腦', ''),
+  name: e.name,
+  teacher: e.teacher,
+  rank: e.rank,
+  top: isTop(e.rank)
+}))
+// 十年以前的成績收起來，點「更早的 N 筆」才展開
+const newestYear = Math.max(...craftResults.map((y) => y.year), ...skillResults.map((r) => r.year))
+const FOLD_BEFORE = newestYear - 10
 
 // ---------- 工科技藝競賽：兩個職類各一欄 ----------
 const craftByCat = computed(() =>
@@ -38,7 +49,17 @@ const craftByCat = computed(() =>
     )
     const firsts = rows.filter((r) => r.rank === 1).length
     const top3 = rows.filter((r) => isTop(r.rank)).length
-    return { cat, rows, firsts, top3 }
+    const list = rows.map((r) => ({
+      key: `${r.year}-${r.name}`,
+      lead: r.year,
+      year: r.year,
+      name: r.name,
+      teacher: r.teacher,
+      place: r.venue,
+      rank: r.rank,
+      top: isTop(r.rank)
+    }))
+    return { cat, rows, list, firsts, top3 }
   })
 )
 
@@ -56,7 +77,17 @@ const skillByCat = computed(() =>
           .map((e) => ({ ...e, edition: r.edition, year: r.year, stage: r.stage }))
       )
       const national = rows.filter((r) => r.stage === 'national').length
-      return { ...c, rows, national }
+      const list = rows.map((r, i) => ({
+        key: `${r.edition}-${r.stage}-${r.name}-${i}`,
+        lead: r.year,
+        year: r.year,
+        name: r.name,
+        teacher: r.teacher,
+        place: `第 ${r.edition} 屆・${r.stage === 'national' ? '全國賽' : '分區賽'}`,
+        rank: r.rank,
+        top: isTop(r.rank) && r.stage === 'national'
+      }))
+      return { ...c, rows, list, national }
     })
     .filter((c) => c.rows.length)
 )
@@ -80,19 +111,7 @@ const skillCounts = computed(() => {
         <h2 class="section-title">{{ latest.year }} 學年度工科技藝競賽</h2>
         <span class="head-note">最新</span>
       </div>
-      <ul class="entries">
-        <li v-for="e in latest.entries" :key="e.name">
-          <div class="entry">
-            <span class="entry-meta">{{ e.category }}</span>
-            <span class="entry-title">{{ e.name }}</span>
-            <span class="entry-sub">指導老師 {{ e.teacher }}</span>
-            <span class="entry-aside">
-              <template v-if="typeof e.rank === 'number'">第 <b class="num">{{ e.rank }}</b> 名</template>
-              <template v-else>{{ rankText(e.rank) }}</template>
-            </span>
-          </div>
-        </li>
-      </ul>
+      <AwardList :rows="latestRows" big />
     </section>
 
     <div class="segmented awards-tabs" role="tablist" aria-label="競賽">
@@ -119,19 +138,7 @@ const skillCounts = computed(() => {
               <h2 class="section-title">{{ c.cat }}</h2>
               <span class="head-note num">冠軍 {{ c.firsts }} 次・前三名 {{ c.top3 }} 次</span>
             </div>
-            <ul class="entries">
-              <li v-for="r in c.rows" :key="r.year">
-                <div class="entry" :class="{ 'is-top': isTop(r.rank) }">
-                  <span class="entry-meta"><span class="num">{{ r.year }} 年</span><span v-if="r.venue">{{ r.venue }}</span></span>
-                  <span class="entry-title">{{ r.name }}</span>
-                  <span class="entry-sub">指導老師 {{ r.teacher }}</span>
-                  <span class="entry-aside">
-                    <template v-if="typeof r.rank === 'number'"><b class="num">{{ r.rank }}</b>名</template>
-                    <template v-else><span class="rank-word">{{ rankText(r.rank) }}</span></template>
-                  </span>
-                </div>
-              </li>
-            </ul>
+            <AwardList :rows="c.list" :fold-before="FOLD_BEFORE" />
           </section>
         </div>
         <p class="source">
@@ -165,22 +172,7 @@ const skillCounts = computed(() => {
             <h2 class="section-title">{{ c.name }}<span v-if="c.aka" class="aka">舊稱{{ c.aka }}</span></h2>
             <span class="head-note num">全國賽得獎 {{ c.national }} 人次</span>
           </div>
-          <ul class="entries">
-            <li v-for="(r, i) in c.rows" :key="`${r.edition}-${r.stage}-${r.name}-${i}`">
-              <div class="entry" :class="{ 'is-top': isTop(r.rank) && r.stage === 'national' }">
-                <span class="entry-meta">
-                  <span class="num">{{ r.year }} 年・第 {{ r.edition }} 屆</span>
-                  <span class="stage" :class="`stage-${r.stage}`">{{ r.stage === 'national' ? '全國賽' : '分區賽' }}</span>
-                </span>
-                <span class="entry-title">{{ r.name }}</span>
-                <span v-if="r.teacher" class="entry-sub">指導老師 {{ r.teacher }}</span>
-                <span class="entry-aside">
-                  <template v-if="typeof r.rank === 'number'"><b class="num">{{ r.rank }}</b>名</template>
-                  <template v-else><span class="rank-word">{{ r.rank }}</span></template>
-                </span>
-              </div>
-            </li>
-          </ul>
+          <AwardList :rows="c.list" :fold-before="FOLD_BEFORE" />
         </section>
         <p class="source">
           資料整理自
@@ -194,9 +186,6 @@ const skillCounts = computed(() => {
 </template>
 
 <style scoped>
-.latest .entry-aside b {
-  font-size: clamp(2.5rem, 6vw, 4rem);
-}
 .head-note {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
@@ -230,23 +219,6 @@ const skillCounts = computed(() => {
 }
 .panel .section {
   margin-top: 32px;
-}
-/* 名次：前三名用最粗的黑，其他用灰，一眼看出好成績 */
-.entry-aside b {
-  color: var(--ink-3);
-}
-.is-top .entry-aside b {
-  color: var(--ink);
-}
-.rank-word {
-  font-size: 0.9375rem;
-  color: var(--ink-3);
-}
-.stage {
-  font-weight: 700;
-}
-.stage-national {
-  color: var(--ink);
 }
 .aka {
   margin-left: 10px;

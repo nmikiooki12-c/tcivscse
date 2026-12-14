@@ -20,9 +20,16 @@ export function hideSplash() {
   }
 
   const reduced = reducedMotion()
-  // 每次都讓整段動畫跑完（logo 描邊 → 填滿 → 科名升起 → 數到 100），從動畫真正開始的時間算起。
+  // 讓整段動畫跑完（logo 描邊 → 填滿、百分比數到 100%），從動畫真正開始的時間算起。
+  // 當天第一次是完整版，之後是快速版（index.html 依 localStorage 的 cse-splash-day 決定）。
   // 時間要和 index.html 裡 #splash 的動畫一致；「減少動態效果」就不等。
-  const SPLASH_MS = 2300
+  const quick = root.classList.contains('sp-quick')
+  const SPLASH_MS = quick ? 650 : 1600
+  try {
+    localStorage.setItem('cse-splash-day', new Date().toDateString())
+  } catch {
+    /* 無痕模式存不了就算了 */
+  }
   const start = window.__splashStart ?? 0
   const wait = reduced ? 0 : Math.max(0, SPLASH_MS - (performance.now() - start))
 
