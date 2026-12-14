@@ -9,13 +9,15 @@ const toDate = (t) => (t instanceof Date ? t : t && typeof t.toDate === 'functio
 
 /**
  * data 是 users/{uid} 文件（沒有就傳 null）。
- * 回傳 false = 可以用；'other' = 不是資訊科（含老師帳號選了「不是老師」）；'late' = 名單凍結後才第一次登入
+ * 回傳 false = 可以用；'other' = 不是資訊科（含老師帳號選了「不是老師」）；'late' = 名單凍結後才第一次登入的學生
  */
 export function betaBlock(email, data) {
   if (!BETA.CSE_ONLY) return false
   const role = data?.role
   if (role === 'officer' || role === 'admin') return false
-  if (isCseStudentEmail(email) || (isStaffEmail(email) && data?.teacher !== 'none')) {
+  // 老師／職員格式的帳號（不是 u＋數字開頭）不受名單凍結影響，之後才註冊的老師也能用；選了「不是老師」的擋
+  if (isStaffEmail(email)) return data?.teacher === 'none' ? 'other' : false
+  if (isCseStudentEmail(email)) {
     const created = toDate(data?.createdAt)
     return created && created < BETA.MEMBERS_UNTIL ? false : 'late'
   }

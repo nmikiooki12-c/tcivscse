@@ -46,13 +46,14 @@ service cloud.firestore {
       return exists(myUserPath()) && get(myUserPath()).data.createdAt < betaMembersUntil();
     }
 
-    // 校內成員。內測期間（cseOnly）只算：科幹和管理員，以及名單凍結前就登入過的
-    // 資訊科學生、老師／職員帳號（選「不是老師」的不算）
+    // 校內成員。內測期間（cseOnly）只算：科幹和管理員、老師／職員帳號（選「不是老師」的不算；不受名單凍結影響），
+    // 以及名單凍結前就登入過的資訊科學生
     function isSchool() {
       return isSchoolAccount()
         && (!cseOnly()
             || myRole() in ['officer', 'admin']
-            || ((isCseStudent() || (isStaff() && myTeacherChoice() != 'none')) && joinedBeforeFreeze()));
+            || (isStaff() && myTeacherChoice() != 'none')
+            || (isCseStudent() && joinedBeforeFreeze()));
     }
 
     // 老師／職員：學校帳號但不是學生格式（學生是 u＋數字開頭，見 src/utils/studentClass.js 的 isStaffEmail）。

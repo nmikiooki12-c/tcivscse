@@ -161,12 +161,23 @@ describe('訪客', () => {
 })
 
 describe('第一次登入建立 users 文件', () => {
-  // 內測名單凍結期間（firestore.rules 的 cseOnly()）新帳號一律建不了；正式開放時改回 assertSucceeds
-  it('內測名單凍結期間，新帳號不能建立自己的文件', async () => {
+  it('老師格式的新帳號可以建立自己的文件，role 是 student', async () => {
     const db = dbAs('newbie')
-    await assertFails(
+    await assertSucceeds(
       setDoc(doc(db, 'users', 'newbie1'), {
         email: 'newbie1@tcivs.tc.edu.tw',
+        displayName: '新同學',
+        role: 'student',
+        createdAt: serverTimestamp()
+      })
+    )
+  })
+
+  // 內測名單凍結期間（firestore.rules 的 cseOnly()）學生的新帳號建不了；正式開放時改回 assertSucceeds
+  it('內測名單凍結期間，學生的新帳號不能建立自己的文件', async () => {
+    await assertFails(
+      setDoc(doc(dbAs('csePupil'), 'users', 'csepupil1'), {
+        email: 'u310705@tcivs.tc.edu.tw',
         displayName: '新同學',
         role: 'student',
         createdAt: serverTimestamp()
@@ -951,8 +962,11 @@ describe('內測只開放資訊科（cseOnly）', () => {
     await assertSucceeds(getDoc(doc(db, 'users', 'teacher1')))
   })
 
-  it('沒登入過的老師帳號也建不了帳號', async () => {
-    await assertFails(setDoc(doc(dbAs('teacher'), 'users', 'teacher1'), newUser('teacher')))
+  it('名單確定後才第一次登入的老師帳號照樣能建帳號、選老師、看校內內容', async () => {
+    const db = dbAs('teacher')
+    await assertSucceeds(setDoc(doc(db, 'users', 'teacher1'), newUser('teacher')))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'teacher1'), { teacher: '林居利' }))
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
   })
 })
 
