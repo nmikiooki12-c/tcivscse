@@ -8,6 +8,7 @@ import SelectionToolbar from './components/SelectionToolbar.vue'
 import EggToast from './components/eggs/EggToast.vue'
 import InstallPrompt from './components/InstallPrompt.vue'
 import TeacherAsk from './components/TeacherAsk.vue'
+import TermsAsk from './components/TermsAsk.vue'
 import { supportsViewTransition } from './router'
 import BetaGate from './components/BetaGate.vue'
 import BetaBar from './components/BetaBar.vue'
@@ -59,6 +60,7 @@ function closeSnake() {
   <SelectionToolbar />
   <EggToast />
   <InstallPrompt />
+  <TermsAsk />
   <TeacherAsk />
   </template>
 </template>

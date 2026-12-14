@@ -150,6 +150,11 @@ push 到 main ─┬─▶ 規則測試 ─▶ 建置網站 ─▶ 部署到 tci
 - 看不出班級的帳號（老師、其他科）首頁照一般作息顯示
 - 每節的時間用後台「網站內容」的作息表，課表只提供「上什麼、誰上」
 
+### 使用條款（2026-12-14 起）
+
+- 內容在 `src/constants/terms.js`，頁尾「使用條款」（/terms）看得到全文。新帳號第一次登入要勾選同意才會建立帳號，同意的版本和時間存在 `users/{uid}.termsVersion`、`termsAt`
+- 改條款：改 `TERMS`，`TERMS_VERSION` 換成新日期，`firestore.rules` 建立帳號那段檢查的版本也改成一樣，跑規則測試。已經有帳號的人目前不會再被問，要大家重新同意得另外做
+
 ### 內部測試（2026-12）
 
 - 設定在 `src/constants/beta.js`：`START`、`END`、結束後要關起來還是開放（`AFTER_END`）。**正式開放時把 `ENABLED` 改成 false**，push 到 main

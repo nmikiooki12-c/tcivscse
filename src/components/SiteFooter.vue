@@ -20,7 +20,8 @@ const site = [
   { to: '/sig', label: '共學社群' },
   { to: '/awards', label: '競賽成績' },
   { to: '/fees', label: '科費收支' },
-  { to: '/more', label: '關於資訊科' }
+  { to: '/more', label: '關於資訊科' },
+  { to: '/terms', label: '使用條款' }
 ]
 </script>
 

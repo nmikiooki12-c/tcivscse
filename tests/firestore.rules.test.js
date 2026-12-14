@@ -115,7 +115,9 @@ describe('校外帳號被擋', () => {
         email: 'someone@gmail.com',
         displayName: 'x',
         role: 'student',
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
+        termsVersion: '2026-12-14',
+        termsAt: serverTimestamp()
       })
     )
   })
@@ -168,7 +170,9 @@ describe('第一次登入建立 users 文件', () => {
         email: 'newbie1@tcivs.tc.edu.tw',
         displayName: '新同學',
         role: 'student',
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
+        termsVersion: '2026-12-14',
+        termsAt: serverTimestamp()
       })
     )
   })
@@ -180,7 +184,9 @@ describe('第一次登入建立 users 文件', () => {
         email: 'u310705@tcivs.tc.edu.tw',
         displayName: '新同學',
         role: 'student',
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
+        termsVersion: '2026-12-14',
+        termsAt: serverTimestamp()
       })
     )
   })
@@ -193,7 +199,9 @@ describe('第一次登入建立 users 文件', () => {
           email: 'newbie1@tcivs.tc.edu.tw',
           displayName: '新同學',
           role,
-          createdAt: serverTimestamp()
+          createdAt: serverTimestamp(),
+          termsVersion: '2026-12-14',
+          termsAt: serverTimestamp()
         })
       )
     }
@@ -205,7 +213,9 @@ describe('第一次登入建立 users 文件', () => {
         email: 'newbie1@tcivs.tc.edu.tw',
         displayName: 'x',
         role: 'student',
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
+        termsVersion: '2026-12-14',
+        termsAt: serverTimestamp()
       })
     )
   })
@@ -734,7 +744,9 @@ describe('不是用 Google 登入的帳號被擋', () => {
         email: 'pw1@tcivs.tc.edu.tw',
         displayName: 'x',
         role: 'student',
-        createdAt: serverTimestamp()
+        createdAt: serverTimestamp(),
+        termsVersion: '2026-12-14',
+        termsAt: serverTimestamp()
       })
     )
     await assertFails(getDoc(doc(db, 'announcements', 'school1')))
@@ -890,7 +902,7 @@ describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
 })
 
 describe('內測只開放資訊科（cseOnly）', () => {
-  const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp() })
+  const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp(), termsVersion: '2026-12-14', termsAt: serverTimestamp() })
 
   it('名單凍結前登入過的資訊科學生可以看校內公告、記彩蛋', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -990,5 +1002,27 @@ describe('內測被擋紀錄（betaBlocked）', () => {
     await assertFails(getDocs(collection(dbAs('student'), 'betaBlocked')))
     await assertFails(getDocs(collection(dbAs('officer'), 'betaBlocked')))
     await assertFails(getDoc(doc(dbAs('otherPupil'), 'betaBlocked', 'otherpupil1')))
+  })
+})
+
+describe('使用條款（新帳號要同意才建得了）', () => {
+  const base = { email: 'newbie1@tcivs.tc.edu.tw', displayName: '新老師', role: 'student', createdAt: serverTimestamp() }
+
+  it('有同意這一版條款、時間是伺服器時間才建得了', async () => {
+    const db = dbAs('newbie')
+    await assertFails(setDoc(doc(db, 'users', 'newbie1'), base))
+    await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2020-01-01', termsAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-14', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-14', termsAt: serverTimestamp() }))
+  })
+
+  it('同意的紀錄不能自己改', async () => {
+    const db = dbAs('newbie')
+    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-14', termsAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(db, 'users', 'newbie1'), { termsAt: serverTimestamp() }))
+  })
+
+  it('還沒建帳號（沒同意條款）的老師帳號看不到校內內容', async () => {
+    await assertFails(getDoc(doc(dbAs('newbie'), 'announcements', 'school1')))
   })
 })

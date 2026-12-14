@@ -13,6 +13,7 @@ import { SCHOOL_DOMAIN, isSchoolEmail } from '@/constants/school'
 import { isStaffEmail } from '@/utils/studentClass'
 import { betaBlock } from '@/utils/betaAccess'
 import { BETA } from '@/constants/beta'
+import { TERMS_VERSION } from '@/constants/terms'
 
 // 這裡的檢查只影響畫面，真正的權限一律由 firestore.rules 決定。
 const state = reactive({
@@ -21,6 +22,7 @@ const state = reactive({
   photo: '', // 自己換的頭像（users/{uid}.photo，data:image）；沒換就用 Google 頭像
   classCode: '', // 自己選的班級（users/{uid}.classCode）；空的就從帳號看
   teacher: '', // 老師帳號第一次登入時選的「我是哪位老師」（users/{uid}.teacher）；'none' = 不是老師；空的 = 還沒選
+  needsTerms: false, // 新帳號：還沒同意使用條款、還沒建立 users 文件（src/components/TermsAsk.vue 會問）
   prefs: null, // 自己的設定（users/{uid}.prefs：首頁倒數、首頁要顯示哪些區塊），見 src/stores/prefs.js
   ready: false, // 第一次確認登入狀態完成
   busy: false,
@@ -63,18 +65,25 @@ function markReady() {
   }
 }
 
-// 第一次登入時建立 users/{uid}，role 固定是 student（規則也會檢查）
+// 第一次登入：先看有沒有 users/{uid}；沒有的話要先同意使用條款（TermsAsk.vue → acceptTerms）才建立
 async function ensureUserDoc(user) {
-  const ref = doc(db, 'users', user.uid)
-  const snap = await getDoc(ref)
-  if (!snap.exists()) {
-    await setDoc(ref, {
-      email: user.email,
-      displayName: user.displayName || user.email,
-      role: 'student',
-      createdAt: serverTimestamp()
-    })
-  }
+  const snap = await getDoc(doc(db, 'users', user.uid))
+  state.needsTerms = !snap.exists()
+}
+
+/** 同意使用條款並建立帳號：role 固定是 student，記下同意的條款版本和時間（規則也會檢查） */
+export async function acceptTerms() {
+  const user = auth.currentUser
+  if (!isFirebaseReady || !user) return
+  await setDoc(doc(db, 'users', user.uid), {
+    email: user.email,
+    displayName: user.displayName || user.email,
+    role: 'student',
+    createdAt: serverTimestamp(),
+    termsVersion: TERMS_VERSION,
+    termsAt: serverTimestamp()
+  })
+  state.needsTerms = false
 }
 
 // 持續監聽自己的 users 文件，管理員改了 role 會即時反映
@@ -134,6 +143,7 @@ export function initAuth() {
       state.classCode = ''
       state.teacher = ''
       state.prefs = null
+      state.needsTerms = false
       markReady()
       return
     }
