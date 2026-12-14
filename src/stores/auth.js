@@ -343,7 +343,7 @@ export async function markAllNotifRead() {
   await updateDoc(doc(db, 'users', state.user.uid), { notifReadAt: serverTimestamp(), notifRead: [] })
 }
 
-/** 'none' = 不要頭像（顯示名字的第一個字，也不用 Google 頭像） */
+/** 'none' = 不要頭像（顯示空的頭像圖示，也不用 Google 頭像） */
 export async function setMyPhoto(dataUrl) {
   if (!isFirebaseReady || !state.user) return
   await updateDoc(doc(db, 'users', state.user.uid), { photo: dataUrl })

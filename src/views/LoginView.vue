@@ -170,7 +170,7 @@ watch(
             <UserAvatar :photo="state.photo" :google-photo="state.user.googlePhoto" :name="state.user.displayName" :size="88" />
             <div class="photo-text">
               <p class="photo-title">頭像</p>
-              <p class="muted photo-note">{{ state.photo === 'none' ? '不用頭像，顯示名字的第一個字' : state.photo ? '你自己換的' : state.user.googlePhoto ? '目前是 Google 帳號的頭像' : '目前是名字的第一個字' }}・只有你和管理員看得到</p>
+              <p class="muted photo-note">{{ state.photo === 'none' ? '不用頭像，顯示空的頭像圖示' : state.photo ? '你自己換的' : state.user.googlePhoto ? '目前是 Google 帳號的頭像' : '目前是名字的第一個字' }}・只有你和管理員看得到</p>
               <div class="photo-actions">
                 <button type="button" class="btn btn--sm" :disabled="photoBusy" @click="photoInput.click()">
                   {{ photoBusy ? '處理中…' : '換頭像' }}
@@ -181,7 +181,7 @@ watch(
                 <button v-if="state.photo === 'none' && state.user.googlePhoto" type="button" class="btn btn--sm btn--plain" :disabled="photoBusy" @click="setPhoto('', '改用 Google 帳號的頭像了')">
                   用 Google 頭像
                 </button>
-                <button v-if="state.photo !== 'none' && (state.photo || state.user.googlePhoto)" type="button" class="btn btn--sm btn--plain" :disabled="photoBusy" @click="setPhoto('none', '不用頭像了，改成顯示名字的第一個字')">
+                <button v-if="state.photo !== 'none' && (state.photo || state.user.googlePhoto)" type="button" class="btn btn--sm btn--plain" :disabled="photoBusy" @click="setPhoto('none', '不用頭像了，改成空的頭像圖示')">
                   不要頭像
                 </button>
                 <input ref="photoInput" type="file" accept="image/*" hidden @change="pickPhoto" />
