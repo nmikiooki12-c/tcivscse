@@ -1245,6 +1245,8 @@ describe('通知（notifications）', () => {
     await assertFails(setDoc(doc(db, 'notifications', 'b2'), notif({ aud: [] })))
     await assertFails(setDoc(doc(db, 'notifications', 'b3'), notif({ title: '' })))
     await assertFails(setDoc(doc(db, 'notifications', 'b4'), notif({ link: 'https://evil.example' })))
+    // 站內連結不能是 // 開頭（會被當成別的網站）
+    await assertFails(setDoc(doc(db, 'notifications', 'b4b'), notif({ link: '//evil.example/x' })))
     await assertFails(setDoc(doc(db, 'notifications', 'b5'), notif({ by: users.officer.uid })))
     await assertFails(setDoc(doc(db, 'notifications', 'b6'), notif({ createdAt: now() })))
     await assertFails(setDoc(doc(db, 'notifications', 'b7'), notif({ extra: 1 })))

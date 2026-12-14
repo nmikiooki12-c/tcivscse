@@ -28,7 +28,8 @@ function ago(d) {
 
 function go(n) {
   markRead(n)
-  if (n.link) {
+  // 只走站內路徑（/ 開頭、不是 // 開頭），規則也擋；多一層保險
+  if (typeof n.link === 'string' && /^\/(?![/\\])/.test(n.link)) {
     emit('close')
     router.push(n.link)
   }
