@@ -23,9 +23,9 @@ import TickerBand from '@/components/TickerBand.vue'
 import ScrollStatement from '@/components/ScrollStatement.vue'
 import ScrollRail from '@/components/ScrollRail.vue'
 import TerminalBox from '@/components/TerminalBox.vue'
-import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent } from '@/stores/content'
+import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent, sigModules } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
-import { SIG_MODULES } from '@/constants/platforms'
+import { OJ_URL } from '@/constants/platforms'
 import { studentClassOf } from '@/utils/studentClass'
 
 const { settings, status: settingsStatus } = useSettings()
@@ -75,7 +75,9 @@ const todayEvents = computed(() => events.value.filter((e) => eventCoversDay(e, 
 const isHolidayToday = computed(() => todayEvents.value.some((e) => e.type === 'holiday'))
 const bell = computed(() => bellStatus(now.value, { isHoliday: isHolidayToday.value, bell: content.value.bell.items }))
 
-const ojUrl = safeUrl(SIG_MODULES.find((m) => m.id === 'oj')?.url) || '/sig'
+// 共學社群的三塊：後台「共學社群」分頁改（content/sig）
+const SIG_MODULES = computed(() => sigModules(content.value.sig.modules))
+const ojUrl = computed(() => safeUrl(SIG_MODULES.value.find((m) => m.id === 'oj')?.url) || OJ_URL)
 
 // ---------- 登入的同學：照自己班的課表 ----------
 // 班級從學校帳號看（src/utils/studentClass.js），課表是部署時從學校課表網站抓的（scripts/fetch-timetable.mjs）

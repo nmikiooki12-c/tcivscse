@@ -125,11 +125,12 @@ service cloud.firestore {
     }
 
     // 網站內容：content/{section}，後台「網站內容」分頁編輯，前台沒有資料時用程式裡的預設內容。
-    //   bell 作息時間、links 常用連結、freshman 新生專區、building 資訊大樓、intro 科系簡介
+    //   bell 作息時間、links 常用連結、freshman 新生專區、building 資訊大樓、intro 科系簡介、
+    //   sig 共學社群頁（lead 說明、modules 三塊、steps 解題系統教學、faq 常見問題）
     // 規則沒辦法逐筆檢查清單裡的每一項，所以限制欄位名稱和清單長度；
     // 網址在前台顯示前會再檢查（只接受 http/https，見 src/utils/safeUrl.js）。
     function contentSection(docId) {
-      return docId in ['bell', 'links', 'freshman', 'building', 'intro'];
+      return docId in ['bell', 'links', 'freshman', 'building', 'intro', 'sig'];
     }
 
     function validList(d, key) {
@@ -137,8 +138,9 @@ service cloud.firestore {
     }
 
     function validContent(d) {
-      return d.keys().hasOnly(['items', 'steps', 'faq', 'lead', 'topics', 'certificates', 'future', 'updatedAt', 'updatedBy'])
+      return d.keys().hasOnly(['items', 'steps', 'faq', 'lead', 'topics', 'certificates', 'future', 'modules', 'updatedAt', 'updatedBy'])
         && validList(d, 'items')
+        && validList(d, 'modules')
         && validList(d, 'steps')
         && validList(d, 'faq')
         && validList(d, 'topics')

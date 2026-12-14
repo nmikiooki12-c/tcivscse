@@ -7,6 +7,10 @@
 // 解題系統的網址：上方導覽列的「解題系統」、共學社群頁都用這個
 export const OJ_URL = 'https://judge.tcivs.org'
 
+// 以下是預設內容：後台「共學社群」分頁改過就用 Firestore 的 content/sig（說明、三塊、教學步驟、常見問題）
+export const SIG_LEAD =
+  '資訊科的 SIG（興趣小組）：一起學、一起解題。解題系統已經可以用了，用科網的帳號（學校 Google 帳號）就能登入；學習資源和共學平台還在準備。'
+
 export const SIG_MODULES = [
   {
     id: 'resources',

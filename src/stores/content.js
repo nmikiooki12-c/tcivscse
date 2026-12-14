@@ -16,6 +16,7 @@ import { defaultOfficers, defaultPhotoFor, portraitOf } from '@/constants/office
 import { links as defaultLinks } from '@/constants/links'
 import { BELL } from '@/constants/schedule'
 import { freshmanSteps, departmentIntro } from '@/constants/about'
+import { SIG_LEAD, SIG_MODULES, OJ_GUIDE } from '@/constants/platforms'
 import { useAuth } from './auth'
 
 /** 沒有 Firebase 設定時為 true：畫面上用示範資料 */
@@ -334,7 +335,25 @@ export const CONTENT_DEFAULTS = {
     topics: departmentIntro.topics,
     certificates: departmentIntro.certificates,
     future: departmentIntro.future
-  }
+  },
+  // 共學社群頁（後台「共學社群」分頁）：頁首說明、三塊（學習資源／共學平台／解題系統）、解題系統教學步驟、常見問題
+  sig: { lead: SIG_LEAD, modules: SIG_MODULES, steps: OJ_GUIDE.steps, faq: OJ_GUIDE.faq }
+}
+
+const SIG_IDS = ['resources', 'community', 'oj']
+/**
+ * 共學社群的每一塊整理成固定格式：id（頁內錨點）、points 一定是陣列（後台存的是用「／」分開的字）。
+ * 網址空白 = 即將推出。
+ */
+export function sigModules(list) {
+  return (list ?? []).map((m, i) => ({
+    ...m,
+    id: m.id || SIG_IDS[i] || `sig-${i + 1}`,
+    tag: m.tag ?? '',
+    lead: m.lead ?? '',
+    url: m.url ?? '',
+    points: Array.isArray(m.points) ? m.points : String(m.points ?? '').split('／').map((p) => p.trim()).filter(Boolean)
+  }))
 }
 
 const contentSource = shared((data, status) => {

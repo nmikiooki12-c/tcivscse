@@ -1,18 +1,22 @@
 <script setup>
 // 共學社群（SIG）/sig：學習資源、共學平台、解題系統（解題系統已上線，另外兩塊即將推出）。
-// 內容在 src/constants/platforms.js（SIG_MODULES）。
-import AppIcon from '@/components/AppIcon.vue'
+// 說明、三塊、教學步驟、常見問題在後台「共學社群」分頁改（content/sig），沒改過就用 src/constants/platforms.js。
+import { computed } from 'vue'
 import PageHero from '@/components/PageHero.vue'
-import { SIG_MODULES, OJ_GUIDE, OJ_URL } from '@/constants/platforms'
+import { OJ_GUIDE, OJ_URL } from '@/constants/platforms'
+import { useSiteContent, sigModules } from '@/stores/content'
 import { safeUrl } from '@/utils/safeUrl'
+
+const { content } = useSiteContent()
+const sig = computed(() => content.value.sig)
+const SIG_MODULES = computed(() => sigModules(sig.value.modules))
+const ojUrl = computed(() => safeUrl(SIG_MODULES.value.find((m) => m.id === 'oj')?.url) || OJ_URL)
 </script>
 
 <template>
   <main class="page">
     <PageHero title="共學社群">
-      <p class="hero-lead">
-        資訊科的 SIG（興趣小組）：一起學、一起解題。<strong>解題系統已經可以用了</strong>，用科網的帳號（學校 Google 帳號）就能登入；學習資源和共學平台還在準備。
-      </p>
+      <p class="hero-lead">{{ sig.lead }}</p>
     </PageHero>
 
     <div class="sheet">
@@ -31,10 +35,10 @@ import { safeUrl } from '@/utils/safeUrl'
       <section id="oj-guide" v-reveal class="section">
         <div class="section-head">
           <h2 class="section-title">解題系統怎麼用<span class="tag num">How to</span></h2>
-          <a :href="OJ_URL" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題</a>
+          <a :href="ojUrl" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題</a>
         </div>
         <ol class="steps">
-          <li v-for="(s, i) in OJ_GUIDE.steps" :key="s.title">
+          <li v-for="(s, i) in sig.steps" :key="i">
             <span class="step-no num">{{ i + 1 }}</span>
             <span class="step-title">{{ s.title }}</span>
             <span class="step-text">{{ s.text }}</span>
@@ -52,7 +56,7 @@ import { safeUrl } from '@/utils/safeUrl'
 
         <h3 class="sub-title">遇到問題</h3>
         <dl class="faq">
-          <template v-for="f in OJ_GUIDE.faq" :key="f.q">
+          <template v-for="(f, i) in sig.faq" :key="i">
             <dt>{{ f.q }}</dt>
             <dd>{{ f.a }}</dd>
           </template>

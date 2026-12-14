@@ -13,6 +13,7 @@ import AdminContent from '@/components/admin/AdminContent.vue'
 import AdminBackup from '@/components/admin/AdminBackup.vue'
 import AdminReports from '@/components/admin/AdminReports.vue'
 import AdminStudents from '@/components/admin/AdminStudents.vue'
+import AdminSig from '@/components/admin/AdminSig.vue'
 import { lastBackup, daysSinceBackup, REMIND_DAYS } from '@/utils/backupReminder'
 
 // 路由守衛（router/index.js）先擋一次；真正的限制在 firestore.rules
@@ -32,6 +33,7 @@ const tabs = computed(() => [
   { key: 'officers', label: '科幹資料', component: AdminOfficers },
   { key: 'teachers', label: '老師', component: AdminTeachers },
   { key: 'content', label: '網站內容', component: AdminContent },
+  { key: 'sig', label: '共學社群', component: AdminSig },
   { key: 'reports', label: '問題回報', component: AdminReports },
   ...(isAdmin.value
     ? [
@@ -67,7 +69,7 @@ const remindBackup = computed(() => isAdmin.value && tab.value.key !== 'backup' 
   <main class="page">
     <PageHero title="後台">
       <p class="hero-lead">
-        你是<strong>{{ roleLabel }}</strong>，可以編輯公告、行事曆、活動紀錄、科幹、老師和網站內容<template v-if="isAdmin">，也可以設定其他人的權限</template>。
+        你是<strong>{{ roleLabel }}</strong>，可以編輯公告、行事曆、活動紀錄、科幹、老師、網站內容和共學社群<template v-if="isAdmin">，也可以設定其他人的權限</template>。
         存檔後網站會馬上更新。
       </p>
       <p class="admin-who">

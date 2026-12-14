@@ -342,6 +342,23 @@ describe('老師介紹與網站內容', () => {
     await assertFails(setDoc(doc(db, 'content', 'links'), content(users.student.uid)))
   })
 
+  it('共學社群頁（content/sig）：科幹可以改三塊、教學和常見問題，學生不行；三塊最多 60 項', async () => {
+    const sig = (uid, overrides = {}) => ({
+      lead: '一起學、一起解題',
+      modules: [{ id: 'oj', label: '解題系統', tag: 'Online Judge', lead: '寫完馬上知道對不對', points: ['線上作答'], url: 'https://judge.tcivs.org' }],
+      steps: [{ title: '打開解題系統', text: '右上角按登入' }],
+      faq: [{ q: '登入不了', a: '換學校帳號' }],
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+      ...overrides
+    })
+    await assertSucceeds(setDoc(doc(dbAs('officer'), 'content', 'sig'), sig(users.officer.uid)))
+    await assertFails(setDoc(doc(dbAs('student'), 'content', 'sig'), sig(users.student.uid)))
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'sig'), sig(users.officer.uid, { modules: Array(61).fill({ label: 'x' }) })))
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'sig'), sig(users.officer.uid, { hack: true })))
+    await assertSucceeds(getDoc(doc(guestDb(), 'content', 'sig')))
+  })
+
   it('訪客不能改網站內容', async () => {
     await assertFails(setDoc(doc(guestDb(), 'content', 'links'), content('nobody')))
   })
