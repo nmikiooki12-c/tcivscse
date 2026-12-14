@@ -1,19 +1,37 @@
 <script setup>
 // 鈴鐺打開的通知面板（手機從底部升起、電腦從右邊滑出來，跟其他面板一樣）。
-// 點一則：標成已讀，有連結就過去。
-import { computed } from 'vue'
+// 點一則：標成已讀，打開看全文（同一個面板換成內文）；有連結的下面有按鈕過去。
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppSheet from '@/components/AppSheet.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useNotifications } from '@/stores/notifications'
 import { KIND_LABEL } from '@/constants/notifications'
 
-defineProps({ open: Boolean })
 const emit = defineEmits(['close'])
 const router = useRouter()
 const { items, unreadCount, isUnread, markRead, markAll } = useNotifications()
 
-const title = computed(() => (unreadCount.value ? `${unreadCount.value} 則還沒讀` : '都讀過了'))
+// 正在看的那一則（null = 清單）
+const current = ref(null)
+const props = defineProps({ open: Boolean })
+watch(
+  () => props.open,
+  (o) => {
+    if (!o) current.value = null
+  }
+)
+
+const kicker = computed(() => (current.value ? KIND_LABEL[current.value.kind] ?? '通知' : '通知'))
+const title = computed(() =>
+  current.value ? current.value.title : unreadCount.value ? `${unreadCount.value} 則還沒讀` : '都讀過了'
+)
+// 新公告併進來的通知只有開頭一段，全文在公告頁
+const isAnnouncement = computed(() => current.value?.kind === 'announcement')
+
+function when(d) {
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
 
 function ago(d) {
   const m = Math.round((Date.now() - d.getTime()) / 60000)
@@ -26,34 +44,56 @@ function ago(d) {
   return `${d.getMonth() + 1}/${d.getDate()}`
 }
 
-function go(n) {
+function openOne(n) {
   markRead(n)
-  // 只走站內路徑（/ 開頭、不是 // 開頭），規則也擋；多一層保險
-  if (typeof n.link === 'string' && /^\/(?![/\\])/.test(n.link)) {
-    emit('close')
-    router.push(n.link)
-  }
+  current.value = n
+}
+
+// 只走站內路徑（/ 開頭、不是 // 開頭），規則也擋；多一層保險
+const safeLink = (l) => typeof l === 'string' && /^\/(?![/\\])/.test(l)
+function go(n) {
+  if (!safeLink(n.link)) return
+  emit('close')
+  router.push(n.link)
 }
 </script>
 
 <template>
-  <AppSheet :open="open" kicker="通知" :title="title" @close="emit('close')">
-    <ul v-if="items.length" class="notifs">
+  <AppSheet :open="open" :kicker="kicker" :title="title" @close="emit('close')">
+    <article v-if="current" :key="current.id" class="notif-full">
+      <p class="notif-meta">
+        <span class="num">{{ when(current.at) }}</span>
+        <span>{{ ago(current.at) }}</span>
+      </p>
+      <p v-if="current.body" class="notif-text">{{ current.body }}{{ isAnnouncement ? '…' : '' }}</p>
+      <p v-else class="notif-text muted">這則通知沒有內文。</p>
+    </article>
+
+    <ul v-else-if="items.length" class="notifs">
       <li v-for="n in items" :key="n.id">
-        <button type="button" class="notif" :class="{ 'is-unread': isUnread(n) }" @click="go(n)">
+        <button type="button" class="notif" :class="{ 'is-unread': isUnread(n) }" @click="openOne(n)">
           <span class="notif-meta">
             <span class="notif-kind">{{ KIND_LABEL[n.kind] ?? '通知' }}</span>
             <span class="notif-time num">{{ ago(n.at) }}</span>
           </span>
           <span class="notif-title">{{ n.title }}</span>
           <span v-if="n.body" class="notif-body">{{ n.body }}</span>
-          <AppIcon v-if="n.link" name="chevron-right" :size="18" class="notif-go" />
+          <AppIcon name="chevron-right" :size="18" class="notif-go" />
         </button>
       </li>
     </ul>
     <p v-else class="empty">最近沒有通知。科學會發的通知和新公告會出現在這裡。</p>
 
-    <template v-if="unreadCount" #actions>
+    <template v-if="current" #actions>
+      <button type="button" class="btn btn--plain btn--sm" @click="current = null">
+        <AppIcon name="chevron-left" :size="16" />全部通知
+      </button>
+      <span class="spacer"></span>
+      <button v-if="safeLink(current.link)" type="button" class="btn btn--sm" @click="go(current)">
+        {{ isAnnouncement ? '看公告全文' : '前往' }}
+      </button>
+    </template>
+    <template v-else-if="unreadCount" #actions>
       <span class="spacer"></span>
       <button type="button" class="btn btn--plain btn--sm" @click="markAll">全部標為已讀</button>
     </template>
@@ -146,6 +186,33 @@ function go(n) {
 }
 .notif:active {
   opacity: 0.6;
+}
+/* 一則的全文：沿用清單的小字（時間）和內文字級，不另外做框 */
+.notif-full {
+  padding: 4px 0 8px;
+  animation: notif-in var(--dur-3) var(--ease-out) both;
+}
+.notif-full .notif-meta {
+  margin: 0 0 14px;
+  color: var(--ink-3);
+}
+.notif-text {
+  margin: 0;
+  color: var(--ink);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@keyframes notif-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notif-full {
+    animation: none;
+  }
 }
 .empty {
   margin: 0;
