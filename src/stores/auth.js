@@ -28,20 +28,30 @@ const state = reactive({
 
 const RANK = { student: 1, officer: 2, admin: 3 }
 
-// 內測只開放資訊科（src/constants/beta.js 的 CSE_ONLY）：真正的限制在 firestore.rules 的 cseOnly()，這裡負責把人登出、說明原因
-const CSE_ONLY_MESSAGE = '內部測試目前只開放資訊科的同學和老師，正式開放後就能登入。'
-function blockedByCseOnly(email, role, teacher) {
-  if (!BETA.CSE_ONLY) return false
-  if (role === 'officer' || role === 'admin') return false
-  if (isCseStudentEmail(email)) return false
-  if (isStaffEmail(email)) return teacher === 'none'
-  return true
+// 內測只開放資訊科（src/constants/beta.js 的 CSE_ONLY），名單在 MEMBERS_UNTIL 凍結。
+// 真正的限制在 firestore.rules 的 cseOnly()，這裡負責把人登出、說明原因和聯絡人
+const contactLine = `有問題請聯絡 ${BETA.CONTACT}。`
+const BLOCK_MESSAGE = {
+  other: `內部測試只開放資訊科，這個帳號目前不能使用。${contactLine}`,
+  late: `內部測試的名單已經確定，這個帳號要等正式開放才能使用。${contactLine}`
 }
-async function kickOut() {
+const toDate = (t) => (t && typeof t.toDate === 'function' ? t.toDate() : null)
+/** 內測期間這個帳號能不能用：false = 可以；'other' = 不是資訊科；'late' = 名單凍結後才第一次登入 */
+function betaBlock(email, data) {
+  if (!BETA.CSE_ONLY) return false
+  const role = data?.role
+  if (role === 'officer' || role === 'admin') return false
+  const created = toDate(data?.createdAt)
+  if (isCseStudentEmail(email) || (isStaffEmail(email) && data?.teacher !== 'none')) {
+    return created && created < BETA.MEMBERS_UNTIL ? false : 'late'
+  }
+  return 'other'
+}
+async function kickOut(reason) {
   unsubscribeUserDoc?.()
   unsubscribeUserDoc = null
   await firebaseSignOut(auth)
-  state.error = CSE_ONLY_MESSAGE
+  state.error = BLOCK_MESSAGE[reason] || BLOCK_MESSAGE.other
 }
 
 let resolveReady
@@ -83,8 +93,9 @@ function watchRole(uid) {
         state.prefs = d.prefs && typeof d.prefs === 'object' ? d.prefs : {}
         if (state.user) state.user.displayName = (typeof d.displayName === 'string' && d.displayName.trim()) || state.user.googleName
         // 老師格式的帳號選了「不是老師」，或科幹被改回學生：內測期間登出
-        if (state.user && blockedByCseOnly(state.user.email, state.role, state.teacher)) {
-          kickOut()
+        const block = state.user && betaBlock(state.user.email, d)
+        if (block) {
+          kickOut(block)
           return resolve()
         }
         resolve()
@@ -136,18 +147,19 @@ export function initAuth() {
       return
     }
 
-    // 內測只開放資訊科：其他科的學生帳號先看是不是科幹／管理員（讀自己的 users 文件），不是就登出
-    if (BETA.CSE_ONLY && !isCseStudentEmail(user.email) && !isStaffEmail(user.email)) {
-      let role = null
+    // 內測只開放資訊科、名單已凍結：先讀自己的 users 文件（規則讓自己一定讀得到），不能用就登出並說明
+    if (BETA.CSE_ONLY) {
+      let data = null
       try {
         const snap = await getDoc(doc(db, 'users', user.uid))
-        role = snap.exists() ? snap.data().role : null
+        data = snap.exists() ? snap.data() : null
       } catch {
-        role = null
+        data = null
       }
-      if (blockedByCseOnly(user.email, role, '')) {
+      const block = betaBlock(user.email, data)
+      if (block) {
         await firebaseSignOut(auth)
-        state.error = CSE_ONLY_MESSAGE
+        state.error = BLOCK_MESSAGE[block]
         return
       }
     }

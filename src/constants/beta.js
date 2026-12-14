@@ -7,10 +7,14 @@
 // CSE_ONLY：內測只開放資訊科（2026-12-14）。學生帳號要是資訊科甲／乙班（u□106xx、u□107xx），
 // 老師／職員格式的帳號要選了是哪位老師（選「不是老師」的會被登出），科幹和管理員不受影響。
 // 其他帳號登入後馬上登出，已經登入的下次開網站也會被登出。firestore.rules 的 cseOnly() 要一起改。
+// MEMBERS_UNTIL：內測名單在這個時間凍結（2026-12-14 18:40），之後才第一次登入的帳號（沒有 users 文件或 createdAt 比這晚）不能用。
+// 被擋的人畫面會顯示 CONTACT 聯絡資訊。firestore.rules 的 betaMembersUntil() 要一樣。
 // 正式開放時：這裡改成 false，firestore.rules 的 cseOnly() 改成 return false，push 到 main。
 export const BETA = {
   ENABLED: true,
   CSE_ONLY: true,
+  MEMBERS_UNTIL: new Date('2026-12-14T18:40:00+08:00'),
+  CONTACT: 'u410631@tcivs.tc.edu.tw',
   START: new Date('2026-12-14T08:00:00+08:00'),
   END: new Date('2026-12-16T16:00:00+08:00'),
   AFTER_END: 'closed'

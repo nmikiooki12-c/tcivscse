@@ -50,6 +50,8 @@ function dbAs(name) {
 const guestDb = () => testEnv.unauthenticatedContext().firestore()
 
 const now = () => Timestamp.now()
+// 內測名單在 2026-12-14 18:40 凍結（firestore.rules 的 betaMembersUntil）：測試用的帳號都當成之前就登入過
+const joinedEarly = () => Timestamp.fromDate(new Date('2026-12-01T00:00:00+08:00'))
 
 function announcement(overrides = {}) {
   return {
@@ -87,15 +89,17 @@ beforeEach(async () => {
         email: u.token.email,
         displayName: key,
         role: u.role,
-        createdAt: now()
+        createdAt: joinedEarly()
       })
     }
+    // 名單凍結前就登入過的資訊科學生
+    await setDoc(doc(db, 'users', users.pupil.uid), { email: users.pupil.token.email, displayName: 'pupil', role: 'student', createdAt: joinedEarly() })
     // 校外帳號就算有人偷塞 admin 文件，也不能有任何權限
     await setDoc(doc(db, 'users', users.outsider.uid), {
       email: users.outsider.token.email,
       displayName: 'outsider',
       role: 'admin',
-      createdAt: now()
+      createdAt: joinedEarly()
     })
     await setDoc(doc(db, 'announcements', 'public1'), announcement({ audience: 'public' }))
     await setDoc(doc(db, 'announcements', 'school1'), announcement({ audience: 'school' }))
@@ -157,9 +161,10 @@ describe('訪客', () => {
 })
 
 describe('第一次登入建立 users 文件', () => {
-  it('學校帳號可以建立自己的文件，role 是 student', async () => {
+  // 內測名單凍結期間（firestore.rules 的 cseOnly()）新帳號一律建不了；正式開放時改回 assertSucceeds
+  it('內測名單凍結期間，新帳號不能建立自己的文件', async () => {
     const db = dbAs('newbie')
-    await assertSucceeds(
+    await assertFails(
       setDoc(doc(db, 'users', 'newbie1'), {
         email: 'newbie1@tcivs.tc.edu.tw',
         displayName: '新同學',
@@ -808,7 +813,7 @@ describe('老師帳號：我是哪位老師（users/{uid}.teacher）', () => {
       const db = ctx.firestore()
       for (const key of ['pupil', 'teacher']) {
         const u = users[key]
-        await setDoc(doc(db, 'users', u.uid), { email: u.token.email, displayName: key, role: 'student', createdAt: now() })
+        await setDoc(doc(db, 'users', u.uid), { email: u.token.email, displayName: key, role: 'student', createdAt: joinedEarly() })
       }
     })
   })
@@ -876,11 +881,26 @@ describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
 describe('內測只開放資訊科（cseOnly）', () => {
   const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp() })
 
-  it('資訊科學生可以建立 users 文件、看校內公告、送回報、記彩蛋', async () => {
+  it('名單凍結前登入過的資訊科學生可以看校內公告、記彩蛋', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users', 'csepupil1'), { email: users.csePupil.token.email, displayName: 'x', role: 'student', createdAt: joinedEarly() })
+    })
     const db = dbAs('csePupil')
-    await assertSucceeds(setDoc(doc(db, 'users', 'csepupil1'), newUser('csePupil')))
     await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
     await assertSucceeds(setDoc(doc(db, 'users', 'csepupil1', 'eggs', 'snake'), { at: serverTimestamp() }))
+  })
+
+  it('名單凍結後才第一次登入的資訊科學生：建不了帳號、看不到校內內容', async () => {
+    const db = dbAs('csePupil')
+    await assertFails(setDoc(doc(db, 'users', 'csepupil1'), newUser('csePupil')))
+    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
+    // 就算文件存在，建立時間在凍結之後也不算
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users', 'csepupil1'), { email: users.csePupil.token.email, displayName: 'x', role: 'student', createdAt: Timestamp.fromDate(new Date('2026-12-14T19:00:00+08:00')) })
+    })
+    await assertSucceeds(getDoc(doc(db, 'users', 'csepupil1')))
+    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
+    await assertFails(setDoc(doc(db, 'users', 'csepupil1', 'eggs', 'snake'), { at: serverTimestamp() }))
   })
 
   it('其他科學生：建不了 users 文件、看不到校內公告和科費、不能送回報和記彩蛋', async () => {
@@ -898,7 +918,7 @@ describe('內測只開放資訊科（cseOnly）', () => {
 
   it('以前登入過的其他科學生：讀得到自己的文件（網站才知道要登出），但不能改、也看不到校內內容', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'users', 'otherpupil1'), { email: users.otherPupil.token.email, displayName: 'x', role: 'student', createdAt: now() })
+      await setDoc(doc(ctx.firestore(), 'users', 'otherpupil1'), { email: users.otherPupil.token.email, displayName: 'x', role: 'student', createdAt: joinedEarly() })
     })
     const db = dbAs('otherPupil')
     await assertSucceeds(getDoc(doc(db, 'users', 'otherpupil1')))
@@ -909,16 +929,18 @@ describe('內測只開放資訊科（cseOnly）', () => {
 
   it('其他科的科幹不受影響', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'users', 'otherpupil1'), { email: users.otherPupil.token.email, displayName: 'x', role: 'officer', createdAt: now() })
+      await setDoc(doc(ctx.firestore(), 'users', 'otherpupil1'), { email: users.otherPupil.token.email, displayName: 'x', role: 'officer', createdAt: joinedEarly() })
     })
     const db = dbAs('otherPupil')
     await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
     await assertSucceeds(setDoc(doc(db, 'announcements', 'x'), announcement({ authorUid: 'otherpupil1' })))
   })
 
-  it('老師格式的帳號：還沒選或選了老師可以用，選「不是老師」就擋', async () => {
+  it('老師格式的帳號：凍結前登入過、還沒選或選了老師可以用，選「不是老師」就擋', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users', 'teacher1'), { email: users.teacher.token.email, displayName: 't', role: 'student', createdAt: joinedEarly() })
+    })
     const db = dbAs('teacher')
-    await assertSucceeds(setDoc(doc(db, 'users', 'teacher1'), newUser('teacher')))
     await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
     await assertSucceeds(updateDoc(doc(db, 'users', 'teacher1'), { teacher: '林居利' }))
     await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
@@ -927,5 +949,9 @@ describe('內測只開放資訊科（cseOnly）', () => {
     })
     await assertFails(getDoc(doc(db, 'announcements', 'school1')))
     await assertSucceeds(getDoc(doc(db, 'users', 'teacher1')))
+  })
+
+  it('沒登入過的老師帳號也建不了帳號', async () => {
+    await assertFails(setDoc(doc(dbAs('teacher'), 'users', 'teacher1'), newUser('teacher')))
   })
 })

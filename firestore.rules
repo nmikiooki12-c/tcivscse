@@ -37,13 +37,22 @@ service cloud.firestore {
       return exists(myUserPath()) ? get(myUserPath()).data.get('teacher', '') : '';
     }
 
-    // 校內成員。內測期間（cseOnly）只算：資訊科學生、還沒選或選了是哪位老師的老師／職員帳號、科幹和管理員
+    // 內測名單在這個時間凍結（2026-12-14 18:40 台灣時間），跟 src/constants/beta.js 的 MEMBERS_UNTIL 一樣
+    function betaMembersUntil() {
+      return timestamp.value(1797244800000);
+    }
+
+    function joinedBeforeFreeze() {
+      return exists(myUserPath()) && get(myUserPath()).data.createdAt < betaMembersUntil();
+    }
+
+    // 校內成員。內測期間（cseOnly）只算：科幹和管理員，以及名單凍結前就登入過的
+    // 資訊科學生、老師／職員帳號（選「不是老師」的不算）
     function isSchool() {
       return isSchoolAccount()
         && (!cseOnly()
-            || isCseStudent()
-            || (isStaff() && myTeacherChoice() != 'none')
-            || myRole() in ['officer', 'admin']);
+            || myRole() in ['officer', 'admin']
+            || ((isCseStudent() || (isStaff() && myTeacherChoice() != 'none')) && joinedBeforeFreeze()));
     }
 
     // 老師／職員：學校帳號但不是學生格式（學生是 u＋數字開頭，見 src/utils/studentClass.js 的 isStaffEmail）。
