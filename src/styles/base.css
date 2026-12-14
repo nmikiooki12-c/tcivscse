@@ -65,6 +65,9 @@
    * 和 icon 的方頭線條是同一家：像排版用的方框，不像預設元件 */
   --radius-ctl: 8px;
   --radius-tag: 4px;
+  /* 給 CSS 用的 icon（跟 src/components/AppIcon.vue 同樣的線條） */
+  --ico-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5'/%3E%3C/svg%3E");
+  --ico-external: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='square'%3E%3Cpath d='M7 17 17 7M9 7h8v8'/%3E%3C/svg%3E");
 
   --nav-space: 0px; /* 底部導覽列佔掉的高度（只有觸控手機才有） */
   --topnav-h: 56px; /* 上方導覽列 */
@@ -490,10 +493,22 @@ button {
   font-weight: 700;
   color: var(--ink);
 }
+/* 後面的箭頭：跟 AppIcon 的 arrow-right 同一個形狀（方頭線條），用遮罩畫，顏色跟著字 */
 .section-link::after {
-  content: ' →';
+  content: '';
   display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-left: 0.3em;
+  vertical-align: -0.14em;
+  background: currentColor;
+  -webkit-mask: var(--ico-arrow) center / contain no-repeat;
+  mask: var(--ico-arrow) center / contain no-repeat;
   transition: transform var(--dur-2) var(--ease-out);
+}
+.section-link[target='_blank']::after {
+  -webkit-mask-image: var(--ico-external);
+  mask-image: var(--ico-external);
 }
 .section-link:hover::after {
   transform: translateX(4px);

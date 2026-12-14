@@ -49,7 +49,7 @@ const site = [
 
       <div class="bottom">
         <span>© {{ year }} 台中高工資訊科科學會<template v-if="isDemo">・目前顯示示範資料（尚未設定 Firebase）</template></span>
-        <a href="#" @click.prevent="toTop">回到頂端 ↑</a>
+        <a href="#" @click.prevent="toTop">回到頂端<AppIcon name="arrow-up" :size="13" class="go-ico" /></a>
       </div>
     </div>
   </footer>
