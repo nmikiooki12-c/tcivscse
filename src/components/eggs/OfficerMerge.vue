@@ -17,21 +17,21 @@ const H = 560
 const DANGER = 96 // 虛線的高度：球的頂端停在這條線上面太久就結束
 const MAX_LEVELS = 11
 const BEST_KEY = 'egg-merge-best'
-// 個別照片在球裡的放大倍數（預設 2.15，臉才不會太小）。有人的照片看起來太大，在這裡調小。
-const PHOTO_ZOOM = { 曾子瑜: 1.7 }
+// 個別科幹的球調小（乘上這個倍數），但一定比前一級大一點，合成起來還是越來越大
+const BALL_SCALE = { 曾子瑜: 0.85 }
 
 // 合成順序：本屆科幹倒過來（最後一位最小），最多 11 級
 const levels = computed(() => {
   const list = props.officers.slice(0, MAX_LEVELS).reverse()
   const n = list.length
-  return list.map((o, i) => ({
-    name: o.name,
-    position: o.position,
-    photo: o.photo,
+  let prevR = 0
+  return list.map((o, i) => {
     // 半徑從 16 長到大約棋盤寬度的 1/4，越後面長得越快（像水果一樣越大越難合）
-    r: Math.round(16 + (n > 1 ? Math.pow(i / (n - 1), 1.25) : 0) * 88),
-    points: ((i + 1) * (i + 2)) / 2
-  }))
+    const base = 16 + (n > 1 ? Math.pow(i / (n - 1), 1.25) : 0) * 88
+    const r = Math.round(Math.max(prevR + 2, base * (BALL_SCALE[o.name] ?? 1)))
+    prevR = r
+    return { name: o.name, position: o.position, photo: o.photo, r, points: ((i + 1) * (i + 2)) / 2 }
+  })
 })
 const dropLevels = computed(() => Math.min(5, Math.max(1, levels.value.length - 2)))
 
@@ -228,11 +228,9 @@ function drawBall(ctx, x, y, level, s = 1, alpha = 1) {
   if (img && img.complete && img.naturalWidth) {
     ctx.save()
     ctx.clip()
-    // 照片裁成圓形，稍微放大一點，臉才不會太小；調小的照片貼齊球的下緣，肩膀不會懸空
-    const zoom = PHOTO_ZOOM[l.name] ?? 2.15
-    const side = r * zoom
-    const top = zoom < 2.15 ? y + r * 1.02 - side : y - side / 2 + r * 0.08
-    ctx.drawImage(img, x - side / 2, top, side, side)
+    // 照片裁成圓形，稍微放大一點，臉才不會太小
+    const side = r * 2.15
+    ctx.drawImage(img, x - side / 2, y - side / 2 + r * 0.08, side, side)
     ctx.restore()
   } else {
     ctx.fillStyle = colors.ink
