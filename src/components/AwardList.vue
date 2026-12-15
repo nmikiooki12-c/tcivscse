@@ -1,6 +1,7 @@
 <script setup>
 // 競賽成績的緊湊列表：一列一筆（前欄｜名字＋指導老師｜比賽學校或賽別｜名次）。
-// rows：[{ key, lead, name, teacher, place, rank, top, year, work }]（work：作品題目，科展用，寫在名字上面）
+// rows：[{ key, lead, name, teacher, place, rank, top, near, year, work }]
+// top：前三名（全國性的比賽）用紫色；near：分區賽前三名用黑色（比一般的灰色明顯，但跟紫色分得開）（work：作品題目，科展用，寫在名字上面）
 // foldBefore：年份（民國）比它早的收進「更早的 N 筆」，點開才顯示。
 import { computed, ref } from 'vue'
 
@@ -19,7 +20,7 @@ const shown = computed(() => (open.value ? props.rows : recent.value))
 <template>
   <div class="award-list" :class="{ 'is-big': big }">
     <ul class="ar-rows">
-      <li v-for="r in shown" :key="r.key" class="ar" :class="{ 'is-top': r.top, 'has-work': r.work }">
+      <li v-for="r in shown" :key="r.key" class="ar" :class="{ 'is-top': r.top, 'is-near': r.near, 'has-work': r.work }">
         <span class="ar-lead num">{{ r.lead }}</span>
         <span class="ar-main">
           <span v-if="r.work" class="ar-work">{{ r.work }}</span>
@@ -132,6 +133,11 @@ const shown = computed(() => (open.value ? props.rows : recent.value))
 /* 前三名：名次和名字左邊的細線都用科色，一眼看出好成績 */
 .is-top .ar-rank {
   color: var(--brand);
+}
+.is-near .ar-rank,
+.is-near .ar-lead {
+  color: var(--ink);
+  font-weight: 700;
 }
 .is-top .ar-lead {
   color: var(--brand);

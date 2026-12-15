@@ -10,6 +10,7 @@ import {
   CRAFT_CATEGORIES,
   skillResults,
   SKILL_CATEGORIES,
+  TEAM_CATEGORIES,
   scienceFairResults,
   COMPETITION_SOURCES
 } from '@/constants/competitions'
@@ -91,15 +92,28 @@ const skillByCat = computed(() =>
           .map((e) => ({ ...e, edition: r.edition, year: r.year, stage: r.stage }))
       )
       const national = rows.filter((r) => r.stage === 'national').length
-      const list = rows.map((r, i) => ({
+      // 兩人一組的職類：同一屆、同一賽別、同一個成績合成一列
+      const teams = []
+      for (const r of rows) {
+        const same = TEAM_CATEGORIES.includes(c.id)
+          ? teams.find((t) => t.edition === r.edition && t.stage === r.stage && t.rank === r.rank)
+          : null
+        if (same) {
+          same.names.push(r.name)
+          if (!same.teacher) same.teacher = r.teacher
+        } else teams.push({ ...r, names: [r.name] })
+      }
+      const list = teams.map((r, i) => ({
         key: `${r.edition}-${r.stage}-${r.name}-${i}`,
         lead: r.year,
         year: r.year,
-        name: r.name,
+        name: r.names.join('、'),
         teacher: r.teacher,
         place: `第 ${r.edition} 屆・${r.stage === 'national' ? '全國賽' : '分區賽'}`,
         rank: r.rank,
-        top: isTop(r.rank) && r.stage === 'national'
+        // 前三名：全國賽紫色、分區賽黑色
+        top: isTop(r.rank) && r.stage === 'national',
+        near: isTop(r.rank) && r.stage !== 'national'
       }))
       return { ...c, rows, list, national }
     })
@@ -186,6 +200,10 @@ const skillCounts = computed(() => {
         <p class="panel-lead">
           勞動部主辦。每年四月先比<b>分區賽</b>，各職類前五名晉級八月的<b>全國賽</b>，全國賽前三名可以參加國手選拔。
         </p>
+        <p class="rank-key">
+          <span class="key key--top">紫色</span>全國賽前三名
+          <span class="key key--near">黑色</span>分區賽前三名
+        </p>
         <div class="chips" role="group" aria-label="職類">
           <button type="button" class="chip" :aria-pressed="cat === 'all'" @click="setCat('all')">全部</button>
           <button
@@ -261,6 +279,27 @@ const skillCounts = computed(() => {
 }
 .chips {
   margin-top: 20px;
+}
+.rank-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  margin-top: 10px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.key {
+  font-weight: 800;
+}
+.key--near {
+  margin-left: 12px;
+}
+.key--top {
+  color: var(--brand);
+}
+.key--near {
+  color: var(--ink);
 }
 .chip-n {
   font-family: var(--font-mono);

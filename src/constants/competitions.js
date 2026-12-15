@@ -221,9 +221,18 @@ export const SKILL_CATEGORIES = [
   { id: 'robot', name: '機器人系統整合', aka: '機器人' }
 ]
 
+export const TEAM_CATEGORIES = ['security']
+
 // stage：'national'（全國賽／決賽）或 'regional'（分區賽／初賽）
 // rank：1–5 是名次，'佳作'、'優勝' 照官網
+// 網路安全是兩人一組：同一屆、同一賽別、同一個成績的兩個人就是同一組，頁面上合成一列（TEAM_CATEGORIES）
 export const skillResults = [
+  {
+    edition: 56,
+    year: 115,
+    stage: 'national',
+    entries: [{ category: 'security', name: '范揚健', rank: 1 }]
+  },
   {
     edition: 56,
     year: 115,
@@ -232,7 +241,6 @@ export const skillResults = [
       { category: 'mobile', name: '蔡文諺', rank: 2 },
       { category: 'mobile', name: '洪舜乙', rank: 3 },
       { category: 'mobile', name: '黃宥忻', rank: 4 },
-      { category: 'security', name: '范揚健', rank: 1 },
       { category: 'security', name: '陳子弘', rank: 3 },
       { category: 'security', name: '林子誠', rank: 3 }
     ]
