@@ -213,11 +213,22 @@ service cloud.firestore {
 
     // 網站內容：content/{section}，後台「網站內容」分頁編輯，前台沒有資料時用程式裡的預設內容。
     //   bell 作息時間、links 常用連結、freshman 新生專區、building 資訊大樓、intro 科系簡介、
-    //   sig 共學社群頁（lead 說明、modules 三塊、steps 解題系統教學、faq 常見問題）
+    //   sig 共學社群頁（lead 說明、modules 三塊、steps 解題系統教學、faq 常見問題）、awards 競賽成績
     // 規則沒辦法逐筆檢查清單裡的每一項，所以限制欄位名稱和清單長度；
     // 網址在前台顯示前會再檢查（只接受 http/https，見 src/utils/safeUrl.js）。
     function contentSection(docId) {
-      return docId in ['bell', 'links', 'freshman', 'building', 'intro', 'sig'];
+      return docId in ['bell', 'links', 'freshman', 'building', 'intro', 'sig', 'awards'];
+    }
+
+    // 競賽成績（content/awards，後台「競賽成績」分頁）：三張一列一個人的清單。
+    // 前台只用文字顯示（不當網址、不當 HTML），所以這裡只限制欄位名稱和清單長度。
+    function validAwards(d) {
+      return d.keys().hasOnly(['craft', 'skills', 'fair', 'updatedAt', 'updatedBy'])
+        && d.get('craft', []) is list && d.get('craft', []).size() <= 300
+        && d.get('skills', []) is list && d.get('skills', []).size() <= 600
+        && d.get('fair', []) is list && d.get('fair', []).size() <= 40
+        && d.updatedAt == request.time
+        && d.updatedBy == request.auth.uid;
     }
 
     function validList(d, key) {
@@ -358,7 +369,9 @@ service cloud.firestore {
 
     match /content/{docId} {
       allow read: if true;
-      allow create, update: if contentSection(docId) && isOfficer() && validContent(request.resource.data);
+      allow create, update: if contentSection(docId) && isOfficer()
+        && ((docId == 'awards' && validAwards(request.resource.data))
+          || (docId != 'awards' && validContent(request.resource.data)));
       // 刪掉就會回到程式裡的預設內容（後台的「恢復預設」）
       allow delete: if contentSection(docId) && isOfficer();
     }

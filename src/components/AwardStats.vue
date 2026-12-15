@@ -1,56 +1,56 @@
 <script setup>
-// 競賽成績頁最上面的統計：先講結論的大數字，下面每個職類一條堆疊長條（長度＝得獎人次，顏色＝名次）。
-// 進場時數字往上數、長條從左長出來；有開「減少動態效果」就直接顯示結果。
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+// 競賽成績分頁最上面的統計：三個算出來的數字（比例、次數、中位數…），下面一張圖。
+//   kpis：[{ label, value, unit, prefix?, note?, accent? }]（accent 的數字用紫色）
+//   dist：名次分布，一列一個職類 [{ label, total, side, segs: [{ kind, n }] }]，每段寬度＝占這一列的百分比
+//   columns：每一屆一組直條 [{ label, sub, values: [n, n] }]，values 的順序跟 legend 一樣
+// 進到畫面時數字從 0 數上去、長條長出來；「減少動態效果」時直接顯示。
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { reducedMotion } from '@/utils/motion'
 
 const props = defineProps({
-  // [{ label, value, unit }]
-  numbers: { type: Array, required: true },
-  // [{ label, segs: [{ kind, n }] }]，kind 對應 legend
-  bars: { type: Array, required: true },
-  // [{ kind, label }]
-  legend: { type: Array, required: true },
+  kpis: { type: Array, required: true },
+  title: { type: String, default: '' },
+  dist: { type: Array, default: null },
+  columns: { type: Array, default: null },
+  legend: { type: Array, default: () => [] },
+  axis: { type: String, default: '' },
   caption: { type: String, default: '' }
 })
 
-const max = computed(() => Math.max(1, ...props.bars.map((b) => b.segs.reduce((s, x) => s + x.n, 0))))
-const rows = computed(() =>
-  props.bars.map((b) => {
-    const total = b.segs.reduce((s, x) => s + x.n, 0)
-    return { ...b, total, width: (total / max.value) * 100, segs: b.segs.filter((s) => s.n > 0) }
-  })
-)
-
 const root = ref(null)
 const shown = ref(false)
-const counts = ref(props.numbers.map(() => 0))
+const shownValues = ref(props.kpis.map(() => 0))
 let io = null
 let raf = 0
 
-function play() {
-  shown.value = true
+function countUp() {
+  const target = props.kpis.map((k) => Number(k.value) || 0)
   if (reducedMotion()) {
-    counts.value = props.numbers.map((n) => n.value)
+    shownValues.value = target
     return
   }
-  const start = performance.now()
+  const t0 = performance.now()
   const step = (t) => {
-    const p = Math.min(1, (t - start) / 900)
+    const p = Math.min(1, (t - t0) / 900)
     const e = 1 - Math.pow(1 - p, 3)
-    counts.value = props.numbers.map((n) => Math.round(n.value * e))
+    shownValues.value = target.map((v) => (Number.isInteger(v) ? Math.round(v * e) : Math.round(v * e * 10) / 10))
     if (p < 1) raf = requestAnimationFrame(step)
   }
   raf = requestAnimationFrame(step)
 }
 
 onMounted(() => {
-  if (!('IntersectionObserver' in window)) return play()
+  if (!('IntersectionObserver' in window) || reducedMotion()) {
+    shown.value = true
+    countUp()
+    return
+  }
   io = new IntersectionObserver(
-    (es) => {
-      if (es.some((e) => e.isIntersecting)) {
+    (list) => {
+      if (list.some((e) => e.isIntersecting)) {
+        shown.value = true
+        countUp()
         io.disconnect()
-        play()
       }
     },
     { threshold: 0.25 }
@@ -61,206 +61,383 @@ onBeforeUnmount(() => {
   io?.disconnect()
   cancelAnimationFrame(raf)
 })
+// 後台改了資料，數字直接換成新的
+watch(
+  () => props.kpis.map((k) => k.value).join(),
+  () => {
+    if (shown.value) shownValues.value = props.kpis.map((k) => Number(k.value) || 0)
+  }
+)
+
+const rows = computed(() =>
+  (props.dist ?? []).map((r) => {
+    const total = r.segs.reduce((s, x) => s + x.n, 0) || 1
+    return { ...r, segs: r.segs.filter((s) => s.n).map((s) => ({ ...s, p: Math.round((s.n / total) * 100) })) }
+  })
+)
+const colMax = computed(() => Math.max(1, ...(props.columns ?? []).flatMap((c) => c.values)))
+const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? ''
 </script>
 
 <template>
-  <section ref="root" class="stats" :class="{ 'is-shown': shown }">
-    <dl class="stats-nums">
-      <div v-for="(n, i) in numbers" :key="n.label" class="stats-num">
-        <dt>{{ n.label }}</dt>
-        <dd class="num">
-          <span class="stats-big">{{ counts[i] }}</span><span class="stats-unit">{{ n.unit }}</span>
+  <div ref="root" class="stats" :class="{ 'is-in': shown }">
+    <dl class="kpis">
+      <div v-for="(k, i) in kpis" :key="k.label" class="kpi" :class="{ 'kpi--accent': k.accent }">
+        <dt class="kpi-label">{{ k.label }}</dt>
+        <dd class="kpi-value">
+          <span v-if="k.prefix" class="kpi-unit">{{ k.prefix }}</span>
+          <span class="num">{{ shownValues[i] }}</span>
+          <span class="kpi-unit">{{ k.unit }}</span>
         </dd>
+        <dd v-if="k.note" class="kpi-note">{{ k.note }}</dd>
       </div>
     </dl>
 
-    <ul class="stats-bars" role="list">
-      <li
-        v-for="(r, i) in rows"
-        :key="r.label"
-        class="stats-row"
-        :style="{ '--i': i }"
-        :aria-label="`${r.label}：${r.segs.map((s) => `${legend.find((l) => l.kind === s.kind)?.label} ${s.n}`).join('、')}`"
-      >
-        <span class="stats-label">{{ r.label }}</span>
-        <span class="stats-track">
-          <span class="stats-fill" :style="{ width: r.width + '%' }">
-            <span
-              v-for="s in r.segs"
-              :key="s.kind"
-              class="stats-seg"
-              :class="`seg--${s.kind}`"
-              :style="{ flexGrow: s.n }"
-            />
-          </span>
-        </span>
-        <span class="stats-total num">{{ r.total }}</span>
-      </li>
-    </ul>
+    <figure class="chart">
+      <figcaption v-if="title" class="chart-title">{{ title }}</figcaption>
 
-    <p class="stats-legend">
-      <span v-for="l in legend" :key="l.kind" class="stats-key">
-        <span class="stats-dot" :class="`seg--${l.kind}`" />{{ l.label }}
-      </span>
-      <span v-if="caption" class="stats-caption">{{ caption }}</span>
-    </p>
-  </section>
+      <!-- 名次分布：每一段是百分比 -->
+      <div v-if="rows.length" class="dist">
+        <div v-for="r in rows" :key="r.label" class="dist-row">
+          <p class="dist-label">
+            {{ r.label }}<span class="dist-total num">{{ r.total }} 人次</span>
+          </p>
+          <div class="dist-bar" role="img" :aria-label="`${r.label}：` + r.segs.map((s) => `${segLabel(s.kind)} ${s.p}%`).join('、')">
+            <span
+              v-for="(s, j) in r.segs"
+              :key="s.kind"
+              class="seg"
+              :class="`seg--${s.kind}`"
+              :style="{ flexGrow: s.n, '--d': `${j * 70}ms` }"
+              :title="`${segLabel(s.kind)}：${s.n} 人次（${s.p}%）`"
+            >
+              <i v-if="s.p >= 9" class="seg-p num">{{ s.p }}%</i>
+            </span>
+          </div>
+          <p class="dist-side num">{{ r.side }}</p>
+        </div>
+      </div>
+
+      <!-- 每一屆的直條 -->
+      <div v-if="columns?.length" class="cols" role="img" :aria-label="title">
+        <div v-for="(c, i) in columns" :key="c.label" class="col-group">
+          <div class="col-bars">
+            <span
+              v-for="(v, j) in c.values"
+              :key="j"
+              class="col"
+              :class="`col--${legend[j]?.kind}`"
+              :style="{ height: `${(v / colMax) * 100}%`, '--d': `${i * 60 + j * 30}ms` }"
+              :title="`第 ${c.label} 屆${legend[j]?.label ?? ''}：${v} 人次`"
+            >
+              <i class="col-v num">{{ v }}</i>
+            </span>
+          </div>
+          <span class="col-label num">{{ c.label }}</span>
+          <span class="col-sub num">{{ c.sub }}</span>
+        </div>
+      </div>
+      <p v-if="axis" class="axis num">{{ axis }}</p>
+
+      <ul v-if="legend.length" class="legend">
+        <li v-for="l in legend" :key="l.kind"><i class="key" :class="[`seg--${l.kind}`, `col--${l.kind}`]"></i>{{ l.label }}</li>
+      </ul>
+      <p v-if="caption" class="caption">{{ caption }}</p>
+    </figure>
+  </div>
 </template>
 
 <style scoped>
 .stats {
-  margin: 20px 0 28px;
-  padding: 22px 0 18px;
+  margin-top: 20px;
   border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--line);
 }
-.stats-nums {
+
+/* ---------- 三個數字 ---------- */
+.kpis {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0 0 22px;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
 }
-.stats-num dt {
-  font-size: 13px;
-  color: var(--ink-2);
+.kpi {
+  padding: 16px 16px 18px;
+  border-left: 1px solid var(--line);
 }
-.stats-num dd {
-  margin: 4px 0 0;
+.kpi:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.kpi-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.kpi-value {
+  margin: 6px 0 0;
   display: flex;
   align-items: baseline;
   gap: 4px;
-}
-.stats-big {
-  font-family: 'Space Grotesk', var(--font-sans, sans-serif);
-  font-size: clamp(34px, 6vw, 54px);
-  font-weight: 700;
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
-.stats-num:first-child .stats-big {
-  background: linear-gradient(120deg, var(--brand) 10%, var(--brand-light));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.kpi--accent .kpi-value {
+  color: var(--brand);
 }
-.stats-unit {
-  font-size: 14px;
+.kpi-unit {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--ink-2);
 }
-
-.stats-bars {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
+.kpi-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ink-3);
 }
-.stats-row {
+
+/* ---------- 圖 ---------- */
+.chart {
+  margin: 0;
+  padding: 18px 0 4px;
+  border-top: 1px solid var(--line);
+}
+.chart-title {
+  margin-bottom: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 名次分布 */
+.dist {
   display: grid;
-  grid-template-columns: 8.5em 1fr 2.2em;
+  gap: 14px;
+}
+.dist-row {
+  display: grid;
+  grid-template-columns: 9.5em 1fr 7.5em;
   align-items: center;
   gap: 12px;
 }
-.stats-label {
+.dist-label {
+  margin: 0;
   font-size: 14px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--ink);
 }
-.stats-total {
+.dist-total {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.dist-side {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
   text-align: right;
-  font-weight: 700;
-  font-size: 14px;
 }
-.stats-track {
-  height: 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--line), transparent 30%);
-  overflow: hidden;
-}
-.stats-fill {
+.dist-bar {
   display: flex;
-  height: 100%;
   gap: 2px;
-  border-radius: 999px;
-  overflow: hidden;
+  height: 30px;
+}
+.seg {
+  position: relative;
+  flex-basis: 0;
+  min-width: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 0.9s var(--ease-out) calc(var(--i) * 70ms);
+  transition: transform 0.7s var(--ease-out) var(--d, 0ms);
 }
-.is-shown .stats-fill {
-  transform: none;
+.is-in .seg {
+  transform: scaleX(1);
 }
-.stats-seg {
-  display: block;
-  min-width: 3px;
-  flex-basis: 0;
+.seg-p {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bg);
+  opacity: 0;
+  transition: opacity var(--dur-2, 0.3s) var(--ease-out) calc(var(--d, 0ms) + 0.4s);
 }
-
-/* 名次的顏色：紫色＝最好的成績、黑色＝分區賽前三、灰色＝其他得獎 */
-.seg--gold {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--brand), var(--ink) 30%), var(--brand));
+.is-in .seg-p {
+  opacity: 1;
+}
+.seg--first {
+  background: linear-gradient(135deg, var(--brand-light), var(--brand) 55%);
+}
+.seg--first .seg-p,
+.seg--top .seg-p {
+  color: var(--on-brand);
 }
 .seg--top {
-  background: linear-gradient(90deg, var(--brand), var(--brand-light));
+  background: color-mix(in srgb, var(--brand) 62%, var(--bg));
 }
-.seg--soft {
-  background: linear-gradient(90deg, var(--brand-light), color-mix(in srgb, var(--brand-light), transparent 45%));
+.seg--mid {
+  background: var(--ink);
 }
-.seg--near {
-  background: linear-gradient(90deg, var(--ink), var(--ink-2));
+.seg--low {
+  background: var(--ink-3);
 }
-.seg--rest {
-  background: color-mix(in srgb, var(--ink-3), transparent 50%);
+.seg--other {
+  background: var(--line-strong);
+}
+.seg--other .seg-p {
+  color: var(--ink-2);
 }
 
-.stats-legend {
+/* 每一屆的直條 */
+.cols {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  height: 200px;
+  padding-top: 18px;
+}
+.col-group {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  min-width: 0;
+}
+.col-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  border-bottom: 1px solid var(--ink);
+}
+.col {
+  position: relative;
+  width: min(22px, 42%);
+  min-height: 2px;
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.7s var(--ease-out) var(--d, 0ms);
+}
+.is-in .col {
+  transform: scaleY(1);
+}
+.col-v {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translate(-50%, -3px);
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.col--national {
+  background: linear-gradient(180deg, var(--brand-light), var(--brand) 70%);
+}
+.col--national .col-v {
+  color: var(--brand);
+}
+.col--regional {
+  background: var(--ink-3);
+}
+.col-label {
+  margin-top: 6px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--ink);
+}
+.col-sub {
+  font-size: 11px;
+  text-align: center;
+  color: var(--ink-3);
+}
+.axis {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.legend {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
   margin: 16px 0 0;
-  font-size: 13px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
   color: var(--ink-2);
 }
-.stats-key {
-  display: inline-flex;
+.legend li {
+  display: flex;
   align-items: center;
   gap: 6px;
 }
-.stats-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
+.key {
+  width: 12px;
+  height: 12px;
 }
-.stats-caption {
-  margin-left: auto;
+.caption {
+  margin: 8px 0 0;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
-@media (max-width: 600px) {
-  .stats-row {
-    grid-template-columns: 6.5em 1fr 2em;
-    gap: 8px;
+@media (max-width: 899px) {
+  .kpi {
+    padding: 14px 10px 16px;
   }
-  .stats-caption {
-    margin-left: 0;
-    width: 100%;
+  .kpi-label {
+    font-size: 11px;
+  }
+  .kpi-value {
+    font-size: 1.75rem;
+  }
+  .kpi-unit {
+    font-size: 12px;
+  }
+  .kpi-note {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .dist-row {
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+  }
+  .dist-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 26px;
+  }
+  .cols {
+    gap: 4px;
+    height: 170px;
+  }
+  .col {
+    width: 44%;
+  }
+  .col-v {
+    font-size: 11px;
   }
 }
+
 .m-app .stats {
-  background: var(--surface);
-  border: 0;
-  border-radius: var(--card-radius);
+  margin-top: 16px;
   padding: var(--card-pad);
-  margin-bottom: 16px;
+  border-top: 0;
+  border-radius: var(--card-radius);
+  background: var(--surface);
 }
+.m-app .kpi:first-child {
+  padding-left: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .stats-fill {
+  .seg,
+  .col,
+  .seg-p {
     transition: none;
   }
-}
-:root[data-motion='reduce'] .stats-fill {
-  transition: none;
 }
 </style>

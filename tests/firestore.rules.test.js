@@ -430,6 +430,29 @@ describe('老師介紹與網站內容', () => {
     await assertSucceeds(getDoc(doc(guestDb(), 'content', 'sig')))
   })
 
+  it('競賽成績（content/awards）：科幹可以改、可以恢復預設，學生不行；欄位和清單長度有限制', async () => {
+    const awards = (uid, overrides = {}) => ({
+      craft: [{ year: 115, venue: '', category: '電腦軟體設計', name: '洪舜乙', rank: 9, teacher: '陳龍昇' }],
+      skills: [{ edition: 56, year: 115, stage: 'national', category: 'security', name: '范揚健', rank: 1, teacher: '' }],
+      fair: [{ year: 2027, group: '', title: '', names: '', teacher: '', rank: '即將參展' }],
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+      ...overrides
+    })
+    const uid = users.officer.uid
+    await assertSucceeds(setDoc(doc(dbAs('officer'), 'content', 'awards'), awards(uid)))
+    await assertSucceeds(getDoc(doc(guestDb(), 'content', 'awards')))
+    await assertFails(setDoc(doc(dbAs('student'), 'content', 'awards'), awards(users.student.uid)))
+    await assertFails(setDoc(doc(guestDb(), 'content', 'awards'), awards('nobody')))
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'awards'), awards(uid, { hack: true })))
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'awards'), awards(uid, { craft: Array(301).fill({ year: 1 }) })))
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'awards'), awards(uid, { skills: 'x' })))
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'awards'), awards(uid, { updatedBy: 'admin1' })))
+    // 用其他區塊的欄位寫進來也不行
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'awards'), { items: [], updatedAt: serverTimestamp(), updatedBy: uid }))
+    await assertSucceeds(deleteDoc(doc(dbAs('officer'), 'content', 'awards')))
+  })
+
   it('訪客不能改網站內容', async () => {
     await assertFails(setDoc(doc(guestDb(), 'content', 'links'), content('nobody')))
   })

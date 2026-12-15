@@ -4,6 +4,7 @@
 // - 還沒填 Firebase 設定（src/firebase-config.js）時，改用 src/data/mock.js 的示範資料，網站照樣能看。
 // - 讀取權限由 firestore.rules 決定。訪客讀公告時一定要加 where('audience', '==', 'public')，
 //   不然整個查詢會被規則拒絕。
+import { DEFAULT_AWARDS, groupAwards } from '@/utils/awardsData'
 import { ref, computed, watch, effectScope } from 'vue'
 import { SITE_NEWS } from '@/constants/site-news'
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
@@ -372,6 +373,25 @@ export function useSiteContent() {
     return out
   })
   return { content, custom, status }
+}
+
+/**
+ * 競賽成績（content/awards，後台「競賽成績」分頁改）。資料庫沒有就用 src/constants/competitions.js。
+ * custom：後台改過了；flat：後台表單用的三張清單；其他是 /awards 頁用的分組格式
+ */
+export function useAwards() {
+  const { data, status } = contentSource()
+  const saved = computed(() => data.value?.awards ?? null)
+  const flat = computed(() => (saved.value ? { craft: saved.value.craft ?? [], skills: saved.value.skills ?? [], fair: saved.value.fair ?? [] } : DEFAULT_AWARDS))
+  const grouped = computed(() => groupAwards(flat.value))
+  return {
+    status,
+    custom: computed(() => !!saved.value),
+    flat,
+    craftResults: computed(() => grouped.value.craftResults),
+    skillResults: computed(() => grouped.value.skillResults),
+    scienceFairResults: computed(() => grouped.value.scienceFairResults)
+  }
 }
 
 // ---------- 公告列表 ----------

@@ -1,23 +1,17 @@
 <script setup>
 // 競賽成績 /awards：資訊科選手在全國工科技藝競賽、全國技能競賽（依職類整理）、臺灣國際科展的成績。
-// 資料在 src/constants/competitions.js（整理自資訊科官網），新的成績出來時加在那裡。
+// 資料在後台「競賽成績」分頁改（content/awards）；沒改過就用 src/constants/competitions.js（整理自資訊科官網）。
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import AwardList from '@/components/AwardList.vue'
 import AwardStats from '@/components/AwardStats.vue'
-import {
-  craftResults,
-  CRAFT_CATEGORIES,
-  skillResults,
-  SKILL_CATEGORIES,
-  TEAM_CATEGORIES,
-  scienceFairResults,
-  COMPETITION_SOURCES
-} from '@/constants/competitions'
+import { useAwards } from '@/stores/content'
+import { CRAFT_CATEGORIES, SKILL_CATEGORIES, TEAM_CATEGORIES, COMPETITION_SOURCES } from '@/constants/competitions'
 
 const route = useRoute()
 const router = useRouter()
+const { craftResults, skillResults, scienceFairResults } = useAwards()
 
 const tabs = [
   { key: 'craft', label: '工科技藝競賽' },
@@ -30,27 +24,36 @@ function setTab(key) {
 }
 
 const isTop = (r) => typeof r === 'number' && r <= 3
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
+const median = (list) => {
+  const n = [...list].sort((a, b) => a - b)
+  if (!n.length) return 0
+  const m = Math.floor(n.length / 2)
+  return n.length % 2 ? n[m] : Math.round((n[m - 1] + n[m]) / 2)
+}
 
 // ---------- 最新成績（最上面先講結論） ----------
-const latest = craftResults[0]
-const latestRows = latest.entries.map((e) => ({
-  key: e.name,
-  lead: e.category.replace('電腦', ''),
-  name: e.name,
-  teacher: e.teacher,
-  rank: e.rank,
-  top: isTop(e.rank)
-}))
+const latest = computed(() => craftResults.value[0] ?? { year: '', entries: [] })
+const latestRows = computed(() =>
+  latest.value.entries.map((e) => ({
+    key: e.name,
+    lead: e.category.replace('電腦', ''),
+    name: e.name,
+    teacher: e.teacher,
+    rank: e.rank,
+    top: isTop(e.rank)
+  }))
+)
 // 十年以前的成績收起來，點「更早的 N 筆」才展開
-const newestYear = Math.max(...craftResults.map((y) => y.year), ...skillResults.map((r) => r.year))
-const FOLD_BEFORE = newestYear - 10
+const FOLD_BEFORE = computed(
+  () => Math.max(0, ...craftResults.value.map((y) => y.year), ...skillResults.value.map((r) => r.year)) - 10
+)
 
 // ---------- 工科技藝競賽：兩個職類各一欄 ----------
+const craftAll = computed(() => craftResults.value.flatMap((y) => y.entries.map((e) => ({ ...e, year: y.year, venue: y.venue }))))
 const craftByCat = computed(() =>
   CRAFT_CATEGORIES.map((cat) => {
-    const rows = craftResults.flatMap((y) =>
-      y.entries.filter((e) => e.category === cat).map((e) => ({ ...e, year: y.year, venue: y.venue }))
-    )
+    const rows = craftAll.value.filter((e) => e.category === cat)
     const firsts = rows.filter((r) => r.rank === 1).length
     const top3 = rows.filter((r) => isTop(r.rank)).length
     const list = rows.map((r) => ({
@@ -67,89 +70,116 @@ const craftByCat = computed(() =>
   })
 )
 
-// 工科技藝競賽最上面的統計
-const craftAll = craftResults.flatMap((y) => y.entries)
-const craftStats = {
-  numbers: [
-    { label: '冠軍', value: craftAll.filter((e) => e.rank === 1).length, unit: '次' },
-    { label: '前三名', value: craftAll.filter((e) => isTop(e.rank)).length, unit: '次' },
-    { label: '出賽', value: craftAll.length, unit: '人次' }
-  ],
-  bars: CRAFT_CATEGORIES.map((c) => {
-    const rows = craftAll.filter((e) => e.category === c)
-    return {
-      label: c,
+// 工科技藝競賽最上面的統計：前三名率、冠軍、名次中位數，下面是各職類的名次分布（百分比）
+const craftStats = computed(() => {
+  const all = craftAll.value
+  const top3 = all.filter((e) => isTop(e.rank)).length
+  const ranked = all.map((e) => e.rank).filter((r) => typeof r === 'number')
+  const best = craftByCat.value.slice().sort((a, b) => b.firsts - a.firsts)[0]
+  const years = all.map((e) => e.year)
+  return {
+    kpis: [
+      { label: '前三名率', value: pct(top3, all.length), unit: '%', note: `${all.length} 人次裡 ${top3} 次`, accent: true },
+      { label: '冠軍', value: all.filter((e) => e.rank === 1).length, unit: '次', note: best?.firsts ? `${best.cat} ${best.firsts} 次` : '' },
+      { label: '名次中位數', value: median(ranked), unit: '名', prefix: '第', note: `有名次的 ${ranked.length} 人次` }
+    ],
+    title: '各職類的名次分布',
+    dist: craftByCat.value.map((c) => ({
+      label: c.cat,
+      total: c.rows.length,
+      side: `前三名 ${pct(c.top3, c.rows.length)}%`,
       segs: [
-        { kind: 'gold', n: rows.filter((e) => e.rank === 1).length },
-        { kind: 'top', n: rows.filter((e) => e.rank === 2 || e.rank === 3).length },
-        { kind: 'rest', n: rows.filter((e) => !isTop(e.rank)).length }
+        { kind: 'first', n: c.firsts },
+        { kind: 'top', n: c.top3 - c.firsts },
+        { kind: 'mid', n: c.rows.filter((r) => typeof r.rank === 'number' && r.rank > 3 && r.rank <= 10).length },
+        { kind: 'low', n: c.rows.filter((r) => typeof r.rank === 'number' && r.rank > 10).length },
+        { kind: 'other', n: c.rows.filter((r) => typeof r.rank !== 'number').length }
       ]
-    }
-  }),
-  legend: [
-    { kind: 'gold', label: '冠軍' },
-    { kind: 'top', label: '第 2、3 名' },
-    { kind: 'rest', label: '其他名次' }
-  ],
-  caption: `${Math.min(...craftResults.map((y) => y.year))}～${Math.max(...craftResults.map((y) => y.year))} 學年度，長度是出賽人次`
-}
+    })),
+    legend: [
+      { kind: 'first', label: '冠軍' },
+      { kind: 'top', label: '第 2、3 名' },
+      { kind: 'mid', label: '第 4～10 名' },
+      { kind: 'low', label: '第 11 名以後' },
+      { kind: 'other', label: '優勝或沒寫名次' }
+    ],
+    caption: years.length ? `${Math.min(...years)}～${Math.max(...years)} 學年度，百分比是占該職類出賽人次的比例` : ''
+  }
+})
 
 // ---------- 臺灣國際科展 ----------
-const scienceRows = scienceFairResults.map((r) => ({
-  key: `sf-${r.year}`,
-  lead: r.year,
-  work: r.title,
-  name: r.names || '資訊科同學',
-  teacher: r.teacher,
-  place: r.group,
-  rank: r.rank,
-  top: false
-}))
-const scienceWins = scienceFairResults.filter((r) => r.rank && r.rank !== '即將參展').length
+const scienceRows = computed(() =>
+  scienceFairResults.value.map((r) => ({
+    key: `sf-${r.year}`,
+    lead: r.year,
+    work: r.title,
+    name: r.names || '資訊科同學',
+    teacher: r.teacher,
+    place: r.group,
+    rank: r.rank,
+    top: false
+  }))
+)
+const scienceWins = computed(() => scienceFairResults.value.filter((r) => r.rank && r.rank !== '即將參展').length)
+
 // ---------- 全國技能競賽：職類篩選 ----------
 const cat = computed(() => (SKILL_CATEGORIES.some((c) => c.id === route.query.cat) ? route.query.cat : 'all'))
 function setCat(id) {
   router.replace({ query: { ...route.query, cat: id === 'all' ? undefined : id } })
 }
-// 全國技能競賽最上面的統計（以人次算，兩人一組算兩次）
-const skillAll = skillResults.flatMap((r) => r.entries.map((e) => ({ ...e, stage: r.stage })))
-const natTop = (e) => e.stage === 'national' && isTop(e.rank)
-const regTop = (e) => e.stage !== 'national' && isTop(e.rank)
-const skillStats = {
-  numbers: [
-    { label: '全國賽前三名', value: skillAll.filter(natTop).length, unit: '人次' },
-    { label: '全國賽得獎', value: skillAll.filter((e) => e.stage === 'national').length, unit: '人次' },
-    { label: '分區賽前三名', value: skillAll.filter(regTop).length, unit: '人次' }
-  ],
-  bars: SKILL_CATEGORIES.map((c) => {
-    const rows = skillAll.filter((e) => e.category === c.id)
-    return {
-      label: c.name,
-      segs: [
-        { kind: 'top', n: rows.filter(natTop).length },
-        { kind: 'soft', n: rows.filter((e) => e.stage === 'national' && !isTop(e.rank)).length },
-        { kind: 'near', n: rows.filter(regTop).length },
-        { kind: 'rest', n: rows.filter((e) => e.stage !== 'national' && !isTop(e.rank)).length }
-      ]
-    }
-  }).filter((b) => b.segs.some((s) => s.n)),
-  legend: [
-    { kind: 'top', label: '全國賽前三名' },
-    { kind: 'soft', label: '全國賽其他得獎' },
-    { kind: 'near', label: '分區賽前三名' },
-    { kind: 'rest', label: '分區賽其他得獎' }
-  ],
-  caption: '長度是得獎人次，兩人一組算兩次'
-}
+const skillAll = computed(() =>
+  skillResults.value.flatMap((r) => r.entries.map((e) => ({ ...e, edition: r.edition, year: r.year, stage: r.stage })))
+)
+const editions = computed(() => [...new Set(skillAll.value.map((e) => e.edition))].sort((a, b) => a - b))
+// 「第 46～52、56 屆」：連續的屆數合在一起
+const editionText = computed(() => {
+  const out = []
+  for (const e of editions.value) {
+    const last = out[out.length - 1]
+    if (last && last[1] === e - 1) last[1] = e
+    else out.push([e, e])
+  }
+  return out.map(([a, b]) => (a === b ? `${a}` : `${a}～${b}`)).join('、')
+})
+
+// 全國技能競賽最上面的統計（以人次算，兩人一組算兩次）：全國賽前三名、分區賽前三名率、平均每屆得獎，下面是每屆的得獎人次
+const skillStats = computed(() => {
+  const all = skillAll.value
+  const nat = all.filter((e) => e.stage === 'national')
+  const reg = all.filter((e) => e.stage !== 'national')
+  const regTop = reg.filter((e) => isTop(e.rank)).length
+  const eds = editions.value
+  const avg = eds.length ? Math.round((all.length / eds.length) * 10) / 10 : 0
+  const missing = []
+  for (let e = eds[0]; e < eds[eds.length - 1]; e++) if (!eds.includes(e)) missing.push(e)
+  return {
+    kpis: [
+      { label: '全國賽前三名', value: nat.filter((e) => isTop(e.rank)).length, unit: '人次', note: `全國賽得獎 ${nat.length} 人次`, accent: true },
+      { label: '分區賽前三名率', value: pct(regTop, reg.length), unit: '%', note: `${reg.length} 人次裡 ${regTop} 次` },
+      { label: '平均每屆得獎', value: avg, unit: '人次', note: `${eds.length} 屆的資料` }
+    ],
+    title: '每一屆的得獎人次',
+    columns: eds.map((ed) => {
+      const rows = all.filter((e) => e.edition === ed)
+      return {
+        label: `${ed}`,
+        sub: `${rows[0]?.year ?? ''}`,
+        values: [rows.filter((e) => e.stage !== 'national').length, rows.filter((e) => e.stage === 'national').length]
+      }
+    }),
+    legend: [
+      { kind: 'regional', label: '分區賽得獎' },
+      { kind: 'national', label: '全國賽得獎' }
+    ],
+    axis: '屆（下面是學年度）',
+    caption: `以人次計算，兩人一組算兩次${missing.length ? `；第 ${missing.join('、')} 屆還沒有資料` : ''}`
+  }
+})
 
 const skillByCat = computed(() =>
   SKILL_CATEGORIES.filter((c) => cat.value === 'all' || c.id === cat.value)
     .map((c) => {
-      const rows = skillResults.flatMap((r) =>
-        r.entries
-          .filter((e) => e.category === c.id)
-          .map((e) => ({ ...e, edition: r.edition, year: r.year, stage: r.stage }))
-      )
+      const rows = skillAll.value.filter((e) => e.category === c.id)
       const national = rows.filter((r) => r.stage === 'national').length
       // 兩人一組的職類：同一屆、同一賽別、同一個成績合成一列
       const teams = []
@@ -180,7 +210,7 @@ const skillByCat = computed(() =>
 )
 const skillCounts = computed(() => {
   const m = {}
-  for (const r of skillResults) for (const e of r.entries) m[e.category] = (m[e.category] ?? 0) + 1
+  for (const e of skillAll.value) m[e.category] = (m[e.category] ?? 0) + 1
   return m
 })
 </script>
@@ -285,7 +315,7 @@ const skillCounts = computed(() => {
         <p class="source">
           資料整理自
           <a :href="COMPETITION_SOURCES.skills" target="_blank" rel="noopener" data-cursor="開啟 ↗">資訊科官網・全國技能競賽</a>
-          （第 46～52、56 屆），有錯誤或缺漏請告訴科學會。
+          （第 {{ editionText }} 屆），有錯誤或缺漏請告訴科學會。
         </p>
       </div>
     </Transition>
