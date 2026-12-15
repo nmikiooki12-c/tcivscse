@@ -5,7 +5,7 @@
 //   - 目前分頁的 icon 變白、變實心並輕輕彈一下，下面一個紫色小圓點
 //   - 往下捲時收起來，往上捲就回來，讓出閱讀空間
 // 電腦（有滑鼠）不顯示，用上方導覽列。
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import LogoMark from '@/components/LogoMark.vue'
 
@@ -21,9 +21,26 @@ const tabs = [
 ]
 
 // /news/:id 也算在「公告」；後台等其他頁面沒有對應的分頁，就都不亮
-const activeIndex = computed(() =>
+const routeIndex = computed(() =>
   tabs.findIndex((t) => (t.to === '/' ? route.path === '/' : route.path.startsWith(t.to)))
 )
+// 點了就先亮起來，不等新頁面載入完（換頁動畫開始前畫面會停住一下，以前 icon 要等那之後才變，看起來慢半拍）
+const pendingIndex = ref(-1)
+let pendingTimer = 0
+function press(i) {
+  hidden.value = false
+  pendingIndex.value = i
+  clearTimeout(pendingTimer)
+  pendingTimer = setTimeout(() => (pendingIndex.value = -1), 3000) // 換頁失敗就回到原本的
+}
+watch(
+  () => route.path,
+  () => {
+    pendingIndex.value = -1
+    clearTimeout(pendingTimer)
+  }
+)
+const activeIndex = computed(() => (pendingIndex.value >= 0 ? pendingIndex.value : routeIndex.value))
 
 // 往下捲收起、往上捲出現
 const hidden = ref(false)
@@ -39,7 +56,10 @@ onMounted(() => {
   lastY = window.scrollY
   window.addEventListener('scroll', onScroll, { passive: true })
 })
-onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  clearTimeout(pendingTimer)
+})
 </script>
 
 <template>
@@ -53,7 +73,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         :class="{ 'tab--home': tab.key === 'home' }"
         :aria-label="tab.label"
         :aria-current="i === activeIndex ? 'page' : undefined"
-        @click="hidden = false"
+        @click="press(i)"
       >
         <span v-if="tab.key === 'home'" class="home-key"><LogoMark :size="34" /></span>
         <template v-else>
@@ -126,7 +146,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   height: 56px;
   color: #8f8a9c;
   -webkit-tap-highlight-color: transparent;
-  transition: color var(--dur-2) var(--ease-out);
+  transition: color var(--dur-1) var(--ease-out);
 }
 .tab[aria-current='page'] {
   color: #ffffff;
@@ -144,7 +164,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   border-radius: 50%;
   background: var(--brand-light);
   transform: scale(0);
-  transition: transform var(--dur-2) var(--ease-spring);
+  transition: transform var(--dur-1) var(--ease-out);
 }
 .tab[aria-current='page'] .pip {
   transform: scale(1);
@@ -168,7 +188,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   transition: transform var(--dur-1) var(--ease-out), border-radius var(--dur-2) var(--ease-out);
 }
 .tab--home[aria-current='page'] .home-key {
-  animation: ico-pop var(--dur-2) var(--ease-spring);
+  animation: ico-pop 0.32s var(--ease-out);
 }
 .tab--home:active .home-key {
   transform: scale(0.9);
@@ -184,7 +204,8 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: fill var(--dur-2) var(--ease-out), stroke var(--dur-2) var(--ease-out);
+  /* 線框變實心要跟 icon 放大同時、很快完成；以前 0.45 秒慢慢填滿，看起來像兩段、一頓一頓的 */
+  transition: fill var(--dur-1) var(--ease-out), stroke var(--dur-1) var(--ease-out);
 }
 /* 選到時：形狀變實心；裡面的線挖空成導覽列的顏色，吊環、</> 維持線條 */
 .tab[aria-current='page'] .ico :is(path, rect, circle) {
@@ -209,19 +230,19 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   box-shadow: 0 0 0 6px var(--nav-ink), inset 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
-/* 換到這一頁時 icon 彈一下 */
+/* 換到這一頁時 icon 輕輕放大到位（一段、不回彈；以前從 0.7 倍彈上來，加上慢慢填色，看起來不順） */
 .tab[aria-current='page'] .ico {
-  animation: ico-pop var(--dur-2) var(--ease-spring);
+  animation: ico-pop 0.32s var(--ease-out);
 }
 @keyframes ico-pop {
   from {
-    transform: scale(0.7) translateY(3px);
+    transform: scale(0.86);
   }
 }
 
-/* 手指按下去時縮一點，放開彈回來 */
+/* 手指按下去時縮一點，放開回來 */
 .tab:active .ico {
-  transform: scale(0.84);
+  transform: scale(0.9);
 }
 
 @media (prefers-reduced-motion: reduce) {

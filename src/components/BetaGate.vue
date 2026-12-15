@@ -149,19 +149,10 @@ const tick = computed(() => {
   display: inline-block;
   color: var(--logo-ink);
 }
-/* 手機版：logo 放進跟載入畫面一樣的黑色方塊，登入按鈕拉滿整行 */
-.m-app .gate-logo {
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 22px;
-  background: var(--ink);
-  color: var(--bg);
-}
+/* 手機版：logo 跟載入畫面一樣不要底色方塊，只有 logo 本身；登入按鈕拉滿整行 */
 .m-app .gate-logo :deep(svg) {
-  width: 40px;
-  height: 40px;
+  width: 64px;
+  height: 64px;
 }
 .m-app .gate-inner > .btn,
 .m-app .gate-actions > .btn {

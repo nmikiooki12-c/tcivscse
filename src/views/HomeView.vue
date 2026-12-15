@@ -245,13 +245,25 @@ const week = computed(() => {
     }
   })
 })
-// 手機版：七格下面列出這週還沒過、第一天的事（最多 4 件），一件一行
-const weekList = computed(() =>
-  week.value
+// 手機版：七格可以點。沒選的時候，下面列出這週還沒過、第一天的事（最多 4 件）；
+// 點了某一天就只列那天的事（含前幾天開始、還沒結束的），再點一次回到原本的樣子
+const pickedDay = ref(null)
+const pickedDayObj = computed(() => week.value.find((d) => d.key === pickedDay.value) || null)
+function pickDay(d) {
+  pickedDay.value = pickedDay.value === d.key ? null : d.key
+}
+function ymd(t) {
+  const d = new Date(t)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+const weekList = computed(() => {
+  const d = pickedDayObj.value
+  if (d) return d.list.map((e) => ({ ...e, day: d }))
+  return week.value
     .filter((d) => !d.isPast || d.isToday)
     .flatMap((d) => d.list.filter((e) => !e.cont).map((e) => ({ ...e, day: d })))
     .slice(0, 4)
-)
+})
 const weekCount = computed(() => {
   const ids = new Set(week.value.flatMap((d) => d.list.map((e) => e.id)))
   return ids.size
@@ -304,8 +316,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
           <section class="countdown scroll-drift" aria-labelledby="exam-label">
             <div class="cd-head">
               <h1 id="exam-label" class="exam-label">{{ heroLabel }}</h1>
-              <button type="button" class="cd-edit" data-cursor="調整" @click="pickerOpen = true">
-                <AppIcon name="settings" :size="14" />調整倒數
+              <button type="button" class="cd-edit" aria-label="調整倒數" title="調整倒數" data-cursor="調整倒數" @click="pickerOpen = true">
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
               </button>
             </div>
             <p
@@ -385,7 +397,24 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
           <h2 id="week-title" class="week-title">
             這週<span class="muted">{{ weekCount ? `有 ${weekCount} 件事` : '沒有排定的事' }}</span>
           </h2>
-          <RouterLink to="/calendar" class="week-grid" data-cursor="行事曆">
+          <!-- 手機版：每一天是一個按鈕，點了下面只列那天的事 -->
+          <div v-if="isMobileApp" class="week-grid" role="group" aria-label="這週，點一天看那天的事">
+            <button
+              v-for="d in week"
+              :key="d.key"
+              type="button"
+              class="wday"
+              :class="{ 'is-today': d.isToday, 'is-past': d.isPast, 'is-weekend': d.isWeekend, 'is-picked': pickedDay === d.key }"
+              :aria-pressed="pickedDay === d.key"
+              @click="pickDay(d)"
+            >
+              <span class="wday-head num"><b>{{ d.date }}</b>{{ d.weekday }}</span>
+              <span v-for="e in d.list.slice(0, 2)" :key="e.id" class="wday-ev" :class="{ 'is-cont': e.cont }">
+                <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>{{ e.title }}
+              </span>
+            </button>
+          </div>
+          <RouterLink v-else to="/calendar" class="week-grid" data-cursor="行事曆">
             <div
               v-for="d in week"
               :key="d.key"
@@ -406,6 +435,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               <span class="m-week-day num">{{ e.day.isToday ? '今天' : `週${e.day.weekday} ${e.day.date}` }}</span>
             </li>
           </ul>
+          <p v-else-if="isMobileApp && pickedDayObj" class="m-week-empty">{{ pickedDayObj.isToday ? '今天' : `週${pickedDayObj.weekday} ${pickedDayObj.date} 號` }}沒有排定的事</p>
+          <RouterLink v-if="isMobileApp && pickedDayObj" :to="{ path: '/calendar', query: { d: ymd(pickedDayObj.key) } }" class="m-week-more">在行事曆看這天</RouterLink>
         </section>
       </div>
     </header>
@@ -663,21 +694,30 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   gap: 12px;
 }
 .cd-edit {
-  /* 電腦版：不用淡灰框的膠囊（看起來像不能按），改成一行清楚的文字按鈕 */
+  /* 只有三個點、沒有底（2026-12-15）；按的範圍 40×40，點點本身小小的 */
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -8px -10px -8px 0;
+  padding: 0;
   border: 0;
+  border-radius: 50%;
   background: transparent;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--ink);
-  transition: color var(--dur-1);
+  color: var(--ink-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-1), transform var(--dur-1) var(--ease-out);
+}
+.cd-edit svg {
+  fill: currentColor;
 }
 .cd-edit:hover {
   color: var(--brand);
+}
+.cd-edit:active {
+  transform: scale(0.86);
 }
 /* 其他倒數：兩到三格並排，數字比主角小、比小字大 */
 .cd-more {
@@ -1360,15 +1400,6 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   font-weight: 700;
   color: var(--ink);
 }
-.m-app .cd-edit {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--tile);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--ink-2);
-}
 .m-app .countdown .exam-count {
   grid-column: 1;
   margin: 0;
@@ -1414,16 +1445,43 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   overflow: hidden;
 }
 .m-progress-bar > span {
+  position: relative;
   display: block;
   height: 100%;
+  overflow: hidden;
   border-radius: 999px;
-  background: var(--brand);
+  /* 淡紫到紫的漸層；長完之後每隔幾秒有一道光從左掃到右 */
+  background: linear-gradient(90deg, var(--brand-light), var(--brand));
   transform-origin: left;
   animation: m-grow 1.2s var(--ease-out) 0.3s backwards;
+}
+.m-progress-bar > span::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent);
+  transform: translateX(-120%);
+  animation: m-shine 3.6s var(--ease-in-out) 1.6s infinite;
 }
 @keyframes m-grow {
   from {
     transform: scaleX(0);
+  }
+}
+@keyframes m-shine {
+  0% {
+    transform: translateX(-120%);
+  }
+  45%,
+  100% {
+    transform: translateX(260%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-progress-bar > span,
+  .m-progress-bar > span::after {
+    animation: none;
   }
 }
 /* 下一場考試／放假／活動（和其他自己選的倒數）：三格小方塊，顏色只在小標和數字 */
@@ -1649,6 +1707,50 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 .m-app .wday .wday-ev + .wday-ev {
   margin-top: -2px;
 }
+/* 手機版的七格是按鈕：點了的那天圍一圈（今天本來就是實心，不用再圍） */
+.m-app button.wday {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+.m-app button.wday:active {
+  transform: scale(0.94);
+}
+.m-app .wday.is-picked:not(.is-today) {
+  opacity: 1;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.m-app .wday.is-today.is-picked {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+:root.m-app[data-theme='dark'] .wday.is-today.is-picked {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand);
+}
+.m-week-empty {
+  margin: 12px 0 0;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--tile);
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  text-align: center;
+}
+.m-week-more {
+  display: block;
+  margin-top: 10px;
+  padding: 4px 6px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: right;
+}
+.m-week-more::after {
+  content: ' →';
+}
 .m-week-list {
   list-style: none;
   margin: 12px 0 0;
@@ -1691,8 +1793,9 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   margin-top: 16px;
 }
 .m-app .sig-modules {
+  display: grid;
+  gap: 8px;
   border: 0;
-  gap: 6px;
 }
 .m-app .sig-module {
   padding: 12px 14px;

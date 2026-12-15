@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
 import EventList from '@/components/EventList.vue'
@@ -12,8 +13,16 @@ const { events, status } = useEvents()
 
 const mode = ref('month') // 'month' | 'list'
 const today = startOfDay(new Date())
-const cursor = ref(new Date(today.getFullYear(), today.getMonth(), 1))
-const selected = ref(today)
+// 從首頁「這週」點某一天進來：/calendar?d=YYYY-MM-DD，直接選那一天
+function dayFromQuery(q) {
+  const m = typeof q === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(q)
+  if (!m) return null
+  const d = new Date(+m[1], +m[2] - 1, +m[3])
+  return Number.isNaN(d.getTime()) || d.getDate() !== +m[3] ? null : d
+}
+const startDay = dayFromQuery(useRoute().query.d) || today
+const cursor = ref(new Date(startDay.getFullYear(), startDay.getMonth(), 1))
+const selected = ref(startDay)
 // 點一個事項：打開面板，可以決定要不要放在首頁上方倒數
 const picked = ref(null)
 const pickOpen = ref(false)
