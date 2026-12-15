@@ -149,6 +149,29 @@ const tick = computed(() => {
   display: inline-block;
   color: var(--logo-ink);
 }
+/* 手機版：logo 放進跟載入畫面一樣的黑色方塊，登入按鈕拉滿整行 */
+.m-app .gate-logo {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--bg);
+}
+.m-app .gate-logo :deep(svg) {
+  width: 40px;
+  height: 40px;
+}
+.m-app .gate-inner > .btn,
+.m-app .gate-actions > .btn {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1rem;
+}
+.m-app .gate-actions {
+  flex-direction: column;
+}
 .gate-kicker {
   margin-top: 20px;
   font-family: var(--font-mono);
