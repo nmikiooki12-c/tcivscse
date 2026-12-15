@@ -373,3 +373,37 @@
   background: var(--surface);
   padding: 20px var(--card-pad);
 }
+
+/* ---------- 公告列表：每則一張白色卡片 ---------- */
+:root.m-app .news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 0;
+}
+:root.m-app .news-list > li {
+  padding: 2px 18px;
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+
+/* ---------- 共學社群：「可以用了」的模組、即將推出 ---------- */
+:root.m-app .live,
+:root.m-app .soon-list {
+  margin: 0 0 12px;
+  padding: 20px var(--card-pad);
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+:root.m-app .soon-list {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* ---------- 科學會：團體照圓角 ---------- */
+:root.m-app .group-frame {
+  border-radius: var(--card-radius);
+  overflow: hidden;
+}
