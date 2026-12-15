@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import AwardList from '@/components/AwardList.vue'
+import AwardStats from '@/components/AwardStats.vue'
 import {
   craftResults,
   CRAFT_CATEGORIES,
@@ -66,6 +67,33 @@ const craftByCat = computed(() =>
   })
 )
 
+// 工科技藝競賽最上面的統計
+const craftAll = craftResults.flatMap((y) => y.entries)
+const craftStats = {
+  numbers: [
+    { label: '冠軍', value: craftAll.filter((e) => e.rank === 1).length, unit: '次' },
+    { label: '前三名', value: craftAll.filter((e) => isTop(e.rank)).length, unit: '次' },
+    { label: '出賽', value: craftAll.length, unit: '人次' }
+  ],
+  bars: CRAFT_CATEGORIES.map((c) => {
+    const rows = craftAll.filter((e) => e.category === c)
+    return {
+      label: c,
+      segs: [
+        { kind: 'gold', n: rows.filter((e) => e.rank === 1).length },
+        { kind: 'top', n: rows.filter((e) => e.rank === 2 || e.rank === 3).length },
+        { kind: 'rest', n: rows.filter((e) => !isTop(e.rank)).length }
+      ]
+    }
+  }),
+  legend: [
+    { kind: 'gold', label: '冠軍' },
+    { kind: 'top', label: '第 2、3 名' },
+    { kind: 'rest', label: '其他名次' }
+  ],
+  caption: `${Math.min(...craftResults.map((y) => y.year))}～${Math.max(...craftResults.map((y) => y.year))} 學年度，長度是出賽人次`
+}
+
 // ---------- 臺灣國際科展 ----------
 const scienceRows = scienceFairResults.map((r) => ({
   key: `sf-${r.year}`,
@@ -83,6 +111,37 @@ const cat = computed(() => (SKILL_CATEGORIES.some((c) => c.id === route.query.ca
 function setCat(id) {
   router.replace({ query: { ...route.query, cat: id === 'all' ? undefined : id } })
 }
+// 全國技能競賽最上面的統計（以人次算，兩人一組算兩次）
+const skillAll = skillResults.flatMap((r) => r.entries.map((e) => ({ ...e, stage: r.stage })))
+const natTop = (e) => e.stage === 'national' && isTop(e.rank)
+const regTop = (e) => e.stage !== 'national' && isTop(e.rank)
+const skillStats = {
+  numbers: [
+    { label: '全國賽前三名', value: skillAll.filter(natTop).length, unit: '人次' },
+    { label: '全國賽得獎', value: skillAll.filter((e) => e.stage === 'national').length, unit: '人次' },
+    { label: '分區賽前三名', value: skillAll.filter(regTop).length, unit: '人次' }
+  ],
+  bars: SKILL_CATEGORIES.map((c) => {
+    const rows = skillAll.filter((e) => e.category === c.id)
+    return {
+      label: c.name,
+      segs: [
+        { kind: 'top', n: rows.filter(natTop).length },
+        { kind: 'soft', n: rows.filter((e) => e.stage === 'national' && !isTop(e.rank)).length },
+        { kind: 'near', n: rows.filter(regTop).length },
+        { kind: 'rest', n: rows.filter((e) => e.stage !== 'national' && !isTop(e.rank)).length }
+      ]
+    }
+  }).filter((b) => b.segs.some((s) => s.n)),
+  legend: [
+    { kind: 'top', label: '全國賽前三名' },
+    { kind: 'soft', label: '全國賽其他得獎' },
+    { kind: 'near', label: '分區賽前三名' },
+    { kind: 'rest', label: '分區賽其他得獎' }
+  ],
+  caption: '長度是得獎人次，兩人一組算兩次'
+}
+
 const skillByCat = computed(() =>
   SKILL_CATEGORIES.filter((c) => cat.value === 'all' || c.id === cat.value)
     .map((c) => {
@@ -160,6 +219,7 @@ const skillCounts = computed(() => {
         <p class="panel-lead">
           教育部主辦，每年一次，各校每個職類派一位選手。資訊科參加<b>電腦軟體設計</b>和<b>電腦修護</b>兩個職類。
         </p>
+        <AwardStats v-bind="craftStats" />
         <div class="split">
           <section v-for="c in craftByCat" :key="c.cat" class="section">
             <div class="section-head">
@@ -200,6 +260,7 @@ const skillCounts = computed(() => {
         <p class="panel-lead">
           勞動部主辦。每年四月先比<b>分區賽</b>，各職類前五名晉級八月的<b>全國賽</b>，全國賽前三名可以參加國手選拔。
         </p>
+        <AwardStats v-bind="skillStats" />
         <p class="rank-key">
           <span class="key key--top">紫色</span>全國賽前三名
           <span class="key key--near">黑色</span>分區賽前三名
