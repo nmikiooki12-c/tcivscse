@@ -203,11 +203,31 @@
         console.error = function () { __errs.push('C:' + Array.prototype.map.call(arguments, function (a) { return a && a.stack ? a.stack : String(a) }).join(' ').slice(0, 400)); oe.apply(console, arguments) }
         var ow = console.warn
         console.warn = function () { __errs.push('W:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 300)); ow.apply(console, arguments) }
+        // ?cut=a-b：拿掉第 a 到 b 條含 m-app 的 CSS 規則（二分法找出哪條規則出事）
+        var cm = location.search.match(/cut=(\d+)-(\d+)/)
+        window.__mrules = []
+        for (var si = 0; si < document.styleSheets.length; si++) {
+          var ss = document.styleSheets[si], rs
+          try { rs = ss.cssRules } catch (e) { continue }
+          (function walk(list, parent) {
+            for (var ri = list.length - 1; ri >= 0; ri--) {
+              var r = list[ri]
+              if (r.cssRules && !r.selectorText) { walk(r.cssRules, r); continue }
+              if (r.selectorText && r.selectorText.indexOf('m-app') >= 0) __mrules.push({ r: r, p: parent, i: ri })
+            }
+          })(rs, ss)
+        }
+        __mrules.reverse()
+        if (cm) {
+          var a = +cm[1], b = +cm[2]
+          for (var k = Math.min(b, __mrules.length - 1); k >= a; k--) { var m = __mrules[k]; try { m.p.deleteRule(Array.prototype.indexOf.call(m.p.cssRules, m.r)) } catch (e) {} }
+        }
+        if (/list=1/.test(location.search)) window.__mlist = __mrules.map(function (m, i) { return i + ' ' + m.r.selectorText.slice(0, 70) }).join('\n')
         setTimeout(function () {
           var a = document.getElementById('app'), cs = getComputedStyle(a), b = getComputedStyle(document.body)
           var d = document.createElement('pre')
           d.setAttribute('style', 'position:fixed;z-index:2147483647;left:0;top:0;right:0;max-height:100vh;overflow:auto;background:#ff0;color:#000;font:11px/1.3 monospace;white-space:pre-wrap;margin:0;padding:6px')
-          d.textContent = 'html=' + document.documentElement.className + '\nsplash=' + !!document.getElementById('splash') + ' appKids=' + a.childElementCount + ' appH=' + a.offsetHeight + ' bodyH=' + document.body.scrollHeight + '\napp op/vis/disp=' + cs.opacity + '/' + cs.visibility + '/' + cs.display + ' body bg=' + b.backgroundColor + ' op=' + b.opacity + '\nerrs:\n' + __errs.join('\n')
+          d.textContent = 'html=' + document.documentElement.className + '\nsplash=' + !!document.getElementById('splash') + ' appKids=' + a.childElementCount + ' appH=' + a.offsetHeight + ' bodyH=' + document.body.scrollHeight + '\napp op/vis/disp=' + cs.opacity + '/' + cs.visibility + '/' + cs.display + ' body bg=' + b.backgroundColor + ' op=' + b.opacity + '\nrules=' + __mrules.length + '\nerrs:\n' + __errs.join('\n') + '\n' + (window.__mlist || '')
           document.documentElement.appendChild(d)
         }, 7000)
       }
