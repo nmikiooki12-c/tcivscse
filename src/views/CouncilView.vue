@@ -6,15 +6,6 @@ import { useOfficers, useActivities } from '@/stores/content'
 import { pastTerms, groupPhotos } from '@/constants/officers'
 import { formatDate, schoolYear } from '@/utils/date'
 
-// 活動照片相簿：點封面才下載
-const PhotoGallery = defineAsyncComponent(() => import('@/components/PhotoGallery.vue'))
-const gallery = ref({ open: false, activityId: '', ids: [], title: '', start: 0 })
-function openGallery(a) {
-  if (!a.photos?.length) return
-  const start = Math.max(0, a.photos.indexOf(a.coverId))
-  gallery.value = { open: true, activityId: a.id, ids: a.photos, title: a.title, start }
-}
-
 // 只有觸發的時候才下載
 const OfficerMerge = defineAsyncComponent(() => import('@/components/eggs/OfficerMerge.vue'))
 
@@ -210,26 +201,26 @@ function noteSwipe() {
             </h3>
             <ul class="entries">
               <li v-for="(a, i) in g.list" :key="a.id" v-reveal="(i % 6) * 50">
-                <div class="entry">
+                <RouterLink :to="`/council/activities/${a.id}`" class="entry" data-cursor="看活動">
                   <span class="entry-meta num">
                     <span class="entry-type"><span class="dot dot--activity"></span>活動</span>
                     <span>{{ formatDate(a.start) }}</span>
                   </span>
                   <span class="entry-title">{{ a.title }}</span>
                   <span v-if="a.note" class="entry-sub record-note">{{ a.note }}</span>
-                </div>
-                <button
-                  v-if="a.photo && a.photos?.length"
-                  type="button"
+                  <span class="entry-aside"><span class="entry-go" aria-hidden="true">→</span></span>
+                </RouterLink>
+                <RouterLink
+                  v-if="a.photo"
+                  :to="`/council/activities/${a.id}`"
                   class="record-media record-cover"
-                  :aria-label="`看「${a.title}」的 ${a.photos.length} 張照片`"
+                  :aria-label="a.photos?.length ? `看「${a.title}」的 ${a.photos.length} 張照片` : `看「${a.title}」`"
                   data-cursor="看照片"
-                  @click="openGallery(a)"
+                  tabindex="-1"
                 >
                   <img :src="a.photo" alt="" class="record-photo" loading="lazy" />
-                  <span class="record-count num">{{ a.photos.length }} 張照片 →</span>
-                </button>
-                <img v-else-if="a.photo" :src="a.photo" :alt="a.title" class="record-media record-photo" loading="lazy" />
+                  <span v-if="a.photos?.length" class="record-count num">{{ a.photos.length }} 張照片 →</span>
+                </RouterLink>
               </li>
             </ul>
           </div>
@@ -260,15 +251,6 @@ function noteSwipe() {
       </Transition>
     </div>
     <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" @close="merging = false" />
-    <PhotoGallery
-      v-if="gallery.activityId"
-      :open="gallery.open"
-      :activity-id="gallery.activityId"
-      :ids="gallery.ids"
-      :title="gallery.title"
-      :start="gallery.start"
-      @close="gallery.open = false"
-    />
   </main>
 </template>
 
@@ -345,7 +327,7 @@ function noteSwipe() {
 }
 .group-thumbs {
   display: flex;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 8px;
   margin-top: 10px;
 }

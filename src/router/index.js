@@ -11,6 +11,13 @@ const routes = [
   { path: '/news/:id', name: 'news-detail', component: () => import('@/views/NewsDetailView.vue'), props: true, meta: { title: '公告' } },
   { path: '/council', name: 'council', component: () => import('@/views/CouncilView.vue'), meta: { title: '科學會' } },
   {
+    path: '/council/activities/:id',
+    name: 'activity',
+    component: () => import('@/views/ActivityView.vue'),
+    props: true,
+    meta: { title: '活動紀錄' }
+  },
+  {
     path: '/council/:id',
     name: 'officer',
     component: () => import('@/views/OfficerView.vue'),

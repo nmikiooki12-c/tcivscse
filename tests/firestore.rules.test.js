@@ -905,10 +905,13 @@ describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
   it('不在清單的彩蛋、多塞欄位、改或刪紀錄都被擋', async () => {
     const db = dbAs('pupil')
     await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'fake'), { at: serverTimestamp() }))
-    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo'), { at: serverTimestamp(), score: 999 }))
-    await assertSucceeds(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo'), { at: serverTimestamp() }))
+    // 2026-12-15 拿掉的彩蛋（連點 logo、狂切主題）不能再記
     await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo'), { at: serverTimestamp() }))
-    await assertFails(deleteDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo')))
+    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'theme'), { at: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'night'), { at: serverTimestamp(), score: 999 }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'night'), { at: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'night'), { at: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(db, 'users', 'pupil1', 'eggs', 'night')))
   })
 
   it('不能替別人記、不能看別人的；管理員看得到；校外和沒登入的都不行', async () => {
