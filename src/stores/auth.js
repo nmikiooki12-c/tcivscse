@@ -10,7 +10,7 @@ import {
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
 import { auth, db, isFirebaseReady, useEmulator } from '@/firebase'
 import { SCHOOL_DOMAIN, isSchoolEmail } from '@/constants/school'
-import { isStaffEmail } from '@/utils/studentClass'
+import { isStaffEmail, isCseStudentEmail } from '@/utils/studentClass'
 import { betaBlock } from '@/utils/betaAccess'
 import { BETA } from '@/constants/beta'
 import { TERMS_VERSION } from '@/constants/terms'
@@ -366,6 +366,14 @@ export function useAuth() {
     isStaff: computed(() => !!state.user && isStaffEmail(state.user.email)),
     /** 選好了是哪位老師（'none' 和空的都不算） */
     teacherName: computed(() => (state.user && isStaffEmail(state.user.email) && state.teacher && state.teacher !== 'none' ? state.teacher : '')),
+    /** 資訊科的人：資訊科學生、科幹以上、選了是哪位老師的老師帳號（跟 firestore.rules 的 isCseMember 一樣，用在科費收支） */
+    isCseMember: computed(
+      () =>
+        !!state.user &&
+        (isCseStudentEmail(state.user.email) ||
+          hasRole('officer') ||
+          (isStaffEmail(state.user.email) && !!state.teacher && state.teacher !== 'none'))
+    ),
     isOfficer: computed(() => hasRole('officer')),
     isAdmin: computed(() => hasRole('admin'))
   }
