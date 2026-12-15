@@ -9,7 +9,9 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, required: true },
   kicker: { type: String, default: '' },
-  busy: { type: Boolean, default: false }
+  busy: { type: Boolean, default: false },
+  // 手機上固定高度：內容換了（例如通知清單換成一則全文）面板也不會忽高忽低
+  fixed: { type: Boolean, default: false }
 })
 const emit = defineEmits(['close', 'submit'])
 
@@ -52,6 +54,7 @@ onBeforeUnmount(() => {
         <form
           ref="panel"
           class="sheet-panel"
+          :class="{ 'is-fixed': fixed }"
           role="dialog"
           aria-modal="true"
           :aria-label="title"
@@ -104,6 +107,9 @@ onBeforeUnmount(() => {
     max-height: 90svh;
     border-top: 3px solid var(--ink);
     box-shadow: 0 -24px 60px -30px rgb(0 0 0 / 0.45);
+  }
+  .sheet-panel.is-fixed {
+    height: 78svh;
   }
 }
 /* 電腦：從右邊滑出來，跟頭像選單同一個位置 */

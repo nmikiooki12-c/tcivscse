@@ -345,7 +345,7 @@ function noteSwipe() {
 }
 .group-thumbs {
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 8px;
   margin-top: 10px;
 }

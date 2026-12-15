@@ -61,6 +61,10 @@ watch(() => [state.user?.displayName, state.classCode], loadProfile, { immediate
 const profileChanged = computed(
   () => !!state.user && (profile.name.trim() !== state.user.displayName || profile.classCode !== state.classCode)
 )
+// 改了名字或班級才出現「儲存」（以前一直顯示、沒改時變成淡淡一顆，看起來像壞掉）
+watch(profileChanged, (c) => {
+  if (c) profileMsg.value = ''
+})
 async function saveProfile() {
   const name = profile.name.trim()
   if (!name) return (profileMsg.value = '名字不能是空的')
@@ -70,6 +74,9 @@ async function saveProfile() {
   try {
     await updateMyProfile({ displayName: name, classCode: profile.classCode })
     profileMsg.value = '已儲存'
+    setTimeout(() => {
+      if (profileMsg.value === '已儲存') profileMsg.value = ''
+    }, 3000)
   } catch (err) {
     console.error(err)
     profileMsg.value = err.code === 'permission-denied' ? '現在還存不了，請晚一點再試。' : '沒有存成功，請再試一次。'
@@ -220,10 +227,15 @@ watch(
                 {{ myClass ? `首頁「今天」會照${myClass.name}的課表${emailClass?.seat ? `・帳號是 ${emailClass.seat} 號` : ''}` : '首頁照一般作息顯示' }}
               </span>
             </label>
-            <div class="profile-actions">
-              <button type="submit" class="btn btn--sm" :disabled="!profileChanged || profileBusy">{{ profileBusy ? '儲存中…' : '儲存' }}</button>
-              <span v-if="profileMsg" class="photo-msg" role="status">{{ profileMsg }}</span>
-            </div>
+            <Transition name="swap">
+              <div v-if="profileChanged || profileBusy || profileMsg" class="profile-actions">
+                <span v-if="profileMsg" class="photo-msg" role="status">{{ profileMsg }}</span>
+                <template v-if="profileChanged || profileBusy">
+                  <button type="button" class="btn btn--plain" :disabled="profileBusy" @click="loadProfile">取消</button>
+                  <button type="submit" class="btn" :disabled="profileBusy">{{ profileBusy ? '儲存中…' : '儲存' }}</button>
+                </template>
+              </div>
+            </Transition>
           </form>
           <ul class="entries entries--ruled facts">
             <li class="entry">
@@ -391,10 +403,11 @@ watch(
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 12px;
 }
 .profile-actions .photo-msg {
-  margin: 0;
+  margin: 0 auto 0 0;
 }
 .facts .entry {
   display: grid;

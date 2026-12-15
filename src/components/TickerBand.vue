@@ -3,7 +3,9 @@
 //   - 平常慢慢跑；往下捲時跟著加速、文字微微傾斜，往上捲就倒著跑，停下來後慢慢回到原本的速度
 //   - 滑鼠移上去會放慢，方便看清楚
 //   - 「減少動態效果」打開時不動，只排成一行
+//   - 手機 App 版：等速慢慢跑、不傾斜也不跟著捲動加速，跟其他卡片一樣是圓角的一條
 import { reducedMotion } from '@/utils/motion'
+import { isMobileApp } from '@/utils/mobileApp'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 defineProps({
@@ -34,12 +36,13 @@ function loop(now) {
     if (x <= -half) x += half
     if (x > 0) x -= half
   }
-  const skew = Math.max(-8, Math.min(8, boost / 90))
-  el.style.transform = `translate3d(${x}px, 0, 0) skewX(${-skew}deg)`
+  const skew = isMobileApp.value ? 0 : Math.max(-8, Math.min(8, boost / 90))
+  el.style.transform = skew ? `translate3d(${x}px, 0, 0) skewX(${-skew}deg)` : `translate3d(${x}px, 0, 0)`
   frame = requestAnimationFrame(loop)
 }
 
 function onScroll() {
+  if (isMobileApp.value) return
   const y = window.scrollY
   const dy = y - lastScroll
   lastScroll = y
@@ -63,7 +66,7 @@ onBeforeUnmount(() => {
   <div
     v-if="items.length"
     class="ticker"
-    :class="{ 'is-static': reduced }"
+    :class="{ 'is-static': reduced, 'is-app': isMobileApp }"
     role="marquee"
     aria-label="接下來的事項"
     @pointerenter="hovering = true"
@@ -125,5 +128,34 @@ onBeforeUnmount(() => {
   margin-left: 12px;
   font-weight: 400;
   opacity: 0.35;
+}
+
+/* 手機 App 版：跟上下的卡片同寬、圓角，分隔只靠每則前面的小圓點 */
+.ticker.is-app {
+  margin: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.is-app .track {
+  padding: 13px 0;
+}
+.is-app.is-static .track {
+  padding-inline: 20px;
+}
+.is-app .item {
+  padding-right: 28px;
+  font-size: 0.9375rem;
+}
+.is-app .sep {
+  display: none;
+}
+/* 黑底時跟其他卡片一樣是深灰，不再跟背景混在一起 */
+:root[data-theme='dark'] .ticker.is-app {
+  background: var(--surface);
+  color: var(--ink);
+  --band-bg: var(--surface);
+  --band-fg: var(--ink);
 }
 </style>
