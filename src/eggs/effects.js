@@ -11,12 +11,6 @@ function flashClass(cls, ms) {
   setTimeout(() => root.classList.remove(cls), ms)
 }
 
-/** 眼睛還好嗎：整個畫面暈一下（晃動＋模糊） */
-export function dizzy() {
-  if (reduced()) return
-  flashClass('egg-dizzy', 1400)
-}
-
 /** 開發者：畫面像訊號不良一樣閃幾下（切片位移） */
 export function glitch() {
   if (reduced()) return

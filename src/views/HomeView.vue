@@ -414,20 +414,23 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               </span>
             </button>
           </div>
-          <RouterLink v-else to="/calendar" class="week-grid" data-cursor="行事曆">
-            <div
+          <!-- 電腦版：每一天各自連到行事曆的那一天 -->
+          <div v-else class="week-grid" role="group" aria-label="這週，點一天到行事曆看那天">
+            <RouterLink
               v-for="d in week"
               :key="d.key"
+              :to="{ path: '/calendar', query: { d: ymd(d.key) } }"
               class="wday"
               :class="{ 'is-today': d.isToday, 'is-past': d.isPast, 'is-weekend': d.isWeekend }"
+              data-cursor="看這天"
             >
               <span class="wday-head num"><b>{{ d.date }}</b>{{ d.weekday }}</span>
               <span v-for="e in d.list.slice(0, 2)" :key="e.id" class="wday-ev" :class="{ 'is-cont': e.cont }">
                 <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>{{ e.title }}
               </span>
               <span v-if="d.list.length > 2" class="wday-more">還有 {{ d.list.length - 2 }} 件</span>
-            </div>
-          </RouterLink>
+            </RouterLink>
+          </div>
           <ul v-if="isMobileApp && weekList.length" class="m-week-list">
             <li v-for="e in weekList" :key="`${e.id}-${e.day.key}`" :class="`tone-${EVENT_TYPES[e.type].tone}`">
               <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>
@@ -1171,7 +1174,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   color: var(--ink-3);
 }
 @media (hover: hover) and (pointer: fine) {
-  .week-grid:hover .wday {
+  a.wday:hover {
     background: var(--surface-2);
   }
 }
