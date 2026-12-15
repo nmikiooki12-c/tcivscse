@@ -34,6 +34,7 @@ import { OJ_URL } from '@/constants/platforms'
 import { classOfUser } from '@/utils/studentClass'
 import { teacherWeek } from '@/utils/teacherTimetable'
 import { isMobileApp } from '@/utils/mobileApp'
+import { useRouter } from 'vue-router'
 
 const { settings, status: settingsStatus } = useSettings()
 const { events, status: eventsStatus } = useEvents()
@@ -252,6 +253,16 @@ const pickedDayObj = computed(() => week.value.find((d) => d.key === pickedDay.v
 function pickDay(d) {
   pickedDay.value = pickedDay.value === d.key ? null : d.key
 }
+// 倒數卡點得下去：打開行事曆的那一天（「調整」按鈕照常打開選單）
+const router = useRouter()
+function openDay(date) {
+  if (date) router.push({ path: '/calendar', query: { d: ymd(date) } })
+}
+function onHeroClick(e) {
+  if (e.target.closest('button, a, .cd-item')) return
+  openDay(hero.value.date)
+}
+
 function ymd(t) {
   const d = new Date(t)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -313,7 +324,13 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 
         <div class="top-grid">
           <!-- 倒數：每個人自己選（預設統測），第一個大字 -->
-          <section class="countdown scroll-drift" aria-labelledby="exam-label">
+          <section
+            class="countdown scroll-drift"
+            :class="{ 'is-link': hero.date }"
+            aria-labelledby="exam-label"
+            :data-cursor="hero.date ? '看這天' : undefined"
+            @click="onHeroClick"
+          >
             <div class="cd-head">
               <h1 id="exam-label" class="exam-label">{{ heroLabel }}</h1>
               <button type="button" class="cd-edit" aria-label="調整倒數" title="調整倒數" data-cursor="調整倒數" @click="pickerOpen = true">
@@ -337,7 +354,18 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             </div>
             <!-- 其他選的倒數 -->
             <ul v-if="others.length" class="cd-more" aria-label="其他倒數">
-              <li v-for="c in others" :key="c.key" class="cd-item" :class="c.missing && 'is-missing'">
+              <li
+                v-for="c in others"
+                :key="c.key"
+                class="cd-item"
+                :class="[c.missing && 'is-missing', c.date && 'is-link']"
+                :role="c.date ? 'link' : undefined"
+                :tabindex="c.date ? 0 : undefined"
+                :aria-label="c.date ? `${c.title}，${c.text}，在行事曆看這天` : undefined"
+                :data-cursor="c.date ? '看這天' : undefined"
+                @click="openDay(c.date)"
+                @keydown.enter="openDay(c.date)"
+              >
                 <span class="cd-title"><span v-if="c.tone" class="dot" :class="`dot--${c.tone}`"></span>{{ c.short }}</span>
                 <span class="cd-days num" :class="c.tone && `tone-${c.tone}`">
                   <template v-if="c.state === 'future' && c.days > 1"><b>{{ c.days }}</b>天</template>
@@ -695,6 +723,14 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+}
+.countdown.is-link,
+.cd-item.is-link {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cd-item.is-link:active {
+  opacity: 0.6;
 }
 .cd-edit {
   /* 只有三個點、沒有底（2026-12-15）；按的範圍 40×40，點點本身小小的 */
