@@ -5,8 +5,22 @@
 
 export const COMPETITION_SOURCES = {
   skills: 'https://w3.tcivs.tc.edu.tw/ischool/publish_page/20?cid=10098',
-  craft: 'https://w3.tcivs.tc.edu.tw/ischool/publish_page/20?cid=5525'
+  craft: 'https://w3.tcivs.tc.edu.tw/ischool/publish_page/20?cid=5525',
+  scienceFair: 'https://tcivs.tc.edu.tw/p/406-1081-566817,r4172.php',
+  gics: 'https://w3.tcivs.tc.edu.tw/ischool/public/news_view/show.php?nid=20044'
 }
+
+// ---------- 臺灣國際科學展覽會（國立臺灣科學教育館） ----------
+// year 用西元，跟科展的名稱一樣（「2026 臺灣國際科展」）。rank 照官方獎項；還沒公布寫 '參展'
+// 2026 的資料來自學校網站「榮譽紅榜」：本校資訊科學生參加2026年臺灣國際科展覽會榮獲四等獎（2026-02-10）
+export const scienceFairResults = [
+  { year: 2027, group: '', names: '', teacher: '', rank: '參展', note: '結果待公布' },
+  { year: 2026, group: '工程 B 組', names: '陳浚朋、陳泓鈞、邱年均', teacher: '林居利、劉政鑫', rank: '四等獎' }
+]
+
+// ---------- 尋找資安女婕思（GiCS，行政院、教育部指導的女性資安競賽） ----------
+// 資料來自資訊科官網消息：《2024尋找資安女婕思》競賽榮獲冠軍（2024-04-29）
+export const gicsResults = [{ year: 2024, name: '陳秀霓', teacher: '', rank: '冠軍', top: true }]
 
 // ---------- 全國中等學校工科技藝競賽（電腦軟體設計、電腦修護兩個職類） ----------
 // rank：數字是名次，'優勝' 等文字照官網；空白代表官網沒寫名次
