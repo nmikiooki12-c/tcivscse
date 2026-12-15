@@ -221,11 +221,11 @@ export const SKILL_CATEGORIES = [
   { id: 'robot', name: '機器人系統整合', aka: '機器人' }
 ]
 
-export const TEAM_CATEGORIES = ['security']
+export const TEAM_CATEGORIES = ['security', 'robot']
 
 // stage：'national'（全國賽／決賽）或 'regional'（分區賽／初賽）
 // rank：1–5 是名次，'佳作'、'優勝' 照官網
-// 網路安全是兩人一組：同一屆、同一賽別、同一個成績的兩個人就是同一組，頁面上合成一列（TEAM_CATEGORIES）
+// 網路安全、機器人系統整合是兩人一組：同一屆、同一賽別、同一個成績的兩個人就是同一組，頁面上合成一列（TEAM_CATEGORIES）
 export const skillResults = [
   {
     edition: 56,
