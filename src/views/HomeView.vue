@@ -1717,6 +1717,10 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   -webkit-tap-highlight-color: transparent;
   transition: background var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
 }
+/* 電腦版的「滑過整排變灰」不要套到手機版的按鈕上 */
+.m-app .week-grid:hover .wday:not(.is-today) {
+  background: transparent;
+}
 .m-app button.wday:active {
   transform: scale(0.94);
 }
