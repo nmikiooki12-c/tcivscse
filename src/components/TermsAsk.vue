@@ -232,6 +232,22 @@ async function decline() {
   font-weight: 700;
   cursor: pointer;
 }
+/* 手機版：條款和勾選都放進白色卡片，勾選那一行整行都按得到 */
+.m-app .terms {
+  padding: 4px 16px;
+  border-top: 0;
+  border-radius: 22px;
+  background: var(--surface);
+}
+.m-app .terms li:last-child {
+  border-bottom: 0;
+}
+.m-app .agree {
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 18px;
+  background: var(--surface);
+}
 .linkish {
   padding: 6px 0;
   border: 0;
