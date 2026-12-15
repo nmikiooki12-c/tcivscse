@@ -1,5 +1,5 @@
 <script setup>
-// 競賽成績 /awards：資訊科選手在全國工科技藝競賽、全國技能競賽的成績，依職類整理。
+// 競賽成績 /awards：資訊科選手在全國工科技藝競賽、全國技能競賽（依職類整理）、臺灣國際科展、尋找資安女婕思的成績。
 // 資料在 src/constants/competitions.js（整理自資訊科官網），新的成績出來時加在那裡。
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -10,6 +10,8 @@ import {
   CRAFT_CATEGORIES,
   skillResults,
   SKILL_CATEGORIES,
+  scienceFairResults,
+  gicsResults,
   COMPETITION_SOURCES
 } from '@/constants/competitions'
 
@@ -18,9 +20,11 @@ const router = useRouter()
 
 const tabs = [
   { key: 'craft', label: '工科技藝競賽' },
-  { key: 'skills', label: '全國技能競賽' }
+  { key: 'skills', label: '全國技能競賽' },
+  { key: 'science', label: '臺灣國際科展' },
+  { key: 'gics', label: '資安女婕思' }
 ]
-const tab = computed(() => (route.query.tab === 'skills' ? 'skills' : 'craft'))
+const tab = computed(() => (tabs.some((t) => t.key === route.query.tab) ? route.query.tab : 'craft'))
 function setTab(key) {
   router.replace({ query: { ...route.query, tab: key === 'craft' ? undefined : key, cat: undefined } })
 }
@@ -63,6 +67,26 @@ const craftByCat = computed(() =>
   })
 )
 
+// ---------- 臺灣國際科展、資安女婕思 ----------
+const scienceRows = scienceFairResults.map((r) => ({
+  key: `sf-${r.year}`,
+  lead: r.year,
+  name: r.names || '資訊科參展',
+  teacher: r.teacher,
+  place: [r.group, r.note].filter(Boolean).join('・'),
+  rank: r.rank,
+  top: false
+}))
+const gicsRows = gicsResults.map((r) => ({
+  key: `gics-${r.year}-${r.name}`,
+  lead: r.year,
+  name: r.name,
+  teacher: r.teacher,
+  place: `${r.year} 尋找資安女婕思`,
+  rank: r.rank,
+  top: !!r.top
+}))
+
 // ---------- 全國技能競賽：職類篩選 ----------
 const cat = computed(() => (SKILL_CATEGORIES.some((c) => c.id === route.query.cat) ? route.query.cat : 'all'))
 function setCat(id) {
@@ -101,7 +125,7 @@ const skillCounts = computed(() => {
 <template>
   <main class="page">
     <PageHero title="競賽成績">
-      <p class="hero-lead">資訊科選手在全國工科技藝競賽、全國技能競賽的成績，依職類整理。</p>
+      <p class="hero-lead">資訊科選手在全國工科技藝競賽、全國技能競賽、臺灣國際科展和尋找資安女婕思的成績。</p>
     </PageHero>
 
     <div class="sheet">
@@ -145,6 +169,44 @@ const skillCounts = computed(() => {
           資料整理自
           <a :href="COMPETITION_SOURCES.craft" target="_blank" rel="noopener" data-cursor="開啟 ↗">資訊科官網・工科技藝競賽</a>
           ，有錯誤請告訴科學會。
+        </p>
+      </div>
+
+      <!-- 臺灣國際科展 -->
+      <div v-else-if="tab === 'science'" key="science" class="panel">
+        <p class="panel-lead">
+          國立臺灣科學教育館主辦，全國高中職的科展。<b>2026 年</b>資訊科第一次得獎，拿下工程 B 組<b>四等獎</b>；今年也有參展。
+        </p>
+        <section class="section">
+          <div class="section-head">
+            <h2 class="section-title">臺灣國際科學展覽會</h2>
+            <span class="head-note num">得獎 1 次</span>
+          </div>
+          <AwardList :rows="scienceRows" />
+        </section>
+        <p class="source">
+          資料整理自
+          <a :href="COMPETITION_SOURCES.scienceFair" target="_blank" rel="noopener" data-cursor="開啟 ↗">臺中高工・榮譽紅榜</a>
+          ，有錯誤或缺漏請告訴科學會。
+        </p>
+      </div>
+
+      <!-- 尋找資安女婕思 -->
+      <div v-else-if="tab === 'gics'" key="gics" class="panel">
+        <p class="panel-lead">
+          行政院、教育部指導的女性資安競賽（GiCS）。<b>2024 年</b>資訊科同學拿下<b>冠軍</b>，還獲副總統接見。
+        </p>
+        <section class="section">
+          <div class="section-head">
+            <h2 class="section-title">尋找資安女婕思</h2>
+            <span class="head-note num">冠軍 1 次</span>
+          </div>
+          <AwardList :rows="gicsRows" />
+        </section>
+        <p class="source">
+          資料整理自
+          <a :href="COMPETITION_SOURCES.gics" target="_blank" rel="noopener" data-cursor="開啟 ↗">資訊科官網・消息</a>
+          ，有錯誤或缺漏請告訴科學會。
         </p>
       </div>
 
