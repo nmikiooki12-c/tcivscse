@@ -7,10 +7,16 @@ import AppSheet from '@/components/AppSheet.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useNotifications } from '@/stores/notifications'
 import { KIND_LABEL } from '@/constants/notifications'
+import { useAuth } from '@/stores/auth'
 
 const emit = defineEmits(['close'])
 const router = useRouter()
 const { items, unreadCount, isUnread, markRead, markAll } = useNotifications()
+const { isSignedIn } = useAuth()
+function goLogin() {
+  emit('close')
+  router.push('/login')
+}
 
 // 正在看的那一則（null = 清單）
 const current = ref(null)
@@ -24,7 +30,7 @@ watch(
 
 const kicker = computed(() => (current.value ? KIND_LABEL[current.value.kind] ?? '通知' : '通知'))
 const title = computed(() =>
-  current.value ? current.value.title : unreadCount.value ? `${unreadCount.value} 則還沒讀` : '都讀過了'
+  current.value ? current.value.title : !isSignedIn.value ? '登入才會收到通知' : unreadCount.value ? `${unreadCount.value} 則還沒讀` : '都讀過了'
 )
 // 新公告併進來的通知只有開頭一段，全文在公告頁
 const isAnnouncement = computed(() => current.value?.kind === 'announcement')
@@ -59,7 +65,7 @@ function go(n) {
 </script>
 
 <template>
-  <AppSheet :open="open" :kicker="kicker" :title="title" @close="emit('close')">
+  <AppSheet :open="open" :kicker="kicker" :title="title" :fixed="isSignedIn" @close="emit('close')">
     <article v-if="current" :key="current.id" class="notif-full">
       <p class="notif-meta">
         <span class="num">{{ when(current.at) }}</span>
@@ -82,6 +88,7 @@ function go(n) {
         </button>
       </li>
     </ul>
+    <p v-else-if="!isSignedIn" class="empty">用學校帳號登入後，科學會發的通知和新公告會出現在這裡。</p>
     <p v-else class="empty">最近沒有通知。科學會發的通知和新公告會出現在這裡。</p>
 
     <template v-if="current" #actions>
@@ -92,6 +99,10 @@ function go(n) {
       <button v-if="safeLink(current.link)" type="button" class="btn btn--sm" @click="go(current)">
         {{ isAnnouncement ? '看公告全文' : '前往' }}
       </button>
+    </template>
+    <template v-else-if="!isSignedIn" #actions>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn--sm" @click="goLogin">用學校帳號登入</button>
     </template>
     <template v-else-if="unreadCount" #actions>
       <span class="spacer"></span>

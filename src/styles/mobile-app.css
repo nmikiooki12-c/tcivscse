@@ -63,8 +63,27 @@
   padding: 0 16px;
   gap: 10px;
 }
-:root.m-app .site-header :is(.brand, .oj, .desktop-only) {
+:root.m-app .site-header :is(.brand, .desktop-only) {
   display: none;
+}
+/* 解題系統：鈴鐺左邊一顆白色膠囊「OJ ↗」，哪一頁都能直接去 */
+:root.m-app .site-header .oj {
+  order: 1;
+  pointer-events: auto;
+  height: 46px;
+  margin-left: auto;
+  padding: 0 14px 0 16px;
+  background: var(--surface);
+  box-shadow: none;
+}
+:root.m-app .site-header .oj .oj-full {
+  display: none;
+}
+:root.m-app .site-header .oj .oj-short {
+  display: inline;
+}
+:root.m-app .site-header .oj + .bell-btn {
+  margin-left: 8px;
 }
 :root.m-app .site-header :is(.avatar-btn, .bell-btn) {
   pointer-events: auto;
@@ -96,7 +115,7 @@
 }
 :root.m-app .hero-inner > :first-child {
   min-height: 46px;
-  margin: 0 58px;
+  margin: 0 124px 0 58px; /* 左邊頭像、右邊 OJ＋鈴鐺 */
 }
 :root.m-app .hero-inner > .hero-title:first-child {
   display: flex;
@@ -262,6 +281,10 @@
 :root.m-app .btn--plain:hover:not(:disabled),
 :root.m-app .btn--ghost:hover:not(:disabled) {
   background: var(--tile);
+}
+/* 黑底：上面那條把按鈕字改成深色是給白色主要按鈕用的，次要按鈕要換回淺色字，不然看不到 */
+:root.m-app[data-theme='dark'] :is(.btn--plain, .btn--ghost) {
+  color: var(--ink);
 }
 :root.m-app .btn--sm {
   min-height: 36px;

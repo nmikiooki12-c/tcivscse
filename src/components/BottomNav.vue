@@ -198,6 +198,17 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   fill: none !important;
 }
 
+/* 黑底：導覽列比背景亮一階、上面一條細線分開；首頁鍵不用刺眼的白，改成深灰方塊＋白色 logo */
+:root[data-theme='dark'] .bar {
+  --nav-ink: #222128;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 -10px 30px -20px rgb(0 0 0 / 0.8);
+}
+:root[data-theme='dark'] .home-key {
+  background: #33313c;
+  color: #ffffff;
+  box-shadow: 0 0 0 6px var(--nav-ink), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
 /* 換到這一頁時 icon 彈一下 */
 .tab[aria-current='page'] .ico {
   animation: ico-pop var(--dur-2) var(--ease-spring);
