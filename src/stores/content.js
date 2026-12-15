@@ -251,30 +251,15 @@ const activitiesSource = shared((data, status) => {
 })
 
 /**
- * records：後台新增的活動紀錄（後台用）
- * history：科學會頁要列的全部活動紀錄（活動紀錄＋行事曆裡已結束的科學會活動），新的在前面
- * pendingEvents：行事曆裡已結束、還沒補紀錄的科學會活動（後台「補照片／影片」用）
+ * records：後台新增的活動紀錄
+ * history：科學會頁要列的活動紀錄，新的在前面。2026-12-16 起只列後台新增的，
+ *          行事曆上的活動不再自動列進來（像「科展初審結果公告」這種不是科學會辦的活動）
  */
 export function useActivities() {
   const { data, status } = activitiesSource()
-  const { own, status: eventsStatus } = useEvents()
   const records = computed(() => (data.value ?? []).slice().sort((a, b) => b.start - a.start))
-  const pastEvents = computed(() =>
-    own.value.filter((e) => e.type === 'activity' && startOfDayTime(e.end ?? e.start) < startOfDayTime(new Date()))
-  )
-  const pendingEvents = computed(() => {
-    const have = new Set(records.value.map(dayKey))
-    return pastEvents.value.filter((e) => !have.has(dayKey(e))).sort((a, b) => b.start - a.start)
-  })
-  const history = computed(() => [...records.value, ...pendingEvents.value].sort((a, b) => b.start - a.start))
-  const loading = computed(() => status.value === 'loading' || eventsStatus.value === 'loading')
-  return { records, history, pendingEvents, status, loading }
-}
-
-function startOfDayTime(d) {
-  const x = new Date(d)
-  x.setHours(0, 0, 0, 0)
-  return x.getTime()
+  const loading = computed(() => status.value === 'loading')
+  return { records, history: records, status, loading }
 }
 
 // ---------- 老師 ----------

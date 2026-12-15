@@ -1,6 +1,6 @@
 <script setup>
 // 後台「活動紀錄」：科學會頁「活動紀錄」分頁的內容。
-// - 行事曆裡科學會自己的活動結束後會自動列進活動紀錄；這裡可以替它「補照片」，或新增行事曆上沒有的活動。
+// - 科學會頁的活動紀錄只列這裡新增的（2026-12-16 起行事曆上的活動不再自動列進去）。
 // - 只放照片（2026-12 起不再放影片）。以前上傳過影片的紀錄，編輯儲存時會把影片一起刪掉。
 // - 照片可以放好幾張（最多 30 張），點一張設成封面。照片存在 activities/{id}/photos/{photoId}（見 src/utils/imageDocs.js），
 //   封面另外裁成 16:9 小圖存在 photo 欄位，列表和科學會頁直接用。
@@ -14,7 +14,7 @@ import { formatFullDate, schoolYear } from '@/utils/date'
 import { toDateInput, fromDateInput } from '@/utils/dateInput'
 
 const notify = inject('notify')
-const { records, pendingEvents, loading } = useActivities()
+const { records, loading } = useActivities()
 
 const empty = () => ({ title: '', date: toDateInput(new Date()), note: '', photo: '' })
 const form = reactive(empty())
@@ -49,13 +49,6 @@ function startNew() {
 }
 
 // 行事曆的活動：帶入名稱、日期、備註，存成一筆新的活動紀錄（同一天同名，網站上就改用這筆）
-function startFromEvent(e) {
-  reset({ title: e.title, date: toDateInput(e.start), note: e.note ?? '' })
-  editingId.value = null
-  oldVideo.value = null
-  open.value = true
-}
-
 function startEdit(a) {
   reset({ title: a.title, date: toDateInput(a.start), note: a.note, photo: a.photo })
   editingId.value = a.id
@@ -157,8 +150,8 @@ async function remove() {
   <section aria-label="活動紀錄管理">
     <div class="sync-note">
       <p>
-        <strong>活動紀錄</strong>會列在科學會頁的「活動紀錄」分頁。行事曆裡科學會自己的活動，結束後會自動列進去；
-        想加照片或心得，按「補照片」。行事曆上沒有的活動，用「新增活動紀錄」。
+        <strong>活動紀錄</strong>會列在科學會頁的「活動紀錄」分頁，每場一頁、可以分享。
+        辦完活動用「新增活動紀錄」加進來，放照片、選封面。
       </p>
     </div>
 
@@ -186,20 +179,6 @@ async function remove() {
         </li>
       </ul>
 
-      <template v-if="pendingEvents.length">
-        <div class="section-head sub-head"><h3 class="section-title">行事曆上已結束的活動</h3></div>
-        <p class="hint">這些已經自動列在活動紀錄裡，只有名稱和日期。</p>
-        <ul class="admin-list">
-          <li v-for="e in pendingEvents" :key="e.id" class="admin-item">
-            <span class="dot dot--activity" aria-hidden="true"></span>
-            <div class="admin-main">
-              <p class="admin-title">{{ e.title }}</p>
-              <p class="admin-meta num"><span>{{ formatFullDate(e.start) }}</span><span v-if="e.note">{{ e.note }}</span></p>
-            </div>
-            <button class="btn btn--ghost btn--sm" @click="startFromEvent(e)">補照片</button>
-          </li>
-        </ul>
-      </template>
     </template>
 
     <EditorDialog :open="open" :title="editingId ? '編輯活動紀錄' : '新增活動紀錄'" :busy="busy" @close="open = false" @submit="submit">

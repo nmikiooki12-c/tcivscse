@@ -4,6 +4,7 @@ import LogoMark from '@/components/LogoMark.vue'
 import { useSettings, useSiteContent, isDemo } from '@/stores/content'
 import { safeUrl } from '@/utils/safeUrl'
 import { departmentHistory } from '@/constants/about'
+import { currentVersion } from '@/utils/changelog'
 
 const { settings } = useSettings()
 const { content } = useSiteContent()
@@ -21,6 +22,7 @@ const site = [
   { to: '/awards', label: '競賽成績' },
   { to: '/fees', label: '科費收支' },
   { to: '/more', label: '關於資訊科' },
+  { to: '/changelog', label: '版本日誌' },
   { to: '/terms', label: '使用條款' },
   { to: '/security', label: '資安回報' }
 ]
@@ -50,6 +52,7 @@ const site = [
 
       <div class="bottom">
         <span>© {{ year }} 台中高工資訊科科學會<template v-if="isDemo">・目前顯示示範資料（尚未設定 Firebase）</template></span>
+        <RouterLink to="/changelog" class="foot-ver num">{{ currentVersion }}</RouterLink>
         <a href="#" @click.prevent="toTop">回到頂端 ↑</a>
       </div>
     </div>
@@ -150,5 +153,9 @@ const site = [
 }
 .bottom a:hover {
   color: #fff;
+}
+.foot-ver {
+  margin-left: auto;
+  font-family: var(--font-mono);
 }
 </style>
