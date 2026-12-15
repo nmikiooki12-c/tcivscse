@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .stats {
-  margin: 0 0 28px;
+  margin: 20px 0 28px;
   padding: 22px 0 18px;
   border-top: 2px solid var(--ink);
   border-bottom: 1px solid var(--line);
@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
 .stats-track {
   height: 12px;
   border-radius: 999px;
-  background: var(--line);
+  background: color-mix(in srgb, var(--line), transparent 30%);
   overflow: hidden;
 }
 .stats-fill {
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
   background: linear-gradient(90deg, var(--ink), var(--ink-2));
 }
 .seg--rest {
-  background: var(--line-strong);
+  background: color-mix(in srgb, var(--ink-3), transparent 50%);
 }
 
 .stats-legend {

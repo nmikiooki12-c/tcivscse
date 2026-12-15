@@ -261,10 +261,6 @@ const skillCounts = computed(() => {
           勞動部主辦。每年四月先比<b>分區賽</b>，各職類前五名晉級八月的<b>全國賽</b>，全國賽前三名可以參加國手選拔。
         </p>
         <AwardStats v-bind="skillStats" />
-        <p class="rank-key">
-          <span class="key key--top">紫色</span>全國賽前三名
-          <span class="key key--near">黑色</span>分區賽前三名
-        </p>
         <div class="chips" role="group" aria-label="職類">
           <button type="button" class="chip" :aria-pressed="cat === 'all'" @click="setCat('all')">全部</button>
           <button
