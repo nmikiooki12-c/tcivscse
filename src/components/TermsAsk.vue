@@ -1,23 +1,45 @@
 <script setup>
-// 新帳號第一次登入：先讀使用條款、勾選同意，才建立帳號（users/{uid}）。不同意就登出。
+// 新帳號第一次登入（等於註冊）分兩步：
+//   1. 確認資料：用哪個 Google 帳號、名字、從帳號看出來的身分（資訊科幾年幾班幾號／老師帳號）。不對就換帳號
+//   2. 使用條款：讀完、勾選同意，才建立帳號（users/{uid}）。不同意就登出
 // 已經有帳號的人不會看到。條款內容在 src/constants/terms.js。
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AppSheet from '@/components/AppSheet.vue'
+import UserAvatar from '@/components/UserAvatar.vue'
 import { useAuth, acceptTerms, signOut } from '@/stores/auth'
 import { TERMS } from '@/constants/terms'
+import { isStaffEmail, studentClassOf } from '@/utils/studentClass'
 
 const { state } = useAuth()
+const step = ref('confirm') // 'confirm' | 'terms'
 const agreed = ref(false)
 const busy = ref(false)
 const error = ref('')
 watch(
   () => state.needsTerms,
   (v) => {
-    if (v) agreed.value = false
+    if (v) {
+      agreed.value = false
+      step.value = 'confirm'
+      error.value = ''
+    }
   }
 )
 
+// 從帳號看出來的身分（班級之後可以在「我的帳號」改）
+const who = computed(() => {
+  const email = state.user?.email ?? ''
+  const c = studentClassOf(email)
+  if (c) return { label: '資訊科學生', value: `${c.name}${c.seat ? ` ${c.seat} 號` : ''}`, note: `${c.entryYear} 學年入學` }
+  if (isStaffEmail(email)) return { label: '老師／職員帳號', value: '下一步之後會問您是哪位老師', note: '' }
+  return { label: '學生帳號', value: '看不出是資訊科的班級', note: '內部測試期間只開放資訊科' }
+})
+
 async function submit() {
+  if (step.value === 'confirm') {
+    step.value = 'terms'
+    return
+  }
   if (!agreed.value) return (error.value = '請先勾選「我已閱讀並同意」')
   busy.value = true
   error.value = ''
@@ -37,26 +59,116 @@ async function decline() {
 </script>
 
 <template>
-  <AppSheet :open="!!state.user && state.needsTerms" kicker="第一次登入" title="使用條款" :busy="busy" @close="decline" @submit="submit">
-    <p class="sheet-hint">第一次登入，請先讀完下面的使用條款，同意後才會建立帳號。</p>
-    <ol class="terms">
-      <li v-for="(t, i) in TERMS" :key="i">{{ t }}</li>
-    </ol>
-    <label class="agree">
-      <input v-model="agreed" type="checkbox" />
-      <span>我已閱讀並同意以上使用條款</span>
-    </label>
+  <AppSheet
+    :open="!!state.user && state.needsTerms"
+    :kicker="step === 'confirm' ? '第一次登入・1／2' : '第一次登入・2／2'"
+    :title="step === 'confirm' ? '確認你的資料' : '使用條款'"
+    :busy="busy"
+    @close="decline"
+    @submit="submit"
+  >
+    <template v-if="step === 'confirm'">
+      <p class="sheet-hint">科網會用這個帳號建立你的帳號。資料對了再按下一步，不對就換一個帳號登入。</p>
+      <div class="who">
+        <UserAvatar :photo="''" :google-photo="state.user?.googlePhoto" :name="state.user?.displayName" :size="56" />
+        <div class="who-text">
+          <p class="who-name">{{ state.user?.displayName }}</p>
+          <p class="who-mail">{{ state.user?.email }}</p>
+        </div>
+      </div>
+      <dl class="facts">
+        <div>
+          <dt>身分</dt>
+          <dd>{{ who.label }}</dd>
+        </div>
+        <div>
+          <dt>{{ who.label === '資訊科學生' ? '班級' : '說明' }}</dt>
+          <dd>{{ who.value }}<span v-if="who.note" class="fact-note">{{ who.note }}</span></dd>
+        </div>
+      </dl>
+      <p class="sheet-hint small">名字、頭像和班級之後都可以在「我的帳號」改。</p>
+    </template>
+
+    <template v-else>
+      <p class="sheet-hint">請讀完下面的使用條款，同意後才會建立帳號。</p>
+      <ol class="terms">
+        <li v-for="(t, i) in TERMS" :key="i">{{ t }}</li>
+      </ol>
+      <label class="agree">
+        <input v-model="agreed" type="checkbox" />
+        <span>我已閱讀並同意以上使用條款</span>
+      </label>
+    </template>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
     <template #actions>
-      <button type="button" class="linkish" :disabled="busy" @click="decline">不同意，登出</button>
-      <span class="spacer"></span>
-      <button type="submit" class="btn" :disabled="busy || !agreed">{{ busy ? '建立中…' : '同意並建立帳號' }}</button>
+      <template v-if="step === 'confirm'">
+        <button type="button" class="linkish" @click="decline">不是我，換帳號</button>
+        <span class="spacer"></span>
+        <button type="submit" class="btn">資料正確，下一步</button>
+      </template>
+      <template v-else>
+        <button type="button" class="linkish" :disabled="busy" @click="step = 'confirm'">上一步</button>
+        <button type="button" class="linkish" :disabled="busy" @click="decline">不同意，登出</button>
+        <span class="spacer"></span>
+        <button type="submit" class="btn" :disabled="busy || !agreed">{{ busy ? '建立中…' : '同意並建立帳號' }}</button>
+      </template>
     </template>
   </AppSheet>
 </template>
 
 <style scoped>
+.sheet-hint.small {
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.who-text {
+  min-width: 0;
+}
+.who-name {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.who-mail {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: grid;
+  margin: 0;
+  border-top: 2px solid var(--ink);
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.facts dt {
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+.fact-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
 .sheet-hint {
   margin: 0;
   font-size: 0.875rem;

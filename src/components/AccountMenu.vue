@@ -27,12 +27,12 @@ const subtitle = computed(() => {
 
 // 以前「更多」頁的目錄
 const pages = [
-  { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽' },
-  { to: '/fees', label: '科費收支', desc: '收了多少、花在哪' },
-  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、升學' },
-  { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事' },
-  { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師' },
-  { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站' }
+  { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽', icon: 'trophy' },
+  { to: '/fees', label: '科費收支', desc: '收了多少、花在哪', icon: 'coins' },
+  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、升學', icon: 'book' },
+  { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事', icon: 'sparkle' },
+  { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師', icon: 'cap' },
+  { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站', icon: 'link' }
 ]
 
 const panel = ref(null)
@@ -70,6 +70,7 @@ async function logout() {
     <Transition name="menu">
       <div v-if="open" class="menu-layer" @click.self="emit('close')">
         <nav ref="panel" class="menu" role="dialog" aria-modal="true" aria-label="帳號和其他頁面">
+          <span class="grab" aria-hidden="true"></span>
           <!-- 自己 -->
           <div class="me">
             <UserAvatar
@@ -97,6 +98,7 @@ async function logout() {
           <ul v-if="isSignedIn" class="group" aria-label="帳號">
             <li>
               <RouterLink to="/login" class="row">
+                <span class="row-ico"><AppIcon name="user" :size="20" /></span>
                 <span class="row-label">我的帳號</span>
                 <span class="row-desc">換頭像、班級、身分</span>
                 <AppIcon name="chevron-right" :size="18" class="row-go" />
@@ -104,6 +106,7 @@ async function logout() {
             </li>
             <li v-if="isOfficer">
               <RouterLink to="/admin" class="row">
+                <span class="row-ico"><AppIcon name="shield" :size="20" /></span>
                 <span class="row-label">後台</span>
                 <span class="row-desc">編輯網站內容</span>
                 <AppIcon name="chevron-right" :size="18" class="row-go" />
@@ -111,6 +114,7 @@ async function logout() {
             </li>
             <li>
               <button type="button" class="row row--plain" @click="logout">
+                <span class="row-ico"><AppIcon name="logout" :size="20" /></span>
                 <span class="row-label">登出</span>
               </button>
             </li>
@@ -121,6 +125,7 @@ async function logout() {
           <ul class="group" aria-label="資訊科">
             <li v-for="p in pages" :key="p.to">
               <RouterLink :to="p.to" class="row">
+                <span class="row-ico"><AppIcon :name="p.icon" :size="20" /></span>
                 <span class="row-label">{{ p.label }}</span>
                 <span class="row-desc">{{ p.desc }}</span>
                 <AppIcon name="chevron-right" :size="18" class="row-go" />
@@ -279,5 +284,97 @@ async function logout() {
   .menu-leave-active .menu {
     transition: none;
   }
+}
+
+.row-ico,
+.grab {
+  display: none;
+}
+
+/* ---------- 手機版（App 風格，html.m-app）：從底部升起的面板，自己、帳號、資訊科各是一張白卡 ---------- */
+.m-app .menu-layer {
+  background: rgba(10, 10, 14, 0.42);
+}
+.m-app .menu {
+  inset: auto 0 0 0;
+  width: auto;
+  max-height: 88svh;
+  padding: 8px 14px calc(env(safe-area-inset-bottom) + 18px);
+  border-radius: 30px 30px 0 0;
+  background: var(--bg);
+  box-shadow: 0 -20px 50px -30px rgba(0, 0, 0, 0.5);
+}
+.m-app .grab {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: 2px auto 12px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+.m-app .me {
+  padding: 16px;
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+.m-app .close {
+  align-self: center;
+  margin: 0;
+  background: var(--tile);
+}
+.m-app .login-btn {
+  margin-top: 12px;
+  min-height: 52px;
+}
+.m-app .group-title {
+  margin: 18px 6px 8px;
+  padding: 0;
+  border: 0;
+  font-size: 0.75rem;
+}
+.m-app .group {
+  margin-top: 12px;
+  padding: 4px 14px;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+.m-app .group-title + .group {
+  margin-top: 0;
+}
+.m-app .group li + li .row {
+  border-top: 1px solid var(--line);
+}
+.m-app .row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'ico label go' 'ico desc go';
+  column-gap: 14px;
+  min-height: 64px;
+  padding: 10px 0;
+  border-bottom: 0;
+}
+.m-app .row-ico {
+  grid-area: ico;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--tile);
+  color: var(--ink);
+}
+.m-app .row--plain {
+  grid-template-areas: 'ico label go';
+  min-height: 56px;
+}
+.m-app .row--plain .row-label {
+  color: var(--ink-2);
+}
+.m-app .row:active {
+  opacity: 0.6;
+}
+.m-app .menu-enter-from .menu,
+.m-app .menu-leave-to .menu {
+  transform: translateY(100%);
 }
 </style>
