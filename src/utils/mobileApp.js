@@ -6,7 +6,8 @@ import { ref } from 'vue'
 export const MOBILE_QUERY = '(max-width: 899.98px) and (hover: none)'
 export const isMobileApp = ref(false)
 
-const canForce = () =>
+// 預覽網址或本機開發（正式站永遠是 false）
+export const canForce = () =>
   import.meta.env.DEV || /^tcivs-cse--[a-z0-9-]+\.web\.app$/.test(location.hostname)
 
 function forced() {

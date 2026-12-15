@@ -3,14 +3,20 @@
 //   1. 確認資料：用哪個 Google 帳號、名字、從帳號看出來的身分（資訊科幾年幾班幾號／老師帳號）。不對就換帳號
 //   2. 使用條款：讀完、勾選同意，才建立帳號（users/{uid}）。不同意就登出
 // 已經有帳號的人不會看到。條款內容在 src/constants/terms.js。
+// 預覽網址加 ?demo=signup 可以用假資料看這兩步（不會建立帳號；正式站沒有這個功能）。
 import { computed, ref, watch } from 'vue'
 import AppSheet from '@/components/AppSheet.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { useAuth, acceptTerms, signOut } from '@/stores/auth'
 import { TERMS } from '@/constants/terms'
 import { isStaffEmail, studentClassOf } from '@/utils/studentClass'
+import { canForce } from '@/utils/mobileApp'
 
 const { state } = useAuth()
+const demo = ref(canForce() && new URLSearchParams(location.search).get('demo') === 'signup')
+const DEMO_USER = { email: 'u410612@tcivs.tc.edu.tw', displayName: '王小明', googlePhoto: '' }
+const user = computed(() => (demo.value ? DEMO_USER : state.user))
+const open = computed(() => demo.value || (!!state.user && state.needsTerms))
 const step = ref('confirm') // 'confirm' | 'terms'
 const agreed = ref(false)
 const busy = ref(false)
@@ -28,7 +34,7 @@ watch(
 
 // 從帳號看出來的身分（班級之後可以在「我的帳號」改）
 const who = computed(() => {
-  const email = state.user?.email ?? ''
+  const email = user.value?.email ?? ''
   const c = studentClassOf(email)
   if (c) return { label: '資訊科學生', value: `${c.name}${c.seat ? ` ${c.seat} 號` : ''}`, note: `${c.entryYear} 學年入學` }
   if (isStaffEmail(email)) return { label: '老師／職員帳號', value: '下一步之後會問您是哪位老師', note: '' }
@@ -41,6 +47,7 @@ async function submit() {
     return
   }
   if (!agreed.value) return (error.value = '請先勾選「我已閱讀並同意」')
+  if (demo.value) return (demo.value = false)
   busy.value = true
   error.value = ''
   try {
@@ -54,13 +61,14 @@ async function submit() {
 }
 async function decline() {
   if (busy.value) return
+  if (demo.value) return (demo.value = false)
   await signOut()
 }
 </script>
 
 <template>
   <AppSheet
-    :open="!!state.user && state.needsTerms"
+    :open="open"
     :kicker="step === 'confirm' ? '第一次登入・1／2' : '第一次登入・2／2'"
     :title="step === 'confirm' ? '確認你的資料' : '使用條款'"
     :busy="busy"
@@ -70,10 +78,10 @@ async function decline() {
     <template v-if="step === 'confirm'">
       <p class="sheet-hint">科網會用這個帳號建立你的帳號。資料對了再按下一步，不對就換一個帳號登入。</p>
       <div class="who">
-        <UserAvatar :photo="''" :google-photo="state.user?.googlePhoto" :name="state.user?.displayName" :size="56" />
+        <UserAvatar :photo="''" :google-photo="user?.googlePhoto" :name="user?.displayName" :size="56" />
         <div class="who-text">
-          <p class="who-name">{{ state.user?.displayName }}</p>
-          <p class="who-mail">{{ state.user?.email }}</p>
+          <p class="who-name">{{ user?.displayName }}</p>
+          <p class="who-mail">{{ user?.email }}</p>
         </div>
       </div>
       <dl class="facts">

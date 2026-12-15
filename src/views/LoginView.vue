@@ -420,6 +420,15 @@ watch(
   gap: 10px;
   margin-top: 20px;
 }
+/* 手機版：按鈕拉滿整行，手指好按 */
+.m-app .actions {
+  display: grid;
+}
+.m-app .actions > .btn {
+  width: 100%;
+  min-height: 50px;
+  font-size: 1rem;
+}
 .points {
   margin-top: 24px;
   padding-left: 1.2em;
