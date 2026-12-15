@@ -63,7 +63,7 @@
   padding: 0 16px;
   gap: 10px;
 }
-:root.m-app .site-header :is(.brand, .oj) {
+:root.m-app .site-header :is(.brand, .oj, .desktop-only) {
   display: none;
 }
 :root.m-app .site-header :is(.avatar-btn, .bell-btn) {
@@ -340,4 +340,36 @@
 /* 跳出來的面板：手機從底部升起，上面圓角大一點 */
 :root.m-app .sheet-panel {
   border-radius: 28px 28px 0 0;
+}
+
+/* ---------- 行事曆：月曆、選到的那天、清單都是白色卡片 ---------- */
+:root.m-app .cal-layout,
+:root.m-app .list-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+:root.m-app :is(.month, .day-panel, .list-groups > section) {
+  margin: 0;
+  padding: 16px 14px 14px;
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+:root.m-app :is(.day-panel, .list-groups > section) {
+  padding: 16px 18px 6px;
+}
+:root.m-app .month-head .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--tile);
+}
+
+/* ---------- 公告內文、幹部介紹：白色卡片 ---------- */
+:root.m-app .article,
+:root.m-app .profile {
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  padding: 20px var(--card-pad);
 }

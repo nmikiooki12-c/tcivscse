@@ -303,7 +303,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             </p>
             <p v-else class="exam-word" :class="{ 'exam-word--muted': hero.state === 'unknown' || hero.state === 'past' }">{{ heroWord }}</p>
             <p v-if="hero.date" class="exam-date num">
-              {{ formatFullDate(hero.date) }}<template v-if="hero.state === 'ongoing' && hero.end">・到 {{ formatDate(hero.end) }}</template><template v-if="heroWeeks">・大約還有 {{ heroWeeks }} 週</template>
+              <span class="exam-y">{{ new Date(hero.date).getFullYear() }} 年 </span>{{ formatFullDate(hero.date).replace(/^\d+ 年 /, '') }}<template v-if="hero.state === 'ongoing' && hero.end">・到 {{ formatDate(hero.end) }}</template><span v-if="heroWeeks" class="exam-weeks">・大約還有 {{ heroWeeks }} 週</span>
             </p>
             <div v-if="isMobileApp && heroProgress != null" class="m-progress">
               <span class="m-progress-text"><span>這學年已走過</span><b class="num">{{ Math.round(heroProgress * 100) }}%</b></span>
@@ -1369,7 +1369,6 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .m-app .countdown .exam-count + .exam-date {
   grid-column: 2;
-  max-width: 9.5em;
   margin: 0 0 4px;
   text-align: right;
   line-height: 1.5;
@@ -1453,8 +1452,18 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   font-size: 1.25rem;
 }
 
+/* 倒數日期：右邊兩行（年／月日），「大約還有幾週」手機上省略 */
+.m-app .exam-weeks {
+  display: none;
+}
+.m-app .exam-y {
+  display: block;
+}
 /* 今天：黑色卡片 */
 .m-app .today {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   padding: 18px 20px;
   border-radius: 30px;
   background: #18161f;
@@ -1465,8 +1474,20 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   --line: #2e2a38;
   --line-strong: #3a3546;
 }
+.m-app .today .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+}
+.m-app .today .section-title {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
 .m-app .today .bell {
-  padding: 0 0 4px;
+  padding: 4px 0;
 }
 .m-app .today .bell::before {
   font-family: var(--font-sans);
