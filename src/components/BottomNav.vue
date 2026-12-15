@@ -94,7 +94,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   transition: transform var(--dur-2) var(--ease-out), opacity 0.3s;
 }
 /* 只在「900px 以下的觸控裝置」出現（html.m-app，見 src/utils/mobileApp.js）；電腦就算視窗拉窄也不出現 */
-:global(.m-app) .bottom-nav {
+.m-app .bottom-nav {
   display: block;
 }
 .bottom-nav.is-hidden {

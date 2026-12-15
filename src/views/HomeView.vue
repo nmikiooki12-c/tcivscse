@@ -1291,12 +1291,12 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   color: var(--ink-3);
 }
 /* ================= 手機版（App 風格，html.m-app）================= */
-:global(.m-app) .masthead {
+.m-app .masthead {
   padding-top: calc(env(safe-area-inset-top) + 9px);
   padding-bottom: 0;
   border-bottom: 0;
 }
-:global(.m-app) .masthead .container {
+.m-app .masthead .container {
   padding: 0 16px;
 }
 .m-greet {
@@ -1319,13 +1319,13 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   overflow: hidden;
   text-overflow: ellipsis;
 }
-:global(.m-app) .top-grid {
+.m-app .top-grid {
   gap: 16px;
   padding: 16px 0 0;
 }
 
 /* 倒數：白色卡片，大數字＋右邊日期＋細進度條 */
-:global(.m-app) .countdown {
+.m-app .countdown {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
@@ -1334,19 +1334,19 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   border-radius: 30px;
   background: var(--surface);
 }
-:global(.m-app) .countdown > * {
+.m-app .countdown > * {
   grid-column: 1 / -1;
 }
-:global(.m-app) .cd-head {
+.m-app .cd-head {
   align-items: center;
   margin-bottom: 10px;
 }
-:global(.m-app) .exam-label {
+.m-app .exam-label {
   font-size: 0.9375rem;
   font-weight: 700;
   color: var(--ink);
 }
-:global(.m-app) .cd-edit {
+.m-app .cd-edit {
   height: 32px;
   padding: 0 12px;
   border: 0;
@@ -1354,20 +1354,20 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   font-weight: 500;
   color: var(--ink-2);
 }
-:global(.m-app) .countdown .exam-count {
+.m-app .countdown .exam-count {
   grid-column: 1;
   margin: 0;
   line-height: 1;
 }
-:global(.m-app) .exam-num {
+.m-app .exam-num {
   font-size: 4rem;
   letter-spacing: -0.03em;
 }
-:global(.m-app) .exam-unit {
+.m-app .exam-unit {
   font-size: 1.125rem;
   margin-left: 2px;
 }
-:global(.m-app) .countdown .exam-count + .exam-date {
+.m-app .countdown .exam-count + .exam-date {
   grid-column: 2;
   max-width: 9.5em;
   margin: 0 0 4px;
@@ -1376,7 +1376,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   font-size: 0.8125rem;
   color: var(--ink-2);
 }
-:global(.m-app) .exam-word {
+.m-app .exam-word {
   font-size: 2rem;
 }
 .m-progress {
@@ -1413,8 +1413,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   }
 }
 /* 下一場考試／放假／活動（和其他自己選的倒數）：三格小方塊，顏色只在小標和數字 */
-:global(.m-app) .countdown .hero-chips,
-:global(.m-app) .cd-more {
+.m-app .countdown .hero-chips,
+.m-app .cd-more {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 8px;
@@ -1422,9 +1422,9 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   padding: 0;
   border: 0;
 }
-:global(.m-app) .countdown .hero-chip,
-:global(.m-app) .cd-item,
-:global(.m-app) .cd-item + .cd-item {
+.m-app .countdown .hero-chip,
+.m-app .cd-item,
+.m-app .cd-item + .cd-item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1439,22 +1439,22 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   color: var(--ink);
   white-space: normal;
 }
-:global(.m-app) .countdown .hero-chip .dot {
+.m-app .countdown .hero-chip .dot {
   margin-bottom: 4px;
 }
-:global(.m-app) .chip-days,
-:global(.m-app) .cd-days {
+.m-app .chip-days,
+.m-app .cd-days {
   margin: 2px 0 0;
   padding: 0;
   font-size: 0.875rem;
   font-weight: 800;
 }
-:global(.m-app) .cd-days b {
+.m-app .cd-days b {
   font-size: 1.25rem;
 }
 
 /* 今天：黑色卡片 */
-:global(.m-app) .today {
+.m-app .today {
   padding: 18px 20px;
   border-radius: 30px;
   background: #18161f;
@@ -1465,42 +1465,42 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   --line: #2e2a38;
   --line-strong: #3a3546;
 }
-:global(.m-app) .today .bell {
+.m-app .today .bell {
   padding: 0 0 4px;
 }
-:global(.m-app) .today .bell::before {
+.m-app .today .bell::before {
   font-family: var(--font-sans);
   font-weight: 700;
 }
-:global(.m-app) .bell-big {
+.m-app .bell-big {
   font-size: 1.375rem;
 }
-:global(.m-app) .bell-bar {
+.m-app .bell-bar {
   height: 8px;
   margin-top: 12px;
   border-radius: 999px;
   background: #34303f;
 }
-:global(.m-app) .bell-bar > span {
+.m-app .bell-bar > span {
   border-radius: 999px;
   background: var(--brand-light);
 }
-:global(.m-app) .today .lessons-head .muted {
+.m-app .today .lessons-head .muted {
   color: var(--ink-3);
 }
-:global(.m-app) .today-list li:last-child {
+.m-app .today-list li:last-child {
   border-bottom: 0;
 }
 
 /* 這週：白色卡片，七格並排（今天黑底），下面列出這週的事 */
-:global(.m-app) .week {
+.m-app .week {
   margin-top: 16px;
   padding: 16px 14px 14px;
   border: 0;
   border-radius: 30px;
   background: var(--surface);
 }
-:global(.m-app) .week-title {
+.m-app .week-title {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -1509,17 +1509,17 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   font-size: 1.0625rem;
   font-weight: 700;
 }
-:global(.m-app) .week-title .muted {
+.m-app .week-title .muted {
   font-size: 0.8125rem;
   font-weight: 400;
 }
-:global(.m-app) .week-grid {
+.m-app .week-grid {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   border: 0;
 }
-:global(.m-app) .wday,
-:global(.m-app) .wday:not(.is-today):not(:has(.wday-ev:not(.is-cont))) {
+.m-app .wday,
+.m-app .wday:not(.is-today):not(:has(.wday-ev:not(.is-cont))) {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1530,7 +1530,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   border-radius: 16px;
   text-align: center;
 }
-:global(.m-app) .wday-head {
+.m-app .wday-head {
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
@@ -1538,38 +1538,38 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   color: var(--ink-2);
   line-height: 1.3;
 }
-:global(.m-app) .wday-head b {
+.m-app .wday-head b {
   font-size: 1.0625rem;
   color: var(--ink);
 }
-:global(.m-app) .wday.is-past {
+.m-app .wday.is-past {
   opacity: 0.5;
 }
-:global(.m-app) .wday.is-today {
+.m-app .wday.is-today {
   background: var(--ink);
   opacity: 1;
 }
-:global(.m-app) .wday.is-today .wday-head,
-:global(.m-app) .wday.is-today .wday-head b {
+.m-app .wday.is-today .wday-head,
+.m-app .wday.is-today .wday-head b {
   color: var(--bg);
 }
-:global(.m-app) .wday.is-today::before,
-:global(.m-app) .wday.is-today::after,
-:global(.m-app) .wday-more {
+.m-app .wday.is-today::before,
+.m-app .wday.is-today::after,
+.m-app .wday-more {
   display: none;
 }
 /* 格子裡只留小圓點，事情的名字列在下面 */
-:global(.m-app) .wday-ev,
-:global(.m-app) .wday-ev.is-cont {
+.m-app .wday-ev,
+.m-app .wday-ev.is-cont {
   display: inline-flex;
   justify-content: center;
   width: auto;
   font-size: 0;
 }
-:global(.m-app) .wday-ev .dot {
+.m-app .wday-ev .dot {
   margin: 0;
 }
-:global(.m-app) .wday .wday-ev + .wday-ev {
+.m-app .wday .wday-ev + .wday-ev {
   margin-top: -2px;
 }
 .m-week-list {
@@ -1603,11 +1603,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 
 /* 共學社群：白色卡片，右上角淡淡的 </> */
-:global(.m-app) .sig-band > .container {
+.m-app .sig-band > .container {
   position: relative;
   overflow: hidden;
 }
-:global(.m-app) .sig-band > .container::before {
+.m-app .sig-band > .container::before {
   content: '</>';
   position: absolute;
   right: -6px;
@@ -1617,21 +1617,21 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   color: var(--bg);
   pointer-events: none;
 }
-:global(.m-app) .sig-grid {
+.m-app .sig-grid {
   position: relative;
   gap: 18px;
 }
-:global(.m-app) .sig-lead {
+.m-app .sig-lead {
   font-size: 0.875rem;
 }
-:global(.m-app) .sig-actions {
+.m-app .sig-actions {
   margin-top: 16px;
 }
-:global(.m-app) .sig-modules {
+.m-app .sig-modules {
   border: 0;
   gap: 6px;
 }
-:global(.m-app) .sig-module {
+.m-app .sig-module {
   padding: 12px 14px;
   border: 0;
   border-radius: 18px;
@@ -1639,20 +1639,20 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 
 /* 公告：條列的每一則一個白色小卡 */
-:global(.m-app) .news-intro .display-lead {
+.m-app .news-intro .display-lead {
   display: none;
 }
-:global(.m-app) .news-btn {
+.m-app .news-btn {
   margin-top: 12px;
 }
 
 /* 科學會：一排圓形大頭照 */
-:global(.m-app) .team {
+.m-app .team {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px 8px;
   border: 0;
 }
-:global(.m-app) .member {
+.m-app .member {
   flex-direction: column;
   align-items: center;
   gap: 6px;
@@ -1660,15 +1660,15 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   border: 0;
   text-align: center;
 }
-:global(.m-app) .face {
+.m-app .face {
   width: 56px;
   height: 56px;
   border-radius: 50%;
 }
-:global(.m-app) .member-name {
+.m-app .member-name {
   font-size: 0.8125rem;
 }
-:global(.m-app) .member-pos {
+.m-app .member-pos {
   font-size: 0.75rem;
 }
 </style>
