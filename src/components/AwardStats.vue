@@ -106,12 +106,12 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
             <span
               v-for="(s, j) in r.segs"
               :key="s.kind"
-              class="seg"
-              :class="`seg--${s.kind}`"
+              class="piece"
+              :class="`piece--${s.kind}`"
               :style="{ flexGrow: s.n, '--d': `${j * 70}ms` }"
               :title="`${segLabel(s.kind)}：${s.n} 人次（${s.p}%）`"
             >
-              <i v-if="s.p >= 9" class="seg-p num">{{ s.p }}%</i>
+              <i v-if="s.p >= 9" class="piece-p num">{{ s.p }}%</i>
             </span>
           </div>
           <p class="dist-side num">{{ r.side }}</p>
@@ -140,7 +140,7 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
       <p v-if="axis" class="axis num">{{ axis }}</p>
 
       <ul v-if="legend.length" class="legend">
-        <li v-for="l in legend" :key="l.kind"><i class="key" :class="[`seg--${l.kind}`, `col--${l.kind}`]"></i>{{ l.label }}</li>
+        <li v-for="l in legend" :key="l.kind"><i class="key" :class="[`piece--${l.kind}`, `col--${l.kind}`]"></i>{{ l.label }}</li>
       </ul>
       <p v-if="caption" class="caption">{{ caption }}</p>
     </figure>
@@ -243,7 +243,7 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
   gap: 2px;
   height: 30px;
 }
-.seg {
+.piece {
   position: relative;
   flex-basis: 0;
   min-width: 3px;
@@ -254,10 +254,10 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
   transform-origin: left center;
   transition: transform 0.7s var(--ease-out) var(--d, 0ms);
 }
-.is-in .seg {
+.is-in .piece {
   transform: scaleX(1);
 }
-.seg-p {
+.piece-p {
   font-style: normal;
   font-size: 12px;
   font-weight: 600;
@@ -265,29 +265,29 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
   opacity: 0;
   transition: opacity var(--dur-2, 0.3s) var(--ease-out) calc(var(--d, 0ms) + 0.4s);
 }
-.is-in .seg-p {
+.is-in .piece-p {
   opacity: 1;
 }
-.seg--first {
+.piece--first {
   background: linear-gradient(135deg, var(--brand-light), var(--brand) 55%);
 }
-.seg--first .seg-p,
-.seg--top .seg-p {
+.piece--first .piece-p,
+.piece--top .piece-p {
   color: var(--on-brand);
 }
-.seg--top {
+.piece--top {
   background: color-mix(in srgb, var(--brand) 62%, var(--bg));
 }
-.seg--mid {
+.piece--mid {
   background: var(--ink);
 }
-.seg--low {
+.piece--low {
   background: var(--ink-3);
 }
-.seg--other {
+.piece--other {
   background: var(--line-strong);
 }
-.seg--other .seg-p {
+.piece--other .piece-p {
   color: var(--ink-2);
 }
 
@@ -434,9 +434,9 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .seg,
+  .piece,
   .col,
-  .seg-p {
+  .piece-p {
     transition: none;
   }
 }
