@@ -1679,31 +1679,10 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   color: var(--tone, var(--ink-2));
 }
 
-/* 共學社群：白色卡片，右下角淡淡的 </>（壓在內容後面） */
-.m-app .sig-band > .container {
-  position: relative;
-  overflow: hidden;
-}
-.m-app .sig-band > .container::before {
-  /* 浮水印放右下角、壓在內容後面，不擋標題 */
-  content: '</>';
-  position: absolute;
-  z-index: 0;
-  right: -4px;
-  bottom: -26px;
-  font-size: 96px;
-  line-height: 1;
-  font-weight: 800;
-  color: var(--bg);
-  pointer-events: none;
-}
+/* 共學社群：白色卡片（以前右上角的 </> 浮水印會壓到標題，2026-12-15 拿掉） */
 .m-app .sig-grid {
   position: relative;
   gap: 18px;
-}
-.m-app .sig-grid > * {
-  position: relative;
-  z-index: 1;
 }
 .m-app .sig-lead {
   font-size: 0.875rem;
