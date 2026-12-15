@@ -357,12 +357,11 @@ async function logout() {
   grid-area: ico;
   display: grid;
   place-items: center;
-  width: 42px;
+  width: 28px;
   height: 42px;
-  border-radius: 14px;
-  background: var(--tile);
   color: var(--ink);
 }
+/* 2026-12-15：圖示不要底色方塊，只留線條（頭像除外） */
 .m-app .row--plain {
   grid-template-areas: 'ico label go';
   min-height: 56px;
