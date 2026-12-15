@@ -71,7 +71,7 @@ const chips = computed(() =>
   ['exam', 'holiday', 'activity']
     .map((t) => {
       const e = activeEvents.value.find((x) => x.type === t)
-      return e && { type: t, tone: EVENT_TYPES[t].tone, title: e.title, text: eventCountdown(e).text }
+      return e && { type: t, tone: EVENT_TYPES[t].tone, title: e.title, text: eventCountdown(e).text, date: e.start }
     })
     .filter(Boolean)
 )
@@ -259,7 +259,7 @@ function openDay(date) {
   if (date) router.push({ path: '/calendar', query: { d: ymd(date) } })
 }
 function onHeroClick(e) {
-  if (e.target.closest('button, a, .cd-item')) return
+  if (e.target.closest('button, a, .cd-item, .hero-chip')) return
   openDay(hero.value.date)
 }
 
@@ -375,7 +375,17 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             </ul>
             <!-- 只選一個的時候：下一場考試、下一次放假、下一個活動 -->
             <ul v-else-if="chips.length" class="hero-chips" aria-label="下一個事項">
-              <li v-for="c in chips" :key="c.type" class="hero-chip">
+              <li
+                v-for="c in chips"
+                :key="c.type"
+                class="hero-chip is-link"
+                role="link"
+                tabindex="0"
+                :aria-label="`${c.title}，${c.text}，在行事曆看這天`"
+                data-cursor="看這天"
+                @click="openDay(c.date)"
+                @keydown.enter="openDay(c.date)"
+              >
                 <span class="dot" :class="`dot--${c.tone}`"></span>{{ c.title }}
                 <b class="chip-days num" :class="`tone-${c.tone}`">{{ c.text }}</b>
               </li>
@@ -725,11 +735,13 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   gap: 12px;
 }
 .countdown.is-link,
-.cd-item.is-link {
+.cd-item.is-link,
+.hero-chip.is-link {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.cd-item.is-link:active {
+.cd-item.is-link:active,
+.hero-chip.is-link:active {
   opacity: 0.6;
 }
 .cd-edit {
