@@ -170,6 +170,25 @@ async function decline() {
   margin: 0;
   font-weight: 700;
 }
+/* 手機版：名字和身分放進同一張白色卡片 */
+.m-app .who {
+  padding: 16px;
+  border-radius: 22px 22px 0 0;
+  background: var(--surface);
+}
+.m-app .facts {
+  margin-top: -18px;
+  padding: 0 16px 4px;
+  border-top: 0;
+  border-radius: 0 0 22px 22px;
+  background: var(--surface);
+}
+.m-app .facts > div:first-child {
+  border-top: 1px solid var(--line);
+}
+.m-app .facts > div:last-child {
+  border-bottom: 0;
+}
 .fact-note {
   display: block;
   margin-top: 2px;

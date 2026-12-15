@@ -407,3 +407,51 @@
   border-radius: var(--card-radius);
   overflow: hidden;
 }
+
+/* ---------- 從底部升起的表單（第一次登入、選老師、倒數設定…，src/components/AppSheet.vue）：跟頭像選單同一種白色卡片 ---------- */
+:root.m-app .sheet-panel {
+  border-top: 0;
+  border-radius: 30px 30px 0 0;
+  max-height: 88svh;
+  box-shadow: 0 -20px 50px -28px rgb(0 0 0 / 0.4);
+}
+:root.m-app .sheet-panel::before {
+  content: '';
+  align-self: center;
+  flex: none;
+  width: 40px;
+  height: 5px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: var(--line-strong);
+}
+:root.m-app .sheet-head {
+  padding: 12px 0 10px;
+  border-bottom: 0;
+}
+:root.m-app .sheet-close {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  background: var(--tile);
+  color: var(--ink);
+}
+:root.m-app .sheet-foot {
+  border-top: 0;
+  justify-content: center;
+  gap: 4px 18px;
+}
+/* 主要按鈕拉滿整行、放最上面，次要的文字按鈕排在下面 */
+:root.m-app .sheet-foot > .btn {
+  order: -1;
+  flex: 1 1 100%;
+  min-height: 52px;
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+:root.m-app .sheet-foot > .spacer {
+  display: none;
+}
+:root.m-app .sheet-foot > .linkish {
+  min-height: 40px;
+}
