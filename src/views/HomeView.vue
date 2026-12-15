@@ -33,6 +33,7 @@ import { useAuth } from '@/stores/auth'
 import { OJ_URL } from '@/constants/platforms'
 import { classOfUser } from '@/utils/studentClass'
 import { teacherWeek } from '@/utils/teacherTimetable'
+import { isMobileApp } from '@/utils/mobileApp'
 
 const { settings, status: settingsStatus } = useSettings()
 const { events, status: eventsStatus } = useEvents()
@@ -103,6 +104,25 @@ const heroWord = computed(() => {
   return ''
 })
 const heroWeeks = computed(() => (hero.value.days >= 14 ? Math.floor(hero.value.days / 7) : 0))
+
+// 手機版（App 風格）：倒數下面一條細進度條，從這學年開學（8 月 1 日；2～7 月算下學期的 2 月 1 日）走到倒數的那天
+const heroProgress = computed(() => {
+  const h = hero.value
+  if (!h.date || !['future', 'soon'].includes(h.state)) return null
+  const n = now.value
+  const y = n.getMonth() >= 7 ? n.getFullYear() : n.getFullYear() - 1
+  const start = new Date(y, 7, 1)
+  const total = h.date - start
+  if (total <= 0) return null
+  return Math.min(1, Math.max(0, (n - start) / total))
+})
+// 手機版首頁上方的招呼（頭像和鈴鐺中間）
+const greeting = computed(() => {
+  const hr = now.value.getHours()
+  const word = hr < 5 ? '晚安' : hr < 11 ? '早安' : hr < 18 ? '午安' : '晚安'
+  const name = authState.user?.displayName
+  return name ? `${word}，${name}` : `${word}，歡迎來到科網`
+})
 
 // ---------- 今天 ----------
 const todayEvents = computed(() => events.value.filter((e) => eventCoversDay(e, today.value)))
@@ -211,6 +231,13 @@ const week = computed(() => {
     }
   })
 })
+// 手機版：七格下面列出這週還沒過、第一天的事（最多 4 件），一件一行
+const weekList = computed(() =>
+  week.value
+    .filter((d) => !d.isPast || d.isToday)
+    .flatMap((d) => d.list.filter((e) => !e.cont).map((e) => ({ ...e, day: d })))
+    .slice(0, 4)
+)
 const weekCount = computed(() => {
   const ids = new Set(week.value.flatMap((d) => d.list.map((e) => e.id)))
   return ids.size
@@ -248,7 +275,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     <!-- 報頭 + 倒數 + 今天 -->
     <header class="masthead">
       <div class="container">
-        <div class="dateline num">
+        <div v-if="isMobileApp" class="m-greet">
+          <p class="m-greet-date num">{{ formatFullDate(now) }}</p>
+          <p class="m-greet-hi">{{ greeting }}</p>
+        </div>
+        <div v-else class="dateline num">
           <span>{{ formatFullDate(now) }}</span>
           <span class="desktop-only">{{ schoolTerm }}</span>
           <span class="dateline-clock" aria-hidden="true">{{ clock }}</span>
@@ -274,6 +305,10 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             <p v-if="hero.date" class="exam-date num">
               {{ formatFullDate(hero.date) }}<template v-if="hero.state === 'ongoing' && hero.end">・到 {{ formatDate(hero.end) }}</template><template v-if="heroWeeks">・大約還有 {{ heroWeeks }} 週</template>
             </p>
+            <div v-if="isMobileApp && heroProgress != null" class="m-progress">
+              <span class="m-progress-text"><span>這學年已走過</span><b class="num">{{ Math.round(heroProgress * 100) }}%</b></span>
+              <span class="m-progress-bar" aria-hidden="true"><span :style="{ transform: `scaleX(${heroProgress})` }"></span></span>
+            </div>
             <!-- 其他選的倒數 -->
             <ul v-if="others.length" class="cd-more" aria-label="其他倒數">
               <li v-for="c in others" :key="c.key" class="cd-item" :class="c.missing && 'is-missing'">
@@ -349,6 +384,13 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               <span v-if="d.list.length > 2" class="wday-more">還有 {{ d.list.length - 2 }} 件</span>
             </div>
           </RouterLink>
+          <ul v-if="isMobileApp && weekList.length" class="m-week-list">
+            <li v-for="e in weekList" :key="`${e.id}-${e.day.key}`" :class="`tone-${EVENT_TYPES[e.type].tone}`">
+              <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>
+              <span class="m-week-ev">{{ e.title }}</span>
+              <span class="m-week-day num">{{ e.day.isToday ? '今天' : `週${e.day.weekday} ${e.day.date}` }}</span>
+            </li>
+          </ul>
         </section>
       </div>
     </header>
@@ -1247,5 +1289,386 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 .member-pos {
   font-size: 0.8125rem;
   color: var(--ink-3);
+}
+/* ================= 手機版（App 風格，html.m-app）================= */
+:global(.m-app) .masthead {
+  padding-top: calc(env(safe-area-inset-top) + 9px);
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+:global(.m-app) .masthead .container {
+  padding: 0 16px;
+}
+.m-greet {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 46px;
+  margin: 0 58px;
+}
+.m-greet-date {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+.m-greet-hi {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:global(.m-app) .top-grid {
+  gap: 16px;
+  padding: 16px 0 0;
+}
+
+/* 倒數：白色卡片，大數字＋右邊日期＋細進度條 */
+:global(.m-app) .countdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: 12px;
+  padding: 18px 20px 20px;
+  border-radius: 30px;
+  background: var(--surface);
+}
+:global(.m-app) .countdown > * {
+  grid-column: 1 / -1;
+}
+:global(.m-app) .cd-head {
+  align-items: center;
+  margin-bottom: 10px;
+}
+:global(.m-app) .exam-label {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+:global(.m-app) .cd-edit {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--tile);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+:global(.m-app) .countdown .exam-count {
+  grid-column: 1;
+  margin: 0;
+  line-height: 1;
+}
+:global(.m-app) .exam-num {
+  font-size: 4rem;
+  letter-spacing: -0.03em;
+}
+:global(.m-app) .exam-unit {
+  font-size: 1.125rem;
+  margin-left: 2px;
+}
+:global(.m-app) .countdown .exam-count + .exam-date {
+  grid-column: 2;
+  max-width: 9.5em;
+  margin: 0 0 4px;
+  text-align: right;
+  line-height: 1.5;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+:global(.m-app) .exam-word {
+  font-size: 2rem;
+}
+.m-progress {
+  margin-top: 16px;
+}
+.m-progress-text {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.m-progress-text b {
+  color: var(--ink);
+}
+.m-progress-bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+.m-progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand);
+  transform-origin: left;
+  animation: m-grow 1.2s var(--ease-out) 0.3s backwards;
+}
+@keyframes m-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* 下一場考試／放假／活動（和其他自己選的倒數）：三格小方塊，顏色只在小標和數字 */
+:global(.m-app) .countdown .hero-chips,
+:global(.m-app) .cd-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+:global(.m-app) .countdown .hero-chip,
+:global(.m-app) .cd-item,
+:global(.m-app) .cd-item + .cd-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--tile);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--ink);
+  white-space: normal;
+}
+:global(.m-app) .countdown .hero-chip .dot {
+  margin-bottom: 4px;
+}
+:global(.m-app) .chip-days,
+:global(.m-app) .cd-days {
+  margin: 2px 0 0;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+:global(.m-app) .cd-days b {
+  font-size: 1.25rem;
+}
+
+/* 今天：黑色卡片 */
+:global(.m-app) .today {
+  padding: 18px 20px;
+  border-radius: 30px;
+  background: #18161f;
+  color: #ffffff;
+  --ink: #ffffff;
+  --ink-2: #c9c3d6;
+  --ink-3: #8f8a9c;
+  --line: #2e2a38;
+  --line-strong: #3a3546;
+}
+:global(.m-app) .today .bell {
+  padding: 0 0 4px;
+}
+:global(.m-app) .today .bell::before {
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+:global(.m-app) .bell-big {
+  font-size: 1.375rem;
+}
+:global(.m-app) .bell-bar {
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: #34303f;
+}
+:global(.m-app) .bell-bar > span {
+  border-radius: 999px;
+  background: var(--brand-light);
+}
+:global(.m-app) .today .lessons-head .muted {
+  color: var(--ink-3);
+}
+:global(.m-app) .today-list li:last-child {
+  border-bottom: 0;
+}
+
+/* 這週：白色卡片，七格並排（今天黑底），下面列出這週的事 */
+:global(.m-app) .week {
+  margin-top: 16px;
+  padding: 16px 14px 14px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--surface);
+}
+:global(.m-app) .week-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 12px;
+  padding: 0 6px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+:global(.m-app) .week-title .muted {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+:global(.m-app) .week-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  border: 0;
+}
+:global(.m-app) .wday,
+:global(.m-app) .wday:not(.is-today):not(:has(.wday-ev:not(.is-cont))) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 16px;
+  text-align: center;
+}
+:global(.m-app) .wday-head {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+:global(.m-app) .wday-head b {
+  font-size: 1.0625rem;
+  color: var(--ink);
+}
+:global(.m-app) .wday.is-past {
+  opacity: 0.5;
+}
+:global(.m-app) .wday.is-today {
+  background: var(--ink);
+  opacity: 1;
+}
+:global(.m-app) .wday.is-today .wday-head,
+:global(.m-app) .wday.is-today .wday-head b {
+  color: var(--bg);
+}
+:global(.m-app) .wday.is-today::before,
+:global(.m-app) .wday.is-today::after,
+:global(.m-app) .wday-more {
+  display: none;
+}
+/* 格子裡只留小圓點，事情的名字列在下面 */
+:global(.m-app) .wday-ev,
+:global(.m-app) .wday-ev.is-cont {
+  display: inline-flex;
+  justify-content: center;
+  width: auto;
+  font-size: 0;
+}
+:global(.m-app) .wday-ev .dot {
+  margin: 0;
+}
+:global(.m-app) .wday .wday-ev + .wday-ev {
+  margin-top: -2px;
+}
+.m-week-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.m-week-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--tile);
+  font-size: 0.875rem;
+}
+.m-week-ev {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-week-day {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--tone, var(--ink-2));
+}
+
+/* 共學社群：白色卡片，右上角淡淡的 </> */
+:global(.m-app) .sig-band > .container {
+  position: relative;
+  overflow: hidden;
+}
+:global(.m-app) .sig-band > .container::before {
+  content: '</>';
+  position: absolute;
+  right: -6px;
+  top: -18px;
+  font-size: 96px;
+  font-weight: 800;
+  color: var(--bg);
+  pointer-events: none;
+}
+:global(.m-app) .sig-grid {
+  position: relative;
+  gap: 18px;
+}
+:global(.m-app) .sig-lead {
+  font-size: 0.875rem;
+}
+:global(.m-app) .sig-actions {
+  margin-top: 16px;
+}
+:global(.m-app) .sig-modules {
+  border: 0;
+  gap: 6px;
+}
+:global(.m-app) .sig-module {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--tile);
+}
+
+/* 公告：條列的每一則一個白色小卡 */
+:global(.m-app) .news-intro .display-lead {
+  display: none;
+}
+:global(.m-app) .news-btn {
+  margin-top: 12px;
+}
+
+/* 科學會：一排圓形大頭照 */
+:global(.m-app) .team {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 8px;
+  border: 0;
+}
+:global(.m-app) .member {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+:global(.m-app) .face {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+:global(.m-app) .member-name {
+  font-size: 0.8125rem;
+}
+:global(.m-app) .member-pos {
+  font-size: 0.75rem;
 }
 </style>

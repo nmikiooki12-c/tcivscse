@@ -7,7 +7,10 @@ import { hideSplash } from './utils/splash'
 import { initEggs } from './eggs'
 import './styles/base.css'
 import './styles/fonts.css'
+import './styles/mobile-app.css'
+import { initMobileApp } from './utils/mobileApp'
 
+initMobileApp()
 initAuth()
 initEggs()
 const app = createApp(App).use(router).use(motion)
