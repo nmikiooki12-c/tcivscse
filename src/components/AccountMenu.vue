@@ -27,12 +27,12 @@ const subtitle = computed(() => {
 
 // 以前「更多」頁的目錄
 const pages = [
-  { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽', icon: 'trophy' },
-  { to: '/fees', label: '科費收支', desc: '收了多少、花在哪', icon: 'coins' },
-  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、升學', icon: 'book' },
-  { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事', icon: 'sparkle' },
-  { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師', icon: 'cap' },
-  { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站', icon: 'link' }
+  { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽' },
+  { to: '/fees', label: '科費收支', desc: '收了多少、花在哪' },
+  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、升學' },
+  { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事' },
+  { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師' },
+  { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站' }
 ]
 
 const panel = ref(null)
@@ -124,8 +124,7 @@ async function logout() {
           <p class="group-title">資訊科</p>
           <ul class="group" aria-label="資訊科">
             <li v-for="p in pages" :key="p.to">
-              <RouterLink :to="p.to" class="row">
-                <span class="row-ico"><AppIcon :name="p.icon" :size="20" /></span>
+              <RouterLink :to="p.to" class="row row--noico">
                 <span class="row-label">{{ p.label }}</span>
                 <span class="row-desc">{{ p.desc }}</span>
                 <AppIcon name="chevron-right" :size="18" class="row-go" />
@@ -361,7 +360,11 @@ async function logout() {
   height: 42px;
   color: var(--ink);
 }
-/* 2026-12-15：圖示不要底色方塊，只留線條（頭像除外） */
+/* 2026-12-15：圖示不要底色方塊，只留線條（頭像除外）；「資訊科」那張卡的項目不放圖示 */
+.m-app .row--noico {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'label go' 'desc go';
+}
 .m-app .row--plain {
   grid-template-areas: 'ico label go';
   min-height: 56px;
