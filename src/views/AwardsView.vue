@@ -337,27 +337,6 @@ const skillCounts = computed(() => {
 .chips {
   margin-top: 20px;
 }
-.rank-key {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 6px;
-  margin-top: 10px;
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-}
-.key {
-  font-weight: 800;
-}
-.key--near {
-  margin-left: 12px;
-}
-.key--top {
-  color: var(--brand);
-}
-.key--near {
-  color: var(--ink);
-}
 .chip-n {
   font-family: var(--font-mono);
   font-size: 0.75rem;
