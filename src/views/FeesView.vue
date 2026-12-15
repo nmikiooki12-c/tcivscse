@@ -1,5 +1,5 @@
 <script setup>
-// 科費收支 /fees：科學會收的科費和每一筆花費，給全校帳號看（規則限制校內帳號才讀得到）。
+// 科費收支 /fees：科學會收的科費和每一筆花費，只給資訊科的人看（規則 isCseMember）。
 // 先講結論（這學年結餘多少），再照帳本順序列每一筆和當下的結算。資料在後台「科費收支」分頁輸入或從試算表匯入。
 import { computed, ref, watch } from 'vue'
 import PageHero from '@/components/PageHero.vue'
@@ -40,6 +40,10 @@ const fullDate = (d) => `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`
       <section v-if="status === 'guest'" class="section">
         <p class="notice">用學校帳號登入才看得到科費收支。</p>
         <RouterLink to="/login" class="btn">用學校帳號登入</RouterLink>
+      </section>
+
+      <section v-else-if="status === 'other'" class="section">
+        <p class="notice">科費收支只有資訊科的同學和老師看得到。</p>
       </section>
 
       <p v-else-if="status === 'loading'" class="empty">讀取中…</p>

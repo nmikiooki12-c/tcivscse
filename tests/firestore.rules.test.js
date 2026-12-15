@@ -698,11 +698,32 @@ describe('科費收支', () => {
     ...overrides
   })
 
-  it('校內帳號都看得到；訪客、校外帳號看不到', async () => {
-    await testEnv.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'fees', 'f1'), fee('officer1', { updatedAt: now() })))
-    await assertSucceeds(getDocs(collection(dbAs('student'), 'fees')))
+  it('只有資訊科的人看得到：資訊科學生、科幹、管理員、選了老師的老師帳號；訪客、校外帳號看不到', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'fees', 'f1'), fee('officer1', { updatedAt: now() }))
+      await setDoc(doc(db, 'users', users.teacher.uid), { email: users.teacher.token.email, displayName: 'teacher', role: 'student', teacher: '林老師', createdAt: joinedEarly() })
+    })
+    await assertSucceeds(getDocs(collection(dbAs('pupil'), 'fees')))
+    await assertSucceeds(getDocs(collection(dbAs('officer'), 'fees')))
+    await assertSucceeds(getDocs(collection(dbAs('admin'), 'fees')))
+    await assertSucceeds(getDocs(collection(dbAs('teacher'), 'fees')))
     await assertFails(getDocs(collection(guestDb(), 'fees')))
     await assertFails(getDocs(collection(dbAs('outsider'), 'fees')))
+  })
+
+  it('不是資訊科的校內帳號看不到：其他科學生（就算被允許使用）、還沒選老師或選「不是老師」的帳號', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'fees', 'f1'), fee('officer1', { updatedAt: now() }))
+      await setDoc(doc(db, 'users', users.otherPupil.uid), { email: users.otherPupil.token.email, displayName: 'other', role: 'student', createdAt: joinedEarly() })
+      await setDoc(doc(db, 'access', users.otherPupil.uid), { state: 'allowed' })
+      await setDoc(doc(db, 'users', users.teacher.uid), { email: users.teacher.token.email, displayName: 'teacher', role: 'student', teacher: 'none', createdAt: joinedEarly() })
+    })
+    await assertFails(getDocs(collection(dbAs('otherPupil'), 'fees')))
+    await assertFails(getDocs(collection(dbAs('teacher'), 'fees')))
+    // student1@ 是老師格式的帳號，還沒選是哪位老師
+    await assertFails(getDocs(collection(dbAs('student'), 'fees')))
   })
 
   it('科幹可以新增、修改、刪除；學生不行', async () => {

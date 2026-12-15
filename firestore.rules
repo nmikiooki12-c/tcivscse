@@ -90,6 +90,16 @@ service cloud.firestore {
       return isSchool() && myRole() in ['officer', 'admin'];
     }
 
+    // 資訊科的人（2026-12-15）：資訊科學生帳號、科幹和管理員、選了是哪位老師的老師帳號
+    // （名單只有資訊科老師和在資訊科班級上課的老師）。管理員「允許使用」的其他科帳號不算。
+    // 正式開放（cseOnly 改成 false）之後也一樣，用在科費收支。跟 src/stores/auth.js 的 isCseMember 一樣
+    function isCseMember() {
+      return isSchool()
+        && (isCseStudent()
+            || myRole() in ['officer', 'admin']
+            || (isStaff() && !(myTeacherChoice() in ['', 'none'])));
+    }
+
     function isAdmin() {
       return isSchool() && myRole() == 'admin';
     }
@@ -360,7 +370,7 @@ service cloud.firestore {
     }
 
     // ---------- 科費收支（/fees，後台「科費收支」分頁） ----------
-    // 校內帳號都看得到（公開透明）；科幹以上才能新增、修改、刪除。每一筆記錄最後是誰改的（updatedBy）。
+    // 只有資訊科的人看得到（isCseMember，2026-12-15 起；以前是全部校內帳號）；科幹以上才能新增、修改、刪除。每一筆記錄最後是誰改的（updatedBy）。
     // 科費收支一筆：seq 是在帳本裡的順序（照科學會的試算表由上往下排），
     // kind = opening（上期結餘，可以是 0 或負數）/ income（收入）/ expense（支出），收入支出一定大於 0。
     // 日期選填（試算表沒有日期也能放）。
@@ -380,7 +390,7 @@ service cloud.firestore {
     }
 
     match /fees/{id} {
-      allow read: if isSchool();
+      allow read: if isCseMember();
       allow create, update: if isOfficer() && validFee(request.resource.data);
       allow delete: if isOfficer();
     }
