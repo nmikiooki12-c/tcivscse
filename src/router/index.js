@@ -30,6 +30,7 @@ const routes = [
   { path: '/more', name: 'more', component: () => import('@/views/MoreView.vue'), meta: { title: '關於資訊科' } },
   // 科幹登入：網站上沒有入口（一般同學不用登入），打開 /admin 沒權限時會被帶來這裡
   { path: '/security', name: 'security', component: () => import('@/views/SecurityView.vue'), meta: { title: '資安回報' } },
+  { path: '/changelog', name: 'changelog', component: () => import('@/views/ChangelogView.vue'), meta: { title: '版本日誌' } },
   { path: '/terms', name: 'terms', component: () => import('@/views/TermsView.vue'), meta: { title: '使用條款' } },
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { title: '登入' } },
   {

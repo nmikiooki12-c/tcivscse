@@ -85,26 +85,13 @@ async function runQuery(structuredQuery) {
   return rows.filter((r) => r.document).map((r) => ({ id: r.document.name.split('/').pop(), f: r.document.fields ?? {} }))
 }
 
-// 科學會活動紀錄：後台的 activities ＋ 行事曆 events 裡類型是「活動」的（還沒辦的也做，辦完會出現在活動紀錄）
+// 科學會活動紀錄：後台的 activities（2026-12-16 起行事曆上的活動不再列進活動紀錄）
 async function activityRecords() {
-  const acts = (await runQuery({ from: [{ collectionId: 'activities' }], limit: 500 })).map(({ id, f }) => {
+  return (await runQuery({ from: [{ collectionId: 'activities' }], limit: 500 })).map(({ id, f }) => {
     const photos = strList(f.photos)
     const cover = photos.includes(str(f.coverId)) ? str(f.coverId) : photos[0] ?? ''
     return { id, title: str(f.title), note: str(f.note), date: tsDate(f.date), cover }
   })
-  let events = []
-  try {
-    events = (
-      await runQuery({
-        from: [{ collectionId: 'events' }],
-        where: { fieldFilter: { field: { fieldPath: 'type' }, op: 'EQUAL', value: { stringValue: 'activity' } } },
-        limit: 500
-      })
-    ).map(({ id, f }) => ({ id, title: str(f.title), note: str(f.note), date: tsDate(f.start), cover: '' }))
-  } catch (err) {
-    console.warn(`讀不到行事曆的活動，只做活動紀錄：${err.message}`)
-  }
-  return [...acts, ...events]
 }
 
 async function firstImage(id, imageId, parent = 'announcements', sub = 'images') {

@@ -193,7 +193,7 @@ function noteSwipe() {
             <span v-if="pastCount" class="head-note num">共 {{ pastCount }} 場</span>
           </div>
           <p v-if="activitiesLoading && !pastCount" class="empty">讀取中…</p>
-          <p v-else-if="!pastCount" class="empty">還沒有活動紀錄。科學會辦完的活動會自動出現在這裡。</p>
+          <p v-else-if="!pastCount" class="empty">還沒有活動紀錄。</p>
 
           <div v-for="g in pastGroups" :key="g.year" class="year">
             <h3 class="year-title num">
