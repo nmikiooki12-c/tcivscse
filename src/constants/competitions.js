@@ -1,6 +1,7 @@
 // 資訊科歷屆競賽成績（只列資訊科學生）。整理自資訊科官網「全國技能競賽」「工科技藝競賽」頁面和各屆成績 PDF：
 //   https://w3.tcivs.tc.edu.tw/ischool/publish_page/20?cid=10098（技能競賽）
 //   https://w3.tcivs.tc.edu.tw/ischool/publish_page/20?cid=5525（工科技藝競賽）
+// 108～113 學年度工科賽、第 53～55 屆技能競賽：整理自學校榮譽榜和勞動部中區分區賽英雄榜（2026-12-16 補）。
 // 新的成績出來時，直接在這裡加一筆（最新的放最前面）。年份都是民國年。
 
 export const COMPETITION_SOURCES = {
@@ -26,7 +27,8 @@ export const scienceFairResults = [
 
 // ---------- 全國中等學校工科技藝競賽（電腦軟體設計、電腦修護兩個職類） ----------
 // rank：數字是名次，'優勝' 等文字照官網；空白代表官網沒寫名次
-export const CRAFT_CATEGORIES = ['電腦軟體設計', '電腦修護']
+export const CRAFT_CATEGORIES = ['電腦軟體設計', '電腦修護', '機器手臂技術']
+// 機器手臂技術是兩人一組，跟其他科（像控制科）組隊，這裡只列資訊科的同學
 export const craftResults = [
   {
     year: 115,
@@ -41,7 +43,36 @@ export const craftResults = [
     venue: '岡山農工',
     entries: [
       { category: '電腦軟體設計', name: '羅宥安', rank: 4, teacher: '陳龍昇' },
-      { category: '電腦修護', name: '陳豫園', rank: '優勝', teacher: '林居利' }
+      { category: '電腦修護', name: '陳豫園', rank: 17, teacher: '林居利' }
+    ]
+  },
+  {
+    year: 113,
+    venue: '臺中高工',
+    entries: [{ category: '電腦軟體設計', name: '陳伯昱', rank: 17, teacher: '陳龍昇' }]
+  },
+  {
+    year: 112,
+    venue: '',
+    entries: [
+      { category: '電腦軟體設計', name: '鍾睿騏', rank: 15, teacher: '陳龍昇' },
+      { category: '機器手臂技術', name: '廖昱安', rank: 6, teacher: '吳桐其、戴家陞' }
+    ]
+  },
+  {
+    year: 110,
+    venue: '',
+    entries: [
+      { category: '電腦軟體設計', name: '黃柏睿', rank: 18, teacher: '陳龍昇' },
+      { category: '電腦修護', name: '吳妍蓁', rank: 15, teacher: '劉珈綺' }
+    ]
+  },
+  {
+    year: 109,
+    venue: '',
+    entries: [
+      { category: '電腦軟體設計', name: '張呈定', rank: 14, teacher: '陳龍昇' },
+      { category: '電腦修護', name: '陳珂磊', rank: 10, teacher: '鄭榮昌' }
     ]
   },
   {
@@ -218,10 +249,11 @@ export const SKILL_CATEGORIES = [
   { id: 'web', name: '網頁技術', aka: '網頁設計' },
   { id: 'cloud', name: '雲端運算' },
   { id: 'network', name: '資訊與網路技術' },
-  { id: 'robot', name: '機器人系統整合', aka: '機器人' }
+  { id: 'robot', name: '機器人系統整合', aka: '機器人' },
+  { id: 'industry', name: '工業 4.0' }
 ]
 
-export const TEAM_CATEGORIES = ['security', 'robot']
+export const TEAM_CATEGORIES = ['security', 'robot', 'industry']
 
 // stage：'national'（全國賽／決賽）或 'regional'（分區賽／初賽）
 // rank：1–5 是名次，'佳作'、'優勝' 照官網
@@ -231,18 +263,106 @@ export const skillResults = [
     edition: 56,
     year: 115,
     stage: 'national',
-    entries: [{ category: 'security', name: '范揚健', rank: 1 }]
+    entries: [{ category: 'security', name: '范揚健', rank: 1, teacher: '劉政鑫' }]
   },
   {
     edition: 56,
     year: 115,
     stage: 'regional',
     entries: [
-      { category: 'mobile', name: '蔡文諺', rank: 2 },
-      { category: 'mobile', name: '洪舜乙', rank: 3 },
-      { category: 'mobile', name: '黃宥忻', rank: 4 },
-      { category: 'security', name: '陳子弘', rank: 3 },
-      { category: 'security', name: '林子誠', rank: 3 }
+      { category: 'mobile', name: '蔡文諺', rank: 2, teacher: '陳龍昇' },
+      { category: 'mobile', name: '洪舜乙', rank: 3, teacher: '陳龍昇' },
+      { category: 'mobile', name: '黃宥忻', rank: 4, teacher: '陳龍昇' },
+      { category: 'security', name: '陳子弘', rank: 3, teacher: '劉政鑫' },
+      { category: 'security', name: '林子誠', rank: 3, teacher: '劉政鑫' }
+    ]
+  },
+  {
+    edition: 55,
+    year: 114,
+    stage: 'national',
+    entries: [
+      { category: 'robot', name: '李紘宇', rank: 3, teacher: '戴家陞、劉政鑫' },
+      { category: 'security', name: '范揚健', rank: 5, teacher: '劉政鑫' },
+      { category: 'security', name: '林逸凡', rank: 5, teacher: '劉政鑫' },
+      { category: 'mobile', name: '羅宥安', rank: '佳作', teacher: '陳龍昇' }
+    ]
+  },
+  {
+    edition: 55,
+    year: 114,
+    stage: 'regional',
+    entries: [
+      { category: 'robot', name: '李紘宇', rank: 1, teacher: '戴家陞、劉政鑫' },
+      { category: 'network', name: '陳豫園', rank: 2, teacher: '林居利' },
+      { category: 'security', name: '范揚健', rank: 2, teacher: '劉政鑫' },
+      { category: 'security', name: '林逸凡', rank: 2, teacher: '劉政鑫' },
+      { category: 'mobile', name: '羅宥安', rank: 2, teacher: '陳龍昇' },
+      { category: 'security', name: '林晉丞', rank: 3, teacher: '劉政鑫' },
+      { category: 'security', name: '紀翔文', rank: 3, teacher: '劉政鑫' },
+      { category: 'mobile', name: '洪舜乙', rank: 4, teacher: '陳龍昇' },
+      { category: 'robot', name: '賴楷諺', rank: 5, teacher: '戴家陞、蕭閔遠' },
+      { category: 'network', name: '李淞宇', rank: '佳作', teacher: '林居利' }
+    ]
+  },
+  {
+    edition: 54,
+    year: 113,
+    stage: 'national',
+    entries: [
+      { category: 'cloud', name: '陳竑愷', rank: 5, teacher: '劉政鑫' },
+      { category: 'security', name: '林晉丞', rank: 5, teacher: '劉政鑫' },
+      { category: 'security', name: '紀翔文', rank: 5, teacher: '劉政鑫' },
+      { category: 'security', name: '林逸凡', rank: '佳作', teacher: '劉政鑫' },
+      { category: 'security', name: '范揚健', rank: '佳作', teacher: '劉政鑫' }
+    ]
+  },
+  {
+    edition: 54,
+    year: 113,
+    stage: 'regional',
+    entries: [
+      { category: 'mobile', name: '劉孟勛', rank: 1 },
+      { category: 'mobile', name: '羅宥安', rank: 2 },
+      { category: 'security', name: '林逸凡', rank: 2 },
+      { category: 'security', name: '范揚健', rank: 2 },
+      { category: 'mobile', name: '呂翎琪', rank: 3 },
+      { category: 'security', name: '紀翔文', rank: 4 },
+      { category: 'security', name: '林晉丞', rank: 4 },
+      { category: 'industry', name: '陳豫園', rank: 5 },
+      { category: 'robot', name: '廖昱安', rank: '佳作' },
+      { category: 'robot', name: '李紘宇', rank: '佳作' }
+    ]
+  },
+  {
+    edition: 53,
+    year: 112,
+    stage: 'national',
+    entries: [
+      { category: 'mobile', name: '李宜修', rank: 4, teacher: '陳龍昇' },
+      { category: 'cloud', name: '蔡語宸', rank: 4, teacher: '劉政鑫' },
+      { category: 'cloud', name: '陳竑愷', rank: '佳作', teacher: '劉政鑫' },
+      { category: 'web', name: '陳宇潔', rank: '佳作', teacher: '陳詩正' },
+      { category: 'robot', name: '廖昱安', rank: '佳作', teacher: '戴家陞' }
+    ]
+  },
+  {
+    edition: 53,
+    year: 112,
+    stage: 'regional',
+    entries: [
+      { category: 'mobile', name: '李宜修', rank: 1 },
+      { category: 'business', name: '鍾睿騏', rank: 1 },
+      { category: 'cloud', name: '蔡語宸', rank: 1 },
+      { category: 'web', name: '朱勁屹', rank: 2 },
+      { category: 'robot', name: '廖昱安', rank: 2 },
+      { category: 'business', name: '劉孟勛', rank: 3 },
+      { category: 'cloud', name: '陳竑愷', rank: 3 },
+      { category: 'web', name: '陳宇潔', rank: 3 },
+      { category: 'business', name: '陳伯昱', rank: 4 },
+      { category: 'web', name: '孫盈盈', rank: 4 },
+      { category: 'web', name: '徐綺君', rank: 5 },
+      { category: 'cloud', name: '黃正宇', rank: '佳作' }
     ]
   },
   {

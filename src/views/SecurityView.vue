@@ -104,7 +104,7 @@ async function submit() {
           <p class="muted">會一起送出你的學校信箱和裝置類型（不含 IP）。同一個帳號每 {{ SECURITY.GAP_MINUTES }} 分鐘可以送一則。</p>
           <p v-if="error" class="form-error" role="alert">{{ error }}</p>
           <div class="actions">
-            <button class="btn" :disabled="sending || !text.trim()">{{ sending ? '送出中…' : '送出資安回報' }}</button>
+            <button :aria-busy="sending" class="btn" :disabled="sending || !text.trim()">{{ sending ? '送出中…' : '送出資安回報' }}</button>
           </div>
           <p class="muted alt">也可以寄信到 <a :href="`mailto:${SECURITY.CONTACT}`" class="num">{{ SECURITY.CONTACT }}</a>。</p>
         </form>

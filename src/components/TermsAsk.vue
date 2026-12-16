@@ -120,7 +120,7 @@ async function decline() {
         <button v-if="!update" type="button" class="linkish" :disabled="busy" @click="step = 'confirm'">上一步</button>
         <button type="button" class="linkish" :disabled="busy" @click="decline">不同意，登出</button>
         <span class="spacer"></span>
-        <button type="submit" class="btn" :disabled="busy || !agreed">{{ update ? (busy ? '儲存中…' : '同意') : busy ? '建立中…' : '同意並建立帳號' }}</button>
+        <button :aria-busy="busy" type="submit" class="btn" :disabled="busy || !agreed">{{ update ? (busy ? '儲存中…' : '同意') : busy ? '建立中…' : '同意並建立帳號' }}</button>
       </template>
     </template>
   </AppSheet>

@@ -66,7 +66,7 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
       <div class="row">
         <label class="check"><input v-model="anon" type="checkbox" /> 不具名</label>
         <span class="count num">{{ text.length }}／{{ MSG_MAX }}</span>
-        <button type="submit" class="btn" :disabled="busy || !text.trim()">{{ busy ? '送出中…' : '送出' }}</button>
+        <button :aria-busy="busy" type="submit" class="btn" :disabled="busy || !text.trim()">{{ busy ? '送出中…' : '送出' }}</button>
       </div>
       <p v-if="anon" class="note">科幹看不到你的名字。為了防止有人亂留言，管理員還是查得到是哪個帳號。</p>
       <p v-if="sent" class="ok">收到了，謝謝你。</p>

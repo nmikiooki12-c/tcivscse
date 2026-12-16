@@ -82,7 +82,7 @@ async function changeRole(user, role) {
         <input v-model="email" class="input" type="search" :placeholder="`學號或完整 email，例如 s1234567@${SCHOOL_DOMAIN}`" />
         <span class="field-hint">對方要先登入過一次本站，才找得到</span>
       </label>
-      <button class="btn" :disabled="searching || !email.trim()">{{ searching ? '搜尋中…' : '搜尋' }}</button>
+      <button :aria-busy="searching" class="btn" :disabled="searching || !email.trim()">{{ searching ? '搜尋中…' : '搜尋' }}</button>
     </form>
 
     <p v-if="searchError" class="form-error" role="alert">{{ searchError }}</p>

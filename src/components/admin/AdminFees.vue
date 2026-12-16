@@ -204,7 +204,7 @@ const kindLabel = { opening: '上期結餘', income: '收入', expense: '支出'
       <template #actions>
         <span class="spacer"></span>
         <button type="button" class="btn btn--plain" :disabled="importing" @click="pasteOpen = false">取消</button>
-        <button type="submit" class="btn" :disabled="!canImport">{{ importing ? '匯入中…' : '匯入' }}</button>
+        <button :aria-busy="importing" type="submit" class="btn" :disabled="!canImport">{{ importing ? '匯入中…' : '匯入' }}</button>
       </template>
     </EditorDialog>
 
@@ -243,7 +243,7 @@ const kindLabel = { opening: '上期結餘', income: '收入', expense: '支出'
         <button v-if="editing" type="button" class="btn btn--plain" :disabled="busy" @click="remove">刪除</button>
         <span class="spacer"></span>
         <button type="button" class="btn btn--plain" :disabled="busy" @click="open = false">取消</button>
-        <button type="submit" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存' }}</button>
+        <button :aria-busy="busy" type="submit" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存' }}</button>
       </template>
     </EditorDialog>
   </section>

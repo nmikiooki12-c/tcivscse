@@ -87,7 +87,7 @@ const tick = computed(() => {
         </ul>
         <p class="gate-next">{{ blockedInfo.next }}</p>
         <div class="gate-actions">
-          <button class="btn" :disabled="!isAvailable || state.busy" @click="switchAccount">
+          <button :aria-busy="state.busy" class="btn" :disabled="!isAvailable || state.busy" @click="switchAccount">
             {{ state.busy ? '登入中…' : '換一個帳號登入' }}
           </button>
           <button class="linkish" type="button" @click="clearBlocked">我知道了</button>
@@ -112,7 +112,7 @@ const tick = computed(() => {
         <h1 class="gate-title">內部測試中</h1>
         <p class="gate-lead">測試期間（{{ range }}）要先用 @{{ SCHOOL_DOMAIN }} 學校帳號登入，登入之後所有功能都可以用。發現問題，按最上面的「回報問題」。</p>
         <p v-if="state.error" class="gate-error" role="alert">{{ state.error }}</p>
-        <button class="btn" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
+        <button :aria-busy="state.busy" class="btn" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
           {{ state.busy ? '登入中…' : '用學校 Google 帳號登入' }}
         </button>
       </template>

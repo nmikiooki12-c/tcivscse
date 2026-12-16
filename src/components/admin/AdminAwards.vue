@@ -179,7 +179,7 @@ async function reset() {
       <div class="actions">
         <p v-if="error" class="form-error" role="alert">{{ error }}</p>
         <button v-if="custom" type="button" class="btn btn--plain" :disabled="busy" @click="reset">恢復預設</button>
-        <button class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存競賽成績' }}</button>
+        <button :aria-busy="busy" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存競賽成績' }}</button>
       </div>
     </form>
   </section>
