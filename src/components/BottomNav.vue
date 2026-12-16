@@ -157,17 +157,19 @@ onBeforeUnmount(() => {
   border-radius: 16px;
 }
 
-/* 目前分頁下面的紫色小圓點：長出來 */
+/* 目前分頁下面的紫色短線：換頁時從中間長出來（2026-12-16：從小圓點改成短線，比較看得出在哪一頁） */
 .pip {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
+  width: 18px;
+  height: 3px;
+  border-radius: 99px;
   background: var(--brand-light);
-  transform: scale(0);
-  transition: transform var(--dur-1) var(--ease-out);
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 0.24s var(--ease-out), opacity 0.16s ease;
 }
 .tab[aria-current='page'] .pip {
-  transform: scale(1);
+  transform: scaleX(1);
+  opacity: 1;
 }
 
 /* 中間的首頁鍵：資訊科 logo，白色方塊往上凸，外面一圈和導覽列同色的邊把它「切」出來 */
@@ -178,13 +180,13 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 68px;
-  height: 68px;
-  margin-top: -34px;
-  border-radius: 24px;
+  width: 60px;
+  height: 60px;
+  margin-top: -26px;
+  border-radius: 20px;
   background: #ffffff;
   color: var(--nav-ink);
-  box-shadow: 0 0 0 6px var(--nav-ink);
+  box-shadow: 0 0 0 3px var(--nav-ink);
   transition: transform var(--dur-1) var(--ease-out), border-radius var(--dur-2) var(--ease-out);
 }
 .tab--home[aria-current='page'] .home-key {

@@ -80,17 +80,6 @@ export const curriculum = [
   { year: '高三', courses: ['基礎電路學', '電子電路', '行動裝置應用實習', '介面電路控制實習', '專題製作', '人工智慧實習', '電子電路實習', '虛擬實境物聯網實習', '資訊物聯網實習'] }
 ]
 
-// 畢業生錄取國立學校的比例（民國畢業年度），依官網「畢業生國立學校錄取率」
-export const admissionRates = [
-  { year: '109', rate: 93.24 },
-  { year: '108', rate: 93.33 },
-  { year: '107', rate: 87.14 },
-  { year: '106', rate: 91.0 },
-  { year: '105', rate: 88.6 },
-  { year: '104', rate: 90.7 }
-]
-export const ADMISSION_SOURCE = 'https://w3.tcivs.tc.edu.tw/ischool/publish_page/20?cid=5720'
-
 // 學習資源：官網「學習資訊網」
 export const learningLinks = [
   { label: 'TCIVS Judge 科內解題系統', note: '資訊科自己的練習題，用學校帳號登入', url: 'https://judge.tcivs.org' },

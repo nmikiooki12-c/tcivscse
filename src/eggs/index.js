@@ -25,7 +25,8 @@ export const EGGS = [
   { id: 'matrix', name: '代碼雨', hint: '終端機裡有一個電影名字的指令' },
   { id: 'teapot', name: '418', hint: '叫終端機泡杯咖啡' },
   { id: 'night', name: '夜貓子', hint: '凌晨還在逛科網' },
-  { id: 'standee', name: '立牌', hint: '教師團隊裡，帶頭的那一位好像可以點' }
+  { id: 'standee', name: '立牌', hint: '教師團隊裡，帶頭的那一位好像可以點' },
+  { id: 'lin', name: '林居利', hint: '科幹合成，合到最大的那位之後，還有一位' }
 ]
 
 /** 帳號裡的紀錄 { id: 解鎖時間（ISO） }；沒登入是空的 */
@@ -152,5 +153,6 @@ export function initEggs() {
   consoleBanner()
   // 凌晨 0 點到 5 點來逛：等載入畫面消失再跳提示
   const h = new Date().getHours()
-  if (h < 5) setTimeout(() => { if (!isFound('night')) nightSky(); unlock('night') }, 3500)
+  // 預覽網址拍截圖（?demo=）時不跳
+  if (h < 5 && !/[?&]demo=/.test(location.search)) setTimeout(() => { if (!isFound('night')) nightSky(); unlock('night') }, 3500)
 }

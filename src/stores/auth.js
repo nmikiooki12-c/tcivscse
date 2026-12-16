@@ -23,10 +23,12 @@ const state = reactive({
   photo: '', // 自己換的頭像（users/{uid}.photo，data:image）；沒換就用 Google 頭像
   classCode: '', // 自己選的班級（users/{uid}.classCode）；空的就從帳號看
   teacher: '', // 老師帳號第一次登入時選的「我是哪位老師」（users/{uid}.teacher）；'none' = 不是老師；空的 = 還沒選
+  termsUpdate: false, // 已經有帳號，但同意的是舊版條款：TermsAsk.vue 會請他重新同意
   needsTerms: false, // 新帳號：還沒同意使用條款、還沒建立 users 文件（src/components/TermsAsk.vue 會問）
   notifReadAt: null, // 通知「全部已讀」的時間（users/{uid}.notifReadAt）；這之前的都算讀過
   notifRead: [], // 之後一則一則讀過的通知 id（'n:通知 id'、'a:公告 id'），見 src/stores/notifications.js
   createdAt: null, // 帳號建立時間：沒按過已讀的人，從這之前一週開始算未讀
+  tourDone: 0, // 看完的新手教學版本（users/{uid}.tourDone），比 TOUR_VERSION 小就要看，見 src/components/TourGuide.vue
   prefs: null, // 自己的設定（users/{uid}.prefs：首頁倒數、首頁要顯示哪些區塊），見 src/stores/prefs.js
   access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'banned' 會被登出
   blocked: readBlocked(), // 被擋下來的帳號：{ reason: 'banned' | 'other' | 'late', email }，App.vue 顯示說明頁
@@ -122,12 +124,18 @@ function markReady() {
 async function ensureUserDoc(user) {
   const snap = await getDoc(doc(db, 'users', user.uid))
   state.needsTerms = !snap.exists()
+  state.termsUpdate = snap.exists() && snap.data()?.termsVersion !== TERMS_VERSION
 }
 
 /** 同意使用條款並建立帳號：role 固定是 student，記下同意的條款版本和時間（規則也會檢查） */
 export async function acceptTerms() {
   const user = auth.currentUser
   if (!isFirebaseReady || !user) return
+  if (state.termsUpdate) {
+    await updateDoc(doc(db, 'users', user.uid), { termsVersion: TERMS_VERSION, termsAt: serverTimestamp() })
+    state.termsUpdate = false
+    return
+  }
   await setDoc(doc(db, 'users', user.uid), {
     email: user.email,
     displayName: user.displayName || user.email,
@@ -154,6 +162,7 @@ function watchRole(uid) {
         state.notifReadAt = d.notifReadAt?.toDate?.() ?? null
         state.notifRead = Array.isArray(d.notifRead) ? d.notifRead.filter((x) => typeof x === 'string') : []
         state.createdAt = d.createdAt?.toDate?.() ?? null
+        state.tourDone = Number.isInteger(d.tourDone) ? d.tourDone : 0
         if (state.user) state.user.displayName = (typeof d.displayName === 'string' && d.displayName.trim()) || state.user.googleName
         // 老師格式的帳號選了「不是老師」，或科幹被改回學生：內測期間登出
         const block = state.user && betaBlock(state.user.email, d, state.access)
@@ -207,6 +216,7 @@ export function initAuth() {
       state.notifReadAt = null
       state.notifRead = []
       state.createdAt = null
+      state.tourDone = 0
       state.needsTerms = false
       state.access = ''
       markReady()
@@ -341,6 +351,14 @@ export async function markAllNotifRead() {
   state.notifReadAt = new Date()
   state.notifRead = []
   await updateDoc(doc(db, 'users', state.user.uid), { notifReadAt: serverTimestamp(), notifRead: [] })
+}
+
+/** 新手教學看完了（記版本，換裝置也不用再看） */
+export async function markTourDone(version) {
+  if (!state.user) return
+  state.tourDone = version
+  if (!isFirebaseReady || state.user.uid === 'demo-student') return
+  await updateDoc(doc(db, 'users', state.user.uid), { tourDone: version }).catch((e) => console.error(e))
 }
 
 /** 'none' = 不要頭像（顯示空的頭像圖示，也不用 Google 頭像） */

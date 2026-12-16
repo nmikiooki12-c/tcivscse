@@ -24,6 +24,7 @@ const routes = [
     props: true,
     meta: { title: '科學會' }
   },
+  { path: '/message', name: 'message', component: () => import('@/views/MessageView.vue'), meta: { title: '想對科學會說的話' } },
   { path: '/sig', name: 'sig', component: () => import('@/views/SigView.vue'), meta: { title: '共學社群' } },
   { path: '/awards', name: 'awards', component: () => import('@/views/AwardsView.vue'), meta: { title: '競賽成績' } },
   { path: '/fees', name: 'fees', component: () => import('@/views/FeesView.vue'), meta: { title: '科費收支' } },

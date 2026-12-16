@@ -29,13 +29,19 @@ const subtitle = computed(() => {
 const pages = [
   { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽' },
   { to: '/fees', label: '科費收支', desc: '收了多少、花在哪' },
-  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、升學' },
+  { to: '/message', label: '想對科學會說的話', desc: '建議、想辦的事，科幹會收到' },
+  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、證照' },
   { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事' },
   { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師' },
   { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站' }
 ]
 
 const panel = ref(null)
+// 新手教學：關掉選單、打開教學（src/components/TourGuide.vue 聽這個事件）
+function openTour() {
+  emit('close')
+  window.dispatchEvent(new Event('cse-tour-open'))
+}
 function onKey(e) {
   if (e.key === 'Escape') emit('close')
 }
@@ -111,6 +117,13 @@ async function logout() {
                 <span class="row-desc">編輯網站內容</span>
                 <AppIcon name="chevron-right" :size="18" class="row-go" />
               </RouterLink>
+            </li>
+            <li>
+              <button type="button" class="row row--plain" @click="openTour">
+                <span class="row-ico"><AppIcon name="sparkle" :size="20" /></span>
+                <span class="row-label">新手教學</span>
+                <span class="row-desc">再看一次怎麼用</span>
+              </button>
             </li>
             <li>
               <button type="button" class="row row--plain" @click="logout">

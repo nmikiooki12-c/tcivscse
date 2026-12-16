@@ -6,7 +6,7 @@ import PageHero from '@/components/PageHero.vue'
 import { useSiteContent, useTeachers } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
 import { TEACHERS_SOURCE } from '@/constants/teachers'
-import { departmentHistory, curriculum, admissionRates, ADMISSION_SOURCE } from '@/constants/about'
+import { departmentHistory, curriculum } from '@/constants/about'
 import { safeUrl, safeInternalPath } from '@/utils/safeUrl'
 import { craftResults } from '@/constants/competitions'
 
@@ -28,16 +28,13 @@ const latestCraft = craftResults[0]
 const directory = [
   { to: '/sig', title: '共學社群', desc: '解題系統上線了；學習資源、共學平台即將推出', tag: '解題系統' },
   { to: '/awards', title: '競賽成績', desc: `${latestCraft.year} 工科賽・歷屆技藝、技能競賽` },
-  { to: { hash: '#department' }, title: '科系簡介', desc: '學什麼、課程、證照、升學' },
+  { to: { hash: '#department' }, title: '科系簡介', desc: '學什麼、課程、證照、畢業以後' },
   { to: { hash: '#freshman' }, title: '新生專區', desc: '剛進資訊科先做這幾件事' },
   { to: { hash: '#teachers' }, title: '教師團隊', desc: '資訊科的老師' },
   { to: { hash: '#links' }, title: '常用連結', desc: '統測、科教館、科展、解題網站' }
 ]
 
 const departmentIntro = computed(() => content.value.intro)
-const latestRate = admissionRates[0]
-// 長條從 70% 開始畫，差幾個百分點才看得出來（數字照實寫在旁邊）
-const rateWidth = (r) => `${Math.max(0, Math.min(1, (r - 70) / 30)) * 100}%`
 const totalCourses = curriculum.reduce((n, y) => n + y.courses.length, 0)
 // 步驟的連結：預設內容是 action: { label, to|href }，後台存的是 linkLabel、link（/開頭是站內頁面）
 const freshmanSteps = computed(() =>
@@ -170,18 +167,6 @@ const freshmanSteps = computed(() =>
       <p class="exam-sites">
         資訊科也是這些技術士檢定的術科考場：<strong>{{ departmentHistory.examSites.join('、') }}</strong>，術科在自己熟悉的教室考。
       </p>
-      <h3 class="mini-title">升學</h3>
-      <p class="rate-lead">
-        {{ latestRate.year }} 年畢業的學長姐，<strong class="num">{{ latestRate.rate }}%</strong> 考上國立學校
-      </p>
-      <ul class="rates" aria-label="歷年畢業生錄取國立學校比例">
-        <li v-for="r in admissionRates" :key="r.year">
-          <span class="rate-year num">{{ r.year }}</span>
-          <span class="rate-bar" aria-hidden="true"><span :style="{ width: rateWidth(r.rate) }"></span></span>
-          <span class="rate-num num">{{ r.rate.toFixed(2) }}%</span>
-        </li>
-      </ul>
-      <p class="source">資料來源：<a :href="ADMISSION_SOURCE" target="_blank" rel="noopener">資訊科官網「畢業生國立學校錄取率」</a></p>
       <h3 class="mini-title">畢業以後</h3>
       <ul class="future">
         <li v-for="f in departmentIntro.future" :key="f.title">
@@ -197,6 +182,16 @@ const freshmanSteps = computed(() =>
   </main>
 </template>
 <style scoped>
+.source {
+  margin: 14px 0 0;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+.source a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .teachers {
   margin: 0;
   padding: 0;
@@ -246,16 +241,6 @@ const freshmanSteps = computed(() =>
 .retired-list {
   margin: 8px 0 0;
   line-height: 1.7;
-}
-.source {
-  margin: 14px 0 0;
-  color: var(--ink-3);
-  font-size: 0.8125rem;
-}
-.source a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .head-note {
@@ -393,52 +378,6 @@ const freshmanSteps = computed(() =>
 }
 
 /* 升學：一句結論在上，下面是歷年細長條（從 70% 開始畫） */
-.rate-lead {
-  margin-top: 4px;
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-.rate-lead strong {
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.rates {
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.rates li {
-  display: grid;
-  grid-template-columns: 3em minmax(0, 1fr) 4.5em;
-  align-items: center;
-  gap: 12px;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--line);
-}
-.rate-year,
-.rate-num {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  color: var(--ink-2);
-}
-.rate-num {
-  text-align: right;
-  color: var(--ink);
-}
-.rate-bar {
-  height: 2px;
-  background: var(--line);
-}
-.rate-bar > span {
-  display: block;
-  height: 100%;
-  background: var(--ink);
-}
-.rates li:first-child .rate-bar > span {
-  height: 4px;
-  margin-top: -1px;
-}
 
 .mini-title {
   margin: 20px 0 8px;

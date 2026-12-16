@@ -1,6 +1,7 @@
 // 版本日誌：直接讀 CHANGELOG.md（只有一份來源），整理成一版一版給 /changelog 頁用。
 // 標題格式：「## 2026-12-15（五十三）標題」→ v0.53；以後也可以直接寫版本號「## 2026-12-21（v1.0.0）正式上線」。
-// 「## 2026-12-13 之前」是最早的一段，當成 v0.0。
+// 「## 2026-12-13 之前」是最早的一段，當成 v0.0.0。版本號都整理成「主.次.修正」三段（v0.53 → v0.53.0）。
+// 每一條前面可以加類別：「- [新增] …」「- [改進] …」「- [修正] …」「- [移除] …」，頁面上會變成小標籤。
 import raw from '../../CHANGELOG.md?raw'
 
 const DIGITS = { 零: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
@@ -38,6 +39,13 @@ export function inline(text) {
   return out
 }
 
+/** 「0.59」「v1」→「v0.59.0」「v1.0.0」 */
+export function semver(mark) {
+  const parts = mark.replace(/^v/, '').split('.').map((x) => x.replace(/\D/g, '') || '0')
+  while (parts.length < 3) parts.push('0')
+  return `v${parts.slice(0, 3).join('.')}`
+}
+
 const HEAD = /^##\s+(\d{4}-\d{2}-\d{2})\s*(?:（([^）]+)）)?\s*(.*)$/
 
 export function parseChangelog(text = raw) {
@@ -51,12 +59,14 @@ export function parseChangelog(text = raw) {
       let n = -1
       let title = rest.trim()
       if (mark && /^v?\d/.test(mark)) {
-        version = mark.startsWith('v') ? mark : `v${mark}`
+        version = semver(mark)
+        const m = version.match(/^v0\.(\d+)\./)
+        n = m ? Number(m[1]) : 1
       } else if (mark) {
         n = zhNumber(mark) ?? -1
-        if (n >= 0) version = `v0.${n}`
+        if (n >= 0) version = `v0.${n}.0`
       } else if (title.startsWith('之前')) {
-        version = 'v0.0'
+        version = 'v0.0.0'
         n = 0
         title = '最早的版本'
       }
@@ -71,7 +81,9 @@ export function parseChangelog(text = raw) {
       if (t.includes('git log')) cur.items.push(inline(t.replace(/[，,]?\s*詳見\s*`?git log`?/, '')))
       continue
     }
-    cur.items.push(inline(t.replace(/^-\s+/, '')))
+    const body = t.replace(/^-\s+/, '')
+    const k = body.match(/^\[(新增|改進|修正|移除)\]\s*/)
+    cur.items.push(Object.assign(inline(k ? body.slice(k[0].length) : body), { kind: k?.[1] ?? '' }))
   }
   return releases.filter((r) => r.version)
 }

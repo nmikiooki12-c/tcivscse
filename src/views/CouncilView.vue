@@ -1,4 +1,5 @@
 <script setup>
+import { canForce } from '@/utils/mobileApp'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
@@ -33,7 +34,7 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
 const history = computed(() => pastTerms.filter((t) => t.term !== currentTerm.value))
 const historyPeople = computed(() => history.value.reduce((n, t) => n + t.posts.reduce((m, p) => m + p.names.length, 0), 0))
 
-// 最上面的分頁：本屆科幹／活動紀錄／歷屆科幹，記在網址（?tab=），重新整理或分享連結都會停在同一頁
+// 最上面的分頁：本屆科幹／活動紀錄／歷屆科幹（想對科學會說的話是自己一頁 /message），記在網址（?tab=），重新整理或分享連結都會停在同一頁
 const tabs = computed(() => [
   { key: 'officers', label: '本屆科幹', count: currentOfficers.value.length },
   { key: 'activities', label: '活動紀錄', count: pastCount.value },
@@ -81,7 +82,9 @@ function onWheel(e) {
 
 // 短時間內一直左右滑團體照（8 秒內換 6 次），就開出科幹合成遊戲
 const swipes = []
-const merging = ref(false)
+// 預覽網址加 ?merge=win 直接看合出林居利的畫面（正式站沒有）
+const previewWin = canForce() && route.query.merge === 'win'
+const merging = ref(previewWin)
 function noteSwipe() {
   const t = performance.now()
   swipes.push(t)
@@ -227,7 +230,7 @@ function noteSwipe() {
         </section>
 
         <!-- 歷屆科幹：每屆一排幹介貼文封面，點了開 IG -->
-        <section v-else id="panel-history" key="history" class="section panel" role="tabpanel">
+        <section v-else-if="tab === 'history'" id="panel-history" key="history" class="section panel" role="tabpanel">
           <div class="section-head">
             <h2 class="section-title">歷屆科幹</h2>
             <span class="head-note num">{{ history.length }} 屆・{{ historyPeople }} 位</span>
@@ -248,9 +251,10 @@ function noteSwipe() {
             </ul>
           </div>
         </section>
+
       </Transition>
     </div>
-    <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" @close="merging = false" />
+    <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" :preview-win="previewWin" @close="merging = false" />
   </main>
 </template>
 

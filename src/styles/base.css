@@ -68,10 +68,10 @@
   --gutter: 20px;
   /* 動畫：時間和曲線全站共用 */
   --dur-1: 0.18s; /* 顏色、透明度這類小變化 */
-  --dur-2: 0.45s; /* 移動、底線長出來 */
-  --dur-3: 0.7s; /* 進場（短一點、距離小一點，捲動時比較舒服） */
+  --dur-2: 0.28s; /* 移動、底線長出來（介面動畫都在 0.3 秒內，按了馬上有反應） */
+  --dur-3: 0.5s; /* 進場（短一點、距離小一點，捲動時比較舒服） */
   --dur-page: 0.6s; /* 換頁 */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* 快速出發、慢慢停下，像真的有重量 */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* 快速出發、慢慢停下，像真的有重量 */
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-spring: cubic-bezier(0.3, 1.25, 0.5, 1); /* 只在導覽列指示器這種「被甩過去」的東西用，回彈很小 */
 
@@ -267,20 +267,13 @@ button {
 /* 小標：等寬字，前面一條短線 */
 .hero-eyebrow,
 .kicker {
+  /* 2026-12-16：小標改成一般字體、不拉字距、不加前面那條短線（等寬小字＋短線是很常見的「AI 版型」） */
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--ink-3);
-}
-.kicker::before {
-  content: '';
-  width: 24px;
-  height: 1px;
-  background: currentColor;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-2);
 }
 .dark .kicker {
   color: var(--on-hero-2);
@@ -1687,4 +1680,20 @@ input[type='checkbox']:disabled {
 /* 底部（手機）／右邊（電腦）滑出來的面板開著時，後面的頁面不要跟著捲 */
 html.sheet-open {
   overflow: hidden;
+}
+
+/* 文字按鈕（面板底下的「略過」「上一步」「取消」）：以前每個元件自己寫，新手教學漏了就變成瀏覽器預設的方框，改成全站共用 */
+.linkish {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.linkish:hover:not(:disabled) {
+  color: var(--ink);
 }
