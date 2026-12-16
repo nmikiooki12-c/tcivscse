@@ -893,7 +893,7 @@ export const PATTERNS = [
   [/^(\d+) 屆・(\d+) 位$/, '$1 terms · $2 people'],
   [/^第 (\d+) 屆・(\d+) 位$/, 'Term $1 · $2 people'],
   [/^(\d+) 位科幹$/, '$1 officers'],
-  [/^(\d+) 人次$/, '$1 entries'],
+  [/^(\d+) 人次$/, (_, n) => `${n} entr${n === '1' ? 'y' : 'ies'}`],
   [/^指導 (.+)$/, 'Coach: $1'],
   [/^得獎 (\d+) 次$/, 'Won $1×'],
   [/^舊稱(.+)$/, 'Formerly $1'],
