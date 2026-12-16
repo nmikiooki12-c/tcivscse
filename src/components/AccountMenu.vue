@@ -36,6 +36,11 @@ const pages = [
 ]
 
 const panel = ref(null)
+// 新手教學：關掉選單、打開教學（src/components/TourGuide.vue 聽這個事件）
+function openTour() {
+  emit('close')
+  window.dispatchEvent(new Event('cse-tour-open'))
+}
 function onKey(e) {
   if (e.key === 'Escape') emit('close')
 }
@@ -111,6 +116,13 @@ async function logout() {
                 <span class="row-desc">編輯網站內容</span>
                 <AppIcon name="chevron-right" :size="18" class="row-go" />
               </RouterLink>
+            </li>
+            <li>
+              <button type="button" class="row row--plain" @click="openTour">
+                <span class="row-ico"><AppIcon name="sparkle" :size="20" /></span>
+                <span class="row-label">新手教學</span>
+                <span class="row-desc">再看一次怎麼用</span>
+              </button>
             </li>
             <li>
               <button type="button" class="row row--plain" @click="logout">

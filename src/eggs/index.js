@@ -152,5 +152,6 @@ export function initEggs() {
   consoleBanner()
   // 凌晨 0 點到 5 點來逛：等載入畫面消失再跳提示
   const h = new Date().getHours()
-  if (h < 5) setTimeout(() => { if (!isFound('night')) nightSky(); unlock('night') }, 3500)
+  // 預覽網址拍截圖（?demo=）時不跳
+  if (h < 5 && !/[?&]demo=/.test(location.search)) setTimeout(() => { if (!isFound('night')) nightSky(); unlock('night') }, 3500)
 }
