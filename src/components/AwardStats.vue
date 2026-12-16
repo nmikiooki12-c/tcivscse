@@ -98,7 +98,7 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
 
       <!-- 名次分布：每一段是百分比 -->
       <div v-if="rows.length" class="dist">
-        <div v-for="r in rows" :key="r.label" class="dist-row">
+        <div v-for="r in rows.filter((x) => x.total)" :key="r.label" class="dist-row">
           <p class="dist-label">
             {{ r.label }}<span class="dist-total num">{{ r.total }} 人次</span>
           </p>

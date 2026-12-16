@@ -110,6 +110,10 @@ html.m-app.has-install-bar {
   order: 2;
   margin-left: auto;
 }
+/* 搜尋只在電腦版（手機版的報頭沒有位置，也有底部導覽） */
+:root.m-app .site-header .search-btn {
+  display: none;
+}
 
 /* ---------- 每頁的報頭：頁名夾在頭像和鈴鐺中間 ---------- */
 :root.m-app .hero {

@@ -96,6 +96,16 @@
     --topnav-h: 72px;
   }
 }
+/* 電腦版 1100px 以上：導覽列改到左邊（SideNav.vue），上方沒有導覽列，內容往右讓出側邊欄的寬度 */
+@media (min-width: 1100px) {
+  :root:not(.m-app) {
+    --side-w: 232px;
+    --topnav-h: 8px;
+  }
+  :root:not(.m-app) body {
+    padding-left: var(--side-w);
+  }
+}
 /* 觸控手機：底部有浮動導覽列 */
 @media (max-width: 899.98px) and (hover: none) {
   :root {

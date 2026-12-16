@@ -717,6 +717,12 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   margin: 20px 0 0;
   padding: 14px 0 0;
   border-top: 1px solid var(--line);
+  gap: 8px 24px;
+}
+/* 每個事項前面已經有色點，不用直線隔開；換行時也不會在第二行開頭多一條線 */
+.countdown .hero-chip {
+  padding: 0;
+  border-left: 0;
 }
 @media (max-width: 599.98px) {
   .countdown .hero-chips {
@@ -1612,6 +1618,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 /* 今天：黑色卡片 */
 .m-app .today {
+  order: -1; /* 打開手機最想知道的是現在第幾節，放在倒數前面（2026-12-16 改版） */
   display: flex;
   flex-direction: column;
   gap: 4px;
