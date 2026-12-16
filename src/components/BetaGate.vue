@@ -55,8 +55,14 @@ const range = `${formatFullDate(BETA.START)} ${hm(BETA.START)} 到 ${formatFullD
 
 // 倒數：開始前倒數到內測開始，結束後倒數到正式開放
 const target = computed(() => (props.mode === 'after' ? BETA.OPEN_AT : BETA.START))
-const openText = `${BETA.OPEN_AT.getMonth() + 1} 月 ${BETA.OPEN_AT.getDate()} 日`
-const openWhen = `${formatFullDate(BETA.OPEN_AT)} 早上 ${hm(BETA.OPEN_AT)}`
+// 開放時間一律用台灣時間顯示（不管看的人電腦設什麼時區）
+const tw = Object.fromEntries(
+  new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(BETA.OPEN_AT)
+    .map((p) => [p.type, p.value])
+)
+const openText = `${tw.month} 月 ${tw.day} 日`
+const openWhen = `${tw.month}/${tw.day}（${tw.weekday.replace('週', '')}）早上 ${+tw.hour}:${tw.minute}`
 const left = computed(() => {
   const s = Math.max(0, Math.floor((target.value.getTime() - now.value) / 1000))
   return { d: Math.floor(s / 86400), h: pad(Math.floor((s % 86400) / 3600)), m: pad(Math.floor((s % 3600) / 60)), s: pad(s % 60), done: s === 0 }
