@@ -227,7 +227,7 @@ async function remove() {
           </li>
         </ul>
         <div>
-          <button
+          <button :aria-busy="imageBusy"
             type="button"
             class="btn btn--ghost btn--sm"
             :disabled="busy || imageBusy || images.length >= MAX_IMAGES"
@@ -246,7 +246,7 @@ async function remove() {
         <button v-if="editingId" type="button" class="btn btn--plain" :disabled="busy" @click="remove">刪除</button>
         <span class="spacer"></span>
         <button type="button" class="btn btn--plain" :disabled="busy" @click="open = false">取消</button>
-        <button type="submit" class="btn" :disabled="busy || imageBusy">{{ busy ? '儲存中…' : editingId ? '儲存' : '發布' }}</button>
+        <button :aria-busy="busy" type="submit" class="btn" :disabled="busy || imageBusy">{{ busy ? '儲存中…' : editingId ? '儲存' : '發布' }}</button>
       </template>
     </EditorDialog>
   </section>

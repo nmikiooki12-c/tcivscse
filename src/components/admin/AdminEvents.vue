@@ -148,7 +148,7 @@ async function remove() {
       </div>
       <p v-if="siteError" class="form-error" role="alert">{{ siteError }}</p>
       <div>
-        <button class="btn btn--ghost" :disabled="siteBusy">{{ siteBusy ? '儲存中…' : '儲存設定' }}</button>
+        <button :aria-busy="siteBusy" class="btn btn--ghost" :disabled="siteBusy">{{ siteBusy ? '儲存中…' : '儲存設定' }}</button>
       </div>
     </form>
 
@@ -241,7 +241,7 @@ async function remove() {
         <button v-if="editingId" type="button" class="btn btn--plain" :disabled="busy" @click="remove">刪除</button>
         <span class="spacer"></span>
         <button type="button" class="btn btn--plain" :disabled="busy" @click="open = false">取消</button>
-        <button type="submit" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存' }}</button>
+        <button :aria-busy="busy" type="submit" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存' }}</button>
       </template>
     </EditorDialog>
   </section>

@@ -860,6 +860,33 @@ a.entry:active {
   color: var(--bg);
 }
 
+.pill-seg {
+  display: inline-flex;
+  flex: none;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.pill-seg button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.16s var(--ease-out);
+}
+.pill-seg button:active {
+  transform: scale(0.97);
+}
+.pill-seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
 .segmented {
   display: flex;
   gap: 24px;
@@ -948,6 +975,31 @@ a.entry:active {
   opacity: 0.4;
   cursor: not-allowed;
 }
+/* 按下去還在跑（aria-busy）：按鈕前面出現一個轉圈，按鈕不變淡，看得出是「在處理」不是「不能按」 */
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+.btn[aria-busy='true']:disabled {
+  opacity: 0.8;
+}
+.btn[aria-busy='true']::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.7s linear infinite, btn-spin-in 0.16s var(--ease-out);
+}
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes btn-spin-in {
+  from { opacity: 0; }
+}
+
 .btn--ghost {
   background: transparent;
   color: var(--brand);

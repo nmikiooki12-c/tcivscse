@@ -173,7 +173,7 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
 
     <div class="tools">
       <input v-model="keyword" class="input" type="search" placeholder="用名字或 email 找" aria-label="用名字或 email 找" />
-      <button type="button" class="btn btn--sm btn--plain" :disabled="loading" @click="load">{{ loading ? '讀取中…' : '重新整理' }}</button>
+      <button :aria-busy="loading" type="button" class="btn btn--sm btn--plain" :disabled="loading" @click="load">{{ loading ? '讀取中…' : '重新整理' }}</button>
     </div>
 
     <p v-if="!loading && !shown.length" class="empty">{{ people.length ? '沒有符合的人' : '還沒有人登入過' }}</p>

@@ -127,6 +127,17 @@ const cat = computed(() => (SKILL_CATEGORIES.some((c) => c.id === route.query.ca
 function setCat(id) {
   router.replace({ query: { ...route.query, cat: id === 'all' ? undefined : id } })
 }
+// 賽別：全部／全國賽／分區賽（記在網址 ?stage=）
+const STAGES = [
+  { id: 'all', label: '全部' },
+  { id: 'national', label: '全國賽' },
+  { id: 'regional', label: '分區賽' }
+]
+const stage = computed(() => (STAGES.some((x) => x.id === route.query.stage) ? route.query.stage : 'all'))
+function setStage(id) {
+  router.replace({ query: { ...route.query, stage: id === 'all' ? undefined : id } })
+}
+const inStage = (e) => stage.value === 'all' || e.stage === stage.value
 const skillAll = computed(() =>
   skillResults.value.flatMap((r) => r.entries.map((e) => ({ ...e, edition: r.edition, year: r.year, stage: r.stage })))
 )
@@ -179,7 +190,7 @@ const skillStats = computed(() => {
 const skillByCat = computed(() =>
   SKILL_CATEGORIES.filter((c) => cat.value === 'all' || c.id === cat.value)
     .map((c) => {
-      const rows = skillAll.value.filter((e) => e.category === c.id)
+      const rows = skillAll.value.filter((e) => e.category === c.id && inStage(e))
       const national = rows.filter((r) => r.stage === 'national').length
       // 兩人一組的職類：同一屆、同一賽別、同一個成績合成一列
       const teams = []
@@ -210,7 +221,7 @@ const skillByCat = computed(() =>
 )
 const skillCounts = computed(() => {
   const m = {}
-  for (const e of skillAll.value) m[e.category] = (m[e.category] ?? 0) + 1
+  for (const e of skillAll.value) if (inStage(e)) m[e.category] = (m[e.category] ?? 0) + 1
   return m
 })
 </script>
@@ -247,7 +258,7 @@ const skillCounts = computed(() => {
       <!-- 工科技藝競賽 -->
       <div v-if="tab === 'craft'" key="craft" class="panel">
         <p class="panel-lead">
-          教育部主辦，每年一次，各校每個職類派一位選手。資訊科參加<b>電腦軟體設計</b>和<b>電腦修護</b>兩個職類。
+          教育部主辦，每年一次，各校每個職類派一位選手。資訊科參加<b>電腦軟體設計</b>和<b>電腦修護</b>，也和其他科兩人一組參加<b>機器手臂技術</b>。
         </p>
         <AwardStats v-bind="craftStats" />
         <div class="split">
@@ -291,6 +302,10 @@ const skillCounts = computed(() => {
           勞動部主辦。每年四月先比<b>分區賽</b>，各職類前五名晉級八月的<b>全國賽</b>，全國賽前三名可以參加國手選拔。
         </p>
         <AwardStats v-bind="skillStats" />
+        <div class="filters">
+        <div class="pill-seg" role="group" aria-label="賽別">
+          <button v-for="x in STAGES" :key="x.id" type="button" :aria-pressed="stage === x.id" @click="setStage(x.id)">{{ x.label }}</button>
+        </div>
         <div class="chips" role="group" aria-label="職類">
           <button type="button" class="chip" :aria-pressed="cat === 'all'" @click="setCat('all')">全部</button>
           <button
@@ -304,11 +319,13 @@ const skillCounts = computed(() => {
             {{ c.name }}<span class="chip-n num">{{ skillCounts[c.id] ?? 0 }}</span>
           </button>
         </div>
+        </div>
+        <p v-if="!skillByCat.length" class="empty">這個職類沒有{{ stage === 'national' ? '全國賽' : '分區賽' }}的成績。</p>
 
         <section v-for="c in skillByCat" :key="c.id" class="section">
           <div class="section-head">
             <h2 class="section-title">{{ c.name }}<span v-if="c.aka" class="aka">舊稱{{ c.aka }}</span></h2>
-            <span class="head-note num">全國賽得獎 {{ c.national }} 人次</span>
+            <span class="head-note num">{{ stage === 'regional' ? `分區賽得獎 ${c.rows.length} 人次` : `全國賽得獎 ${c.national} 人次` }}</span>
           </div>
           <AwardList :rows="c.list" :fold-before="FOLD_BEFORE" />
         </section>
@@ -364,8 +381,13 @@ const skillCounts = computed(() => {
   font-weight: 500;
   color: var(--ink-3);
 }
-.chips {
+.filters {
+  display: grid;
+  gap: 12px;
   margin-top: 20px;
+}
+.filters .pill-seg {
+  justify-self: start;
 }
 .chip-n {
   font-family: var(--font-mono);

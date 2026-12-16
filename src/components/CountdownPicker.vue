@@ -168,7 +168,7 @@ async function save() {
       <button type="button" class="linkish" :disabled="busy" @click="draft = [...DEFAULT_COUNTDOWNS]">只留統測</button>
       <span class="spacer"></span>
       <button type="button" class="btn btn--plain" :disabled="busy" @click="emit('close')">取消</button>
-      <button type="submit" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存' }}</button>
+      <button :aria-busy="busy" type="submit" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存' }}</button>
     </template>
   </AppSheet>
 </template>

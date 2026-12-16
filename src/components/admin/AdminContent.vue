@@ -179,7 +179,7 @@ const KIND_OPTIONS = [
         <div class="actions">
           <p v-if="errors.bell" class="form-error" role="alert">{{ errors.bell }}</p>
           <button v-if="custom.bell" type="button" class="btn btn--plain" :disabled="busy.bell" @click="reset('bell')">恢復預設</button>
-          <button class="btn" :disabled="busy.bell">{{ busy.bell ? '儲存中…' : '儲存作息時間' }}</button>
+          <button :aria-busy="busy.bell" class="btn" :disabled="busy.bell">{{ busy.bell ? '儲存中…' : '儲存作息時間' }}</button>
         </div>
       </form>
 
@@ -201,7 +201,7 @@ const KIND_OPTIONS = [
         <div class="actions">
           <p v-if="errors.links" class="form-error" role="alert">{{ errors.links }}</p>
           <button v-if="custom.links" type="button" class="btn btn--plain" :disabled="busy.links" @click="reset('links')">恢復預設</button>
-          <button class="btn" :disabled="busy.links">{{ busy.links ? '儲存中…' : '儲存常用連結' }}</button>
+          <button :aria-busy="busy.links" class="btn" :disabled="busy.links">{{ busy.links ? '儲存中…' : '儲存常用連結' }}</button>
         </div>
       </form>
 
@@ -224,7 +224,7 @@ const KIND_OPTIONS = [
         <div class="actions">
           <p v-if="errors.freshman" class="form-error" role="alert">{{ errors.freshman }}</p>
           <button v-if="custom.freshman" type="button" class="btn btn--plain" :disabled="busy.freshman" @click="reset('freshman')">恢復預設</button>
-          <button class="btn" :disabled="busy.freshman">{{ busy.freshman ? '儲存中…' : '儲存新生專區' }}</button>
+          <button :aria-busy="busy.freshman" class="btn" :disabled="busy.freshman">{{ busy.freshman ? '儲存中…' : '儲存新生專區' }}</button>
         </div>
       </form>
 
@@ -269,7 +269,7 @@ const KIND_OPTIONS = [
         <div class="actions">
           <p v-if="errors.intro" class="form-error" role="alert">{{ errors.intro }}</p>
           <button v-if="custom.intro" type="button" class="btn btn--plain" :disabled="busy.intro" @click="reset('intro')">恢復預設</button>
-          <button class="btn" :disabled="busy.intro">{{ busy.intro ? '儲存中…' : '儲存科系簡介' }}</button>
+          <button :aria-busy="busy.intro" class="btn" :disabled="busy.intro">{{ busy.intro ? '儲存中…' : '儲存科系簡介' }}</button>
         </div>
       </form>
     </template>

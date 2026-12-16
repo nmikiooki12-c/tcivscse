@@ -187,7 +187,7 @@ watch(
               <p class="photo-title">頭像</p>
               <p class="muted photo-note">{{ state.photo === 'none' ? '不用頭像，顯示空的頭像圖示' : state.photo ? '你自己換的' : state.user.googlePhoto ? '目前是 Google 帳號的頭像' : '目前是空的頭像圖示' }}・只有你和管理員看得到</p>
               <div class="photo-actions">
-                <button type="button" class="btn btn--sm" :disabled="photoBusy" @click="photoInput.click()">
+                <button :aria-busy="photoBusy" type="button" class="btn btn--sm" :disabled="photoBusy" @click="photoInput.click()">
                   {{ photoBusy ? '處理中…' : '換頭像' }}
                 </button>
                 <button v-if="state.photo && state.photo !== 'none' && state.user.googlePhoto" type="button" class="btn btn--sm btn--plain" :disabled="photoBusy" @click="setPhoto('', '改回 Google 帳號的頭像了')">
@@ -234,7 +234,7 @@ watch(
                 <span v-if="profileMsg" class="photo-msg" role="status">{{ profileMsg }}</span>
                 <template v-if="profileChanged || profileBusy">
                   <button type="button" class="btn btn--plain" :disabled="profileBusy" @click="loadProfile">取消</button>
-                  <button type="submit" class="btn" :disabled="profileBusy">{{ profileBusy ? '儲存中…' : '儲存' }}</button>
+                  <button :aria-busy="profileBusy" type="submit" class="btn" :disabled="profileBusy">{{ profileBusy ? '儲存中…' : '儲存' }}</button>
                 </template>
               </div>
             </Transition>
@@ -260,7 +260,7 @@ watch(
           <p v-if="!isAvailable" class="notice">登入功能尚未設定（缺少 Firebase 設定）。</p>
           <p v-if="state.error" class="notice" role="alert">{{ state.error }}</p>
           <div class="actions">
-            <button class="btn" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
+            <button :aria-busy="state.busy" class="btn" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
               {{ state.busy ? '登入中…' : '用學校 Google 帳號登入' }}
             </button>
           </div>
@@ -339,7 +339,7 @@ watch(
             <p class="pref-title">語言</p>
             <p class="pref-note">網站上的按鈕和說明換成英文，公告、活動這些內容維持中文。</p>
           </div>
-          <div class="lang-pick" role="group" aria-label="Language" data-no-i18n>
+          <div class="pill-seg" role="group" aria-label="Language" data-no-i18n>
             <button type="button" :aria-pressed="lang === 'zh'" @click="setLang('zh')">中文</button>
             <button type="button" :aria-pressed="lang === 'en'" @click="setLang('en')">English</button>
           </div>
@@ -480,32 +480,6 @@ watch(
   gap: 16px;
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
-}
-.lang-pick {
-  display: inline-flex;
-  flex: none;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-.lang-pick button {
-  min-height: 36px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.16s var(--ease-out);
-}
-.lang-pick button:active {
-  transform: scale(0.97);
-}
-.lang-pick button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--bg);
 }
 .pref-row--stack {
   display: block;

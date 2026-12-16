@@ -97,7 +97,7 @@ const groups = computed(() => [
         網站現在顯示的是<a :href="TEACHERS_SOURCE" target="_blank" rel="noopener">資訊科官網「教師團隊」</a>抄來的預設名單（{{ defaultTeachers.length }} 位）。
         要修改的話，先按「匯入預設名單」存進資料庫，之後就能在這裡新增、編輯。
       </p>
-      <button class="btn" :disabled="importing" @click="runImport">{{ importing ? '匯入中…' : '匯入預設名單' }}</button>
+      <button :aria-busy="importing" class="btn" :disabled="importing" @click="runImport">{{ importing ? '匯入中…' : '匯入預設名單' }}</button>
     </div>
 
     <div class="admin-bar">
@@ -159,7 +159,7 @@ const groups = computed(() => [
         <button v-if="editingId" type="button" class="btn btn--plain" :disabled="busy" @click="remove">刪除</button>
         <span class="spacer"></span>
         <button type="button" class="btn btn--plain" :disabled="busy" @click="open = false">取消</button>
-        <button type="submit" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存' }}</button>
+        <button :aria-busy="busy" type="submit" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存' }}</button>
       </template>
     </EditorDialog>
   </section>

@@ -35,7 +35,7 @@ async function onPick(e) {
       <img v-if="photo" :src="photo" alt="" class="preview" />
       <span v-else class="preview preview--empty" aria-hidden="true">{{ fallback }}</span>
       <div class="photo-actions">
-        <button type="button" class="btn btn--ghost btn--sm" :disabled="busy" @click="input.click()">
+        <button :aria-busy="busy" type="button" class="btn btn--ghost btn--sm" :disabled="busy" @click="input.click()">
           {{ busy ? '處理中…' : photo ? '換一張' : '上傳照片' }}
         </button>
         <button v-if="photo" type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="photo = ''">移除</button>

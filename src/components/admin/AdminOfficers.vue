@@ -156,7 +156,7 @@ async function submitPaste() {
         預設的第 {{ defaultOfficers[0].term }} 屆名單（幹介連結來自<a :href="OFFICERS_IG" target="_blank" rel="noopener">科學會 IG</a>）還有 {{ missingDefaults.length }} 位不在資料庫：{{ missingDefaults.map((o) => o.name).join('、') }}。
         按下面的按鈕補進來，已經在的不會重複。
       </p>
-      <button class="btn" :disabled="importing" @click="runImport">
+      <button :aria-busy="importing" class="btn" :disabled="importing" @click="runImport">
         {{ importing ? '匯入中…' : usingDefault ? '匯入預設名單' : `匯入其餘 ${missingDefaults.length} 位` }}
       </button>
     </div>
@@ -216,7 +216,7 @@ async function submitPaste() {
       <template #actions>
         <span class="spacer"></span>
         <button type="button" class="btn btn--plain" :disabled="pasteBusy" @click="pasteOpen = false">取消</button>
-        <button type="submit" class="btn" :disabled="pasteBusy || !parsed.length">{{ pasteBusy ? '新增中…' : `新增 ${parsed.length} 位` }}</button>
+        <button :aria-busy="pasteBusy" type="submit" class="btn" :disabled="pasteBusy || !parsed.length">{{ pasteBusy ? '新增中…' : `新增 ${parsed.length} 位` }}</button>
       </template>
     </EditorDialog>
 
@@ -263,7 +263,7 @@ async function submitPaste() {
         <button v-if="editingId" type="button" class="btn btn--plain" :disabled="busy" @click="remove">刪除</button>
         <span class="spacer"></span>
         <button type="button" class="btn btn--plain" :disabled="busy" @click="open = false">取消</button>
-        <button type="submit" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存' }}</button>
+        <button :aria-busy="busy" type="submit" class="btn" :disabled="busy">{{ busy ? '儲存中…' : '儲存' }}</button>
       </template>
     </EditorDialog>
   </section>
