@@ -116,10 +116,18 @@ onBeforeUnmount(() => {
 <style scoped>
 .tour {
   display: grid;
-  gap: 8px;
+  gap: 6px;
+  padding: 10px 10px 16px;
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.tour-title,
+.tour-text {
+  padding: 0 8px;
 }
 .tour-title {
-  margin: 4px 0 0;
+  margin: 10px 0 0;
   font-size: 1.25rem;
   font-weight: 800;
   line-height: 1.35;
