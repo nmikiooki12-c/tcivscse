@@ -1,7 +1,8 @@
 <script setup>
 import { computed, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuth, signOut } from '@/stores/auth'
+import { useAuth } from '@/stores/auth'
+import { askLogout } from '@/stores/authFx'
 import PageHero from '@/components/PageHero.vue'
 import AdminAnnouncements from '@/components/admin/AdminAnnouncements.vue'
 import AdminEvents from '@/components/admin/AdminEvents.vue'
@@ -84,7 +85,7 @@ const remindBackup = computed(() => isAdmin.value && tab.value.key !== 'backup' 
       </p>
       <p class="admin-who">
         {{ state.user?.email }}
-        <button class="hero-btn" @click="signOut">登出</button>
+        <button class="hero-btn" @click="askLogout">登出</button>
       </p>
     </PageHero>
     <div class="sheet">

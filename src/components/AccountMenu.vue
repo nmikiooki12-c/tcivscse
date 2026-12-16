@@ -4,7 +4,8 @@
 // 從左邊滑出來，點外面、按 Esc、換頁都會關。
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useAuth, signOut } from '@/stores/auth'
+import { useAuth } from '@/stores/auth'
+import { askLogout } from '@/stores/authFx'
 import { classOfUser } from '@/utils/studentClass'
 import UserAvatar from '@/components/UserAvatar.vue'
 import AppIcon from '@/components/AppIcon.vue'
@@ -73,9 +74,9 @@ onBeforeUnmount(() => {
   document.documentElement.classList.remove('menu-open')
 })
 
-async function logout() {
+function logout() {
   emit('close')
-  await signOut()
+  askLogout()
 }
 </script>
 

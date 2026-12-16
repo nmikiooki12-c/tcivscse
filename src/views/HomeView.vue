@@ -106,24 +106,35 @@ const heroWord = computed(() => {
 })
 const heroWeeks = computed(() => (hero.value.days >= 14 ? Math.floor(hero.value.days / 7) : 0))
 
-// 手機版（App 風格）：倒數下面一條細進度條＝這學期走了多少。
-// 從學校行事曆找「開學日」到「休業式」；行事曆抓不到就用 8/31～1/20、2/11～6/30 估。
+// 手機版（App 風格）：倒數下面一條細進度條＝這學期（或寒暑假）走了多少。
+// 從學校行事曆找「開學日」和「休業式」：休業式隔天到下一個開學日前是寒暑假。
+// 行事曆抓不到就用 8/31～1/20 上學期、1/21～2/10 寒假、2/11～6/30 下學期、7/1～8/30 暑假估。
 const semester = computed(() => {
   const n = now.value
   const DAY = 86400000
   const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
   const starts = events.value.filter((e) => /開學日/.test(e.title)).map((e) => day(e.start)).sort((a, b) => a - b)
   const ends = events.value.filter((e) => /休業式/.test(e.title)).map((e) => day(e.start)).sort((a, b) => a - b)
-  let start = [...starts].reverse().find((d) => d <= n)
-  let end = start && ends.find((d) => d > start)
-  if (!start || !end || n > end.getTime() + DAY) {
-    const y = n.getFullYear()
-    const m = n.getMonth()
-    if (m >= 7) [start, end] = [new Date(y, 7, 31), new Date(y + 1, 0, 20)]
-    else if (m === 0) [start, end] = [new Date(y - 1, 7, 31), new Date(y, 0, 20)]
-    else [start, end] = [new Date(y, 1, 11), new Date(y, 5, 30)]
+  const breakLabel = (d) => (d.getMonth() <= 2 || d.getMonth() >= 10 ? '寒假已過' : '暑假已過')
+  const lastStart = [...starts].reverse().find((d) => d <= n)
+  const lastEnd = [...ends].reverse().find((d) => d.getTime() + DAY <= n)
+  const nextStart = starts.find((d) => d > n)
+  // 放假中：最近一次休業式在最近一次開學日之後，而且下一個開學日抓得到
+  if (lastEnd && nextStart && (!lastStart || lastStart <= lastEnd)) {
+    return { start: new Date(lastEnd.getTime() + DAY), end: nextStart, label: breakLabel(lastEnd) }
   }
-  return { start, end }
+  let start = lastStart
+  let end = start && ends.find((d) => d >= start)
+  if (start && end && n < end.getTime() + DAY) return { start, end, label: '這學期已走過' }
+  const y = n.getFullYear()
+  const m = n.getMonth()
+  const dt = n.getDate()
+  if ((m === 0 && dt > 20) || (m === 1 && dt < 11)) return { start: new Date(y, 0, 21), end: new Date(y, 1, 11), label: '寒假已過' }
+  if (m === 6 || (m === 7 && dt < 31)) return { start: new Date(y, 6, 1), end: new Date(y, 7, 31), label: '暑假已過' }
+  if (m >= 7) [start, end] = [new Date(y, 7, 31), new Date(y + 1, 0, 20)]
+  else if (m === 0) [start, end] = [new Date(y - 1, 7, 31), new Date(y, 0, 20)]
+  else [start, end] = [new Date(y, 1, 11), new Date(y, 5, 30)]
+  return { start, end, label: '這學期已走過' }
 })
 const heroProgress = computed(() => {
   const { start, end } = semester.value
@@ -349,7 +360,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               <span class="exam-y">{{ new Date(hero.date).getFullYear() }} 年 </span>{{ formatFullDate(hero.date).replace(/^\d+ 年 /, '') }}<template v-if="hero.state === 'ongoing' && hero.end">・到 {{ formatDate(hero.end) }}</template><span v-if="heroWeeks" class="exam-weeks">・大約還有 {{ heroWeeks }} 週</span>
             </p>
             <div v-if="isMobileApp && heroProgress != null" class="m-progress">
-              <span class="m-progress-text"><span>這學期已走過</span><b class="num">{{ Math.round(heroProgress * 100) }}%</b></span>
+              <span class="m-progress-text"><span>{{ semester.label }}</span><b class="num">{{ Math.round(heroProgress * 100) }}%</b></span>
               <span class="m-progress-bar" aria-hidden="true"><span :style="{ transform: `scaleX(${heroProgress})` }"></span></span>
             </div>
             <!-- 其他選的倒數 -->

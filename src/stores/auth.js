@@ -33,6 +33,7 @@ const state = reactive({
   access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'banned' 會被登出
   blocked: readBlocked(), // 被擋下來的帳號：{ reason: 'banned' | 'other' | 'late', email }，App.vue 顯示說明頁
   ready: false, // 第一次確認登入狀態完成
+  justSignedIn: 0, // 自己按登入成功的時間：登入過場（src/components/AuthTransition.vue）只在這時候播
   busy: false,
   error: ''
 })
@@ -297,6 +298,7 @@ export async function signIn() {
       return
     }
     await signInWithPopup(auth, provider)
+    state.justSignedIn = Date.now() // 給登入過場（AuthTransition）用：這次是自己按登入的
   } catch (err) {
     if (err.code === 'auth/popup-blocked') {
       state.error = '登入視窗被瀏覽器擋住了，請允許彈出視窗後再試一次。'

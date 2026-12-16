@@ -11,6 +11,7 @@ import EggToast from './components/eggs/EggToast.vue'
 import InstallBar from './components/InstallBar.vue'
 import TeacherAsk from './components/TeacherAsk.vue'
 import TermsAsk from './components/TermsAsk.vue'
+import AuthTransition from './components/AuthTransition.vue'
 import TourGuide from './components/TourGuide.vue'
 import { supportsViewTransition } from './router'
 import { useControl } from './stores/content'
@@ -76,6 +77,7 @@ function closeSnake() {
   <SearchPalette />
   <InstallBar />
   <TermsAsk />
+  <AuthTransition />
   <TeacherAsk />
   <TourGuide />
   </template>

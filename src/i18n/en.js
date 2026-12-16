@@ -79,6 +79,13 @@ export const EN = {
   // 首頁
   天: 'days',
   這學期已走過: 'Semester so far',
+  寒假已過: 'Winter break so far',
+  暑假已過: 'Summer break so far',
+  '要登出嗎？': 'Sign out?',
+  '登出後看不到自己班的課表和通知。之後用學校帳號再登入就好。': 'You won’t see your class timetable or notifications after signing out. Sign in again with your school account any time.',
+  歡迎回來: 'Welcome back',
+  已登出: 'Signed out',
+  下次見: 'See you next time',
   今天: 'Today',
   看整週課表: 'Full week timetable',
   今天行事曆上沒有事情: 'Nothing on the calendar today',
