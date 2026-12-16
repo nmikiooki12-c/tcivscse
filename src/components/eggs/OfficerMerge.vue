@@ -10,7 +10,8 @@ import { unlock } from '@/eggs'
 
 const props = defineProps({
   officers: { type: Array, default: () => [] },
-  term: { type: String, default: '' }
+  term: { type: String, default: '' },
+  previewWin: { type: Boolean, default: false } // 預覽用：直接顯示合出林居利的畫面
 })
 const emit = defineEmits(['close'])
 
@@ -384,9 +385,13 @@ function restart() {
 let prevOverflow = ''
 let mo = null
 onMounted(() => {
-  unlock('merge')
+  if (!props.previewWin) unlock('merge')
   loadImages()
   reset()
+  if (props.previewWin) {
+    won.value = true
+    over.value = true
+  }
   resize()
   prevOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'

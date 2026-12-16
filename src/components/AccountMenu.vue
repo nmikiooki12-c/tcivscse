@@ -29,7 +29,8 @@ const subtitle = computed(() => {
 const pages = [
   { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽' },
   { to: '/fees', label: '科費收支', desc: '收了多少、花在哪' },
-  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、升學' },
+  { to: '/message', label: '想對科學會說的話', desc: '建議、想辦的事，科幹會收到' },
+  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、證照' },
   { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事' },
   { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師' },
   { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站' }

@@ -79,7 +79,7 @@ function prev() {
 
 // 第一次：登入好了、沒有在問條款或老師身分，等載入畫面消失再跳
 const ready = computed(
-  () => state.ready && isSignedIn.value && !state.needsTerms && !(isStaff.value && !state.teacher)
+  () => state.ready && isSignedIn.value && !state.needsTerms && !state.termsUpdate && !(isStaff.value && !state.teacher)
 )
 let timer
 watch(

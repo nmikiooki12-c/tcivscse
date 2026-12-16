@@ -78,7 +78,7 @@ function mapMessage(snap) {
     kind: 'message',
     title: d.anon ? '有人對科學會留言' : `${String(d.name || '同學').slice(0, 20)} 對科學會留言`,
     body: String(d.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80),
-    link: '/council?tab=message',
+    link: '/message',
     at: d.createdAt?.toDate?.() ?? new Date(0)
   }
 }

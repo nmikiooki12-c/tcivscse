@@ -21,6 +21,7 @@ const site = [
   { to: '/sig', label: '共學社群' },
   { to: '/awards', label: '競賽成績' },
   { to: '/fees', label: '科費收支' },
+  { to: '/message', label: '想對科學會說的話' },
   { to: '/more', label: '關於資訊科' },
   { to: '/changelog', label: '版本日誌' },
   { to: '/terms', label: '使用條款' },
@@ -35,7 +36,7 @@ const site = [
         <div class="about">
           <RouterLink to="/" class="foot-logo" aria-label="回首頁"><LogoMark :size="64" /></RouterLink>
           <p class="foot-name">台中高工資訊科科學會</p>
-          <p class="muted-dark">科學會自己做、自己維護的科網。<br />內容有錯或有建議，歡迎來科辦或 IG 跟我們說。</p>
+          <p class="muted-dark">科學會自己做、自己維護的科網。<br />內容有錯或有建議，歡迎到 IG 跟我們說。</p>
           <p class="muted-dark foot-contact num">資訊科辦公室　{{ departmentHistory.contact.phone }}<br />{{ departmentHistory.contact.address }}</p>
         </div>
 

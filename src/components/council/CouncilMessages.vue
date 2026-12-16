@@ -1,5 +1,5 @@
 <script setup>
-// 科學會頁的「想對科學會說的話」分頁：上面寫留言，科幹以上下面多一個收件匣（還沒處理的在前面，可以標成處理完）。
+// 「想對科學會說的話」頁（/message，src/views/MessageView.vue）的內容：上面寫留言，科幹以上下面多一個收件匣（還沒處理的在前面，可以標成處理完）。
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuth } from '@/stores/auth'
@@ -58,11 +58,6 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 
 <template>
   <div class="msg">
-    <div class="section-head">
-      <h2 class="section-title">想對科學會說的話</h2>
-    </div>
-    <p class="lead">活動建議、想辦的事、哪裡可以更好，都可以寫。科幹會收到通知。</p>
-
     <p v-if="!isSignedIn" class="empty">
       <RouterLink to="/login">登入學校帳號</RouterLink>之後就可以留言。
     </p>

@@ -1,5 +1,5 @@
 <script setup>
-import CouncilMessages from '@/components/council/CouncilMessages.vue'
+import { canForce } from '@/utils/mobileApp'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
@@ -34,12 +34,11 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
 const history = computed(() => pastTerms.filter((t) => t.term !== currentTerm.value))
 const historyPeople = computed(() => history.value.reduce((n, t) => n + t.posts.reduce((m, p) => m + p.names.length, 0), 0))
 
-// 最上面的分頁：本屆科幹／活動紀錄／歷屆科幹／想對科學會說的話，記在網址（?tab=），重新整理或分享連結都會停在同一頁
+// 最上面的分頁：本屆科幹／活動紀錄／歷屆科幹（想對科學會說的話是自己一頁 /message），記在網址（?tab=），重新整理或分享連結都會停在同一頁
 const tabs = computed(() => [
   { key: 'officers', label: '本屆科幹', count: currentOfficers.value.length },
   { key: 'activities', label: '活動紀錄', count: pastCount.value },
-  { key: 'history', label: '歷屆科幹', count: historyPeople.value },
-  { key: 'message', label: '想對科學會說的話' }
+  { key: 'history', label: '歷屆科幹', count: historyPeople.value }
 ])
 const tab = computed(() => tabs.value.find((t) => t.key === route.query.tab)?.key ?? 'officers')
 function setTab(key) {
@@ -83,7 +82,9 @@ function onWheel(e) {
 
 // 短時間內一直左右滑團體照（8 秒內換 6 次），就開出科幹合成遊戲
 const swipes = []
-const merging = ref(false)
+// 預覽網址加 ?merge=win 直接看合出林居利的畫面（正式站沒有）
+const previewWin = canForce() && route.query.merge === 'win'
+const merging = ref(previewWin)
 function noteSwipe() {
   const t = performance.now()
   swipes.push(t)
@@ -251,13 +252,9 @@ function noteSwipe() {
           </div>
         </section>
 
-        <!-- 想對科學會說的話 -->
-        <section v-else id="panel-message" key="message" class="section panel" role="tabpanel">
-          <CouncilMessages />
-        </section>
       </Transition>
     </div>
-    <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" @close="merging = false" />
+    <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" :preview-win="previewWin" @close="merging = false" />
   </main>
 </template>
 

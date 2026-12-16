@@ -23,6 +23,7 @@ const state = reactive({
   photo: '', // 自己換的頭像（users/{uid}.photo，data:image）；沒換就用 Google 頭像
   classCode: '', // 自己選的班級（users/{uid}.classCode）；空的就從帳號看
   teacher: '', // 老師帳號第一次登入時選的「我是哪位老師」（users/{uid}.teacher）；'none' = 不是老師；空的 = 還沒選
+  termsUpdate: false, // 已經有帳號，但同意的是舊版條款：TermsAsk.vue 會請他重新同意
   needsTerms: false, // 新帳號：還沒同意使用條款、還沒建立 users 文件（src/components/TermsAsk.vue 會問）
   notifReadAt: null, // 通知「全部已讀」的時間（users/{uid}.notifReadAt）；這之前的都算讀過
   notifRead: [], // 之後一則一則讀過的通知 id（'n:通知 id'、'a:公告 id'），見 src/stores/notifications.js
@@ -123,12 +124,18 @@ function markReady() {
 async function ensureUserDoc(user) {
   const snap = await getDoc(doc(db, 'users', user.uid))
   state.needsTerms = !snap.exists()
+  state.termsUpdate = snap.exists() && snap.data()?.termsVersion !== TERMS_VERSION
 }
 
 /** 同意使用條款並建立帳號：role 固定是 student，記下同意的條款版本和時間（規則也會檢查） */
 export async function acceptTerms() {
   const user = auth.currentUser
   if (!isFirebaseReady || !user) return
+  if (state.termsUpdate) {
+    await updateDoc(doc(db, 'users', user.uid), { termsVersion: TERMS_VERSION, termsAt: serverTimestamp() })
+    state.termsUpdate = false
+    return
+  }
   await setDoc(doc(db, 'users', user.uid), {
     email: user.email,
     displayName: user.displayName || user.email,
