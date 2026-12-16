@@ -229,7 +229,7 @@ function noteSwipe() {
         </section>
 
         <!-- 歷屆科幹：每屆一排幹介貼文封面，點了開 IG -->
-        <section v-else id="panel-history" key="history" class="section panel" role="tabpanel">
+        <section v-else-if="tab === 'history'" id="panel-history" key="history" class="section panel" role="tabpanel">
           <div class="section-head">
             <h2 class="section-title">歷屆科幹</h2>
             <span class="head-note num">{{ history.length }} 屆・{{ historyPeople }} 位</span>
@@ -252,7 +252,7 @@ function noteSwipe() {
         </section>
 
         <!-- 想對科學會說的話 -->
-        <section v-else-if="tab === 'message'" id="panel-message" key="message" class="section panel" role="tabpanel">
+        <section v-else id="panel-message" key="message" class="section panel" role="tabpanel">
           <CouncilMessages />
         </section>
       </Transition>
