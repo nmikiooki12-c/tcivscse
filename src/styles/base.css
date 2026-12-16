@@ -991,13 +991,13 @@ a.entry:active {
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: btn-spin 0.7s linear infinite, btn-spin-in 0.2s var(--ease-out);
+  animation: btn-spin 0.7s linear infinite, btn-spin-in 0.16s var(--ease-out);
 }
 @keyframes btn-spin {
   to { transform: rotate(360deg); }
 }
 @keyframes btn-spin-in {
-  from { opacity: 0; width: 0; margin-right: 0; }
+  from { opacity: 0; }
 }
 
 .btn--ghost {
