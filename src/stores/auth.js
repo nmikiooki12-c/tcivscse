@@ -163,6 +163,11 @@ function watchRole(uid) {
         state.notifRead = Array.isArray(d.notifRead) ? d.notifRead.filter((x) => typeof x === 'string') : []
         state.createdAt = d.createdAt?.toDate?.() ?? null
         state.tourDone = Number.isInteger(d.tourDone) ? d.tourDone : 0
+        // Google 頭貼網址記在自己的 users 文件（後台的人員清單才看得到大家的頭貼）；變了才寫
+        const gp = state.user?.googlePhoto
+        if (snap.exists() && gp && gp.length <= 600 && /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(gp) && d.googlePhoto !== gp) {
+          updateDoc(doc(db, 'users', uid), { googlePhoto: gp }).catch(() => {})
+        }
         if (state.user) state.user.displayName = (typeof d.displayName === 'string' && d.displayName.trim()) || state.user.googleName
         // 老師格式的帳號選了「不是老師」，或科幹被改回學生：內測期間登出
         const block = state.user && betaBlock(state.user.email, d, state.access)

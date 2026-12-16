@@ -13,6 +13,8 @@ import TeacherAsk from './components/TeacherAsk.vue'
 import TermsAsk from './components/TermsAsk.vue'
 import TourGuide from './components/TourGuide.vue'
 import { supportsViewTransition } from './router'
+import { useControl } from './stores/content'
+import ClosedPage from './components/ClosedPage.vue'
 import BetaGate from './components/BetaGate.vue'
 import BetaBar from './components/BetaBar.vue'
 import { betaPhase } from './constants/beta'
@@ -26,9 +28,14 @@ let clock
 onMounted(() => (clock = setInterval(() => (now.value = new Date()), 15000)))
 onBeforeUnmount(() => clearInterval(clock))
 const phase = computed(() => betaPhase(now.value))
+const { control } = useControl()
+// 後台關掉的頁面（第一段路徑）：一般人看到「暫時關閉」，管理員照常
+const isClosed = (path) => !isAdmin.value && control.value.closedPages.includes(path.split('/')[1])
 const gate = computed(() => {
   // 被擋下來的帳號（管理員封鎖，或內測不開放）：不管內測有沒有開，都先看說明頁（BetaGate 的 blocked）
   if (authState.blocked && !isSignedIn.value) return 'blocked'
+  // 後台「網站開關」的維護模式：管理員以外的人只看到維護中
+  if (control.value.maintenance && !isAdmin.value) return 'maintenance'
   if (phase.value === 'off' || isAdmin.value) return null
   if (phase.value === 'during') return authState.ready && isSignedIn.value ? null : 'signin'
   return phase.value
@@ -56,7 +63,8 @@ function closeSnake() {
   <RouterView v-slot="{ Component, route }">
     <!-- 支援 View Transitions 時由瀏覽器做換頁動畫，這裡就不用 Vue 的動畫 -->
     <Transition name="page" mode="out-in" :css="!supportsViewTransition">
-      <component :is="Component" :key="route.path" />
+      <ClosedPage v-if="isClosed(route.path)" :key="'closed' + route.path" />
+      <component :is="Component" v-else :key="route.path" />
     </Transition>
   </RouterView>
   <SiteFooter />

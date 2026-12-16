@@ -173,6 +173,48 @@ const settingsSource = shared((data, status) => {
   )
 })
 
+// ---------- 網站開關（settings/control，後台「網站開關」，只有管理員能改；規則也一樣） ----------
+// 第一段路徑 → 頁面名稱。關掉的頁面一般人只看到「暫時關閉」，管理員照常看得到。
+export const CONTROL_PAGES = [
+  { key: 'calendar', label: '行事曆' },
+  { key: 'news', label: '公告' },
+  { key: 'council', label: '科學會' },
+  { key: 'sig', label: '共學社群' },
+  { key: 'awards', label: '競賽成績' },
+  { key: 'fees', label: '科費收支' },
+  { key: 'more', label: '關於資訊科' },
+  { key: 'message', label: '想對科學會說的話' },
+  { key: 'changelog', label: '版本日誌' }
+]
+const DEFAULT_CONTROL = { maintenance: false, maintenanceNote: '', closedPages: [], messagesOff: false, updatedAt: null }
+const controlSource = shared((data, status) => {
+  if (isDemo) {
+    data.value = DEFAULT_CONTROL
+    status.value = 'ready'
+    return
+  }
+  const keys = CONTROL_PAGES.map((p) => p.key)
+  listen(
+    doc(db, 'settings', 'control'),
+    (snap) => {
+      const d = snap.data() ?? {}
+      return {
+        maintenance: d.maintenance === true,
+        maintenanceNote: typeof d.maintenanceNote === 'string' ? d.maintenanceNote : '',
+        closedPages: Array.isArray(d.closedPages) ? d.closedPages.filter((k) => keys.includes(k)) : [],
+        messagesOff: d.messagesOff === true,
+        updatedAt: toDate(d.updatedAt)
+      }
+    },
+    data,
+    status
+  )
+})
+export function useControl() {
+  const { data, status } = controlSource()
+  return { control: computed(() => data.value ?? DEFAULT_CONTROL), status }
+}
+
 // 後台沒設統測日期時，用學校行事曆裡的「統一入學測驗」
 const schoolExam = () => {
   const today = new Date()
@@ -237,6 +279,7 @@ function mapActivity(snap) {
     photos: Array.isArray(d.photos) ? d.photos.filter((x) => typeof x === 'string') : [], // 照片 id（照順序）
     coverId: d.coverId ?? '',
     videoUrl: d.videoUrl ?? '',
+    igUrl: typeof d.igUrl === 'string' ? d.igUrl : '',
     video: v?.key ? { key: v.key, type: v.type, size: Number(v.size), chunks: Number(v.chunks) } : null,
     source: 'record'
   }

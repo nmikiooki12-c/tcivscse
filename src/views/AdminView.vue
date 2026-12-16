@@ -11,6 +11,7 @@ import AdminRoles from '@/components/admin/AdminRoles.vue'
 import AdminTeachers from '@/components/admin/AdminTeachers.vue'
 import AdminContent from '@/components/admin/AdminContent.vue'
 import AdminBackup from '@/components/admin/AdminBackup.vue'
+import AdminControl from '@/components/admin/AdminControl.vue'
 import AdminReports from '@/components/admin/AdminReports.vue'
 import AdminSecurity from '@/components/admin/AdminSecurity.vue'
 import AdminStudents from '@/components/admin/AdminStudents.vue'
@@ -46,6 +47,7 @@ const tabs = computed(() => [
         { key: 'notifs', label: '通知', component: AdminNotifs },
         { key: 'security', label: '資安回報', component: AdminSecurity },
         { key: 'students', label: '學生名單', component: AdminStudents },
+        { key: 'control', label: '網站開關', component: AdminControl },
         { key: 'roles', label: '權限', component: AdminRoles },
         { key: 'backup', label: '備份', component: AdminBackup }
       ]

@@ -92,11 +92,25 @@ export function saveActivity(id, form) {
   if (form.videoUrl?.trim()) data.videoUrl = form.videoUrl.trim()
   if (form.video) data.video = form.video
   if (form.uploadKey) data.uploadKey = form.uploadKey
+  if (form.igUrl?.trim()) data.igUrl = form.igUrl.trim()
   return setDoc(doc(db, 'activities', id), data)
 }
 
 export function deleteActivity(id) {
   return deleteDoc(doc(db, 'activities', id))
+}
+
+// ---------- 網站開關（只有管理員；settings/control） ----------
+export function saveControl(form) {
+  const { state } = useAuth()
+  return setDoc(doc(db, 'settings', 'control'), {
+    maintenance: !!form.maintenance,
+    maintenanceNote: (form.maintenanceNote || '').trim().slice(0, 200),
+    closedPages: [...new Set(form.closedPages)],
+    messagesOff: !!form.messagesOff,
+    updatedAt: serverTimestamp(),
+    updatedBy: state.user.uid
+  })
 }
 
 // ---------- 網站設定 ----------
@@ -174,7 +188,7 @@ export async function listAllUsers() {
   const snap = await getDocs(collection(db, 'users'))
   return snap.docs.map((s) => {
     const d = s.data()
-    return { ...mapUser(s), photo: d.photo ?? '', classCode: d.classCode ?? '', teacher: typeof d.teacher === 'string' ? d.teacher : '', createdAt: d.createdAt?.toDate?.() ?? null }
+    return { ...mapUser(s), photo: d.photo ?? '', googlePhoto: typeof d.googlePhoto === 'string' ? d.googlePhoto : '', classCode: d.classCode ?? '', teacher: typeof d.teacher === 'string' ? d.teacher : '', createdAt: d.createdAt?.toDate?.() ?? null }
   })
 }
 

@@ -263,7 +263,7 @@ service cloud.firestore {
     }
 
     function validActivity(d) {
-      return d.keys().hasOnly(['title', 'date', 'note', 'photo', 'photos', 'coverId', 'videoUrl', 'video', 'uploadKey', 'updatedAt'])
+      return d.keys().hasOnly(['title', 'date', 'note', 'photo', 'photos', 'coverId', 'videoUrl', 'video', 'uploadKey', 'igUrl', 'updatedAt'])
         && d.keys().hasAll(['title', 'date', 'updatedAt'])
         && validTitle(d.title)
         && d.date is timestamp
@@ -274,6 +274,8 @@ service cloud.firestore {
         && (d.get('coverId', '') == '' || (d.coverId is string && d.coverId.matches('^[A-Za-z0-9]{8,32}$')))
         && (d.get('videoUrl', '') == '' || (validText(d.videoUrl, 500) && d.videoUrl.matches('^https://.+')))
         && (d.get('video', null) == null || validVideo(d.video))
+        // IG 貼文連結：只收 instagram.com 的貼文／Reels 網址
+        && (d.get('igUrl', '') == '' || (validText(d.igUrl, 300) && d.igUrl.matches('^https://(www[.])?instagram[.]com/(p|reel|reels|tv)/[A-Za-z0-9_-]+/?([?].*)?$')))
         // 上傳中的影片：先把 key 登記在這裡，影片段才寫得進去（見下面 videoChunks）
         && (d.get('uploadKey', '') == '' || (d.uploadKey is string && d.uploadKey.matches('^[A-Za-z0-9]{8,32}$')))
         && d.updatedAt == request.time;
@@ -376,9 +378,26 @@ service cloud.firestore {
       allow delete: if contentSection(docId) && isOfficer();
     }
 
+    // 網站開關（後台「網站開關」，只有管理員）：維護模式、關掉某些頁面、想對科學會說的話暫停收件
+    function validControl(d) {
+      return d.keys().hasOnly(['maintenance', 'maintenanceNote', 'closedPages', 'messagesOff', 'updatedAt', 'updatedBy'])
+        && d.maintenance is bool
+        && d.messagesOff is bool
+        && d.maintenanceNote is string && d.maintenanceNote.size() <= 200
+        && d.closedPages is list && d.closedPages.size() <= 9
+        && d.closedPages.hasOnly(['calendar', 'news', 'council', 'sig', 'awards', 'fees', 'more', 'message', 'changelog'])
+        && d.updatedAt == request.time
+        && d.updatedBy == request.auth.uid;
+    }
+    function messagesOpen() {
+      return !exists(/databases/$(database)/documents/settings/control)
+        || !get(/databases/$(database)/documents/settings/control).data.get('messagesOff', false);
+    }
+
     match /settings/{docId} {
       allow read: if true;
-      allow create, update: if docId == 'site' && isOfficer() && validSettings(request.resource.data);
+      allow create, update: if (docId == 'site' && isOfficer() && validSettings(request.resource.data))
+        || (docId == 'control' && isAdmin() && validControl(request.resource.data));
       allow delete: if false;
     }
 
@@ -480,6 +499,7 @@ service cloud.firestore {
     match /councilMessages/{msgId} {
       allow create: if isSchoolAccount()
         && notBanned()
+        && messagesOpen()
         && request.resource.data.keys().hasOnly(['uid', 'name', 'anon', 'text', 'status', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.anon is bool
@@ -610,13 +630,17 @@ service cloud.firestore {
       allow update: if (
           isSchool()
           && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher', 'notifReadAt', 'notifRead', 'tourDone', 'termsVersion', 'termsAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher', 'notifReadAt', 'notifRead', 'tourDone', 'termsVersion', 'termsAt', 'googlePhoto'])
           // 條款更新後重新同意：版本只能是現在的版本（跟 src/constants/terms.js 一樣），時間是伺服器時間
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['termsVersion', 'termsAt'])
               || (resource.data.get('termsVersion', '') != '2026-12-16'
                   && request.resource.data.termsVersion == '2026-12-16' && request.resource.data.termsAt == request.time))
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
+          // Google 帳號的大頭貼網址（登入時自己記一份，讓管理員在後台看得到大家的頭貼）：只能是 Google 的 https 網址
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['googlePhoto'])
+              || (request.resource.data.googlePhoto is string && request.resource.data.googlePhoto.size() <= 600
+                  && request.resource.data.googlePhoto.matches('^https://[a-z0-9-]+[.]googleusercontent[.]com/.*')))
           && (!('prefs' in request.resource.data) || validPrefs(request.resource.data.prefs))
           // 通知的已讀：notifReadAt（按「全部已讀」的時間，只能是現在）、notifRead（之後一則一則讀過的 id，最多 100 個）
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['notifReadAt'])

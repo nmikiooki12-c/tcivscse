@@ -488,3 +488,12 @@ html.m-app.has-install-bar {
 :root.m-app .sheet-foot > .linkish {
   min-height: 40px;
 }
+
+/* 2026-12-16：手機版字整體小一號（rem 都跟著縮），比較不擠、比較像 App。
+   輸入框維持 16px 以上，iPhone 點進去才不會自動放大畫面。 */
+:root.m-app {
+  font-size: 15px;
+}
+:root.m-app :is(input, select, textarea) {
+  font-size: max(16px, 1em) !important;
+}

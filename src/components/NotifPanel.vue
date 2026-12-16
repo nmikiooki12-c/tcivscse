@@ -20,7 +20,7 @@ function goLogin() {
 
 // 正在看的那一則（null = 清單）
 const current = ref(null)
-const props = defineProps({ open: Boolean })
+const props = defineProps({ open: Boolean, side: Boolean })
 watch(
   () => props.open,
   (o) => {
@@ -65,7 +65,7 @@ function go(n) {
 </script>
 
 <template>
-  <AppSheet :open="open" :kicker="kicker" :title="title" :fixed="isSignedIn" @close="emit('close')">
+  <AppSheet :open="open" :side="side" :kicker="kicker" :title="title" :fixed="isSignedIn" @close="emit('close')">
     <article v-if="current" :key="current.id" class="notif-full">
       <p class="notif-meta">
         <span class="num">{{ when(current.at) }}</span>
