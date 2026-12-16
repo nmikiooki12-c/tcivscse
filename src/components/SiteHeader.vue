@@ -12,6 +12,7 @@ import AccountMenu from '@/components/AccountMenu.vue'
 import NotifPanel from '@/components/NotifPanel.vue'
 import { useNotifications } from '@/stores/notifications'
 import { OJ_URL } from '@/constants/platforms'
+import { openSearch } from '@/composables/useSearch'
 
 const route = useRoute()
 const { state: authState, isSignedIn, isOfficer } = useAuth()
@@ -71,6 +72,11 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         </RouterLink>
       </nav>
 
+      <!-- 搜尋（電腦版；1100px 以上在側邊欄） -->
+      <button type="button" class="bell-btn search-btn desktop-only" aria-label="搜尋" aria-keyshortcuts="/" data-cursor="搜尋" @click="openSearch()">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4 4" /></svg>
+      </button>
+
       <!-- 解題系統（另一組做的外部網站，跟科網同一個帳號），從哪一頁都能直接去 -->
       <a :href="OJ_URL" target="_blank" rel="noopener" class="oj" data-cursor="開啟解題系統 ↗">
         <span class="oj-full">解題系統</span><span class="oj-short">OJ</span>
@@ -119,6 +125,15 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 </template>
 
 <style scoped>
+/* 1100px 以上的電腦版改用左邊的側邊欄（SideNav.vue） */
+@media (min-width: 1100px) {
+  :root:not(.m-app) .site-header {
+    display: none;
+  }
+}
+.search-btn + .oj {
+  margin-left: -20px;
+}
 .site-header {
   position: fixed;
   inset: 0 0 auto;

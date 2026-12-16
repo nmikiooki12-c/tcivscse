@@ -1612,6 +1612,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 /* 今天：黑色卡片 */
 .m-app .today {
+  order: -1; /* 打開手機最想知道的是現在第幾節，放在倒數前面（2026-12-16 改版） */
   display: flex;
   flex-direction: column;
   gap: 4px;

@@ -1,6 +1,8 @@
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import SiteHeader from './components/SiteHeader.vue'
+import SideNav from './components/SideNav.vue'
+import SearchPalette from './components/SearchPalette.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import BottomNav from './components/BottomNav.vue'
 import CursorFollower from './components/CursorFollower.vue'
@@ -50,6 +52,7 @@ function closeSnake() {
   <template v-else>
   <BetaBar v-if="phase !== 'off'" :admin-preview="phase !== 'during'" />
   <SiteHeader />
+  <SideNav />
   <RouterView v-slot="{ Component, route }">
     <!-- 支援 View Transitions 時由瀏覽器做換頁動畫，這裡就不用 Vue 的動畫 -->
     <Transition name="page" mode="out-in" :css="!supportsViewTransition">
@@ -62,6 +65,7 @@ function closeSnake() {
   <CursorFollower />
   <SelectionToolbar />
   <EggToast />
+  <SearchPalette />
   <InstallBar />
   <TermsAsk />
   <TeacherAsk />

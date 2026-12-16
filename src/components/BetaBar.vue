@@ -201,6 +201,9 @@ async function submit() {
 :global(html.has-beta-bar body) {
   padding-top: var(--beta-h);
 }
+:global(html.has-beta-bar .side-nav) {
+  top: var(--beta-h);
+}
 :global(html.has-beta-bar .site-header) {
   top: calc(var(--beta-h) + env(safe-area-inset-top));
   padding-top: 0;

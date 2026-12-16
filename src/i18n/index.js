@@ -4,6 +4,7 @@
 // 沒在翻譯表裡的字（公告、活動等後台輸入的內容）維持中文。
 import { ref } from 'vue'
 import { EN, PATTERNS } from './en'
+import { canForce } from '@/utils/mobileApp'
 
 const KEY = 'cse-lang'
 const ATTRS = ['aria-label', 'placeholder', 'title', 'data-cursor']
@@ -11,6 +12,22 @@ export const lang = ref(read())
 const orig = new WeakMap() // 文字節點 → 原本的中文
 const origAttr = new WeakMap() // 元素 → { attr: 原本的中文 }
 let observer = null
+// 預覽網址加 ?i18n=debug：把還沒翻的字收集起來，放在畫面右下角，方便補翻譯表（正式網站不會開）
+const debug = typeof location !== 'undefined' && canForce() && new URLSearchParams(location.search).get('i18n') === 'debug'
+const missing = new Set()
+if (debug) {
+  setInterval(() => {
+    let box = document.getElementById('i18n-missing')
+    if (!box) {
+      box = document.createElement('pre')
+      box.id = 'i18n-missing'
+      box.setAttribute('data-no-i18n', '')
+      box.style.cssText = 'position:fixed;right:0;bottom:0;z-index:9999;max-width:50vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:12px monospace;background:#ffe;color:#000;white-space:pre-wrap'
+      document.body.appendChild(box)
+    }
+    box.textContent = [...missing].join('\n')
+  }, 1500)
+}
 
 function read() {
   try {
@@ -27,12 +44,16 @@ function tr(s) {
   if (out == null) {
     for (const [re, rep] of PATTERNS) if (re.test(key)) { out = key.replace(re, rep); break }
   }
-  if (out == null) return null
+  if (out == null) {
+    if (debug) missing.add(key)
+    return null
+  }
   // 保留前後空白
   return s.replace(key, out)
 }
 
 function doText(node) {
+  if (node.parentNode?.closest?.('[data-no-i18n]')) return
   const v = node.nodeValue
   const t = tr(v)
   if (t == null || t === v) return
