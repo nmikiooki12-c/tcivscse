@@ -108,6 +108,18 @@
   :root.side-mini:not(.m-app) {
     --side-w: 68px;
   }
+  /* 打開面板時捲軸會被鎖住，內容不要因為捲軸消失而往右跳 */
+  :root:not(.m-app) {
+    scrollbar-gutter: stable;
+  }
+  /* 有側邊欄就不需要報頭下面那條整排的橫線（那是上方導覽列時代的分隔），
+   * 標題直接接內容，和首頁一致 */
+  :root:not(.m-app) .hero {
+    border-bottom: 0;
+  }
+  :root:not(.m-app) .hero-inner {
+    padding-bottom: 8px;
+  }
 }
 /* 觸控手機：底部有浮動導覽列 */
 @media (max-width: 899.98px) and (hover: none) {
