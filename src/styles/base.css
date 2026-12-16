@@ -153,6 +153,12 @@ body {
   min-height: 100%;
 }
 
+/* 有自訂游標時（只有滑鼠電腦、非減少動態）藏掉系統游標，換成紫色點＋外圈 */
+html.has-cursor,
+html.has-cursor * {
+  cursor: none;
+}
+
 /* 像 App 一樣：捲到頂／底不會整頁回彈、不會連帶捲到後面的畫面 */
 html,
 body {
