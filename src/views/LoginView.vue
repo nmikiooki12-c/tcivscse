@@ -484,29 +484,28 @@ watch(
 .lang-pick {
   display: inline-flex;
   flex: none;
-  padding: 3px;
-  border-radius: 12px;
+  padding: 4px;
+  border-radius: 999px;
   background: var(--surface-2);
 }
 .lang-pick button {
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink-2);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
-  transition: transform 0.16s var(--ease-out);
+  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.16s var(--ease-out);
 }
 .lang-pick button:active {
   transform: scale(0.97);
 }
 .lang-pick button[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+  background: var(--ink);
+  color: var(--bg);
 }
 .pref-row--stack {
   display: block;
