@@ -27,6 +27,7 @@ const state = reactive({
   notifReadAt: null, // 通知「全部已讀」的時間（users/{uid}.notifReadAt）；這之前的都算讀過
   notifRead: [], // 之後一則一則讀過的通知 id（'n:通知 id'、'a:公告 id'），見 src/stores/notifications.js
   createdAt: null, // 帳號建立時間：沒按過已讀的人，從這之前一週開始算未讀
+  tourDone: 0, // 看完的新手教學版本（users/{uid}.tourDone），比 TOUR_VERSION 小就要看，見 src/components/TourGuide.vue
   prefs: null, // 自己的設定（users/{uid}.prefs：首頁倒數、首頁要顯示哪些區塊），見 src/stores/prefs.js
   access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'banned' 會被登出
   blocked: readBlocked(), // 被擋下來的帳號：{ reason: 'banned' | 'other' | 'late', email }，App.vue 顯示說明頁
@@ -154,6 +155,7 @@ function watchRole(uid) {
         state.notifReadAt = d.notifReadAt?.toDate?.() ?? null
         state.notifRead = Array.isArray(d.notifRead) ? d.notifRead.filter((x) => typeof x === 'string') : []
         state.createdAt = d.createdAt?.toDate?.() ?? null
+        state.tourDone = Number.isInteger(d.tourDone) ? d.tourDone : 0
         if (state.user) state.user.displayName = (typeof d.displayName === 'string' && d.displayName.trim()) || state.user.googleName
         // 老師格式的帳號選了「不是老師」，或科幹被改回學生：內測期間登出
         const block = state.user && betaBlock(state.user.email, d, state.access)
@@ -217,6 +219,7 @@ export function initAuth() {
       state.notifReadAt = null
       state.notifRead = []
       state.createdAt = null
+      state.tourDone = 0
       state.needsTerms = false
       state.access = ''
       markReady()
@@ -351,6 +354,14 @@ export async function markAllNotifRead() {
   state.notifReadAt = new Date()
   state.notifRead = []
   await updateDoc(doc(db, 'users', state.user.uid), { notifReadAt: serverTimestamp(), notifRead: [] })
+}
+
+/** 新手教學看完了（記版本，換裝置也不用再看） */
+export async function markTourDone(version) {
+  if (!state.user) return
+  state.tourDone = version
+  if (!isFirebaseReady || state.user.uid === 'demo-student') return
+  await updateDoc(doc(db, 'users', state.user.uid), { tourDone: version }).catch((e) => console.error(e))
 }
 
 /** 'none' = 不要頭像（顯示空的頭像圖示，也不用 Google 頭像） */

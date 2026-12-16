@@ -5,7 +5,7 @@
 import LogoMark from '@/components/LogoMark.vue'
 
 defineProps({
-  art: { type: String, required: true }, // home | nav | top | me | install
+  art: { type: String, required: true }, // home | nav | cal | top | me | more | install
   kind: { type: String, default: 'm' }, // m 手機版、d 電腦版
   calm: { type: Boolean, default: false }
 })
@@ -75,6 +75,29 @@ defineProps({
         <div class="row"><span class="sq l"></span><span class="bar g short"></span></div>
         <div class="row"><span class="sq l"></span><span class="bar g mid"></span></div>
         <div class="row"><span class="sq l"></span><span class="bar g short"></span></div>
+      </div>
+    </div>
+
+    <!-- 行事曆：月曆上有紅綠橘小點，點一天（紫框）下面出現那天的事 -->
+    <div v-else-if="art === 'cal'" class="cal">
+      <div class="month w">
+        <span v-for="i in 21" :key="i" class="cell" :class="{ pick: i === 10 }">
+          <i v-if="i === 4" class="dot ex"></i>
+          <i v-if="i === 10" class="dot ac"></i>
+          <i v-if="i === 17" class="dot ho"></i>
+        </span>
+      </div>
+      <div class="day w"><i class="dot ac"></i><span class="bar k mid"></span><span class="bar g short"></span></div>
+    </div>
+
+    <!-- 其他頁面：頭像選單下面「資訊科」那幾行，一行一行亮 -->
+    <div v-else-if="art === 'more'" class="more">
+      <div class="menu w">
+        <div class="row"><span class="bar g mid"></span></div>
+        <div class="row"><span class="bar g short"></span></div>
+        <div class="sep"></div>
+        <span class="bar a tiny"></span>
+        <div v-for="i in 5" :key="i" class="row it" :style="{ '--i': i - 1 }"><span class="bar k" :class="i % 2 ? 'mid' : 'short'"></span></div>
       </div>
     </div>
 
@@ -585,5 +608,107 @@ defineProps({
 }
 .calm .ring {
   opacity: 1;
+}
+
+/* 行事曆 */
+.cal {
+  display: grid;
+  gap: 8px;
+  width: 72%;
+}
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  padding: 10px;
+  border-radius: 14px;
+}
+.cell {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  aspect-ratio: 1;
+  padding-bottom: 3px;
+  border-radius: 7px;
+  background: var(--surface-2);
+}
+.cell.pick {
+  animation: cal-pick 5s var(--ease-out) infinite;
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 99px;
+}
+.dot.ex {
+  background: var(--exam);
+}
+.dot.ac {
+  background: var(--activity);
+}
+.dot.ho {
+  background: var(--holiday);
+}
+.day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  animation: cal-day 5s var(--ease-out) infinite;
+}
+.day .bar.short {
+  margin-left: auto;
+}
+@keyframes cal-pick {
+  0%, 18% { box-shadow: 0 0 0 0 transparent; }
+  26%, 90% { box-shadow: 0 0 0 2px var(--brand); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes cal-day {
+  0%, 26% { opacity: 0; transform: translateY(6px); }
+  34%, 90% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
+/* 其他頁面 */
+.more .menu {
+  display: grid;
+  gap: 2px;
+  width: 58%;
+  padding: 10px 12px;
+  border-radius: 14px;
+}
+.more .row {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+}
+.more .sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--line);
+}
+.more .bar.tiny {
+  width: 22%;
+  height: 5px;
+  margin: 4px 6px 2px;
+}
+.more .it {
+  animation: more-row 6s var(--ease-out) infinite;
+  animation-delay: calc(var(--i) * 1.1s);
+}
+@keyframes more-row {
+  0%, 14%, 100% { background: transparent; }
+  3%, 11% { background: var(--brand-soft, color-mix(in srgb, var(--brand) 14%, transparent)); }
+}
+.calm .cell.pick {
+  box-shadow: 0 0 0 2px var(--brand);
+}
+.calm .day {
+  opacity: 1;
+  transform: none;
 }
 </style>

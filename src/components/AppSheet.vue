@@ -11,7 +11,9 @@ const props = defineProps({
   kicker: { type: String, default: '' },
   busy: { type: Boolean, default: false },
   // 手機上固定高度：內容換了（例如通知清單換成一則全文）面板也不會忽高忽低
-  fixed: { type: Boolean, default: false }
+  fixed: { type: Boolean, default: false },
+  // 一定要看完才能關（新手教學第一次）：沒有關閉鈕，按外面或 Esc 都不會關
+  locked: { type: Boolean, default: false }
 })
 const emit = defineEmits(['close', 'submit'])
 
@@ -19,7 +21,7 @@ const panel = ref(null)
 let lastFocus = null
 
 function close() {
-  if (!props.busy) emit('close')
+  if (!props.busy && !props.locked) emit('close')
 }
 function onKey(e) {
   if (e.key === 'Escape') close()
@@ -66,7 +68,7 @@ onBeforeUnmount(() => {
               <p v-if="kicker" class="kicker">{{ kicker }}</p>
               <h2 class="sheet-title">{{ title }}</h2>
             </div>
-            <button type="button" class="sheet-close" aria-label="關閉" :disabled="busy" @click="close">
+            <button v-if="!locked" type="button" class="sheet-close" aria-label="關閉" :disabled="busy" @click="close">
               <AppIcon name="close" :size="20" />
             </button>
           </header>

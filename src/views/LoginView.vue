@@ -15,11 +15,13 @@ import { SCHOOL_DOMAIN } from '@/constants/school'
 import { CLASS_CHOICES, classOfUser, studentClassOf } from '@/utils/studentClass'
 import { compressImage } from '@/utils/compressImage'
 import CountdownPicker from '@/components/CountdownPicker.vue'
+import EggProgress from '@/components/eggs/EggProgress.vue'
 import { usePrefs, HOME_SECTIONS } from '@/stores/prefs'
 import { resolveCountdowns } from '@/utils/countdowns'
 import { useEvents, useSettings } from '@/stores/content'
 import { theme, themeMode, setThemeMode } from '@/stores/theme'
 import ThemeToggle from '@/components/ThemeToggle.vue'
+import { lang, setLang } from '@/i18n'
 import { motionReducedBySite, setReducedMotion } from '@/utils/motion'
 
 const route = useRoute()
@@ -279,6 +281,9 @@ watch(
         <WeekTimetable :days="myWeek" />
       </section>
 
+      <!-- 彩蛋收集進度：找到第一個之後才出現 -->
+      <EggProgress v-if="isSignedIn" />
+
       <!-- 設定：登入前後都可以調 -->
       <section class="section prefs" aria-labelledby="prefs-title">
         <div class="section-head">
@@ -327,6 +332,17 @@ watch(
             </label>
           </div>
           <ThemeToggle />
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <p class="pref-title">語言</p>
+            <p class="pref-note">網站上的按鈕和說明換成英文，公告、活動這些內容維持中文。</p>
+          </div>
+          <div class="lang-pick" role="group" aria-label="Language" data-no-i18n>
+            <button type="button" :aria-pressed="lang === 'zh'" @click="setLang('zh')">中文</button>
+            <button type="button" :aria-pressed="lang === 'en'" @click="setLang('en')">English</button>
+          </div>
         </div>
 
         <div class="pref-row">
@@ -464,6 +480,33 @@ watch(
   gap: 16px;
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
+}
+.lang-pick {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.lang-pick button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: transform 0.16s var(--ease-out);
+}
+.lang-pick button:active {
+  transform: scale(0.97);
+}
+.lang-pick button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
 }
 .pref-row--stack {
   display: block;

@@ -25,7 +25,8 @@ export const EGGS = [
   { id: 'matrix', name: '代碼雨', hint: '終端機裡有一個電影名字的指令' },
   { id: 'teapot', name: '418', hint: '叫終端機泡杯咖啡' },
   { id: 'night', name: '夜貓子', hint: '凌晨還在逛科網' },
-  { id: 'standee', name: '立牌', hint: '教師團隊裡，帶頭的那一位好像可以點' }
+  { id: 'standee', name: '立牌', hint: '教師團隊裡，帶頭的那一位好像可以點' },
+  { id: 'lin', name: '林居利', hint: '科幹合成，合到最大的那位之後，還有一位' }
 ]
 
 /** 帳號裡的紀錄 { id: 解鎖時間（ISO） }；沒登入是空的 */

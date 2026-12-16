@@ -6,7 +6,7 @@ import BottomNav from './components/BottomNav.vue'
 import CursorFollower from './components/CursorFollower.vue'
 import SelectionToolbar from './components/SelectionToolbar.vue'
 import EggToast from './components/eggs/EggToast.vue'
-import InstallPrompt from './components/InstallPrompt.vue'
+import InstallBar from './components/InstallBar.vue'
 import TeacherAsk from './components/TeacherAsk.vue'
 import TermsAsk from './components/TermsAsk.vue'
 import TourGuide from './components/TourGuide.vue'
@@ -62,7 +62,7 @@ function closeSnake() {
   <CursorFollower />
   <SelectionToolbar />
   <EggToast />
-  <InstallPrompt />
+  <InstallBar />
   <TermsAsk />
   <TeacherAsk />
   <TourGuide />

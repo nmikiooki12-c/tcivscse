@@ -471,6 +471,44 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['open', 'done'];
     }
+    // 想對科學會說的話（src/stores/councilMessages.js）：校內帳號可以留言，科幹以上可以讀、標處理完；
+    // 同一個帳號 3 分鐘一則（councilMessageLimits/{uid}，同一批寫入）。
+    function councilMsgGapOk(uid) {
+      return !exists(/databases/$(database)/documents/councilMessageLimits/$(uid))
+        || get(/databases/$(database)/documents/councilMessageLimits/$(uid)).data.lastAt + duration.value(3, 'm') <= request.time;
+    }
+    match /councilMessages/{msgId} {
+      allow create: if isSchoolAccount()
+        && notBanned()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'anon', 'text', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.anon is bool
+        && validText(request.resource.data.name, 40)
+        && (!request.resource.data.anon || request.resource.data.name == '')
+        && validText(request.resource.data.text, 1000)
+        && request.resource.data.text.size() > 0
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && councilMsgGapOk(request.auth.uid)
+        && getAfter(/databases/$(database)/documents/councilMessageLimits/$(request.auth.uid)).data.msgId == msgId
+        && getAfter(/databases/$(database)/documents/councilMessageLimits/$(request.auth.uid)).data.lastAt == request.time;
+      allow read: if isOfficer();
+      allow update: if isOfficer()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['open', 'done'];
+      allow delete: if isAdmin();
+    }
+    match /councilMessageLimits/{uid} {
+      allow get: if isSchoolAccount() && request.auth.uid == uid;
+      allow create, update: if isSchoolAccount()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastAt', 'msgId'])
+        && request.resource.data.lastAt == request.time
+        && request.resource.data.msgId is string
+        && councilMsgGapOk(uid)
+        && existsAfter(/databases/$(database)/documents/councilMessages/$(request.resource.data.msgId))
+        && !exists(/databases/$(database)/documents/councilMessages/$(request.resource.data.msgId));
+    }
     match /securityReportLimits/{uid} {
       allow get: if isSchoolAccount() && request.auth.uid == uid;
       allow create, update: if isSchoolAccount()
@@ -572,7 +610,7 @@ service cloud.firestore {
       allow update: if (
           isSchool()
           && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher', 'notifReadAt', 'notifRead'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher', 'notifReadAt', 'notifRead', 'tourDone'])
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
           && (!('prefs' in request.resource.data) || validPrefs(request.resource.data.prefs))
@@ -580,6 +618,9 @@ service cloud.firestore {
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['notifReadAt'])
               || request.resource.data.notifReadAt == request.time)
           && (!('notifRead' in request.resource.data) || validNotifRead(request.resource.data.notifRead))
+          // 看完的新手教學版本（整數 1–100）
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['tourDone'])
+              || (request.resource.data.tourDone is int && request.resource.data.tourDone >= 1 && request.resource.data.tourDone <= 100))
           // 班級代碼 = 學校課表網站的代碼（C305＋年級＋01 甲／02 乙），跟 src/utils/studentClass.js 的 CLASS_CHOICES 一樣
           && request.resource.data.get('classCode', '') in ['', 'C305101', 'C305102', 'C305201', 'C305202', 'C305301', 'C305302']
           // 我是哪位老師：只有老師格式的帳號能改；名字 1–20 字，'none' = 不是老師。只影響首頁和我的帳號顯示哪份課表
@@ -602,7 +643,7 @@ service cloud.firestore {
         allow get, list: if isSchool() && (request.auth.uid == uid || isAdmin());
         allow create: if isSchool()
           && request.auth.uid == uid
-          && eggId in ['snake', 'merge', 'konami', 'console', 'breakout', 'secret', 'sudo', 'matrix', 'teapot', 'night', 'standee']
+          && eggId in ['snake', 'merge', 'konami', 'console', 'breakout', 'secret', 'sudo', 'matrix', 'teapot', 'night', 'standee', 'lin']
           && request.resource.data.keys().hasOnly(['at'])
           && request.resource.data.at == request.time;
         allow update, delete: if false;

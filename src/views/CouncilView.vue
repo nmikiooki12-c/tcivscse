@@ -1,4 +1,5 @@
 <script setup>
+import CouncilMessages from '@/components/council/CouncilMessages.vue'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
@@ -33,11 +34,12 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
 const history = computed(() => pastTerms.filter((t) => t.term !== currentTerm.value))
 const historyPeople = computed(() => history.value.reduce((n, t) => n + t.posts.reduce((m, p) => m + p.names.length, 0), 0))
 
-// 最上面的分頁：本屆科幹／活動紀錄／歷屆科幹，記在網址（?tab=），重新整理或分享連結都會停在同一頁
+// 最上面的分頁：本屆科幹／活動紀錄／歷屆科幹／想對科學會說的話，記在網址（?tab=），重新整理或分享連結都會停在同一頁
 const tabs = computed(() => [
   { key: 'officers', label: '本屆科幹', count: currentOfficers.value.length },
   { key: 'activities', label: '活動紀錄', count: pastCount.value },
-  { key: 'history', label: '歷屆科幹', count: historyPeople.value }
+  { key: 'history', label: '歷屆科幹', count: historyPeople.value },
+  { key: 'message', label: '想對科學會說的話' }
 ])
 const tab = computed(() => tabs.value.find((t) => t.key === route.query.tab)?.key ?? 'officers')
 function setTab(key) {
@@ -247,6 +249,11 @@ function noteSwipe() {
               </li>
             </ul>
           </div>
+        </section>
+
+        <!-- 想對科學會說的話 -->
+        <section v-else-if="tab === 'message'" id="panel-message" key="message" class="section panel" role="tabpanel">
+          <CouncilMessages />
         </section>
       </Transition>
     </div>

@@ -602,7 +602,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     </section>
 
     <!-- 終端機 -->
-    <section v-if="!isHidden('terminal')" class="band" aria-labelledby="term-title">
+    <section v-if="!isHidden('terminal')" id="terminal" class="band" aria-labelledby="term-title">
       <div class="container term-layout">
         <div v-reveal class="term-intro">
           <p class="kicker">終端機</p>

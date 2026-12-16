@@ -3,6 +3,8 @@
 // 玩法像合成大西瓜：從上面丟下科幹，兩顆一樣的碰在一起就合成下一位、變大一號；堆過虛線就結束。
 // 合成順序是本屆科幹倒過來排（order 越後面越小顆），最大顆是排第一位的（總幹／會長）。
 // 物理是自己寫的簡單版本（重力、圓和圓碰撞），不用另外裝套件。
+// 兩顆最大的（排第一位的科幹）合在一起 → 變成林居利（循環影片 public/eggs/lin.mp4），遊戲正式結束，解鎖第 12 個彩蛋 lin。
+// 2026-12-16 修：堆滿了還能一直玩（球被擠到棋盤外面、一直抖，速度判斷永遠不成立）→ 不看速度，頂端過虛線 1.2 秒就結束，超出棋盤立刻結束。
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { unlock } from '@/eggs'
 
@@ -39,6 +41,7 @@ const canvas = ref(null)
 const score = ref(0)
 const best = ref(Number(localStorage.getItem(BEST_KEY) || 0))
 const over = ref(false)
+const won = ref(false) // 合出林居利
 const nextLevel = ref(0)
 const topReached = ref(0) // 目前合成到第幾級（給下面的合成路線標示）
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -74,6 +77,7 @@ function reset() {
   pops = []
   score.value = 0
   over.value = false
+  won.value = false
   topReached.value = 0
   current = randomDrop()
   nextLevel.value = randomDrop()
@@ -172,8 +176,12 @@ function merge(a, b) {
   score.value += levels.value[lv].points
   pops.push({ x, y, r: levels.value[Math.min(lv + 1, top)].r, t: performance.now() })
   if (lv >= top) {
-    // 兩顆最大的合在一起：一起消失，加很多分
-    score.value += 100
+    // 兩顆最大的合在一起：林居利出現，遊戲正式結束
+    score.value += 1000
+    won.value = true
+    over.value = true
+    saveBest()
+    unlock('lin')
     return
   }
   const r = levels.value[lv + 1].r
@@ -182,19 +190,23 @@ function merge(a, b) {
 }
 
 function checkOver(now) {
-  // 落下後超過 1 秒、而且幾乎停住的球，頂端還在虛線上面 → 開始計時，連續 1.6 秒就結束
-  const danger = balls.some((b) => now - b.born > 1000 && b.y - b.r < DANGER && Math.abs(b.vy) < 60)
+  // 擠出棋盤上緣：滿了，馬上結束
+  const full = balls.some((b) => now - b.born > 600 && b.y - b.r < 0)
+  // 落下後超過 0.8 秒的球，頂端還在虛線上面 → 開始計時，連續 1.2 秒就結束（不看速度，堆滿時球會一直抖）
+  const danger = full || balls.some((b) => now - b.born > 800 && b.y - b.r < DANGER)
   if (!danger) return (dangerSince = 0)
   if (!dangerSince) dangerSince = now
-  if (now - dangerSince > 1600) {
+  if (full || now - dangerSince > 1200) {
     over.value = true
-    if (score.value > best.value) {
-      best.value = score.value
-      try {
-        localStorage.setItem(BEST_KEY, String(best.value))
-      } catch (e) {}
-    }
+    saveBest()
   }
+}
+function saveBest() {
+  if (score.value <= best.value) return
+  best.value = score.value
+  try {
+    localStorage.setItem(BEST_KEY, String(best.value))
+  } catch (e) {}
 }
 
 // ---------- 畫面 ----------
@@ -429,7 +441,14 @@ const pad4 = (n) => String(n).padStart(4, '0')
           @pointerup="onUp"
         ></canvas>
         <Transition name="fade">
-          <div v-if="over" class="egg-msg">
+          <div v-if="won" class="egg-msg egg-win">
+            <video class="lin" src="/eggs/lin.mp4" poster="/eggs/lin.jpg" autoplay loop muted playsinline></video>
+            <strong>林居利</strong>
+            <span>兩位{{ levels[levels.length - 1].name }}合體了。遊戲結束，你合到最後了。</span>
+            <span class="num">{{ score }} 分{{ score >= best ? '・新紀錄' : '' }}</span>
+            <button class="btn" @click="restart">再玩一次</button>
+          </div>
+          <div v-else-if="over" class="egg-msg">
             <strong>滿出來了</strong>
             <span class="num">{{ score }} 分{{ score && score >= best ? '・新紀錄' : '' }}</span>
             <span>最遠合成到 {{ levels[topReached].position }} {{ levels[topReached].name }}</span>
@@ -445,6 +464,12 @@ const pad4 = (n) => String(n).padStart(4, '0')
       <li v-for="(l, i) in levels" :key="i" :class="{ got: i <= topReached }" :title="`${l.position} ${l.name}`">
         <span class="chain-ball" :style="{ '--s': `${14 + i * 3}px` }">
           <img v-if="l.photo" :src="l.photo" alt="" />
+        </span>
+      </li>
+      <li v-if="levels.length" :class="{ got: won }" :title="won ? '林居利' : '？'">
+        <span class="chain-ball last" :style="{ '--s': `${14 + levels.length * 3}px` }">
+          <img v-if="won" src="/eggs/lin.jpg" alt="" />
+          <span v-else>?</span>
         </span>
       </li>
     </ol>
@@ -639,6 +664,29 @@ const pad4 = (n) => String(n).padStart(4, '0')
   padding: 20px;
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   text-align: center;
+}
+.egg-win {
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+}
+.lin {
+  width: min(58vw, 240px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px var(--brand);
+  animation: lin-in 0.5s var(--ease-out) both;
+}
+@keyframes lin-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+.chain-ball.last {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--ink-3);
 }
 .egg-msg strong {
   font-size: clamp(1.75rem, 4vw, 2.5rem);

@@ -1,185 +1,247 @@
 <script setup>
-// 解鎖彩蛋時從下面彈上來的提示（黑白反轉的一條）：彈跳進場、噴出像素碎片、收集進度條，5 秒後收起。
-// 一次只顯示一個，連續解鎖就排隊；點一下就收起。
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+// 解鎖彩蛋：像遊戲的成就卡。卡片背面（紫色、問號）先出現在畫面中間，翻過來是這顆彩蛋：
+// 編號、名字、這次找到第幾個（一排小格子，剛找到的那格最後亮起來），4.5 秒後收起，點一下也會收起。
+// 一次只出現一張，連續解鎖就排隊。沒登入找到的照樣翻卡，但會說登入才會記下來。
+// 2026-12-16 從「底部一條黑底提示」改成這樣（使用者說太 AI，要像真的遊戲解鎖）。
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { EGGS, found } from '@/eggs'
 import { burst } from '@/eggs/effects'
+import { reducedMotion } from '@/utils/motion'
+import { canForce } from '@/utils/mobileApp'
 
 const current = ref(null)
-const el = ref(null)
+const flipped = ref(false)
+const card = ref(null)
 const queue = []
-let timer = 0
+let timers = []
 
-async function next() {
+const no = computed(() => (current.value ? EGGS.findIndex((e) => e.id === current.value.egg.id) + 1 : 0))
+const pips = computed(() => EGGS.map((e) => ({ id: e.id, got: !!found.value[e.id], now: e.id === current.value?.egg.id })))
+
+function later(fn, ms) {
+  timers.push(setTimeout(fn, ms))
+}
+function next() {
   current.value = queue.shift() ?? null
+  flipped.value = false
   if (!current.value) return
-  timer = setTimeout(() => (current.value = null), 5000)
-  await nextTick()
-  const r = el.value?.getBoundingClientRect()
-  if (r) burst(r.left + 34, r.top + r.height / 2)
+  const calm = reducedMotion()
+  later(() => {
+    flipped.value = true
+    const r = card.value?.getBoundingClientRect()
+    if (r && !calm) burst(r.left + r.width / 2, r.top + r.height / 2)
+  }, calm ? 0 : 650)
+  later(close, 4800)
 }
 function onUnlock(e) {
   queue.push({ ...e.detail, key: Date.now() })
   if (!current.value) next()
 }
+function close() {
+  timers.forEach(clearTimeout)
+  timers = []
+  current.value = null
+}
 function onLeave() {
   if (queue.length) next()
 }
-function close() {
-  clearTimeout(timer)
-  current.value = null
-}
-onMounted(() => window.addEventListener('egg-unlocked', onUnlock))
+onMounted(() => {
+  window.addEventListener('egg-unlocked', onUnlock)
+  // 預覽網址加 ?egg=merge 可以直接看解鎖卡（不會真的解鎖；正式站沒有）
+  const id = canForce() && new URLSearchParams(location.search).get('egg')
+  const egg = id && EGGS.find((e) => e.id === id)
+  if (egg) setTimeout(() => onUnlock({ detail: { egg, count: 3, total: EGGS.length } }), 2500)
+})
 onBeforeUnmount(() => {
   window.removeEventListener('egg-unlocked', onUnlock)
-  clearTimeout(timer)
+  timers.forEach(clearTimeout)
 })
 </script>
 
 <template>
-  <div class="egg-toast-wrap" aria-live="polite">
-    <Transition name="egg-toast" @after-leave="onLeave">
-      <div v-if="current" ref="el" :key="current.key" class="egg-toast" @click="close">
-        <span class="egg-icon" aria-hidden="true">
+  <Transition name="egg-unlock" @after-leave="onLeave">
+    <div v-if="current" :key="current.key" class="egg-unlock" aria-live="polite" @click="close">
+      <div ref="card" class="card" :class="{ flipped }">
+        <!-- 背面 -->
+        <div class="face back" aria-hidden="true">
           <svg viewBox="0 0 12 14" shape-rendering="crispEdges">
             <path d="M4 0h4v1h1v1h1v2h1v3h1v4h-1v1h-1v1H9v1H3v-1H2v-1H1v-1H0V7h1V4h1V2h1V1h1z" />
           </svg>
-        </span>
-        <span class="egg-body">
-          <span class="egg-toast-kicker">EASTER EGG 解鎖！</span>
-          <span class="egg-toast-name">「{{ current.egg.name }}」</span>
-          <span v-if="current.guest" class="egg-toast-hint">登入學校帳號後找到才會記錄</span>
-          <span v-else class="egg-progress">
-            <span class="bar"><span class="fill" :style="{ '--p': current.count / current.total }"></span></span>
-            <span class="num">{{ current.count }}/{{ current.total }}</span>
+          <b>?</b>
+        </div>
+        <!-- 正面 -->
+        <div class="face front">
+          <span class="no num">No.{{ String(no).padStart(2, '0') }}</span>
+          <span class="egg" aria-hidden="true">
+            <svg viewBox="0 0 12 14" shape-rendering="crispEdges">
+              <path d="M4 0h4v1h1v1h1v2h1v3h1v4h-1v1h-1v1H9v1H3v-1H2v-1H1v-1H0V7h1V4h1V2h1V1h1z" />
+            </svg>
           </span>
-          <span v-if="!current.guest" class="egg-toast-hint">終端機打 eggs 看收集進度</span>
-        </span>
+          <span class="label">找到彩蛋</span>
+          <strong class="name">{{ current.egg.name }}</strong>
+          <template v-if="current.guest">
+            <span class="note">登入學校帳號，找到的才會記下來</span>
+          </template>
+          <template v-else>
+            <ol class="pips" aria-hidden="true">
+              <li v-for="p in pips" :key="p.id" :class="{ got: p.got && !p.now, now: p.now }"></li>
+            </ol>
+            <span class="note">第 {{ current.count }} 個，共 {{ current.total }} 個</span>
+          </template>
+        </div>
       </div>
-    </Transition>
-  </div>
+    </div>
+  </Transition>
 </template>
 
 <style scoped>
-.egg-toast-wrap {
+.egg-unlock {
   position: fixed;
-  left: 50%;
-  bottom: calc(var(--nav-space) + env(safe-area-inset-bottom) + 24px);
+  inset: 0;
   z-index: 1200;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.egg-toast {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-width: 300px;
-  max-width: calc(100vw - 32px);
-  padding: 16px 22px 16px 18px;
-  border-radius: 16px;
-  overflow: hidden;
-  background: var(--band-bg);
-  color: var(--band-fg);
-  box-shadow: 0 24px 60px -18px rgb(0 0 0 / 0.6);
-  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.28);
   cursor: pointer;
+  perspective: 900px;
 }
-/* 進場時一道光掃過 */
-.egg-toast::after {
-  content: '';
+.card {
+  position: relative;
+  width: min(220px, 62vw);
+  aspect-ratio: 5 / 7;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+  animation: card-in 0.5s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.card.flipped {
+  transform: rotateY(180deg);
+}
+.face {
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--band-fg) 22%, transparent) 50%, transparent 65%);
-  transform: translateX(-100%);
-  animation: egg-shine 1.1s var(--ease-out) 0.25s;
-  pointer-events: none;
-}
-.egg-icon svg {
-  display: block;
-  width: 34px;
-  height: 40px;
-  fill: currentColor;
-  animation: egg-wobble 0.9s var(--ease-out) 0.15s;
-  transform-origin: 50% 90%;
-}
-.egg-body {
   display: grid;
-  gap: 3px;
+  border-radius: 18px;
+  backface-visibility: hidden;
+  box-shadow: 0 24px 60px -16px rgb(0 0 0 / 0.55);
 }
-.egg-toast-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  opacity: 0.7;
-}
-.egg-toast-name {
-  font-size: 1.375rem;
-  font-weight: 900;
-  line-height: 1.2;
-}
-.egg-progress {
-  display: flex;
-  align-items: center;
+.back {
+  place-items: center;
+  align-content: center;
   gap: 10px;
-  margin-top: 4px;
+  background: var(--brand);
+  color: #fff;
+  background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.07) 0 2px, transparent 2px 12px);
 }
-.egg-progress .bar {
-  flex: 1;
-  height: 4px;
-  min-width: 120px;
-  background: color-mix(in srgb, var(--band-fg) 22%, transparent);
+.back svg {
+  width: 54px;
+  fill: rgb(255 255 255 / 0.9);
 }
-.egg-progress .fill {
-  display: block;
-  height: 100%;
-  background: var(--band-fg);
-  transform-origin: left;
-  transform: scaleX(var(--p));
-  animation: egg-fill 0.9s var(--ease-out) 0.3s backwards;
+.back b {
+  font-size: 1.5rem;
 }
-.egg-progress .num {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  font-weight: 700;
+.front {
+  transform: rotateY(180deg);
+  grid-template-rows: auto 1fr auto auto auto auto;
+  justify-items: center;
+  padding: 14px 14px 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line), 0 24px 60px -16px rgb(0 0 0 / 0.55);
+  text-align: center;
 }
-.egg-toast-hint {
+.no {
+  justify-self: start;
   font-size: 0.75rem;
-  opacity: 0.6;
+  font-weight: 700;
+  color: var(--ink-3);
 }
-@keyframes egg-shine {
-  to { transform: translateX(100%); }
+.egg {
+  display: grid;
+  place-items: center;
 }
-@keyframes egg-wobble {
-  0%, 100% { transform: rotate(0); }
-  20% { transform: rotate(-14deg); }
-  45% { transform: rotate(11deg); }
-  70% { transform: rotate(-5deg); }
+.egg svg {
+  width: 46px;
+  fill: var(--brand);
 }
-@keyframes egg-fill {
-  from { transform: scaleX(0); }
+.flipped .egg svg {
+  animation: egg-hop 0.7s cubic-bezier(0.23, 1, 0.32, 1) 0.45s both;
 }
-.egg-toast-enter-active {
-  animation: egg-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+.label {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
 }
-.egg-toast-leave-active {
-  transition: transform var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+.name {
+  margin-top: 2px;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.25;
 }
-.egg-toast-leave-to {
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pips li {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--line-strong);
+}
+.pips li.got {
+  background: var(--ink);
+}
+.pips li.now {
+  background: var(--line-strong);
+}
+.flipped .pips li.now {
+  animation: pip-on 0.3s cubic-bezier(0.23, 1, 0.32, 1) 0.9s both;
+}
+.note {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+@keyframes egg-hop {
+  0% { transform: translateY(0); }
+  35% { transform: translateY(-10px) rotate(-8deg); }
+  65% { transform: translateY(0) rotate(5deg); }
+  100% { transform: none; }
+}
+@keyframes pip-on {
+  from { background: var(--line-strong); transform: scale(0.6); }
+  to { background: var(--brand); transform: scale(1.25); }
+}
+.egg-unlock-enter-active {
+  transition: background 0.25s ease-out;
+}
+.egg-unlock-enter-from {
+  background: transparent;
+}
+.egg-unlock-leave-active {
+  transition: opacity 0.22s ease-out;
+}
+.egg-unlock-leave-to {
   opacity: 0;
-  transform: translateY(16px);
-}
-@keyframes egg-pop {
-  from { opacity: 0; transform: translateY(40px) scale(0.6); }
-  60% { opacity: 1; }
-  to { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .egg-toast-enter-active { animation: none; }
-  .egg-toast-leave-active { transition: opacity var(--dur-1); }
-  .egg-toast-leave-to { transform: none; }
-  .egg-toast::after,
-  .egg-icon svg,
-  .egg-progress .fill { animation: none; }
+  .card,
+  .flipped .egg svg,
+  .flipped .pips li.now {
+    animation: none;
+    transition: none;
+  }
+  .flipped .pips li.now {
+    background: var(--brand);
+  }
 }
 </style>
