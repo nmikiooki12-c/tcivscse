@@ -29,9 +29,9 @@
   --topnav-h: 64px;
   --nav-space: calc(84px + env(safe-area-inset-bottom));
 }
-/* 還沒加到主畫面的提示列（InstallBar.vue）多佔 52px */
+/* 還沒加到主畫面的提示列（InstallBar.vue）多佔 88px */
 html.m-app.has-install-bar {
-  --nav-space: calc(136px + env(safe-area-inset-bottom));
+  --nav-space: calc(172px + env(safe-area-inset-bottom));
 }
 :root.m-app[data-theme='dark'] {
   --bg: #0f0f12;

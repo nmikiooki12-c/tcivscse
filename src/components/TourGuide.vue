@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
         <TourArt :art="slide.art" :kind="kind" :calm="calm" />
         <h3 class="tour-title">{{ slide.title }}</h3>
         <p class="tour-text">{{ slide.text }}</p>
-        <button v-if="slide.art === 'install' && canInstall" type="button" class="btn install-now" @click="install">直接安裝</button>
+        <button v-if="slide.art === 'install' && canInstall" type="button" class="btn btn--plain install-now" @click="install">直接安裝</button>
       </div>
     </Transition>
     <ol class="dots" aria-hidden="true">
