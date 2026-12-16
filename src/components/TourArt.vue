@@ -672,6 +672,11 @@ defineProps({
 }
 
 /* 其他頁面 */
+.more {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
 .more .menu {
   position: static;
   animation: none;

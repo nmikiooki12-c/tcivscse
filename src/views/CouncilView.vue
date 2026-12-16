@@ -104,6 +104,7 @@ function noteSwipe() {
       </p>
       <p v-else-if="officersStatus === 'loading'" class="hero-lead">讀取科幹資料中…</p>
       <p v-else class="hero-lead">科幹資料還沒建立</p>
+      <RouterLink to="/message" class="btn btn--plain btn--sm msg-link">想對科學會說的話 →</RouterLink>
     </PageHero>
 
     <div class="sheet">
@@ -372,6 +373,10 @@ function noteSwipe() {
 }
 .shot-leave-to {
   opacity: 0;
+}
+
+.msg-link {
+  margin-top: 16px;
 }
 
 /* ---------- 分頁 ---------- */
