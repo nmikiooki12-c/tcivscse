@@ -6,7 +6,8 @@
  * 規則（跟設計稿一樣）：
  *   - 淺灰底（--bg），內容放在白色圓角的區塊裡（--surface），大面積只用黑白
  *   - 紫色只當點綴：小圓點、進度條、目前所在、連結的小字。主要按鈕改成黑色膠囊
- *   - icon 一律淺灰方塊＋黑色圖形；考試紅、活動綠、放假橘只在小圓點和小標
+ *   - icon 不放底色，只有線條（2026-12-16 改）；卡片裡面不再放灰色小格，改用細線分隔，最多兩層（頁面 → 白色卡片）
+ *   - 考試紅、活動綠、放假橘只在小圓點和小標
  *   - 上方：左邊頭像（我的帳號選單）、中間頁名、右邊通知鈴鐺；底部：深色導覽列，中間是 logo 首頁鍵
  *   - 動畫沿用原本的（換頁、標題解碼、往上浮進場、icon 畫出來）
  * 顏色一樣只用變數；這裡只在 .m-app 底下重新指定幾個變數的值。
@@ -74,11 +75,12 @@ html.m-app.has-install-bar {
 :root.m-app .site-header .oj {
   order: 1;
   pointer-events: auto;
-  height: 46px;
+  height: 44px;
   margin-left: auto;
-  padding: 0 14px 0 16px;
-  background: var(--surface);
+  padding: 0 8px;
+  background: transparent;
   box-shadow: none;
+  font-weight: 700;
 }
 :root.m-app .site-header .oj .oj-full {
   display: none;
@@ -87,15 +89,15 @@ html.m-app.has-install-bar {
   display: inline;
 }
 :root.m-app .site-header .oj + .bell-btn {
-  margin-left: 8px;
+  margin-left: 2px;
 }
 :root.m-app .site-header :is(.avatar-btn, .bell-btn) {
   pointer-events: auto;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   margin: 0;
   border-radius: 50%;
-  background: var(--surface);
+  background: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -390,7 +392,7 @@ html.m-app.has-install-bar {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--tile);
+  background: transparent;
 }
 
 /* ---------- 公告內文、幹部介紹：白色卡片 ---------- */
@@ -460,7 +462,7 @@ html.m-app.has-install-bar {
   width: 40px;
   height: 40px;
   margin: 0;
-  background: var(--tile);
+  background: transparent;
   color: var(--ink);
 }
 :root.m-app .sheet-foot {
