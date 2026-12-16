@@ -1540,10 +1540,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 .m-app .cd-more {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 8px;
+  gap: 0;
   margin: 16px 0 0;
-  padding: 0;
+  padding: 12px 0 0;
   border: 0;
+  border-top: 1px solid var(--line);
 }
 .m-app .countdown .hero-chip,
 .m-app .cd-item,
@@ -1553,14 +1554,22 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
-  padding: 10px 12px;
+  padding: 2px 12px;
   border: 0;
-  border-radius: 18px;
-  background: var(--tile);
+  border-radius: 0;
+  background: transparent;
   font-size: 0.8125rem;
   line-height: 1.35;
   color: var(--ink);
   white-space: normal;
+}
+.m-app .countdown .hero-chip:first-child,
+.m-app .cd-item:first-child {
+  padding-left: 0;
+}
+.m-app .countdown .hero-chip + .hero-chip,
+.m-app .cd-item + .cd-item {
+  border-left: 1px solid var(--line);
 }
 .m-app .countdown .hero-chip .dot {
   margin-bottom: 4px;
@@ -1787,12 +1796,10 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .m-week-empty {
   margin: 12px 0 0;
-  padding: 12px;
-  border-radius: 18px;
-  background: var(--tile);
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
   font-size: 0.875rem;
   color: var(--ink-2);
-  text-align: center;
 }
 .m-week-more {
   display: block;
@@ -1811,16 +1818,18 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   margin: 12px 0 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: 0;
+  border-top: 1px solid var(--line);
 }
 .m-week-list li {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: 18px;
-  background: var(--tile);
-  font-size: 0.875rem;
+  padding: 12px 0;
+  font-size: 0.9375rem;
+}
+.m-week-list li + li {
+  border-top: 1px solid var(--line);
 }
 .m-week-ev {
   flex: 1;
@@ -1849,14 +1858,18 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .m-app .sig-modules {
   display: grid;
-  gap: 8px;
+  gap: 0;
   border: 0;
+  border-top: 1px solid var(--line);
 }
 .m-app .sig-module {
-  padding: 12px 14px;
+  padding: 12px 0;
   border: 0;
-  border-radius: 18px;
-  background: var(--tile);
+  border-radius: 0;
+  background: transparent;
+}
+.m-app .sig-module + .sig-module {
+  border-top: 1px solid var(--line);
 }
 
 /* 公告：條列的每一則一個白色小卡 */
