@@ -23,9 +23,10 @@ service cloud.firestore {
         && request.auth.token.email.lower().matches('.*@tcivs[.]tc[.]edu[.]tw$');
     }
 
-    // 內測只開放資訊科（2026-12-14）。跟 src/constants/beta.js 的 CSE_ONLY 一樣，正式開放時兩邊一起改成 false。
+    // 內測只開放資訊科（2026-12-14）。正式開放 2026-12-21 08:00（台灣時間）起自動變成 false，
+    // 跟 src/constants/beta.js 的 OPEN_AT 同一個時間（1797811200000 = 2026-12-21T00:00:00Z）。
     function cseOnly() {
-      return true;
+      return request.time < timestamp.value(1797811200000);
     }
 
     // 資訊科學生帳號：u＋入學年兩碼（31、41、51…）＋06 甲／07 乙＋座號，見 src/utils/studentClass.js 的 isCseStudentEmail
