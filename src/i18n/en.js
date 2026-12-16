@@ -188,6 +188,7 @@ export const EN = {
   '讀取中…': 'Loading…',
   '還沒有活動紀錄。': 'No activities yet.',
   想對科學會說的話: 'Message the council',
+  '想對科學會說的話 →': 'Message the council →',
   '活動建議、想辦的事、哪裡可以更好，都可以寫。科幹會收到通知。': 'Ideas for events, things to fix, anything. Officers get notified.',
   '想說什麼？': 'What’s on your mind?',
   不具名: 'Anonymous',
