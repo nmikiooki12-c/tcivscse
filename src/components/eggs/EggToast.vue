@@ -31,7 +31,7 @@ function next() {
     const r = card.value?.getBoundingClientRect()
     if (r && !calm) burst(r.left + r.width / 2, r.top + r.height / 2)
   }, calm ? 0 : 650)
-  later(close, 4800)
+  if (!current.value.hold) later(close, 4800)
 }
 function onUnlock(e) {
   queue.push({ ...e.detail, key: Date.now() })
@@ -47,10 +47,10 @@ function onLeave() {
 }
 onMounted(() => {
   window.addEventListener('egg-unlocked', onUnlock)
-  // 預覽網址加 ?egg=merge 可以直接看解鎖卡（不會真的解鎖；正式站沒有）
+  // 預覽網址加 ?egg=merge 可以直接看解鎖卡，點一下才收（不會真的解鎖；正式站沒有）
   const id = canForce() && new URLSearchParams(location.search).get('egg')
   const egg = id && EGGS.find((e) => e.id === id)
-  if (egg) setTimeout(() => onUnlock({ detail: { egg, count: 3, total: EGGS.length } }), 2500)
+  if (egg) setTimeout(() => onUnlock({ detail: { egg, count: 3, total: EGGS.length, hold: true } }), 2500)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('egg-unlocked', onUnlock)
