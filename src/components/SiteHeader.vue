@@ -372,6 +372,12 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
     padding-right: 18px;
   }
 }
+/* 再窄（電腦把視窗拉得很窄）：導覽列收進右上角的選單，不要只露出半個字 */
+@media (max-width: 639.98px) {
+  html:not(.m-app) .links {
+    display: none;
+  }
+}
 @media (max-width: 899.98px) and (hover: hover) {
   .oj-full {
     display: none;

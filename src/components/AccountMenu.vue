@@ -36,6 +36,14 @@ const pages = [
   { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站' }
 ]
 
+const mainPages = [
+  { to: '/', label: '首頁' },
+  { to: '/calendar', label: '行事曆' },
+  { to: '/news', label: '公告' },
+  { to: '/council', label: '科學會' },
+  { to: '/sig', label: '共學社群' }
+]
+
 const panel = ref(null)
 // 新手教學：關掉選單、打開教學（src/components/TourGuide.vue 聽這個事件）
 function openTour() {
@@ -133,6 +141,17 @@ async function logout() {
             </li>
           </ul>
 
+          <!-- 視窗很窄（電腦、不是手機版）時，上面的導覽列收起來，主要頁面放這裡 -->
+          <p class="group-title narrow-only">網站</p>
+          <ul class="group narrow-only" aria-label="網站">
+            <li v-for="p in mainPages" :key="p.to">
+              <RouterLink :to="p.to" class="row row--noico">
+                <span class="row-label">{{ p.label }}</span>
+                <AppIcon name="chevron-right" :size="18" class="row-go" />
+              </RouterLink>
+            </li>
+          </ul>
+
           <!-- 資訊科 -->
           <p class="group-title">資訊科</p>
           <ul class="group" aria-label="資訊科">
@@ -216,6 +235,14 @@ async function logout() {
   margin-top: 16px;
 }
 
+.narrow-only {
+  display: none;
+}
+@media (max-width: 639.98px) {
+  html:not(.m-app) .narrow-only {
+    display: block;
+  }
+}
 .group-title {
   margin: 28px 0 0;
   padding-bottom: 8px;

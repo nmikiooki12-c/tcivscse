@@ -15,7 +15,7 @@ const md = (s) =>
     .replace(/(\d+) 月 (\d+) 日/g, (_, m, d) => `${MON[m]} ${d}`)
     .replace(/・/g, ' · ')
 const CD = { 進行中: 'now on', 今天: 'today', 明天: 'tomorrow', 已結束: 'ended', 已經過了: 'passed' }
-const cd = (t) => CD[t] ?? t.replace(/^剩 (\d+) 天$/, '$1 days left')
+const cd = (t) => CD[t] ?? t.replace(/^剩 (\d+) 天$/, (_, n) => `${n} day${n === '1' ? '' : 's'} left`)
 const TYPE = { 考試: 'exams', 活動: 'events', 放假: 'days off', 行政: 'admin', 其他: 'other' }
 const per = (p) => ({ 午餐: 'lunch', 午休: 'nap break' })[p] ?? p.replace(/^第 (\d+) 節$/, 'period $1')
 const PER = '(第 \\d+ 節|午餐|午休)'
@@ -836,6 +836,7 @@ export const EN = {
 // 有數字的句子
 export const PATTERNS = [
   [/^資訊科辦公室\s+(.+) 轉 (\d+)$/, 'CSE office $1 ext. $2'],
+  [/^冠軍 (\d+) 次・前三名 (\d+) 次$/, '$1× 1st · $2× top 3'],
   [/^© (\d+) 台中高工資訊科科學會$/, '© $1 TCIVS CSE Student Council'],
   [/^(\d+) 人次裡 (\d+) 次$/, '$2 of $1 entries'],
   [/^有名次的 (\d+) 人次$/, '$1 entries with a place'],
@@ -862,12 +863,12 @@ export const PATTERNS = [
   [/^(\d+) 月 (\d+) 日(?:，有(.+))?$/, (_, m, d, t) => `${MON[m]} ${d}${t ? ': ' + t.split('、').map((x) => TYPE[x] ?? x).join(', ') : ''}`],
   [/^(.+)：看詳細、設定首頁倒數$/, '$1: details and home countdown'],
   [/^(.+)，(進行中|今天|明天|已結束|已經過了|剩 \d+ 天)，在行事曆看這天$/, (_, a, b) => `${a}, ${cd(b)}, open in calendar`],
-  [/^剩 (\d+) 天$/, '$1 days left'],
-  [/^(\d+) 場考試$/, '$1 exams'],
-  [/^(\d+) 個活動$/, '$1 events'],
-  [/^(\d+) 天放假$/, '$1 days off'],
+  [/^剩 (\d+) 天$/, (_, n) => `${n} day${n === '1' ? '' : 's'} left`],
+  [/^(\d+) 場考試$/, (_, n) => `${n} exam${n === '1' ? '' : 's'}`],
+  [/^(\d+) 個活動$/, (_, n) => `${n} event${n === '1' ? '' : 's'}`],
+  [/^(\d+) 天放假$/, (_, n) => `${n} day${n === '1' ? '' : 's'} off`],
   [/^還有 (\d+) 件$/, '+$1 more'],
-  [/^有 (\d+) 件事$/, '$1 things'],
+  [/^有 (\d+) 件事$/, (_, n) => `${n} thing${n === '1' ? '' : 's'}`],
   [/^有 (\d+) 件事要注意$/, '$1 things to watch'],
   [/^有事可以找這 (\d+) 個人$/, '$1 people you can ask'],
   [/^(\d+) 學年度(上|下)學期$/, (_, y, h) => `${h === '上' ? 'Fall' : 'Spring'} semester ${sy(y)}`],
@@ -894,7 +895,6 @@ export const PATTERNS = [
   [/^(\d+) 位科幹$/, '$1 officers'],
   [/^(\d+) 人次$/, '$1 entries'],
   [/^指導 (.+)$/, 'Coach: $1'],
-  [/^冠軍 (\d+) 次・前三名 (\d+) 次$/, '1st place $1× · top 3 $2×'],
   [/^得獎 (\d+) 次$/, 'Won $1×'],
   [/^舊稱(.+)$/, 'Formerly $1'],
   [/^這個職類沒有(全國賽|分區賽)的成績。$/, (_, s) => `No ${s === '全國賽' ? 'national' : 'regional'} results for this trade.`],
