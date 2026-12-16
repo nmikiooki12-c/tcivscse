@@ -189,16 +189,6 @@ function watchRole(uid) {
 }
 
 export function initAuth() {
-  // 截圖用（只在預覽網址）：?demo=student 假裝是資訊科同學（沒有連線、不動正式資料），&s=u410612 換帳號
-  if (/^tcivs-cse--/.test(location.hostname) && new URLSearchParams(location.search).get('demo') === 'student') {
-    const q = new URLSearchParams(location.search)
-    const s = /^u[0-9]{6}$/.test(q.get('s') || '') ? q.get('s') : 'u410612'
-    state.user = { uid: 'demo-student', email: `${s}@tcivs.tc.edu.tw`, displayName: '王小明', googleName: '王小明', googlePhoto: '' }
-    state.role = 'student'
-    state.createdAt = new Date()
-    markReady()
-    return
-  }
   if (!isFirebaseReady) {
     markReady()
     return
