@@ -1,11 +1,12 @@
 <script setup>
 // 新手教學：登入後（同意使用條款、老師選好是哪位老師之後）第一次打開網站會跳出來，4 頁。
 // 看過就記在這台裝置（localStorage cse-tour，記帳號和 TOUR_VERSION），頭像選單的「新手教學」可以再看一次。
-// 示意圖是實際網站截圖（public/tour/），上面框出要看的地方；框會輕輕放大、淡出，循環播放。
-// 「減少動畫」打開時框不動。內容在 src/constants/tour.js。
+// 示意圖照網站實際版面畫成簡單圖形（src/components/TourArt.vue），每張有一段循環小動畫；
+// 「減少動畫」打開時停住。內容在 src/constants/tour.js。
 // 預覽網址加 ?tour=1 可以直接打開（正式站沒有這個功能）。
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppSheet from '@/components/AppSheet.vue'
+import TourArt from '@/components/TourArt.vue'
 import { useAuth } from '@/stores/auth'
 import { TOUR, TOUR_VERSION } from '@/constants/tour'
 import { isMobileApp, canForce } from '@/utils/mobileApp'
@@ -16,15 +17,19 @@ const KEY = 'cse-tour'
 
 const open = ref(false)
 const page = ref(0)
-const spotIdx = ref(0)
 const kind = computed(() => (isMobileApp.value ? 'm' : 'd'))
 const pick = (v) => (v && typeof v === 'object' ? v[kind.value] : v)
-const slide = computed(() => {
-  const s = TOUR[page.value]
-  return { title: pick(s.title), text: pick(s.text), img: pick(s.img), spots: pick(s.spots) || [] }
-})
-const last = computed(() => page.value === TOUR.length - 1)
-const spot = computed(() => slide.value.spots[spotIdx.value % Math.max(1, slide.value.spots.length)])
+// 已經從主畫面打開（standalone）的人不用再教加到主畫面
+const standalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
+const slides = computed(() =>
+  TOUR.filter((s) => (!s.only || s.only === kind.value) && !(s.art === 'install' && standalone())).map((s) => ({
+    art: s.art,
+    title: pick(s.title),
+    text: pick(s.text)
+  }))
+)
+const slide = computed(() => slides.value[Math.min(page.value, slides.value.length - 1)])
+const last = computed(() => page.value >= slides.value.length - 1)
 const calm = ref(false)
 
 function seen() {
@@ -46,7 +51,6 @@ function markSeen() {
 
 function show() {
   page.value = 0
-  spotIdx.value = 0
   calm.value = reducedMotion()
   open.value = true
 }
@@ -76,48 +80,28 @@ watch(
   { immediate: true }
 )
 
-// 框輪流移動（同一頁有兩個以上的地方要看）
-let ticker
-watch(page, () => (spotIdx.value = 0))
 const onOpen = () => show()
 onMounted(() => {
-  ticker = setInterval(() => {
-    if (open.value && !calm.value && slide.value.spots.length > 1) spotIdx.value++
-  }, 1400)
   window.addEventListener('cse-tour-open', onOpen)
   if (canForce() && new URLSearchParams(location.search).get('tour') === '1') show()
 })
 onBeforeUnmount(() => {
-  clearInterval(ticker)
   clearTimeout(timer)
   window.removeEventListener('cse-tour-open', onOpen)
-})
-
-// 下一頁的圖先載好，換頁不會閃
-watch([open, page], () => {
-  const n = TOUR[page.value + 1]
-  if (open.value && n) new Image().src = pick(n.img)
 })
 </script>
 
 <template>
-  <AppSheet :open="open" :kicker="`新手教學・${page + 1}／${TOUR.length}`" :title="slide.title" @close="close" @submit="next">
+  <AppSheet :open="open" :kicker="`${page + 1}／${slides.length}`" title="新手教學" @close="close" @submit="next">
     <Transition name="tour" mode="out-in">
-      <div :key="page + kind" class="tour">
-        <figure class="shot" :class="{ calm }">
-          <img :src="slide.img" alt="" draggable="false" />
-          <span
-            v-if="spot"
-            class="spot"
-            :style="{ left: spot.x + '%', top: spot.y + '%', width: spot.w + '%', height: spot.h + '%', borderRadius: spot.r || '14px' }"
-            aria-hidden="true"
-          ></span>
-        </figure>
+      <div :key="slide.art + kind" class="tour">
+        <TourArt :art="slide.art" :kind="kind" :calm="calm" />
+        <h3 class="tour-title">{{ slide.title }}</h3>
         <p class="tour-text">{{ slide.text }}</p>
       </div>
     </Transition>
     <ol class="dots" aria-hidden="true">
-      <li v-for="(s, i) in TOUR" :key="i" :class="{ on: i === page }"></li>
+      <li v-for="(s, i) in slides" :key="s.art" :class="{ on: i === page }"></li>
     </ol>
 
     <template #actions>
@@ -132,65 +116,19 @@ watch([open, page], () => {
 <style scoped>
 .tour {
   display: grid;
-  gap: 16px;
+  gap: 8px;
 }
-.shot {
-  position: relative;
-  margin: 0;
-  border-radius: 18px;
-  overflow: hidden;
-  background: var(--surface-2);
-  box-shadow: 0 0 0 1px var(--line-strong);
-}
-.shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-  user-select: none;
-}
-/* 框：紫色細框，外面一圈慢慢放大淡出（像在說「看這裡」） */
-.spot {
-  position: absolute;
-  border: 2.5px solid var(--brand);
-  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.18);
-  transition:
-    left 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
-    top 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
-    width 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
-    height 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
-  pointer-events: none;
-}
-.spot::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border: 2px solid var(--brand);
-  border-radius: inherit;
-  animation: ping 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
-}
-@keyframes ping {
-  0% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  70%,
-  100% {
-    transform: scale(1.12);
-    opacity: 0;
-  }
-}
-.calm .spot::after {
-  animation: none;
-  opacity: 0;
-}
-.calm .spot {
-  transition: none;
+.tour-title {
+  margin: 4px 0 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.35;
 }
 .tour-text {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   line-height: 1.7;
-  color: var(--ink);
+  color: var(--ink-2);
 }
 .dots {
   display: flex;
