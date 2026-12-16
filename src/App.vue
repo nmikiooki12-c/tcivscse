@@ -18,7 +18,8 @@ import { useControl } from './stores/content'
 import ClosedPage from './components/ClosedPage.vue'
 import BetaGate from './components/BetaGate.vue'
 import BetaBar from './components/BetaBar.vue'
-import { betaPhase } from './constants/beta'
+import { BETA, betaPhase } from './constants/beta'
+import { canForce } from './utils/mobileApp'
 import { useAuth } from './stores/auth'
 
 // 內部測試（src/constants/beta.js）：開始前、結束後一般人只看到等待頁；測試期間要登入才能用。
@@ -32,11 +33,14 @@ const phase = computed(() => betaPhase(now.value))
 const { control } = useControl()
 // 後台關掉的頁面（第一段路徑）：一般人看到「暫時關閉」，管理員照常
 const isClosed = (path) => !isAdmin.value && control.value.closedPages.includes(path.split('/')[1])
+const previewMaint = canForce() && new URLSearchParams(location.search).get('maint') === '1'
 const gate = computed(() => {
   // 被擋下來的帳號（管理員封鎖，或內測不開放）：不管內測有沒有開，都先看說明頁（BetaGate 的 blocked）
-  if (authState.blocked && !isSignedIn.value) return 'blocked'
+  // 正式開放後，內測被擋的（不是資訊科、太晚登入）不再擋，只剩管理員封鎖的
+  if (authState.blocked && !isSignedIn.value && (authState.blocked.reason === 'banned' || BETA.CSE_ONLY)) return 'blocked'
   // 後台「網站開關」的維護模式：管理員以外的人只看到維護中
   if (control.value.maintenance && !isAdmin.value) return 'maintenance'
+  if (previewMaint) return 'maintenance' // 預覽站加 ?maint=1 看維護頁
   if (phase.value === 'off' || isAdmin.value) return null
   if (phase.value === 'during') return authState.ready && isSignedIn.value ? null : 'signin'
   return phase.value
