@@ -673,6 +673,8 @@ defineProps({
 
 /* 其他頁面 */
 .more .menu {
+  position: static;
+  animation: none;
   display: grid;
   gap: 2px;
   width: 58%;

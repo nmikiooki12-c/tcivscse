@@ -1681,3 +1681,19 @@ input[type='checkbox']:disabled {
 html.sheet-open {
   overflow: hidden;
 }
+
+/* 文字按鈕（面板底下的「略過」「上一步」「取消」）：以前每個元件自己寫，新手教學漏了就變成瀏覽器預設的方框，改成全站共用 */
+.linkish {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.linkish:hover:not(:disabled) {
+  color: var(--ink);
+}
