@@ -234,21 +234,21 @@ onBeforeUnmount(() => {
     transform: translateX(100%);
   }
 }
-/* 從側邊欄打開：遮罩只蓋內容那一側，面板貼著側邊欄右邊、從它後面滑出來 */
+/* 電腦版有側邊欄時，所有面板都從側邊欄旁邊出來（不再從右邊）：遮罩只蓋內容那一側，面板貼著側邊欄右邊、從它後面滑出來 */
 @media (min-width: 1100px) {
-  :root:not(.m-app) .sheet-layer.from-side {
+  :root:not(.m-app) .sheet-layer {
     left: var(--side-w);
     top: var(--beta-h, 0px);
     overflow: hidden;
     background: rgb(0 0 0 / 0.18);
   }
-  :root:not(.m-app) .from-side .sheet-panel {
+  :root:not(.m-app) .sheet-panel {
     inset: 0 auto 0 0;
     width: min(400px, 92vw);
     box-shadow: 1px 0 0 var(--line), 24px 0 50px -30px rgb(0 0 0 / 0.4);
   }
-  :root:not(.m-app) .sheet-enter-from.from-side .sheet-panel,
-  :root:not(.m-app) .sheet-leave-to.from-side .sheet-panel {
+  :root:not(.m-app) .sheet-enter-from .sheet-panel,
+  :root:not(.m-app) .sheet-leave-to .sheet-panel {
     transform: translateX(-100%);
   }
 }

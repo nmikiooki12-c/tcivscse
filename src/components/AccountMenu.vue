@@ -318,18 +318,18 @@ function logout() {
   transform: translateX(100%);
 }
 @media (min-width: 1100px) {
-  :root:not(.m-app) .menu-layer.from-side {
+  :root:not(.m-app) .menu-layer {
     left: var(--side-w);
     top: var(--beta-h, 0px);
     overflow: hidden;
     background: rgb(0 0 0 / 0.18);
   }
-  :root:not(.m-app) .from-side .menu {
+  :root:not(.m-app) .menu {
     inset: 0 auto 0 0;
     box-shadow: 1px 0 0 var(--line), 24px 0 50px -30px rgb(0 0 0 / 0.4);
   }
-  :root:not(.m-app) .menu-enter-from.from-side .menu,
-  :root:not(.m-app) .menu-leave-to.from-side .menu {
+  :root:not(.m-app) .menu-enter-from .menu,
+  :root:not(.m-app) .menu-leave-to .menu {
     transform: translateX(-100%);
   }
 }

@@ -173,7 +173,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 50%;
   color: var(--logo-ink, var(--ink));
 }
 .search {
@@ -183,9 +183,9 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
   flex: 1;
   min-width: 0;
   height: 36px;
-  padding: 0 8px 0 11px;
+  padding: 0 8px 0 13px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--bg);
   color: var(--ink-3);
   font: inherit;
@@ -249,9 +249,9 @@ kbd {
   align-items: center;
   gap: 12px;
   min-height: 38px;
-  padding: 0 11px;
+  padding: 0 13px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink-2);
   font: inherit;
@@ -268,22 +268,11 @@ kbd {
 .item--sub :deep(.app-icon) {
   margin: 0 1px;
 }
-/* 目前這頁：淡底＋icon 變實心＋左邊一條紫色短線（跟手機底部導覽列的紫線同一個意思） */
+/* 目前這頁：圓形（膠囊）淡底＋icon 變實心＋字變黑 */
 .item[aria-current='page'] {
   background: var(--surface-2);
   color: var(--ink);
   font-weight: 600;
-}
-.item[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  left: -10px;
-  top: 50%;
-  width: 3px;
-  height: 18px;
-  margin-top: -9px;
-  border-radius: 0 3px 3px 0;
-  background: var(--brand);
 }
 .item,
 .me,
@@ -365,7 +354,7 @@ kbd {
   margin-top: 4px;
   padding: 0 6px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -397,10 +386,10 @@ kbd {
   place-items: center;
   align-self: flex-end;
   width: 32px;
-  height: 28px;
+  height: 32px;
   margin-top: 4px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 50%;
   background: transparent;
   color: var(--ink-3);
   cursor: pointer;
@@ -413,6 +402,13 @@ kbd {
 .is-mini :is(.item, .me) {
   justify-content: center;
   padding: 0;
+}
+/* 收起時每一格是正圓 */
+.is-mini .item {
+  width: 42px;
+  min-height: 42px;
+  align-self: center;
+  border-radius: 50%;
 }
 .is-mini .fold {
   align-self: center;
