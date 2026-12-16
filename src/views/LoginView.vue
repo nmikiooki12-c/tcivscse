@@ -10,7 +10,8 @@ import TeacherAsk from '@/components/TeacherAsk.vue'
 import WeekTimetable from '@/components/WeekTimetable.vue'
 import { teacherWeek } from '@/utils/teacherTimetable'
 import UserAvatar from '@/components/UserAvatar.vue'
-import { useAuth, signIn, signOut, setMyPhoto, updateMyProfile } from '@/stores/auth'
+import { useAuth, signIn, setMyPhoto, updateMyProfile } from '@/stores/auth'
+import { askLogout } from '@/stores/authFx'
 import { SCHOOL_DOMAIN } from '@/constants/school'
 import { CLASS_CHOICES, classOfUser, studentClassOf } from '@/utils/studentClass'
 import { compressImage } from '@/utils/compressImage'
@@ -252,7 +253,7 @@ watch(
           <div class="actions">
             <RouterLink v-if="isOfficer" to="/admin" class="btn">進後台</RouterLink>
             <RouterLink to="/sig" class="btn btn--plain">去共學社群</RouterLink>
-            <button class="btn btn--plain" @click="signOut">登出</button>
+            <button class="btn btn--plain" @click="askLogout">登出</button>
           </div>
           <p v-if="route.query.next && state.role && !isOfficer" class="notice">這個帳號沒有後台權限。需要的話請管理員在後台「權限」分頁幫你設定。</p>
         </template>
