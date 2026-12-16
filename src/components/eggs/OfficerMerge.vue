@@ -3,18 +3,22 @@
 // 玩法像合成大西瓜：從上面丟下科幹，兩顆一樣的碰在一起就合成下一位、變大一號；堆過虛線就結束。
 // 合成順序是本屆科幹倒過來排（order 越後面越小顆），最大顆是排第一位的（總幹／會長）。
 // 物理是自己寫的簡單版本（重力、圓和圓碰撞），不用另外裝套件。
+// 兩顆最大的（排第一位的科幹）合在一起 → 變成林居利（循環影片 public/eggs/lin.mp4），遊戲正式結束，解鎖第 12 個彩蛋 lin。
+// 2026-12-16 修：堆滿了還能一直玩（球被擠到棋盤外面、一直抖，速度判斷永遠不成立）→ 不看速度，頂端過虛線 1.2 秒就結束，超出棋盤立刻結束。
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { unlock } from '@/eggs'
 
 const props = defineProps({
   officers: { type: Array, default: () => [] },
-  term: { type: String, default: '' }
+  term: { type: String, default: '' },
+  previewWin: { type: Boolean, default: false } // 預覽用：直接顯示合出林居利的畫面
 })
 const emit = defineEmits(['close'])
 
 const W = 400 // 棋盤寬度（邏輯單位），畫的時候再依實際大小縮放
 const H = 560
-const DANGER = 96 // 虛線的高度：球的頂端停在這條線上面太久就結束
+const DANGER = 96 // 虛線的高度：球的頂端停在這條線上面超過 2 秒就結束
+const SHAKE_EVERY = 200 // 每拿 200 分可以搖一次容器（最多存 3 次）
 const MAX_LEVELS = 11
 const BEST_KEY = 'egg-merge-best'
 // 個別科幹的球調小（乘上這個倍數），但一定比前一級大一點，合成起來還是越來越大
@@ -39,8 +43,12 @@ const canvas = ref(null)
 const score = ref(0)
 const best = ref(Number(localStorage.getItem(BEST_KEY) || 0))
 const over = ref(false)
+const won = ref(false) // 合出林居利
 const nextLevel = ref(0)
 const topReached = ref(0) // 目前合成到第幾級（給下面的合成路線標示）
+const shakesUsed = ref(0)
+const shakes = computed(() => Math.min(3, Math.floor(score.value / SHAKE_EVERY) - shakesUsed.value))
+const shaking = ref(false)
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let balls = []
@@ -52,6 +60,7 @@ let frame = 0
 let last = 0
 let acc = 0
 let dangerSince = 0
+let graceUntil = 0
 let colors = {}
 let id = 0
 const images = new Map()
@@ -73,7 +82,9 @@ function reset() {
   balls = []
   pops = []
   score.value = 0
+  shakesUsed.value = 0
   over.value = false
+  won.value = false
   topReached.value = 0
   current = randomDrop()
   nextLevel.value = randomDrop()
@@ -97,6 +108,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 // ---------- 物理 ----------
 const G = 1500
 function physics(dt) {
+  const now0 = performance.now()
   for (const b of balls) {
     b.vy += G * dt
     b.vx *= 0.995
@@ -112,6 +124,11 @@ function physics(dt) {
       } else if (b.x > W - b.r) {
         b.x = W - b.r
         b.vx = -Math.abs(b.vx) * 0.3
+      }
+      // 天花板：被擠的球不會被推出容器（以前一被擠出上緣就馬上結束）
+      if (b.y < b.r && now0 - b.born > 300) {
+        b.y = b.r
+        if (b.vy < 0) b.vy = 0
       }
       if (b.y > H - b.r) {
         b.y = H - b.r
@@ -172,8 +189,12 @@ function merge(a, b) {
   score.value += levels.value[lv].points
   pops.push({ x, y, r: levels.value[Math.min(lv + 1, top)].r, t: performance.now() })
   if (lv >= top) {
-    // 兩顆最大的合在一起：一起消失，加很多分
-    score.value += 100
+    // 兩顆最大的合在一起：林居利出現，遊戲正式結束
+    score.value += 1000
+    won.value = true
+    over.value = true
+    saveBest()
+    unlock('lin')
     return
   }
   const r = levels.value[lv + 1].r
@@ -182,19 +203,23 @@ function merge(a, b) {
 }
 
 function checkOver(now) {
-  // 落下後超過 1 秒、而且幾乎停住的球，頂端還在虛線上面 → 開始計時，連續 1.6 秒就結束
-  const danger = balls.some((b) => now - b.born > 1000 && b.y - b.r < DANGER && Math.abs(b.vy) < 60)
+  // 落下後超過 1 秒的球，頂端還在虛線上面 → 開始計時，連續 2 秒都這樣才結束。
+  // 合成、搖晃時球會短暫被擠過線，不算；搖晃後 1.5 秒內也不算（不看速度，堆滿時球會一直抖）
+  if (now < graceUntil) return (dangerSince = 0)
+  const danger = balls.some((b) => now - b.born > 1000 && b.y - b.r < DANGER)
   if (!danger) return (dangerSince = 0)
   if (!dangerSince) dangerSince = now
-  if (now - dangerSince > 1600) {
+  if (now - dangerSince > 2000) {
     over.value = true
-    if (score.value > best.value) {
-      best.value = score.value
-      try {
-        localStorage.setItem(BEST_KEY, String(best.value))
-      } catch (e) {}
-    }
+    saveBest()
   }
+}
+function saveBest() {
+  if (score.value <= best.value) return
+  best.value = score.value
+  try {
+    localStorage.setItem(BEST_KEY, String(best.value))
+  } catch (e) {}
 }
 
 // ---------- 畫面 ----------
@@ -360,10 +385,26 @@ function onKey(e) {
   if (e.key === 'Escape') return emit('close')
   if (e.key === 'ArrowLeft') aimX = clamp(aimX - 18, 0, W)
   else if (e.key === 'ArrowRight') aimX = clamp(aimX + 18, 0, W)
+  else if (e.key === 's' || e.key === 'S') shake()
   else if (e.code === 'Space' || e.key === 'Enter' || e.key === 'ArrowDown') {
     over.value ? restart() : drop()
   } else return
   e.preventDefault()
+}
+// 搖晃容器：每顆球往上、往左右隨機彈一下，讓卡住的位置重新滾動
+function shake() {
+  if (over.value || shakes.value <= 0) return
+  shakesUsed.value++
+  for (const b of balls) {
+    b.vx += (Math.random() * 2 - 1) * 420
+    b.vy -= 260 + Math.random() * 260
+  }
+  graceUntil = performance.now() + 1500
+  dangerSince = 0
+  if (!reduced) {
+    shaking.value = false
+    requestAnimationFrame(() => (shaking.value = true))
+  }
 }
 function restart() {
   reset()
@@ -372,9 +413,13 @@ function restart() {
 let prevOverflow = ''
 let mo = null
 onMounted(() => {
-  unlock('merge')
+  if (!props.previewWin) unlock('merge')
   loadImages()
   reset()
+  if (props.previewWin) {
+    won.value = true
+    over.value = true
+  }
   resize()
   prevOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'
@@ -417,10 +462,13 @@ const pad4 = (n) => String(n).padStart(4, '0')
           </span>
           <span class="next-name">{{ levels[nextLevel].position }} {{ levels[nextLevel].name }}</span>
         </div>
-        <p class="egg-help">移動瞄準、點一下放開。兩位一樣的科幹碰在一起，會合成下一位、變大一號。</p>
+        <p class="egg-help">移動瞄準、點一下放開。兩位一樣的科幹碰在一起，會合成下一位、變大一號。每拿 {{ SHAKE_EVERY }} 分可以搖一次容器（S 鍵）。</p>
+        <button v-if="score >= SHAKE_EVERY && !over" type="button" class="egg-shake" :disabled="shakes <= 0" @click="shake">
+          搖晃容器<span class="num">×{{ Math.max(0, shakes) }}</span>
+        </button>
       </aside>
 
-      <div class="egg-board">
+      <div class="egg-board" :class="{ 'is-shaking': shaking }" @animationend="shaking = false">
         <canvas
           ref="canvas"
           class="egg-canvas"
@@ -429,7 +477,14 @@ const pad4 = (n) => String(n).padStart(4, '0')
           @pointerup="onUp"
         ></canvas>
         <Transition name="fade">
-          <div v-if="over" class="egg-msg">
+          <div v-if="won" class="egg-msg egg-win">
+            <video class="lin" src="/eggs/lin.mp4" poster="/eggs/lin.jpg" autoplay loop muted playsinline></video>
+            <strong>林居利</strong>
+            <span>兩位{{ levels[levels.length - 1].name }}合體了。遊戲結束，你合到最後了。</span>
+            <span class="num">{{ score }} 分{{ score >= best ? '・新紀錄' : '' }}</span>
+            <button class="btn" @click="restart">再玩一次</button>
+          </div>
+          <div v-else-if="over" class="egg-msg">
             <strong>滿出來了</strong>
             <span class="num">{{ score }} 分{{ score && score >= best ? '・新紀錄' : '' }}</span>
             <span>最遠合成到 {{ levels[topReached].position }} {{ levels[topReached].name }}</span>
@@ -445,6 +500,12 @@ const pad4 = (n) => String(n).padStart(4, '0')
       <li v-for="(l, i) in levels" :key="i" :class="{ got: i <= topReached }" :title="`${l.position} ${l.name}`">
         <span class="chain-ball" :style="{ '--s': `${14 + i * 3}px` }">
           <img v-if="l.photo" :src="l.photo" alt="" />
+        </span>
+      </li>
+      <li v-if="levels.length" :class="{ got: won }" :title="won ? '林居利' : '？'">
+        <span class="chain-ball last" :style="{ '--s': `${14 + levels.length * 3}px` }">
+          <img v-if="won" src="/eggs/lin.jpg" alt="" />
+          <span v-else>?</span>
         </span>
       </li>
     </ol>
@@ -621,6 +682,39 @@ const pad4 = (n) => String(n).padStart(4, '0')
     height: min(calc(100dvh - 230px), calc((100vw - var(--gutter) * 2) * 1.4));
   }
 }
+.egg-board.is-shaking {
+  animation: egg-shake 0.42s var(--ease-out);
+}
+@keyframes egg-shake {
+  15% { transform: translateX(-7px) rotate(-1deg); }
+  35% { transform: translateX(6px) rotate(0.8deg); }
+  55% { transform: translateX(-4px) rotate(-0.4deg); }
+  75% { transform: translateX(2px); }
+}
+.egg-shake {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out), opacity var(--dur-1);
+}
+.egg-shake:active {
+  transform: scale(0.97);
+}
+.egg-shake:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .egg-canvas {
   display: block;
   width: 100%;
@@ -639,6 +733,29 @@ const pad4 = (n) => String(n).padStart(4, '0')
   padding: 20px;
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   text-align: center;
+}
+.egg-win {
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+}
+.lin {
+  width: min(58vw, 240px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px var(--brand);
+  animation: lin-in 0.5s var(--ease-out) both;
+}
+@keyframes lin-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+.chain-ball.last {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--ink-3);
 }
 .egg-msg strong {
   font-size: clamp(1.75rem, 4vw, 2.5rem);

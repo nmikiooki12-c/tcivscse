@@ -173,13 +173,13 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
 
     <div class="tools">
       <input v-model="keyword" class="input" type="search" placeholder="用名字或 email 找" aria-label="用名字或 email 找" />
-      <button type="button" class="btn btn--sm btn--plain" :disabled="loading" @click="load">{{ loading ? '讀取中…' : '重新整理' }}</button>
+      <button :aria-busy="loading" type="button" class="btn btn--sm btn--plain" :disabled="loading" @click="load">{{ loading ? '讀取中…' : '重新整理' }}</button>
     </div>
 
     <p v-if="!loading && !shown.length" class="empty">{{ people.length ? '沒有符合的人' : '還沒有人登入過' }}</p>
     <ul v-else class="admin-list">
       <li v-for="p in shown" :key="p.uid" class="admin-item person">
-        <UserAvatar :photo="p.photo" :name="p.displayName" :size="36" />
+        <UserAvatar :photo="p.photo" :google-photo="p.googlePhoto" :name="p.displayName" :size="36" />
         <div class="admin-main">
           <p class="admin-title">{{ p.displayName }}<span v-if="p.role !== 'student'" class="role">{{ ROLE_NAME[p.role] }}</span></p>
           <p class="admin-meta">

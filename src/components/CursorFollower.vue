@@ -128,6 +128,7 @@ onMounted(() => {
     !reducedMotion()
   if (!ok) return
   enabled.value = true
+  document.documentElement.classList.add('has-cursor')
   window.addEventListener('pointermove', move, { passive: true })
   window.addEventListener('pointerover', over, { passive: true })
   window.addEventListener('pointerdown', down)
@@ -136,6 +137,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  document.documentElement.classList.remove('has-cursor')
   cancelAnimationFrame(frame)
   window.removeEventListener('pointermove', move)
   window.removeEventListener('pointerover', over)

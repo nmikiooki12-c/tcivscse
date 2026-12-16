@@ -117,7 +117,7 @@ describe('校外帳號被擋', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-14',
+        termsVersion: '2026-12-16',
         termsAt: serverTimestamp()
       })
     )
@@ -172,7 +172,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: '新同學',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-14',
+        termsVersion: '2026-12-16',
         termsAt: serverTimestamp()
       })
     )
@@ -186,7 +186,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: '新同學',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-14',
+        termsVersion: '2026-12-16',
         termsAt: serverTimestamp()
       })
     )
@@ -201,7 +201,7 @@ describe('第一次登入建立 users 文件', () => {
           displayName: '新同學',
           role,
           createdAt: serverTimestamp(),
-          termsVersion: '2026-12-14',
+          termsVersion: '2026-12-16',
           termsAt: serverTimestamp()
         })
       )
@@ -215,7 +215,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-14',
+        termsVersion: '2026-12-16',
         termsAt: serverTimestamp()
       })
     )
@@ -428,6 +428,29 @@ describe('老師介紹與網站內容', () => {
     await assertFails(setDoc(doc(dbAs('officer'), 'content', 'sig'), sig(users.officer.uid, { modules: Array(61).fill({ label: 'x' }) })))
     await assertFails(setDoc(doc(dbAs('officer'), 'content', 'sig'), sig(users.officer.uid, { hack: true })))
     await assertSucceeds(getDoc(doc(guestDb(), 'content', 'sig')))
+  })
+
+  it('競賽成績（content/awards）：科幹可以改、可以恢復預設，學生不行；欄位和清單長度有限制', async () => {
+    const awards = (uid, overrides = {}) => ({
+      craft: [{ year: 115, venue: '', category: '電腦軟體設計', name: '洪舜乙', rank: 9, teacher: '陳龍昇' }],
+      skills: [{ edition: 56, year: 115, stage: 'national', category: 'security', name: '范揚健', rank: 1, teacher: '' }],
+      fair: [{ year: 2027, group: '', title: '', names: '', teacher: '', rank: '即將參展' }],
+      updatedAt: serverTimestamp(),
+      updatedBy: uid,
+      ...overrides
+    })
+    const uid = users.officer.uid
+    await assertSucceeds(setDoc(doc(dbAs('officer'), 'content', 'awards'), awards(uid)))
+    await assertSucceeds(getDoc(doc(guestDb(), 'content', 'awards')))
+    await assertFails(setDoc(doc(dbAs('student'), 'content', 'awards'), awards(users.student.uid)))
+    await assertFails(setDoc(doc(guestDb(), 'content', 'awards'), awards('nobody')))
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'awards'), awards(uid, { hack: true })))
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'awards'), awards(uid, { craft: Array(301).fill({ year: 1 }) })))
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'awards'), awards(uid, { skills: 'x' })))
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'awards'), awards(uid, { updatedBy: 'admin1' })))
+    // 用其他區塊的欄位寫進來也不行
+    await assertFails(setDoc(doc(dbAs('officer'), 'content', 'awards'), { items: [], updatedAt: serverTimestamp(), updatedBy: uid }))
+    await assertSucceeds(deleteDoc(doc(dbAs('officer'), 'content', 'awards')))
   })
 
   it('訪客不能改網站內容', async () => {
@@ -698,11 +721,32 @@ describe('科費收支', () => {
     ...overrides
   })
 
-  it('校內帳號都看得到；訪客、校外帳號看不到', async () => {
-    await testEnv.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'fees', 'f1'), fee('officer1', { updatedAt: now() })))
-    await assertSucceeds(getDocs(collection(dbAs('student'), 'fees')))
+  it('只有資訊科的人看得到：資訊科學生、科幹、管理員、選了老師的老師帳號；訪客、校外帳號看不到', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'fees', 'f1'), fee('officer1', { updatedAt: now() }))
+      await setDoc(doc(db, 'users', users.teacher.uid), { email: users.teacher.token.email, displayName: 'teacher', role: 'student', teacher: '林老師', createdAt: joinedEarly() })
+    })
+    await assertSucceeds(getDocs(collection(dbAs('pupil'), 'fees')))
+    await assertSucceeds(getDocs(collection(dbAs('officer'), 'fees')))
+    await assertSucceeds(getDocs(collection(dbAs('admin'), 'fees')))
+    await assertSucceeds(getDocs(collection(dbAs('teacher'), 'fees')))
     await assertFails(getDocs(collection(guestDb(), 'fees')))
     await assertFails(getDocs(collection(dbAs('outsider'), 'fees')))
+  })
+
+  it('不是資訊科的校內帳號看不到：其他科學生（就算被允許使用）、還沒選老師或選「不是老師」的帳號', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'fees', 'f1'), fee('officer1', { updatedAt: now() }))
+      await setDoc(doc(db, 'users', users.otherPupil.uid), { email: users.otherPupil.token.email, displayName: 'other', role: 'student', createdAt: joinedEarly() })
+      await setDoc(doc(db, 'access', users.otherPupil.uid), { state: 'allowed' })
+      await setDoc(doc(db, 'users', users.teacher.uid), { email: users.teacher.token.email, displayName: 'teacher', role: 'student', teacher: 'none', createdAt: joinedEarly() })
+    })
+    await assertFails(getDocs(collection(dbAs('otherPupil'), 'fees')))
+    await assertFails(getDocs(collection(dbAs('teacher'), 'fees')))
+    // student1@ 是老師格式的帳號，還沒選是哪位老師
+    await assertFails(getDocs(collection(dbAs('student'), 'fees')))
   })
 
   it('科幹可以新增、修改、刪除；學生不行', async () => {
@@ -746,7 +790,7 @@ describe('不是用 Google 登入的帳號被擋', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-14',
+        termsVersion: '2026-12-16',
         termsAt: serverTimestamp()
       })
     )
@@ -890,10 +934,13 @@ describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
   it('不在清單的彩蛋、多塞欄位、改或刪紀錄都被擋', async () => {
     const db = dbAs('pupil')
     await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'fake'), { at: serverTimestamp() }))
-    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo'), { at: serverTimestamp(), score: 999 }))
-    await assertSucceeds(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo'), { at: serverTimestamp() }))
+    // 2026-12-15 拿掉的彩蛋（連點 logo、狂切主題）不能再記
     await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo'), { at: serverTimestamp() }))
-    await assertFails(deleteDoc(doc(db, 'users', 'pupil1', 'eggs', 'logo')))
+    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'theme'), { at: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'night'), { at: serverTimestamp(), score: 999 }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'night'), { at: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'pupil1', 'eggs', 'night'), { at: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(db, 'users', 'pupil1', 'eggs', 'night')))
   })
 
   it('不能替別人記、不能看別人的；管理員看得到；校外和沒登入的都不行', async () => {
@@ -909,7 +956,7 @@ describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
 })
 
 describe('內測只開放資訊科（cseOnly）', () => {
-  const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp(), termsVersion: '2026-12-14', termsAt: serverTimestamp() })
+  const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp(), termsVersion: '2026-12-16', termsAt: serverTimestamp() })
 
   it('名單凍結前登入過的資訊科學生可以看校內公告、記彩蛋', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -1019,14 +1066,25 @@ describe('使用條款（新帳號要同意才建得了）', () => {
     const db = dbAs('newbie')
     await assertFails(setDoc(doc(db, 'users', 'newbie1'), base))
     await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2020-01-01', termsAt: serverTimestamp() }))
-    await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-14', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
-    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-14', termsAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-16', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-16', termsAt: serverTimestamp() }))
   })
 
   it('同意的紀錄不能自己改', async () => {
     const db = dbAs('newbie')
-    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-14', termsAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-16', termsAt: serverTimestamp() }))
     await assertFails(updateDoc(doc(db, 'users', 'newbie1'), { termsAt: serverTimestamp() }))
+  })
+
+  it('條款更新後，舊帳號可以重新同意新版（只能改成現在的版本、時間是伺服器時間、同一版不能再改時間）', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'users', 'student1'), { termsVersion: '2026-12-14' })
+    })
+    const db = dbAs('student')
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2020-01-01', termsAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-16', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-16', termsAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsAt: serverTimestamp() }))
   })
 
   it('還沒建帳號（沒同意條款）的老師帳號看不到校內內容', async () => {
@@ -1179,7 +1237,7 @@ describe('帳號封鎖／允許（access）', () => {
         displayName: '林老師',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-14',
+        termsVersion: '2026-12-16',
         termsAt: serverTimestamp()
       })
     )
@@ -1198,7 +1256,7 @@ describe('帳號封鎖／允許（access）', () => {
       displayName: '化工同學',
       role: 'student',
       createdAt: serverTimestamp(),
-      termsVersion: '2026-12-14',
+      termsVersion: '2026-12-16',
       termsAt: serverTimestamp()
     })
     await assertFails(setDoc(doc(dbAs('otherPupil'), 'users', users.otherPupil.uid), newUser('otherPupil')))

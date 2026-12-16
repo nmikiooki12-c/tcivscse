@@ -157,7 +157,7 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
       <div class="send-row">
         <span class="muted">{{ audience.aud.length ? `對象：${audience.label || '—'}` : '還沒選對象' }}</span>
-        <button type="submit" class="btn" :disabled="busy || !canSend">{{ busy ? '發送中…' : '發送' }}</button>
+        <button :aria-busy="busy" type="submit" class="btn" :disabled="busy || !canSend">{{ busy ? '發送中…' : '發送' }}</button>
       </div>
     </form>
 

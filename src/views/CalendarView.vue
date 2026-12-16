@@ -1,8 +1,10 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
 import EventList from '@/components/EventList.vue'
+import EventPinSheet from '@/components/EventPinSheet.vue'
 import { useEvents } from '@/stores/content'
 import { EVENT_TYPES, EVENT_TYPE_KEYS } from '@/constants/types'
 import { WEEKDAYS, startOfDay, isSameDay, eventCoversDay, formatFullDate, eventCountdown } from '@/utils/date'
@@ -11,8 +13,23 @@ const { events, status } = useEvents()
 
 const mode = ref('month') // 'month' | 'list'
 const today = startOfDay(new Date())
-const cursor = ref(new Date(today.getFullYear(), today.getMonth(), 1))
-const selected = ref(today)
+// 從首頁「這週」點某一天進來：/calendar?d=YYYY-MM-DD，直接選那一天
+function dayFromQuery(q) {
+  const m = typeof q === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(q)
+  if (!m) return null
+  const d = new Date(+m[1], +m[2] - 1, +m[3])
+  return Number.isNaN(d.getTime()) || d.getDate() !== +m[3] ? null : d
+}
+const startDay = dayFromQuery(useRoute().query.d) || today
+const cursor = ref(new Date(startDay.getFullYear(), startDay.getMonth(), 1))
+const selected = ref(startDay)
+// 點一個事項：打開面板，可以決定要不要放在首頁上方倒數
+const picked = ref(null)
+const pickOpen = ref(false)
+function pick(e) {
+  picked.value = e
+  pickOpen.value = true
+}
 
 const monthLabel = computed(() => `${cursor.value.getFullYear()} 年 ${cursor.value.getMonth() + 1} 月`)
 
@@ -170,28 +187,39 @@ const listGroups = computed(() => {
         <div class="section-head">
           <h2 class="section-title num">{{ formatFullDate(selected) }}</h2>
         </div>
+        <p v-if="selectedEvents.length" class="pin-hint">點一個事項，可以放到首頁上方倒數</p>
         <Transition name="swap" mode="out-in">
-          <EventList v-if="selectedEvents.length" :key="selected.getTime()" :events="selectedEvents" />
+          <EventList v-if="selectedEvents.length" :key="selected.getTime()" :events="selectedEvents" pinnable @pick="pick" />
           <p v-else :key="`empty-${selected.getTime()}`" class="empty">這天沒有事項</p>
         </Transition>
       </aside>
     </div>
 
     <div v-else key="list" class="list-groups">
+      <p v-if="listGroups.length" class="pin-hint">點一個事項，可以放到首頁上方倒數</p>
       <section v-for="(g, i) in listGroups" :key="g.key" v-reveal="(i % 6) * 60">
         <div class="section-head">
           <h2 class="section-title num">{{ g.key }}</h2>
         </div>
-        <EventList :events="g.items" />
+        <EventList :events="g.items" pinnable @pick="pick" />
       </section>
       <p v-if="!listGroups.length" class="empty">接下來沒有排定的事項</p>
     </div>
     </Transition>
     </div>
+    <EventPinSheet :open="pickOpen" :event="picked" @close="pickOpen = false" />
   </main>
 </template>
 
 <style scoped>
+.pin-hint {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.list-groups > .pin-hint {
+  margin: 0 0 4px;
+}
 /* 頁首：這個月有幾場考試、幾個活動、幾天放假，用行事曆一樣的顏色 */
 .month-sum {
   display: inline-flex;

@@ -54,7 +54,7 @@ function back() {
         <div class="intro">
           <p class="intro-kicker num">CSE 科學會・第 {{ officer.term }} 屆</p>
           <p class="intro-pos">{{ officer.position }}</p>
-          <h1 class="intro-name"><span v-scramble>{{ officer.name }}</span></h1>
+          <h1 class="intro-name">{{ officer.name }}</h1>
           <p v-if="officer.duty" class="intro-duty">{{ officer.duty }}</p>
           <div class="intro-actions">
             <a

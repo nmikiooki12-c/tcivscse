@@ -10,16 +10,19 @@ import TeacherAsk from '@/components/TeacherAsk.vue'
 import WeekTimetable from '@/components/WeekTimetable.vue'
 import { teacherWeek } from '@/utils/teacherTimetable'
 import UserAvatar from '@/components/UserAvatar.vue'
-import { useAuth, signIn, signOut, setMyPhoto, updateMyProfile } from '@/stores/auth'
+import { useAuth, signIn, setMyPhoto, updateMyProfile } from '@/stores/auth'
+import { askLogout } from '@/stores/authFx'
 import { SCHOOL_DOMAIN } from '@/constants/school'
 import { CLASS_CHOICES, classOfUser, studentClassOf } from '@/utils/studentClass'
 import { compressImage } from '@/utils/compressImage'
 import CountdownPicker from '@/components/CountdownPicker.vue'
+import EggProgress from '@/components/eggs/EggProgress.vue'
 import { usePrefs, HOME_SECTIONS } from '@/stores/prefs'
 import { resolveCountdowns } from '@/utils/countdowns'
 import { useEvents, useSettings } from '@/stores/content'
 import { theme, themeMode, setThemeMode } from '@/stores/theme'
 import ThemeToggle from '@/components/ThemeToggle.vue'
+import { lang, setLang } from '@/i18n'
 import { motionReducedBySite, setReducedMotion } from '@/utils/motion'
 
 const route = useRoute()
@@ -61,6 +64,10 @@ watch(() => [state.user?.displayName, state.classCode], loadProfile, { immediate
 const profileChanged = computed(
   () => !!state.user && (profile.name.trim() !== state.user.displayName || profile.classCode !== state.classCode)
 )
+// 改了名字或班級才出現「儲存」（以前一直顯示、沒改時變成淡淡一顆，看起來像壞掉）
+watch(profileChanged, (c) => {
+  if (c) profileMsg.value = ''
+})
 async function saveProfile() {
   const name = profile.name.trim()
   if (!name) return (profileMsg.value = '名字不能是空的')
@@ -70,6 +77,9 @@ async function saveProfile() {
   try {
     await updateMyProfile({ displayName: name, classCode: profile.classCode })
     profileMsg.value = '已儲存'
+    setTimeout(() => {
+      if (profileMsg.value === '已儲存') profileMsg.value = ''
+    }, 3000)
   } catch (err) {
     console.error(err)
     profileMsg.value = err.code === 'permission-denied' ? '現在還存不了，請晚一點再試。' : '沒有存成功，請再試一次。'
@@ -178,7 +188,7 @@ watch(
               <p class="photo-title">頭像</p>
               <p class="muted photo-note">{{ state.photo === 'none' ? '不用頭像，顯示空的頭像圖示' : state.photo ? '你自己換的' : state.user.googlePhoto ? '目前是 Google 帳號的頭像' : '目前是空的頭像圖示' }}・只有你和管理員看得到</p>
               <div class="photo-actions">
-                <button type="button" class="btn btn--sm" :disabled="photoBusy" @click="photoInput.click()">
+                <button :aria-busy="photoBusy" type="button" class="btn btn--sm" :disabled="photoBusy" @click="photoInput.click()">
                   {{ photoBusy ? '處理中…' : '換頭像' }}
                 </button>
                 <button v-if="state.photo && state.photo !== 'none' && state.user.googlePhoto" type="button" class="btn btn--sm btn--plain" :disabled="photoBusy" @click="setPhoto('', '改回 Google 帳號的頭像了')">
@@ -220,10 +230,15 @@ watch(
                 {{ myClass ? `首頁「今天」會照${myClass.name}的課表${emailClass?.seat ? `・帳號是 ${emailClass.seat} 號` : ''}` : '首頁照一般作息顯示' }}
               </span>
             </label>
-            <div class="profile-actions">
-              <button type="submit" class="btn btn--sm" :disabled="!profileChanged || profileBusy">{{ profileBusy ? '儲存中…' : '儲存' }}</button>
-              <span v-if="profileMsg" class="photo-msg" role="status">{{ profileMsg }}</span>
-            </div>
+            <Transition name="swap">
+              <div v-if="profileChanged || profileBusy || profileMsg" class="profile-actions">
+                <span v-if="profileMsg" class="photo-msg" role="status">{{ profileMsg }}</span>
+                <template v-if="profileChanged || profileBusy">
+                  <button type="button" class="btn btn--plain" :disabled="profileBusy" @click="loadProfile">取消</button>
+                  <button :aria-busy="profileBusy" type="submit" class="btn" :disabled="profileBusy">{{ profileBusy ? '儲存中…' : '儲存' }}</button>
+                </template>
+              </div>
+            </Transition>
           </form>
           <ul class="entries entries--ruled facts">
             <li class="entry">
@@ -238,7 +253,7 @@ watch(
           <div class="actions">
             <RouterLink v-if="isOfficer" to="/admin" class="btn">進後台</RouterLink>
             <RouterLink to="/sig" class="btn btn--plain">去共學社群</RouterLink>
-            <button class="btn btn--plain" @click="signOut">登出</button>
+            <button class="btn btn--plain" @click="askLogout">登出</button>
           </div>
           <p v-if="route.query.next && state.role && !isOfficer" class="notice">這個帳號沒有後台權限。需要的話請管理員在後台「權限」分頁幫你設定。</p>
         </template>
@@ -246,7 +261,7 @@ watch(
           <p v-if="!isAvailable" class="notice">登入功能尚未設定（缺少 Firebase 設定）。</p>
           <p v-if="state.error" class="notice" role="alert">{{ state.error }}</p>
           <div class="actions">
-            <button class="btn" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
+            <button :aria-busy="state.busy" class="btn" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
               {{ state.busy ? '登入中…' : '用學校 Google 帳號登入' }}
             </button>
           </div>
@@ -266,6 +281,9 @@ watch(
         </div>
         <WeekTimetable :days="myWeek" />
       </section>
+
+      <!-- 彩蛋收集進度：找到第一個之後才出現 -->
+      <EggProgress v-if="isSignedIn" />
 
       <!-- 設定：登入前後都可以調 -->
       <section class="section prefs" aria-labelledby="prefs-title">
@@ -315,6 +333,17 @@ watch(
             </label>
           </div>
           <ThemeToggle />
+        </div>
+
+        <div class="pref-row">
+          <div class="pref-text">
+            <p class="pref-title">語言</p>
+            <p class="pref-note">網站上的按鈕和說明換成英文，公告、活動這些內容維持中文。</p>
+          </div>
+          <div class="pill-seg" role="group" aria-label="Language" data-no-i18n>
+            <button type="button" :aria-pressed="lang === 'zh'" @click="setLang('zh')">中文</button>
+            <button type="button" :aria-pressed="lang === 'en'" @click="setLang('en')">English</button>
+          </div>
         </div>
 
         <div class="pref-row">
@@ -391,10 +420,11 @@ watch(
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 12px;
 }
 .profile-actions .photo-msg {
-  margin: 0;
+  margin: 0 auto 0 0;
 }
 .facts .entry {
   display: grid;
@@ -419,6 +449,15 @@ watch(
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 20px;
+}
+/* 手機版：按鈕拉滿整行，手指好按 */
+.m-app .actions {
+  display: grid;
+}
+.m-app .actions > .btn {
+  width: 100%;
+  min-height: 50px;
+  font-size: 1rem;
 }
 .points {
   margin-top: 24px;

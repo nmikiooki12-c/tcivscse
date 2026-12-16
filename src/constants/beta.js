@@ -9,15 +9,21 @@
 // 其他帳號登入後馬上登出，已經登入的下次開網站也會被登出。firestore.rules 的 cseOnly() 要一起改。
 // MEMBERS_UNTIL：內測名單在這個時間凍結（2026-12-14 18:40），之後才第一次登入的帳號（沒有 users 文件或 createdAt 比這晚）不能用。
 // 被擋的人畫面會顯示 CONTACT 聯絡資訊。firestore.rules 的 betaMembersUntil() 要一樣。
-// 正式開放時：這裡改成 false，firestore.rules 的 cseOnly() 改成 return false，push 到 main。
+// 正式開放（2026-12-21 08:00，OPEN_AT）到了就自動開：betaPhase 回傳 'off'、CSE_ONLY 變成 false，
+// firestore.rules 的 cseOnly() 也用同一個時間（request.time）自動變成 false，不用再改程式。
 export const BETA = {
   ENABLED: true,
-  CSE_ONLY: true,
+  // 到 OPEN_AT 之前只開放資訊科；時間到自動變成 false
+  get CSE_ONLY() {
+    return Date.now() < this.OPEN_AT.getTime()
+  },
   MEMBERS_UNTIL: new Date('2026-12-14T18:40:00+08:00'),
   CONTACT: 'u410631@tcivs.tc.edu.tw',
   START: new Date('2026-12-14T08:00:00+08:00'),
   END: new Date('2026-12-16T16:00:00+08:00'),
-  AFTER_END: 'closed'
+  AFTER_END: 'closed',
+  // 正式開放的時間：等待頁倒數到這裡，時間到網站自動對所有人開放（firestore.rules 的 cseOnly() 要一樣）
+  OPEN_AT: new Date('2026-12-21T08:00:00+08:00')
 }
 
 // Firebase Hosting 的預覽頻道網址長這樣：tcivs-cse--pr12-xxxx.web.app（正式站是 tcivs-cse.web.app）
@@ -34,6 +40,7 @@ export function betaPhase(now = new Date()) {
     else q = sessionStorage.getItem('cse-beta-preview')
     return ['before', 'during', 'after'].includes(q) ? q : 'off'
   }
+  if (now >= BETA.OPEN_AT) return 'off'
   if (now < BETA.START) return 'before'
   if (now < BETA.END) return 'during'
   return BETA.AFTER_END === 'open' ? 'off' : 'after'

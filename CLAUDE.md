@@ -31,10 +31,10 @@
 - `announcements/{id}`：title, body, category（活動/考試/行政/其他）, pinned (bool), audience（public / school）, createdAt, updatedAt, authorUid, images（內文圖片 id 清單，最多 9 張；內文的 `[圖1]` 指第一張）。圖片在 `announcements/{id}/images/{imageId}`（只有 data 欄位），看得到公告的人才看得到圖
 - `events/{id}`：title, type（exam / activity / holiday）, start (timestamp), end (timestamp，可省略), note
 - `officers/{id}`：name, position, duty, photo（`/images/...` 路徑或上傳的 data:image 網址）, order (number), term（例如 "115"）, postUrl（幹介貼文連結，https，可省略）
-- `activities/{id}`：title, date (timestamp), note, photo（封面裁成 16:9 的小圖，data:image）, photos（照片 id 清單，最多 30 張）, coverId（哪一張當封面）, updatedAt。照片在 `activities/{id}/photos/{photoId}`（只有 data 欄位），科學會頁點封面開相簿。**只放照片**（2026-12 起不放影片）；以前上傳的影片（video 欄位、`activities/{id}/videoChunks`）編輯儲存或刪除時會一起清掉，規則還保留這些欄位只是為了相容舊資料。科學會頁的活動紀錄 = 這些 ＋ 行事曆裡已結束的科學會活動（同一天同名以 activities 為準）
+- `activities/{id}`：title, date (timestamp), note, photo（封面裁成 16:9 的小圖，data:image）, photos（照片 id 清單，最多 30 張）, coverId（哪一張當封面）, updatedAt。照片在 `activities/{id}/photos/{photoId}`（只有 data 欄位），科學會頁點封面開相簿。**只放照片**（2026-12 起不放影片）；以前上傳的影片（video 欄位、`activities/{id}/videoChunks`）編輯儲存或刪除時會一起清掉，規則還保留這些欄位只是為了相容舊資料。科學會頁的活動紀錄只列這些（2026-12-16 起行事曆上的活動不再自動列進來），每場一頁 `/council/activities/:id`，可分享
 - `settings/site`：examDate（統測日期，首頁倒數用；沒填就用學校行事曆的「統一入學測驗」）, igUrl
 - `teachers/{id}`：name, title（職稱）, education, certificates, photo（`/images/...` 或 data:image）, order, retired (bool)。沒有資料時前台顯示 `src/constants/teachers.js`（資訊科官網抄來的）
-- `content/{section}`：section 是 bell（作息，首頁「現在第幾節」用）/ links（常用連結）/ freshman（新生專區：steps）/ intro（科系簡介：lead, topics, certificates, future） / sig（共學社群頁：lead, modules（id, label, tag, lead, points, url；url 空白＝即將推出）, steps, faq，後台「共學社群」分頁改）；另有 updatedAt, updatedBy。沒有資料時用 `src/constants` 的預設內容
+- `content/{section}`：section 是 bell（作息，首頁「現在第幾節」用）/ links（常用連結）/ freshman（新生專區：steps）/ intro（科系簡介：lead, topics, certificates, future） / sig（共學社群頁：lead, modules（id, label, tag, lead, points, url；url 空白＝即將推出）, steps, faq，後台「共學社群」分頁改）/ awards（競賽成績：craft, skills, fair，後台「競賽成績」分頁改）；另有 updatedAt, updatedBy。沒有資料時用 `src/constants` 的預設內容
 - 資訊科官網消息不在 Firestore：`scripts/fetch-dept-news.mjs` 從資訊科官網消息公佈欄抓標題和連結存成 `src/data/dept-news.json`，每天部署時更新，公告頁列在「資訊科官網」
 - 歷屆科幹、團體照不在 Firestore：寫在 `src/constants/officers.js`（取自科學會 IG 幹介），照片在 `public/images/officers/`、`public/images/council/`
 - 資訊科班級課表不在 Firestore：`scripts/fetch-timetable.mjs` 從學校課表網站（https://ns.tcivs.tc.edu.tw/html2100/index_class.htm ，Big5、照座標排的網頁）抓資訊科六個班存成 `src/data/timetable.json`，每天部署時更新。登入的同學依帳號看出班級（`src/utils/studentClass.js`：u 後兩碼是入學年，31 = 113 學年度入學、41 = 114、51 = 115，年級照現在的學年度自動算；接著 06 甲、07 乙；最後兩碼是座號）；不是 u＋數字開頭的是老師，第一次登入選是哪位老師（`users/{uid}.teacher`），看自己在資訊科班級的課，權限跟學生一樣，首頁「今天」照該班課表顯示，時間用作息表（content/bell）
@@ -52,16 +52,17 @@
 - **首頁** `/`：統測倒數（最上方，數字要大）→ 今天（登入而且看得出班級的同學，照自己班的課表：現在／下一節上什麼、今天的課）→ 這週 → 共學社群（解題系統的入口和教學連結，放在上面比較顯眼）→ 近期事項 3 到 5 則（每則顯示「剩 N 天」）→ 置頂公告
 - **行事曆** `/calendar`：可切換月曆和清單；考試、活動、放假用三種顏色區分，畫面上要有色塊說明
 - **公告** `/news`，以及單篇公告 `/news/:id`：有分類篩選，置頂的排最前面
-- **科學會** `/council`：最上面是團體照，下面用分頁切換「本屆科幹／活動紀錄／歷屆科幹」（記在 `?tab=`）。科幹每位都點得進去 `/council/:id`（去背大頭照、幹介貼文連結）；活動紀錄是行事曆裡類型是「活動」且已結束的事項，依學年度分組；歷屆科幹是 IG 幹介封面。選舉專區暫時不做
+- **科學會** `/council`：最上面是團體照，下面用分頁切換「本屆科幹／活動紀錄／歷屆科幹」（記在 `?tab=`）。科幹每位都點得進去 `/council/:id`（去背大頭照、幹介貼文連結）；活動紀錄是後台新增的活動（每場一頁 `/council/activities/:id`），依學年度分組；歷屆科幹是 IG 幹介封面。選舉專區暫時不做
 - **關於資訊科** `/more`（以前叫「更多」，不在導覽列，從頭像選單的各項目進來）：最上面是目錄（共學社群、競賽成績、科系簡介、新生專區、教師團隊），下面是常用連結（不放課表和校務系統）、教師團隊、新生專區（不放 Q&A）、科系簡介（含課程規劃、升學率，整理自資訊科官網，在 `src/constants/about.js`）。不放作息時間和資訊大樓
 - **共學社群** `/sig`（導覽列第 5 格）：SIG 底下三塊——學習資源、共學平台、解題系統（OJ）。解題系統已上線（https://judge.tcivs.org），另外兩塊顯示「即將推出」。內容在 `src/constants/platforms.js`，上線後填網址。頁內有「解題系統怎麼用」教學（`#oj-guide`：用科網帳號登入、送出、結果代碼、常見問題，內容在 `platforms.js` 的 `OJ_GUIDE`）。首頁、頁尾也有共學社群的入口。外部學習網站（科內解題系統、ZeroJudge、APCS、運算思維挑戰賽）放在更多頁的常用連結
-- **競賽成績** `/awards`（從頭像選單進去）：工科技藝競賽（電腦軟體設計、電腦修護）和全國技能競賽（分區賽／全國賽），依職類整理，資料在 `src/constants/competitions.js`（整理自資訊科官網），新成績加在那裡
+- **競賽成績** `/awards`（從頭像選單進去）：工科技藝競賽（電腦軟體設計、電腦修護）、全國技能競賽（分區賽／全國賽，依職類整理）、臺灣國際科展（含作品題目），三個分頁（`?tab=`），資料預設在 `src/constants/competitions.js`（整理自資訊科官網），後台「競賽成績」分頁改過就存在 `content/awards`（craft、skills、fair 三張一列一個人的清單，`src/utils/awardsData.js` 負責跟分組格式互換），新成績從後台加。工科、技能競賽分頁最上面是統計（`src/components/AwardStats.vue`：三個算出來的數字＋一張圖，工科賽是名次分布百分比、技能競賽是每屆得獎人次，自動從資料算）
 - **程式裡的公告**：`src/constants/site-news.js` 的公告（id 用 site- 開頭）會跟 Firestore 的公告合併顯示，用在競賽成績這類一定要有的公告
 - **登入**：點右上角的頭像（沒登入是人形線條），選單最上面有「用學校帳號登入」，連到 `/login`。只收學校帳號，第一次登入的人是 student。登入後頭像換成自己的（自己換的 → Google 頭像 → 都沒有就是人形線條），`/login` 變成「我的帳號」頁（換頭像、改名字、選班級、身分、登出，科幹有「進後台」）。科幹打開 `/admin` 沒登入會被帶到 `/login?next=`，登入後回後台
 - **加到主畫面提示**：觸控手機第一次來、不是從主畫面打開時，6 秒後從底部升起說明（`src/components/InstallPrompt.vue`，iPhone／Android 步驟不同、附示意圖），「之後再說」14 天內不再出現
 - **內部測試**（`src/constants/beta.js`，2026-12-14 08:00 到 12-16 16:00）：開始前和結束後一般人只看到「等待中」／「已結束」頁，管理員不受影響（上面一條「管理員模式」）；測試期間一定要登入，最上面一條「目前正在進行內部測試」＋「回報問題」（存在 `reports/{id}`：uid, email, kind（bug/idea/other）, text, page, device, status（open/done）, createdAt, shots（截圖 id 清單，最多 3 張，圖在 `reports/{id}/shots/{shotId}`，只有 data 欄位）；學生只能送、科幹看得到、admin 能刪），後台「問題回報」分頁看。本機 `npm run dev` 不受影響，網址加 `?beta=before／during／after` 看效果。內測只開放資訊科（`CSE_ONLY` ＋ `firestore.rules` 的 `cseOnly()`：資訊科甲乙班學生、老師帳號（選「不是老師」的除外）、科幹、管理員；其他人登入後登出、規則也擋）；名單在 `MEMBERS_UNTIL`（2026-12-14 18:40，規則 `betaMembersUntil()`）凍結，之後才第一次登入的學生帳號先不能用（老師帳號不受影響），被擋時顯示 `CONTACT` 聯絡信箱。正式開放時把 `ENABLED`、`CSE_ONLY` 改成 false，`cseOnly()` 改成 `return false;`。測試清單在 `內測/`
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）
   - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象、內文插入圖片）、行事曆（學校行事曆自動同步＋科學會自己的活動）、活動紀錄（好幾張照片，選一張當封面）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、科系簡介）
+  - 「競賽成績」分頁（科幹以上）：工科技藝競賽、全國技能競賽、臺灣國際科展的成績，一列一個人（`src/components/admin/AdminAwards.vue`）
   - 「共學社群」分頁（科幹以上）：改共學社群頁的說明、每一塊、解題系統教學、常見問題（`src/components/admin/AdminSig.vue`）
   - 「科費收支」分頁（科幹以上）：從試算表貼上匯入整份帳本（會先檢查結算），或一筆一筆改
   - 「學生名單」分頁只有 admin 看得到：登入過的人數、各班人數、名單（頭像、名字、email、班級、第一次登入日），可以依班級篩選、用名字或 email 找（規則只允許 admin 列出 users）；每個人可以封鎖／解封，內測被擋的人可以「允許使用」
@@ -77,7 +78,8 @@
 - 字型（皆為 SIL OFL）：中文台北黑體（切片放在 `public/fonts/taipei-sans`，用 `scripts/make-webfont.py` 產生）、英數字 Space Grotesk、程式碼風格小標 JetBrains Mono（後兩者用 Google Fonts）。不要用只有個人授權的字型
 - 電腦優先：內容最寬 1200px，電腦用上方導覽列和多欄版面；手機（360 到 430）也要好用，900px 以下改成單欄；底部導覽列只給 900px 以下的觸控裝置（電腦視窗拉窄也不出現），PWA 照常
 - 不用卡片框（圓角框、陰影、發光邊框）。像編排過的刊物：區塊用「粗線＋標題」開頭，內容用細線分隔的條列，靠字級和留白分層級。全站共用 `base.css` 裡的樣式（`.section-head`、`.entries`／`.entry`、`.link-list`、圓形勾選、`.switch`），不要每頁自己發明。前台要跳出面板一律用 `src/components/AppSheet.vue`（手機從底部升起、電腦從右邊滑出，跟頭像選單同一套），`EditorDialog` 只給後台用；狀態不用圓點
-- 動畫要連貫、合理：全站共用同一組時間和曲線（`--dur-*`、`--ease-*`），進場一律「往上浮＋淡入」，換頁用 View Transitions（新頁從點擊位置圓形擴散開來）。招牌互動：標題解碼、倒數數字滾輪、條列滑過時顏色漲滿、游標（移動時拉長＋拖尾、顯示動作文字）、導覽文字翻轉、底片顆粒質感、首頁跑馬燈、釘住畫面的捲動動畫（大字逐字亮起、橫向時間軸）、互動式終端機。跟著滑鼠的效果（光暈、游標、磁吸按鈕、條列滑過）只在有滑鼠的電腦上；換頁和手機底部導覽列的動畫手機也有。都要尊重「減少動態效果」設定
+- 動畫要連貫、合理：全站共用同一組時間和曲線（`--dur-*`、`--ease-*`），進場一律「往上浮＋淡入」，換頁用 View Transitions（新頁從點擊位置圓形擴散開來）。招牌互動：倒數數字滾輪、條列滑過時顏色漲滿、游標（移動時拉長＋拖尾、顯示動作文字）、導覽文字翻轉、底片顆粒質感、首頁跑馬燈、釘住畫面的捲動動畫（大字逐字亮起、橫向時間軸）、互動式終端機。跟著滑鼠的效果（光暈、游標、磁吸按鈕、條列滑過）只在有滑鼠的電腦上；換頁和手機底部導覽列的動畫手機也有。都要尊重「減少動態效果」設定。標題不做亂碼「解碼」特效（2026-12-15 全站拿掉）
+- 手機版（2026-12-15 起，App 風格）：`<html class="m-app">` 時（900px 以下的觸控裝置；預覽網址和本機可用 `?app=1`／`?app=0` 強制）套用 `src/styles/mobile-app.css`：淺灰底＋白色圓角卡片、底部只放圖示（中間是 logo 回首頁）。上面「不用卡片框」只管電腦版。元件的 scoped 樣式寫 `.m-app .xxx`，不要用 `:global(.m-app)`（Vue 會把整個選擇器編成只剩 `.m-app`，整頁空白）；JS 用 `src/utils/mobileApp.js` 的 `isMobileApp`。所有功能都要在手機上找得到
 - 支援深色模式：預設跟著系統設定，右上角的太陽／月亮按鈕可以自己切換黑底／白底（記在 localStorage）；載入畫面也跟著底色
 - 文字一律用繁體中文
 
@@ -88,7 +90,8 @@
 
 ## 工作方式
 - 照下面的階段一步一步做，每完成一個階段就停下來，說明做了什麼、我要怎麼測試
-- 2026-12-14 起：上線和部署（含 `firestore.rules`）直接做，不用先問我；但改規則一定要先跑規則測試、補測試
+- 2026-12-14 起：上線和部署（含 `firestore.rules`）直接做，不用先問我（畫面上看得到的改動除外，見下一條）；但改規則一定要先跑規則測試、補測試
+- 畫面上看得到的改動（版面、顏色、動畫、文字、圖示等，電腦版和手機版都算）：先開 PR 讓預覽網址部署好，把預覽和截圖給我看，我說「上線」才合併到 main。看不到的改動（規則、資安、資料、修 bug 不影響畫面）照上一條直接上線
 - 每次上線都在 `CHANGELOG.md` 最上面記一段（日期＋改了什麼）
 - 不要 commit 任何服務帳號金鑰或 `.env` 秘密檔（Firebase 前端的 web config 不算秘密，可以 commit）
 - 用 Firebase Emulator 在本機測試登入和規則；替規則寫測試（`@firebase/rules-unit-testing`），至少要測：校外帳號被擋、學生不能寫入、學生不能改自己的 role

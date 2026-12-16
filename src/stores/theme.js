@@ -3,7 +3,6 @@
 //   - 自己按過切換就記在 localStorage（'theme' = 'light' | 'dark'），之後都用選的；沒選過就跟著系統設定
 //   - 切換時用 View Transitions：新的底色從按鈕的位置圓形擴散開來（和換頁同一套動畫）
 import { ref } from 'vue'
-import { noteThemeFlip } from '@/eggs'
 import { reducedMotion } from '@/utils/motion'
 
 const KEY = 'theme'
@@ -51,7 +50,6 @@ export function toggleTheme(event) {
   const next = theme.value === 'dark' ? 'light' : 'dark'
   localStorage.setItem(KEY, next)
   themeMode.value = next
-  noteThemeFlip()
 
   const reduced = reducedMotion()
   if (!document.startViewTransition || reduced) return apply(next)

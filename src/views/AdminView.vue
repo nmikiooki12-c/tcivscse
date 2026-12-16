@@ -1,7 +1,8 @@
 <script setup>
 import { computed, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuth, signOut } from '@/stores/auth'
+import { useAuth } from '@/stores/auth'
+import { askLogout } from '@/stores/authFx'
 import PageHero from '@/components/PageHero.vue'
 import AdminAnnouncements from '@/components/admin/AdminAnnouncements.vue'
 import AdminEvents from '@/components/admin/AdminEvents.vue'
@@ -11,10 +12,12 @@ import AdminRoles from '@/components/admin/AdminRoles.vue'
 import AdminTeachers from '@/components/admin/AdminTeachers.vue'
 import AdminContent from '@/components/admin/AdminContent.vue'
 import AdminBackup from '@/components/admin/AdminBackup.vue'
+import AdminControl from '@/components/admin/AdminControl.vue'
 import AdminReports from '@/components/admin/AdminReports.vue'
 import AdminSecurity from '@/components/admin/AdminSecurity.vue'
 import AdminStudents from '@/components/admin/AdminStudents.vue'
 import AdminSig from '@/components/admin/AdminSig.vue'
+import AdminAwards from '@/components/admin/AdminAwards.vue'
 import AdminFees from '@/components/admin/AdminFees.vue'
 import AdminNotifs from '@/components/admin/AdminNotifs.vue'
 import { lastBackup, daysSinceBackup, REMIND_DAYS } from '@/utils/backupReminder'
@@ -37,6 +40,7 @@ const tabs = computed(() => [
   { key: 'teachers', label: '老師', component: AdminTeachers },
   { key: 'content', label: '網站內容', component: AdminContent },
   { key: 'sig', label: '共學社群', component: AdminSig },
+  { key: 'awards', label: '競賽成績', component: AdminAwards },
   { key: 'fees', label: '科費收支', component: AdminFees },
   { key: 'reports', label: '問題回報', component: AdminReports },
   ...(isAdmin.value
@@ -44,6 +48,7 @@ const tabs = computed(() => [
         { key: 'notifs', label: '通知', component: AdminNotifs },
         { key: 'security', label: '資安回報', component: AdminSecurity },
         { key: 'students', label: '學生名單', component: AdminStudents },
+        { key: 'control', label: '網站開關', component: AdminControl },
         { key: 'roles', label: '權限', component: AdminRoles },
         { key: 'backup', label: '備份', component: AdminBackup }
       ]
@@ -75,12 +80,12 @@ const remindBackup = computed(() => isAdmin.value && tab.value.key !== 'backup' 
   <main class="page">
     <PageHero title="後台">
       <p class="hero-lead">
-        你是<strong>{{ roleLabel }}</strong>，可以編輯公告、行事曆、活動紀錄、科幹、老師、網站內容、共學社群和科費收支<template v-if="isAdmin">，也可以設定其他人的權限</template>。
+        你是<strong>{{ roleLabel }}</strong>，可以編輯公告、行事曆、活動紀錄、科幹、老師、網站內容、共學社群、競賽成績和科費收支<template v-if="isAdmin">，也可以設定其他人的權限</template>。
         存檔後網站會馬上更新。
       </p>
       <p class="admin-who">
         {{ state.user?.email }}
-        <button class="hero-btn" @click="signOut">登出</button>
+        <button class="hero-btn" @click="askLogout">登出</button>
       </p>
     </PageHero>
     <div class="sheet">

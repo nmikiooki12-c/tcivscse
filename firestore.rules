@@ -23,9 +23,10 @@ service cloud.firestore {
         && request.auth.token.email.lower().matches('.*@tcivs[.]tc[.]edu[.]tw$');
     }
 
-    // 內測只開放資訊科（2026-12-14）。跟 src/constants/beta.js 的 CSE_ONLY 一樣，正式開放時兩邊一起改成 false。
+    // 內測只開放資訊科（2026-12-14）。正式開放 2026-12-21 08:00（台灣時間）起自動變成 false，
+    // 跟 src/constants/beta.js 的 OPEN_AT 同一個時間（1797811200000 = 2026-12-21T00:00:00Z）。
     function cseOnly() {
-      return true;
+      return request.time < timestamp.value(1797811200000);
     }
 
     // 資訊科學生帳號：u＋入學年兩碼（31、41、51…）＋06 甲／07 乙＋座號，見 src/utils/studentClass.js 的 isCseStudentEmail
@@ -88,6 +89,16 @@ service cloud.firestore {
 
     function isOfficer() {
       return isSchool() && myRole() in ['officer', 'admin'];
+    }
+
+    // 資訊科的人（2026-12-15）：資訊科學生帳號、科幹和管理員、選了是哪位老師的老師帳號
+    // （名單只有資訊科老師和在資訊科班級上課的老師）。管理員「允許使用」的其他科帳號不算。
+    // 正式開放（cseOnly 改成 false）之後也一樣，用在科費收支。跟 src/stores/auth.js 的 isCseMember 一樣
+    function isCseMember() {
+      return isSchool()
+        && (isCseStudent()
+            || myRole() in ['officer', 'admin']
+            || (isStaff() && !(myTeacherChoice() in ['', 'none'])));
     }
 
     function isAdmin() {
@@ -203,11 +214,22 @@ service cloud.firestore {
 
     // 網站內容：content/{section}，後台「網站內容」分頁編輯，前台沒有資料時用程式裡的預設內容。
     //   bell 作息時間、links 常用連結、freshman 新生專區、building 資訊大樓、intro 科系簡介、
-    //   sig 共學社群頁（lead 說明、modules 三塊、steps 解題系統教學、faq 常見問題）
+    //   sig 共學社群頁（lead 說明、modules 三塊、steps 解題系統教學、faq 常見問題）、awards 競賽成績
     // 規則沒辦法逐筆檢查清單裡的每一項，所以限制欄位名稱和清單長度；
     // 網址在前台顯示前會再檢查（只接受 http/https，見 src/utils/safeUrl.js）。
     function contentSection(docId) {
-      return docId in ['bell', 'links', 'freshman', 'building', 'intro', 'sig'];
+      return docId in ['bell', 'links', 'freshman', 'building', 'intro', 'sig', 'awards'];
+    }
+
+    // 競賽成績（content/awards，後台「競賽成績」分頁）：三張一列一個人的清單。
+    // 前台只用文字顯示（不當網址、不當 HTML），所以這裡只限制欄位名稱和清單長度。
+    function validAwards(d) {
+      return d.keys().hasOnly(['craft', 'skills', 'fair', 'updatedAt', 'updatedBy'])
+        && d.get('craft', []) is list && d.get('craft', []).size() <= 300
+        && d.get('skills', []) is list && d.get('skills', []).size() <= 600
+        && d.get('fair', []) is list && d.get('fair', []).size() <= 40
+        && d.updatedAt == request.time
+        && d.updatedBy == request.auth.uid;
     }
 
     function validList(d, key) {
@@ -242,7 +264,7 @@ service cloud.firestore {
     }
 
     function validActivity(d) {
-      return d.keys().hasOnly(['title', 'date', 'note', 'photo', 'photos', 'coverId', 'videoUrl', 'video', 'uploadKey', 'updatedAt'])
+      return d.keys().hasOnly(['title', 'date', 'note', 'photo', 'photos', 'coverId', 'videoUrl', 'video', 'uploadKey', 'igUrl', 'updatedAt'])
         && d.keys().hasAll(['title', 'date', 'updatedAt'])
         && validTitle(d.title)
         && d.date is timestamp
@@ -253,6 +275,8 @@ service cloud.firestore {
         && (d.get('coverId', '') == '' || (d.coverId is string && d.coverId.matches('^[A-Za-z0-9]{8,32}$')))
         && (d.get('videoUrl', '') == '' || (validText(d.videoUrl, 500) && d.videoUrl.matches('^https://.+')))
         && (d.get('video', null) == null || validVideo(d.video))
+        // IG 貼文連結：只收 instagram.com 的貼文／Reels 網址
+        && (d.get('igUrl', '') == '' || (validText(d.igUrl, 300) && d.igUrl.matches('^https://(www[.])?instagram[.]com/(p|reel|reels|tv)/[A-Za-z0-9_-]+/?([?].*)?$')))
         // 上傳中的影片：先把 key 登記在這裡，影片段才寫得進去（見下面 videoChunks）
         && (d.get('uploadKey', '') == '' || (d.uploadKey is string && d.uploadKey.matches('^[A-Za-z0-9]{8,32}$')))
         && d.updatedAt == request.time;
@@ -348,19 +372,38 @@ service cloud.firestore {
 
     match /content/{docId} {
       allow read: if true;
-      allow create, update: if contentSection(docId) && isOfficer() && validContent(request.resource.data);
+      allow create, update: if contentSection(docId) && isOfficer()
+        && ((docId == 'awards' && validAwards(request.resource.data))
+          || (docId != 'awards' && validContent(request.resource.data)));
       // 刪掉就會回到程式裡的預設內容（後台的「恢復預設」）
       allow delete: if contentSection(docId) && isOfficer();
     }
 
+    // 網站開關（後台「網站開關」，只有管理員）：維護模式、關掉某些頁面、想對科學會說的話暫停收件
+    function validControl(d) {
+      return d.keys().hasOnly(['maintenance', 'maintenanceNote', 'closedPages', 'messagesOff', 'updatedAt', 'updatedBy'])
+        && d.maintenance is bool
+        && d.messagesOff is bool
+        && d.maintenanceNote is string && d.maintenanceNote.size() <= 200
+        && d.closedPages is list && d.closedPages.size() <= 9
+        && d.closedPages.hasOnly(['calendar', 'news', 'council', 'sig', 'awards', 'fees', 'more', 'message', 'changelog'])
+        && d.updatedAt == request.time
+        && d.updatedBy == request.auth.uid;
+    }
+    function messagesOpen() {
+      return !exists(/databases/$(database)/documents/settings/control)
+        || !get(/databases/$(database)/documents/settings/control).data.get('messagesOff', false);
+    }
+
     match /settings/{docId} {
       allow read: if true;
-      allow create, update: if docId == 'site' && isOfficer() && validSettings(request.resource.data);
+      allow create, update: if (docId == 'site' && isOfficer() && validSettings(request.resource.data))
+        || (docId == 'control' && isAdmin() && validControl(request.resource.data));
       allow delete: if false;
     }
 
     // ---------- 科費收支（/fees，後台「科費收支」分頁） ----------
-    // 校內帳號都看得到（公開透明）；科幹以上才能新增、修改、刪除。每一筆記錄最後是誰改的（updatedBy）。
+    // 只有資訊科的人看得到（isCseMember，2026-12-15 起；以前是全部校內帳號）；科幹以上才能新增、修改、刪除。每一筆記錄最後是誰改的（updatedBy）。
     // 科費收支一筆：seq 是在帳本裡的順序（照科學會的試算表由上往下排），
     // kind = opening（上期結餘，可以是 0 或負數）/ income（收入）/ expense（支出），收入支出一定大於 0。
     // 日期選填（試算表沒有日期也能放）。
@@ -380,7 +423,7 @@ service cloud.firestore {
     }
 
     match /fees/{id} {
-      allow read: if isSchool();
+      allow read: if isCseMember();
       allow create, update: if isOfficer() && validFee(request.resource.data);
       allow delete: if isOfficer();
     }
@@ -447,6 +490,45 @@ service cloud.firestore {
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['open', 'done'];
+    }
+    // 想對科學會說的話（src/stores/councilMessages.js）：校內帳號可以留言，科幹以上可以讀、標處理完；
+    // 同一個帳號 3 分鐘一則（councilMessageLimits/{uid}，同一批寫入）。
+    function councilMsgGapOk(uid) {
+      return !exists(/databases/$(database)/documents/councilMessageLimits/$(uid))
+        || get(/databases/$(database)/documents/councilMessageLimits/$(uid)).data.lastAt + duration.value(3, 'm') <= request.time;
+    }
+    match /councilMessages/{msgId} {
+      allow create: if isSchoolAccount()
+        && notBanned()
+        && messagesOpen()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'anon', 'text', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.anon is bool
+        && validText(request.resource.data.name, 40)
+        && (!request.resource.data.anon || request.resource.data.name == '')
+        && validText(request.resource.data.text, 1000)
+        && request.resource.data.text.size() > 0
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && councilMsgGapOk(request.auth.uid)
+        && getAfter(/databases/$(database)/documents/councilMessageLimits/$(request.auth.uid)).data.msgId == msgId
+        && getAfter(/databases/$(database)/documents/councilMessageLimits/$(request.auth.uid)).data.lastAt == request.time;
+      allow read: if isOfficer();
+      allow update: if isOfficer()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['open', 'done'];
+      allow delete: if isAdmin();
+    }
+    match /councilMessageLimits/{uid} {
+      allow get: if isSchoolAccount() && request.auth.uid == uid;
+      allow create, update: if isSchoolAccount()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastAt', 'msgId'])
+        && request.resource.data.lastAt == request.time
+        && request.resource.data.msgId is string
+        && councilMsgGapOk(uid)
+        && existsAfter(/databases/$(database)/documents/councilMessages/$(request.resource.data.msgId))
+        && !exists(/databases/$(database)/documents/councilMessages/$(request.resource.data.msgId));
     }
     match /securityReportLimits/{uid} {
       allow get: if isSchoolAccount() && request.auth.uid == uid;
@@ -537,7 +619,7 @@ service cloud.firestore {
       allow create: if (isSchool() || (cseOnly() && isStaff() && notBanned()))
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt', 'termsVersion', 'termsAt'])
-        && request.resource.data.termsVersion == '2026-12-14'
+        && request.resource.data.termsVersion == '2026-12-16'
         && request.resource.data.termsAt == request.time
         && request.resource.data.role == 'student'
         && request.resource.data.email == request.auth.token.email
@@ -549,14 +631,25 @@ service cloud.firestore {
       allow update: if (
           isSchool()
           && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher', 'notifReadAt', 'notifRead'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher', 'notifReadAt', 'notifRead', 'tourDone', 'termsVersion', 'termsAt', 'googlePhoto'])
+          // 條款更新後重新同意：版本只能是現在的版本（跟 src/constants/terms.js 一樣），時間是伺服器時間
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['termsVersion', 'termsAt'])
+              || (resource.data.get('termsVersion', '') != '2026-12-16'
+                  && request.resource.data.termsVersion == '2026-12-16' && request.resource.data.termsAt == request.time))
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
+          // Google 帳號的大頭貼網址（登入時自己記一份，讓管理員在後台看得到大家的頭貼）：只能是 Google 的 https 網址
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['googlePhoto'])
+              || (request.resource.data.googlePhoto is string && request.resource.data.googlePhoto.size() <= 600
+                  && request.resource.data.googlePhoto.matches('^https://[a-z0-9-]+[.]googleusercontent[.]com/.*')))
           && (!('prefs' in request.resource.data) || validPrefs(request.resource.data.prefs))
           // 通知的已讀：notifReadAt（按「全部已讀」的時間，只能是現在）、notifRead（之後一則一則讀過的 id，最多 100 個）
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['notifReadAt'])
               || request.resource.data.notifReadAt == request.time)
           && (!('notifRead' in request.resource.data) || validNotifRead(request.resource.data.notifRead))
+          // 看完的新手教學版本（整數 1–100）
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['tourDone'])
+              || (request.resource.data.tourDone is int && request.resource.data.tourDone >= 1 && request.resource.data.tourDone <= 100))
           // 班級代碼 = 學校課表網站的代碼（C305＋年級＋01 甲／02 乙），跟 src/utils/studentClass.js 的 CLASS_CHOICES 一樣
           && request.resource.data.get('classCode', '') in ['', 'C305101', 'C305102', 'C305201', 'C305202', 'C305301', 'C305302']
           // 我是哪位老師：只有老師格式的帳號能改；名字 1–20 字，'none' = 不是老師。只影響首頁和我的帳號顯示哪份課表
@@ -579,7 +672,7 @@ service cloud.firestore {
         allow get, list: if isSchool() && (request.auth.uid == uid || isAdmin());
         allow create: if isSchool()
           && request.auth.uid == uid
-          && eggId in ['snake', 'merge', 'konami', 'console', 'breakout', 'secret', 'sudo', 'matrix', 'teapot', 'logo', 'theme', 'night', 'standee', 'xmas']
+          && eggId in ['snake', 'merge', 'konami', 'console', 'breakout', 'secret', 'sudo', 'matrix', 'teapot', 'night', 'standee', 'lin', 'xmas']
           && request.resource.data.keys().hasOnly(['at'])
           && request.resource.data.at == request.time;
         allow update, delete: if false;

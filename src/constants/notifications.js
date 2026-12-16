@@ -6,7 +6,7 @@ export const NOTIF_KINDS = [
   { id: 'exam', label: '考試' },
   { id: 'system', label: '系統' }
 ]
-export const KIND_LABEL = Object.fromEntries([...NOTIF_KINDS.map((k) => [k.id, k.label]), ['announcement', '公告']])
+export const KIND_LABEL = Object.fromEntries([...NOTIF_KINDS.map((k) => [k.id, k.label]), ['announcement', '公告'], ['security', '資安回報'], ['message', '科學會留言']])
 
 // 鈴鐺只列最近這幾天的通知和公告
 export const NOTIF_DAYS = 45

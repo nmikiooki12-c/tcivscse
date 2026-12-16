@@ -33,6 +33,8 @@ import { useAuth } from '@/stores/auth'
 import { OJ_URL } from '@/constants/platforms'
 import { classOfUser } from '@/utils/studentClass'
 import { teacherWeek } from '@/utils/teacherTimetable'
+import { isMobileApp } from '@/utils/mobileApp'
+import { useRouter } from 'vue-router'
 import XmasSnow from '@/components/XmasSnow.vue'
 import { xmasOn, xmasLine } from '@/constants/seasons'
 import { openXmas } from '@/eggs'
@@ -72,7 +74,7 @@ const chips = computed(() =>
   ['exam', 'holiday', 'activity']
     .map((t) => {
       const e = activeEvents.value.find((x) => x.type === t)
-      return e && { type: t, tone: EVENT_TYPES[t].tone, title: e.title, text: eventCountdown(e).text }
+      return e && { type: t, tone: EVENT_TYPES[t].tone, title: e.title, text: eventCountdown(e).text, date: e.start }
     })
     .filter(Boolean)
 )
@@ -106,6 +108,50 @@ const heroWord = computed(() => {
   return ''
 })
 const heroWeeks = computed(() => (hero.value.days >= 14 ? Math.floor(hero.value.days / 7) : 0))
+
+// 手機版（App 風格）：倒數下面一條細進度條＝這學期（或寒暑假）走了多少。
+// 從學校行事曆找「開學日」和「休業式」：休業式隔天到下一個開學日前是寒暑假。
+// 行事曆抓不到就用 8/31～1/20 上學期、1/21～2/10 寒假、2/11～6/30 下學期、7/1～8/30 暑假估。
+const semester = computed(() => {
+  const n = now.value
+  const DAY = 86400000
+  const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  const starts = events.value.filter((e) => /開學日/.test(e.title)).map((e) => day(e.start)).sort((a, b) => a - b)
+  const ends = events.value.filter((e) => /休業式/.test(e.title)).map((e) => day(e.start)).sort((a, b) => a - b)
+  const breakLabel = (d) => (d.getMonth() <= 2 || d.getMonth() >= 10 ? '寒假已過' : '暑假已過')
+  const lastStart = [...starts].reverse().find((d) => d <= n)
+  const lastEnd = [...ends].reverse().find((d) => d.getTime() + DAY <= n)
+  const nextStart = starts.find((d) => d > n)
+  // 放假中：最近一次休業式在最近一次開學日之後，而且下一個開學日抓得到
+  if (lastEnd && nextStart && (!lastStart || lastStart <= lastEnd)) {
+    return { start: new Date(lastEnd.getTime() + DAY), end: nextStart, label: breakLabel(lastEnd) }
+  }
+  let start = lastStart
+  let end = start && ends.find((d) => d >= start)
+  if (start && end && n < end.getTime() + DAY) return { start, end, label: '這學期已走過' }
+  const y = n.getFullYear()
+  const m = n.getMonth()
+  const dt = n.getDate()
+  if ((m === 0 && dt > 20) || (m === 1 && dt < 11)) return { start: new Date(y, 0, 21), end: new Date(y, 1, 11), label: '寒假已過' }
+  if (m === 6 || (m === 7 && dt < 31)) return { start: new Date(y, 6, 1), end: new Date(y, 7, 31), label: '暑假已過' }
+  if (m >= 7) [start, end] = [new Date(y, 7, 31), new Date(y + 1, 0, 20)]
+  else if (m === 0) [start, end] = [new Date(y - 1, 7, 31), new Date(y, 0, 20)]
+  else [start, end] = [new Date(y, 1, 11), new Date(y, 5, 30)]
+  return { start, end, label: '這學期已走過' }
+})
+const heroProgress = computed(() => {
+  const { start, end } = semester.value
+  const total = end - start
+  if (total <= 0) return null
+  return Math.min(1, Math.max(0, (now.value - start) / total))
+})
+// 手機版首頁上方的招呼（頭像和鈴鐺中間）
+const greeting = computed(() => {
+  const hr = now.value.getHours()
+  const word = hr < 5 ? '晚安' : hr < 11 ? '早安' : hr < 18 ? '午安' : '晚安'
+  const name = authState.user?.displayName
+  return name ? `${word}，${name}` : `${word}，歡迎來到科網`
+})
 
 // ---------- 今天 ----------
 const todayEvents = computed(() => events.value.filter((e) => eventCoversDay(e, today.value)))
@@ -214,6 +260,35 @@ const week = computed(() => {
     }
   })
 })
+// 手機版：七格可以點。沒選的時候，下面列出這週還沒過、第一天的事（最多 4 件）；
+// 點了某一天就只列那天的事（含前幾天開始、還沒結束的），再點一次回到原本的樣子
+const pickedDay = ref(null)
+const pickedDayObj = computed(() => week.value.find((d) => d.key === pickedDay.value) || null)
+function pickDay(d) {
+  pickedDay.value = pickedDay.value === d.key ? null : d.key
+}
+// 倒數卡點得下去：打開行事曆的那一天（「調整」按鈕照常打開選單）
+const router = useRouter()
+function openDay(date) {
+  if (date) router.push({ path: '/calendar', query: { d: ymd(date) } })
+}
+function onHeroClick(e) {
+  if (e.target.closest('button, a, .cd-item, .hero-chip')) return
+  openDay(hero.value.date)
+}
+
+function ymd(t) {
+  const d = new Date(t)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+const weekList = computed(() => {
+  const d = pickedDayObj.value
+  if (d) return d.list.map((e) => ({ ...e, day: d }))
+  return week.value
+    .filter((d) => !d.isPast || d.isToday)
+    .flatMap((d) => d.list.filter((e) => !e.cont).map((e) => ({ ...e, day: d })))
+    .slice(0, 4)
+})
 const weekCount = computed(() => {
   const ids = new Set(week.value.flatMap((d) => d.list.map((e) => e.id)))
   return ids.size
@@ -275,7 +350,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     <header class="masthead" :class="{ 'is-xmas': xmasOn }">
       <XmasSnow v-if="xmasOn" :count="30" :strength="0.32" />
       <div class="container">
-        <div class="dateline num">
+        <div v-if="isMobileApp" class="m-greet">
+          <p class="m-greet-date num">{{ formatFullDate(now) }}</p>
+          <p class="m-greet-hi">{{ greeting }}</p>
+        </div>
+        <div v-else class="dateline num">
           <span>{{ formatFullDate(now) }}</span>
           <span v-if="xmasOn" class="xmas-note">
             <svg :key="starPoke" class="xmas-star" :class="{ poked: starPoke }" viewBox="0 0 20 20" aria-hidden="true" @click="pokeStar">
@@ -289,11 +368,17 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 
         <div class="top-grid">
           <!-- 倒數：每個人自己選（預設統測），第一個大字 -->
-          <section class="countdown scroll-drift" aria-labelledby="exam-label">
+          <section
+            class="countdown scroll-drift"
+            :class="{ 'is-link': hero.date }"
+            aria-labelledby="exam-label"
+            :data-cursor="hero.date ? '看這天' : undefined"
+            @click="onHeroClick"
+          >
             <div class="cd-head">
               <h1 id="exam-label" class="exam-label">{{ heroLabel }}</h1>
-              <button type="button" class="cd-edit" data-cursor="調整" @click="pickerOpen = true">
-                <AppIcon name="settings" :size="14" />調整
+              <button type="button" class="cd-edit" aria-label="調整倒數" title="調整倒數" data-cursor="調整倒數" @click="pickerOpen = true">
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
               </button>
             </div>
             <p
@@ -305,11 +390,26 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             </p>
             <p v-else class="exam-word" :class="{ 'exam-word--muted': hero.state === 'unknown' || hero.state === 'past' }">{{ heroWord }}</p>
             <p v-if="hero.date" class="exam-date num">
-              {{ formatFullDate(hero.date) }}<template v-if="hero.state === 'ongoing' && hero.end">・到 {{ formatDate(hero.end) }}</template><template v-if="heroWeeks">・大約還有 {{ heroWeeks }} 週</template>
+              <span class="exam-y">{{ new Date(hero.date).getFullYear() }} 年 </span>{{ formatFullDate(hero.date).replace(/^\d+ 年 /, '') }}<template v-if="hero.state === 'ongoing' && hero.end">・到 {{ formatDate(hero.end) }}</template><span v-if="heroWeeks" class="exam-weeks">・大約還有 {{ heroWeeks }} 週</span>
             </p>
+            <div v-if="isMobileApp && heroProgress != null" class="m-progress">
+              <span class="m-progress-text"><span>{{ semester.label }}</span><b class="num">{{ Math.round(heroProgress * 100) }}%</b></span>
+              <span class="m-progress-bar" aria-hidden="true"><span :style="{ transform: `scaleX(${heroProgress})` }"></span></span>
+            </div>
             <!-- 其他選的倒數 -->
             <ul v-if="others.length" class="cd-more" aria-label="其他倒數">
-              <li v-for="c in others" :key="c.key" class="cd-item" :class="c.missing && 'is-missing'">
+              <li
+                v-for="c in others"
+                :key="c.key"
+                class="cd-item"
+                :class="[c.missing && 'is-missing', c.date && 'is-link']"
+                :role="c.date ? 'link' : undefined"
+                :tabindex="c.date ? 0 : undefined"
+                :aria-label="c.date ? `${c.title}，${c.text}，在行事曆看這天` : undefined"
+                :data-cursor="c.date ? '看這天' : undefined"
+                @click="openDay(c.date)"
+                @keydown.enter="openDay(c.date)"
+              >
                 <span class="cd-title"><span v-if="c.tone" class="dot" :class="`dot--${c.tone}`"></span>{{ c.short }}</span>
                 <span class="cd-days num" :class="c.tone && `tone-${c.tone}`">
                   <template v-if="c.state === 'future' && c.days > 1"><b>{{ c.days }}</b>天</template>
@@ -319,7 +419,17 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             </ul>
             <!-- 只選一個的時候：下一場考試、下一次放假、下一個活動 -->
             <ul v-else-if="chips.length" class="hero-chips" aria-label="下一個事項">
-              <li v-for="c in chips" :key="c.type" class="hero-chip">
+              <li
+                v-for="c in chips"
+                :key="c.type"
+                class="hero-chip is-link"
+                role="link"
+                tabindex="0"
+                :aria-label="`${c.title}，${c.text}，在行事曆看這天`"
+                data-cursor="看這天"
+                @click="openDay(c.date)"
+                @keydown.enter="openDay(c.date)"
+              >
                 <span class="dot" :class="`dot--${c.tone}`"></span>{{ c.title }}
                 <b class="chip-days num" :class="`tone-${c.tone}`">{{ c.text }}</b>
               </li>
@@ -353,6 +463,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 </li>
               </ol>
             </details>
+            <RouterLink v-if="myLessons" :to="{ path: '/login', hash: '#tt-title' }" class="section-link tt-link" data-cursor="我的課表">看整週課表</RouterLink>
             <ul v-if="todayEvents.length" class="today-list">
               <li v-for="e in todayEvents" :key="e.id" :class="{ 'in-chips': chipTitles.has(e.title) }">
                 <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>
@@ -368,20 +479,49 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
           <h2 id="week-title" class="week-title">
             這週<span class="muted">{{ weekCount ? `有 ${weekCount} 件事` : '沒有排定的事' }}</span>
           </h2>
-          <RouterLink to="/calendar" class="week-grid" data-cursor="行事曆">
-            <div
+          <!-- 手機版：每一天是一個按鈕，點了下面只列那天的事 -->
+          <div v-if="isMobileApp" class="week-grid" role="group" aria-label="這週，點一天看那天的事">
+            <button
               v-for="d in week"
               :key="d.key"
+              type="button"
+              class="wday"
+              :class="{ 'is-today': d.isToday, 'is-past': d.isPast, 'is-weekend': d.isWeekend, 'is-picked': pickedDay === d.key }"
+              :aria-pressed="pickedDay === d.key"
+              @click="pickDay(d)"
+            >
+              <span class="wday-head num"><b>{{ d.date }}</b>{{ d.weekday }}</span>
+              <span v-for="e in d.list.slice(0, 2)" :key="e.id" class="wday-ev" :class="{ 'is-cont': e.cont }">
+                <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>{{ e.title }}
+              </span>
+            </button>
+          </div>
+          <!-- 電腦版：每一天各自連到行事曆的那一天 -->
+          <div v-else class="week-grid" role="group" aria-label="這週，點一天到行事曆看那天">
+            <RouterLink
+              v-for="d in week"
+              :key="d.key"
+              :to="{ path: '/calendar', query: { d: ymd(d.key) } }"
               class="wday"
               :class="{ 'is-today': d.isToday, 'is-past': d.isPast, 'is-weekend': d.isWeekend }"
+              data-cursor="看這天"
             >
               <span class="wday-head num"><b>{{ d.date }}</b>{{ d.weekday }}</span>
               <span v-for="e in d.list.slice(0, 2)" :key="e.id" class="wday-ev" :class="{ 'is-cont': e.cont }">
                 <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>{{ e.title }}
               </span>
               <span v-if="d.list.length > 2" class="wday-more">還有 {{ d.list.length - 2 }} 件</span>
-            </div>
-          </RouterLink>
+            </RouterLink>
+          </div>
+          <ul v-if="isMobileApp && weekList.length" class="m-week-list">
+            <li v-for="e in weekList" :key="`${e.id}-${e.day.key}`" :class="`tone-${EVENT_TYPES[e.type].tone}`">
+              <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>
+              <span class="m-week-ev">{{ e.title }}</span>
+              <span class="m-week-day num">{{ e.day.isToday ? '今天' : `週${e.day.weekday} ${e.day.date}` }}</span>
+            </li>
+          </ul>
+          <p v-else-if="isMobileApp && pickedDayObj" class="m-week-empty">{{ pickedDayObj.isToday ? '今天' : `週${pickedDayObj.weekday} ${pickedDayObj.date} 號` }}沒有排定的事</p>
+          <RouterLink v-if="isMobileApp && pickedDayObj" :to="{ path: '/calendar', query: { d: ymd(pickedDayObj.key) } }" class="m-week-more">在行事曆看這天</RouterLink>
         </section>
       </div>
     </header>
@@ -506,7 +646,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     </section>
 
     <!-- 終端機 -->
-    <section v-if="!isHidden('terminal')" class="band" aria-labelledby="term-title">
+    <section v-if="!isHidden('terminal')" id="terminal" class="band" aria-labelledby="term-title">
       <div class="container term-layout">
         <div v-reveal class="term-intro">
           <p class="kicker">終端機</p>
@@ -667,6 +807,12 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   margin: 20px 0 0;
   padding: 14px 0 0;
   border-top: 1px solid var(--line);
+  gap: 8px 24px;
+}
+/* 每個事項前面已經有色點，不用直線隔開；換行時也不會在第二行開頭多一條線 */
+.countdown .hero-chip {
+  padding: 0;
+  border-left: 0;
 }
 @media (max-width: 599.98px) {
   .countdown .hero-chips {
@@ -684,23 +830,41 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   justify-content: space-between;
   gap: 12px;
 }
+.countdown.is-link,
+.cd-item.is-link,
+.hero-chip.is-link {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cd-item.is-link:active,
+.hero-chip.is-link:active {
+  opacity: 0.6;
+}
 .cd-edit {
+  /* 只有三個點、沒有底（2026-12-15）；按的範圍 40×40，點點本身小小的 */
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -8px -10px -8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   background: transparent;
-  font-size: 0.8125rem;
-  font-weight: 700;
   color: var(--ink-2);
-  transition: color var(--dur-1), border-color var(--dur-1), background var(--dur-1);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-1), transform var(--dur-1) var(--ease-out);
+}
+.cd-edit svg {
+  fill: currentColor;
 }
 .cd-edit:hover {
   color: var(--brand);
-  border-color: var(--brand);
+}
+.cd-edit:active {
+  transform: scale(0.86);
 }
 /* 其他倒數：兩到三格並排，數字比主角小、比小字大 */
 .cd-more {
@@ -1154,7 +1318,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   color: var(--ink-3);
 }
 @media (hover: hover) and (pointer: fine) {
-  .week-grid:hover .wday {
+  a.wday:hover {
     background: var(--surface-2);
   }
 }
@@ -1326,5 +1490,516 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 .member-pos {
   font-size: 0.8125rem;
   color: var(--ink-3);
+}
+/* ================= 手機版（App 風格，html.m-app）================= */
+.m-app .masthead {
+  padding-top: calc(env(safe-area-inset-top) + 9px);
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.m-app .masthead .container {
+  padding: 0 16px;
+}
+.m-greet {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 46px;
+  margin: 0 124px 0 58px;
+}
+.m-greet-date {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+.m-greet-hi {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-app .top-grid {
+  gap: 16px;
+  padding: 16px 0 0;
+}
+
+/* 倒數：白色卡片，大數字＋右邊日期＋細進度條 */
+.m-app .countdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: 12px;
+  padding: 18px 20px 20px;
+  border-radius: 30px;
+  background: var(--surface);
+}
+.m-app .countdown > * {
+  grid-column: 1 / -1;
+}
+.m-app .cd-head {
+  align-items: center;
+  margin-bottom: 10px;
+}
+.m-app .exam-label {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.m-app .countdown .exam-count {
+  grid-column: 1;
+  margin: 0;
+  line-height: 1;
+}
+.m-app .exam-num {
+  font-size: 4rem;
+  letter-spacing: -0.03em;
+}
+.m-app .exam-unit {
+  font-size: 1.125rem;
+  margin-left: 2px;
+}
+.m-app .countdown .exam-count + .exam-date {
+  grid-column: 2;
+  margin: 0 0 4px;
+  text-align: right;
+  line-height: 1.5;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.m-app .exam-word {
+  font-size: 2rem;
+}
+.m-progress {
+  margin-top: 16px;
+}
+.m-progress-text {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.m-progress-text b {
+  color: var(--ink);
+}
+.m-progress-bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+.m-progress-bar > span {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  /* 淡紫到紫的漸層；長完之後每隔幾秒有一道光從左掃到右 */
+  background: linear-gradient(90deg, var(--brand-light), var(--brand));
+  transform-origin: left;
+  animation: m-grow 1.2s var(--ease-out) 0.3s backwards;
+}
+.m-progress-bar > span::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent);
+  transform: translateX(-120%);
+  animation: m-shine 3.6s var(--ease-in-out) 1.6s infinite;
+}
+@keyframes m-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes m-shine {
+  0% {
+    transform: translateX(-120%);
+  }
+  45%,
+  100% {
+    transform: translateX(260%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-progress-bar > span,
+  .m-progress-bar > span::after {
+    animation: none;
+  }
+}
+/* 下一場考試／放假／活動（和其他自己選的倒數）：三格小方塊，顏色只在小標和數字 */
+.m-app .countdown .hero-chips,
+.m-app .cd-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 0;
+  margin: 16px 0 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.m-app .countdown .hero-chip,
+.m-app .cd-item,
+.m-app .cd-item + .cd-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--ink);
+  white-space: normal;
+}
+.m-app .countdown .hero-chip:first-child,
+.m-app .cd-item:first-child {
+  padding-left: 0;
+}
+.m-app .countdown .hero-chip + .hero-chip,
+.m-app .cd-item + .cd-item {
+  border-left: 1px solid var(--line);
+}
+.m-app .countdown .hero-chip .dot {
+  margin-bottom: 4px;
+}
+.m-app .chip-days,
+.m-app .cd-days {
+  margin: 2px 0 0;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+.m-app .cd-days b {
+  font-size: 1.25rem;
+}
+/* 小格的名字：撐滿格子、最多兩行，太長就「…」，不會跑出格子外 */
+.m-app .cd-item .cd-title {
+  display: -webkit-box;
+  align-self: stretch;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+.m-app .cd-item .cd-title .dot {
+  display: inline-block;
+  margin: 0 6px 1px 0;
+  vertical-align: middle;
+}
+
+/* 倒數日期：右邊兩行（年／月日），「大約還有幾週」手機上省略 */
+.m-app .exam-weeks {
+  display: none;
+}
+.m-app .exam-y {
+  display: block;
+}
+/* 今天：黑色卡片 */
+.m-app .today {
+  order: -1; /* 打開手機最想知道的是現在第幾節，放在倒數前面（2026-12-16 改版） */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 20px;
+  border-radius: 30px;
+  background: #18161f;
+  color: #ffffff;
+  --ink: #ffffff;
+  --ink-2: #c9c3d6;
+  --ink-3: #8f8a9c;
+  --line: #2e2a38;
+  --line-strong: #3a3546;
+}
+.m-app .today .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+}
+.m-app .today .section-title {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.m-app .today .bell {
+  display: block;
+  padding: 4px 0;
+}
+/* 卡片上面已經寫了「今天」，這裡不再重複 */
+.m-app .today .bell::before {
+  content: none;
+}
+.m-app .today .tt-link {
+  align-self: flex-start;
+  margin: 2px 0 4px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+/* 黑底時黑色卡片會跟其他卡片混在一起：改成帶一點紫（紫色＝今天） */
+:root.m-app[data-theme='dark'] .today {
+  background: color-mix(in srgb, var(--brand) 20%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent);
+  --line: color-mix(in srgb, var(--brand) 22%, #2e2a38);
+}
+:root.m-app[data-theme='dark'] .bell-bar {
+  background: rgb(255 255 255 / 0.12);
+}
+.m-app .bell-big {
+  font-size: 1.375rem;
+}
+.m-app .bell-bar {
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: #34303f;
+}
+.m-app .bell-bar > span {
+  border-radius: 999px;
+  background: var(--brand-light);
+}
+.m-app .today .lessons-head .muted {
+  color: var(--ink-3);
+}
+.m-app .today-list li:last-child {
+  border-bottom: 0;
+}
+
+/* 這週：白色卡片，七格並排（今天黑底），下面列出這週的事 */
+.m-app .week {
+  margin-top: 16px;
+  padding: 16px 14px 14px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--surface);
+}
+.m-app .week-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 12px;
+  padding: 0 6px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.m-app .week-title .muted {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.m-app .week-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  border: 0;
+}
+.m-app .wday,
+.m-app .wday:not(.is-today):not(:has(.wday-ev:not(.is-cont))) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 16px;
+  text-align: center;
+}
+.m-app .wday-head {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+.m-app .wday-head b {
+  font-size: 1.0625rem;
+  color: var(--ink);
+}
+.m-app .wday.is-past {
+  opacity: 0.5;
+}
+.m-app .wday.is-today {
+  background: var(--ink);
+  opacity: 1;
+}
+.m-app .wday.is-today .wday-head,
+.m-app .wday.is-today .wday-head b {
+  color: var(--bg);
+}
+/* 黑底：今天那格不用刺眼的亮白塊，改紫色（紫色＝今天） */
+:root.m-app[data-theme='dark'] .wday.is-today {
+  background: var(--brand);
+}
+:root.m-app[data-theme='dark'] .wday.is-today :is(.wday-head, .wday-head b) {
+  color: #ffffff;
+}
+.m-app .wday.is-today::before,
+.m-app .wday.is-today::after,
+.m-app .wday-more {
+  display: none;
+}
+/* 格子裡只留小圓點，事情的名字列在下面 */
+.m-app .wday-ev,
+.m-app .wday-ev.is-cont {
+  display: inline-flex;
+  justify-content: center;
+  width: auto;
+  font-size: 0;
+}
+.m-app .wday-ev .dot {
+  margin: 0;
+}
+.m-app .wday .wday-ev + .wday-ev {
+  margin-top: -2px;
+}
+/* 手機版的七格是按鈕：點了的那天圍一圈（今天本來就是實心，不用再圍） */
+.m-app button.wday {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+}
+/* 電腦版的「滑過整排變灰」不要套到手機版的按鈕上 */
+.m-app .week-grid:hover .wday:not(.is-today) {
+  background: transparent;
+}
+.m-app button.wday:active {
+  transform: scale(0.94);
+}
+.m-app .wday.is-picked:not(.is-today) {
+  opacity: 1;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.m-app .wday.is-today.is-picked {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+:root.m-app[data-theme='dark'] .wday.is-today.is-picked {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brand);
+}
+.m-week-empty {
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.m-week-more {
+  display: block;
+  margin-top: 10px;
+  padding: 4px 6px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: right;
+}
+.m-week-more::after {
+  content: ' →';
+}
+.m-week-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.m-week-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  font-size: 0.9375rem;
+}
+.m-week-list li + li {
+  border-top: 1px solid var(--line);
+}
+.m-week-ev {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-week-day {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--tone, var(--ink-2));
+}
+
+/* 共學社群：白色卡片（以前右上角的 </> 浮水印會壓到標題，2026-12-15 拿掉） */
+.m-app .sig-grid {
+  position: relative;
+  gap: 18px;
+}
+.m-app .sig-lead {
+  font-size: 0.875rem;
+}
+.m-app .sig-actions {
+  margin-top: 16px;
+}
+.m-app .sig-modules {
+  display: grid;
+  gap: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.m-app .sig-module {
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.m-app .sig-module + .sig-module {
+  border-top: 1px solid var(--line);
+}
+
+/* 公告：條列的每一則一個白色小卡 */
+.m-app .news-intro .display-lead {
+  display: none;
+}
+.m-app .news-btn {
+  margin-top: 12px;
+}
+
+/* 科學會：一排圓形大頭照 */
+.m-app .team {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 8px;
+  border: 0;
+}
+.m-app .member {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+.m-app .face {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+.m-app .member-name {
+  font-size: 0.8125rem;
+}
+.m-app .member-pos {
+  font-size: 0.75rem;
 }
 </style>

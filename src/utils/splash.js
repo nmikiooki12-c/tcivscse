@@ -20,7 +20,7 @@ export function hideSplash() {
   }
 
   const reduced = reducedMotion()
-  // 讓整段動畫跑完（logo 描邊 → 填滿、百分比數到 100%），從動畫真正開始的時間算起。
+  // 讓整段動畫跑完（方塊彈出、logo 描邊 → 填滿、名字浮上來），從動畫真正開始的時間算起。
   // 當天第一次是完整版，之後是快速版（index.html 依 localStorage 的 cse-splash-day 決定）。
   // 時間要和 index.html 裡 #splash 的動畫一致；「減少動態效果」就不等。
   const quick = root.classList.contains('sp-quick')

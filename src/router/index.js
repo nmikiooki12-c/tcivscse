@@ -11,18 +11,27 @@ const routes = [
   { path: '/news/:id', name: 'news-detail', component: () => import('@/views/NewsDetailView.vue'), props: true, meta: { title: '公告' } },
   { path: '/council', name: 'council', component: () => import('@/views/CouncilView.vue'), meta: { title: '科學會' } },
   {
+    path: '/council/activities/:id',
+    name: 'activity',
+    component: () => import('@/views/ActivityView.vue'),
+    props: true,
+    meta: { title: '活動紀錄' }
+  },
+  {
     path: '/council/:id',
     name: 'officer',
     component: () => import('@/views/OfficerView.vue'),
     props: true,
     meta: { title: '科學會' }
   },
+  { path: '/message', name: 'message', component: () => import('@/views/MessageView.vue'), meta: { title: '想對科學會說的話' } },
   { path: '/sig', name: 'sig', component: () => import('@/views/SigView.vue'), meta: { title: '共學社群' } },
   { path: '/awards', name: 'awards', component: () => import('@/views/AwardsView.vue'), meta: { title: '競賽成績' } },
   { path: '/fees', name: 'fees', component: () => import('@/views/FeesView.vue'), meta: { title: '科費收支' } },
   { path: '/more', name: 'more', component: () => import('@/views/MoreView.vue'), meta: { title: '關於資訊科' } },
   // 科幹登入：網站上沒有入口（一般同學不用登入），打開 /admin 沒權限時會被帶來這裡
   { path: '/security', name: 'security', component: () => import('@/views/SecurityView.vue'), meta: { title: '資安回報' } },
+  { path: '/changelog', name: 'changelog', component: () => import('@/views/ChangelogView.vue'), meta: { title: '版本日誌' } },
   { path: '/terms', name: 'terms', component: () => import('@/views/TermsView.vue'), meta: { title: '使用條款' } },
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { title: '登入' } },
   {

@@ -11,6 +11,8 @@
 // - 公告有圖片的話，第一張存成 dist/share/{id}.jpg 當預覽圖；沒有就用 public/og.png
 // - GitHub Actions 每次部署（包括每天凌晨）都會重做，所以新公告最晚隔天就有預覽；在那之前顯示網站的通用預覽
 // - 校內公告不做（標題不能讓校外看到）
+// - 科學會活動紀錄也一樣：每場活動做 dist/council/activities/{id}.html，封面照存成 dist/share/act-{id}.jpg
+//   （後台的活動紀錄，加上行事曆裡科學會自己的活動；都是公開資料）
 // - 出錯只會少了預覽，不會讓部署失敗
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -70,17 +72,39 @@ async function publicAnnouncements() {
     })
 }
 
-async function firstImage(id, imageId) {
+const tsDate = (f) => (f?.timestampValue ? new Date(f.timestampValue) : null)
+const dateText = (d) =>
+  d ? new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric' }).format(d) : ''
+
+async function runQuery(structuredQuery) {
+  const rows = await fetchJson(`${API}:runQuery?${KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery })
+  })
+  return rows.filter((r) => r.document).map((r) => ({ id: r.document.name.split('/').pop(), f: r.document.fields ?? {} }))
+}
+
+// 科學會活動紀錄：後台的 activities（2026-12-16 起行事曆上的活動不再列進活動紀錄）
+async function activityRecords() {
+  return (await runQuery({ from: [{ collectionId: 'activities' }], limit: 500 })).map(({ id, f }) => {
+    const photos = strList(f.photos)
+    const cover = photos.includes(str(f.coverId)) ? str(f.coverId) : photos[0] ?? ''
+    return { id, title: str(f.title), note: str(f.note), date: tsDate(f.date), cover }
+  })
+}
+
+async function firstImage(id, imageId, parent = 'announcements', sub = 'images') {
   if (!SAFE_ID.test(imageId)) return null
-  const d = await fetchJson(`${API}/announcements/${id}/images/${imageId}?${KEY}`)
+  const d = await fetchJson(`${API}/${parent}/${id}/${sub}/${imageId}?${KEY}`)
   const data = str(d.fields?.data)
   const m = data.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/)
   return m ? Buffer.from(m[1], 'base64') : null
 }
 
-function sharePage(template, { id, title, body, image }) {
-  const url = `${SITE}/news/${id}`
-  const desc = summary(body) || '台中高工資訊科的公告'
+function sharePage(template, { id, title, body, image, path = `/news/${id}`, fallback = '台中高工資訊科的公告' }) {
+  const url = `${SITE}${path}`
+  const desc = summary(body) || fallback
   const tags = [
     `<meta property="og:type" content="article" />`,
     `<meta property="og:site_name" content="台中高工資訊科" />`,
@@ -131,6 +155,51 @@ async function main() {
     made++
   }
   console.log(`分享預覽：做了 ${made} 篇公告（${withImage} 篇有自己的預覽圖）`)
+
+  try {
+    await activityPages(template)
+  } catch (err) {
+    console.warn(`活動紀錄的分享預覽沒做成：${err.message}`)
+  }
+}
+
+async function activityPages(template) {
+  const list = await activityRecords()
+  mkdirSync(`${DIST}council/activities`, { recursive: true })
+  let made = 0
+  let withImage = 0
+  for (const a of list) {
+    if (!SAFE_ID.test(a.id) || !a.title) continue
+    let image = `${SITE}/og.png`
+    if (a.cover) {
+      try {
+        const buf = await firstImage(a.id, a.cover, 'activities', 'photos')
+        if (buf) {
+          mkdirSync(`${DIST}share`, { recursive: true })
+          writeFileSync(`${DIST}share/act-${a.id}.jpg`, buf)
+          image = `${SITE}/share/act-${a.id}.jpg`
+          withImage++
+        }
+      } catch (err) {
+        console.warn(`活動「${a.title}」的封面讀不到，用通用預覽圖：${err.message}`)
+      }
+    }
+    const when = dateText(a.date)
+    const body = [when, a.note].filter(Boolean).join('・')
+    writeFileSync(
+      `${DIST}council/activities/${a.id}.html`,
+      sharePage(template, {
+        id: a.id,
+        title: a.title,
+        body,
+        image,
+        path: `/council/activities/${a.id}`,
+        fallback: '台中高工資訊科科學會的活動紀錄'
+      })
+    )
+    made++
+  }
+  console.log(`分享預覽：做了 ${made} 場活動（${withImage} 場有封面）`)
 }
 
 main().catch((err) => {

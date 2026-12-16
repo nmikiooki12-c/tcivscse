@@ -1,19 +1,11 @@
 <script setup>
+import { canForce } from '@/utils/mobileApp'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import { useOfficers, useActivities } from '@/stores/content'
 import { pastTerms, groupPhotos } from '@/constants/officers'
 import { formatDate, schoolYear } from '@/utils/date'
-
-// 活動照片相簿：點封面才下載
-const PhotoGallery = defineAsyncComponent(() => import('@/components/PhotoGallery.vue'))
-const gallery = ref({ open: false, activityId: '', ids: [], title: '', start: 0 })
-function openGallery(a) {
-  if (!a.photos?.length) return
-  const start = Math.max(0, a.photos.indexOf(a.coverId))
-  gallery.value = { open: true, activityId: a.id, ids: a.photos, title: a.title, start }
-}
 
 // 只有觸發的時候才下載
 const OfficerMerge = defineAsyncComponent(() => import('@/components/eggs/OfficerMerge.vue'))
@@ -42,7 +34,7 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
 const history = computed(() => pastTerms.filter((t) => t.term !== currentTerm.value))
 const historyPeople = computed(() => history.value.reduce((n, t) => n + t.posts.reduce((m, p) => m + p.names.length, 0), 0))
 
-// 最上面的分頁：本屆科幹／活動紀錄／歷屆科幹，記在網址（?tab=），重新整理或分享連結都會停在同一頁
+// 最上面的分頁：本屆科幹／活動紀錄／歷屆科幹（想對科學會說的話是自己一頁 /message），記在網址（?tab=），重新整理或分享連結都會停在同一頁
 const tabs = computed(() => [
   { key: 'officers', label: '本屆科幹', count: currentOfficers.value.length },
   { key: 'activities', label: '活動紀錄', count: pastCount.value },
@@ -90,7 +82,9 @@ function onWheel(e) {
 
 // 短時間內一直左右滑團體照（8 秒內換 6 次），就開出科幹合成遊戲
 const swipes = []
-const merging = ref(false)
+// 預覽網址加 ?merge=win 直接看合出林居利的畫面（正式站沒有）
+const previewWin = canForce() && route.query.merge === 'win'
+const merging = ref(previewWin)
 function noteSwipe() {
   const t = performance.now()
   swipes.push(t)
@@ -110,6 +104,7 @@ function noteSwipe() {
       </p>
       <p v-else-if="officersStatus === 'loading'" class="hero-lead">讀取科幹資料中…</p>
       <p v-else class="hero-lead">科幹資料還沒建立</p>
+      <RouterLink to="/message" class="btn btn--plain btn--sm msg-link">想對科學會說的話 →</RouterLink>
     </PageHero>
 
     <div class="sheet">
@@ -202,7 +197,7 @@ function noteSwipe() {
             <span v-if="pastCount" class="head-note num">共 {{ pastCount }} 場</span>
           </div>
           <p v-if="activitiesLoading && !pastCount" class="empty">讀取中…</p>
-          <p v-else-if="!pastCount" class="empty">還沒有活動紀錄。科學會辦完的活動會自動出現在這裡。</p>
+          <p v-else-if="!pastCount" class="empty">還沒有活動紀錄。</p>
 
           <div v-for="g in pastGroups" :key="g.year" class="year">
             <h3 class="year-title num">
@@ -210,33 +205,33 @@ function noteSwipe() {
             </h3>
             <ul class="entries">
               <li v-for="(a, i) in g.list" :key="a.id" v-reveal="(i % 6) * 50">
-                <div class="entry">
+                <RouterLink :to="`/council/activities/${a.id}`" class="entry" data-cursor="看活動">
                   <span class="entry-meta num">
                     <span class="entry-type"><span class="dot dot--activity"></span>活動</span>
                     <span>{{ formatDate(a.start) }}</span>
                   </span>
                   <span class="entry-title">{{ a.title }}</span>
                   <span v-if="a.note" class="entry-sub record-note">{{ a.note }}</span>
-                </div>
-                <button
-                  v-if="a.photo && a.photos?.length"
-                  type="button"
+                  <span class="entry-aside"><span class="entry-go" aria-hidden="true">→</span></span>
+                </RouterLink>
+                <RouterLink
+                  v-if="a.photo"
+                  :to="`/council/activities/${a.id}`"
                   class="record-media record-cover"
-                  :aria-label="`看「${a.title}」的 ${a.photos.length} 張照片`"
+                  :aria-label="a.photos?.length ? `看「${a.title}」的 ${a.photos.length} 張照片` : `看「${a.title}」`"
                   data-cursor="看照片"
-                  @click="openGallery(a)"
+                  tabindex="-1"
                 >
                   <img :src="a.photo" alt="" class="record-photo" loading="lazy" />
-                  <span class="record-count num">{{ a.photos.length }} 張照片 →</span>
-                </button>
-                <img v-else-if="a.photo" :src="a.photo" :alt="a.title" class="record-media record-photo" loading="lazy" />
+                  <span v-if="a.photos?.length" class="record-count num">{{ a.photos.length }} 張照片 →</span>
+                </RouterLink>
               </li>
             </ul>
           </div>
         </section>
 
         <!-- 歷屆科幹：每屆一排幹介貼文封面，點了開 IG -->
-        <section v-else id="panel-history" key="history" class="section panel" role="tabpanel">
+        <section v-else-if="tab === 'history'" id="panel-history" key="history" class="section panel" role="tabpanel">
           <div class="section-head">
             <h2 class="section-title">歷屆科幹</h2>
             <span class="head-note num">{{ history.length }} 屆・{{ historyPeople }} 位</span>
@@ -257,18 +252,10 @@ function noteSwipe() {
             </ul>
           </div>
         </section>
+
       </Transition>
     </div>
-    <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" @close="merging = false" />
-    <PhotoGallery
-      v-if="gallery.activityId"
-      :open="gallery.open"
-      :activity-id="gallery.activityId"
-      :ids="gallery.ids"
-      :title="gallery.title"
-      :start="gallery.start"
-      @close="gallery.open = false"
-    />
+    <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" :preview-win="previewWin" @close="merging = false" />
   </main>
 </template>
 
@@ -345,7 +332,7 @@ function noteSwipe() {
 }
 .group-thumbs {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 8px;
   margin-top: 10px;
 }
@@ -386,6 +373,10 @@ function noteSwipe() {
 }
 .shot-leave-to {
   opacity: 0;
+}
+
+.msg-link {
+  margin-top: 16px;
 }
 
 /* ---------- 分頁 ---------- */

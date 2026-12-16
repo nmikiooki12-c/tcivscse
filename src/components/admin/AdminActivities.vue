@@ -1,6 +1,6 @@
 <script setup>
 // 後台「活動紀錄」：科學會頁「活動紀錄」分頁的內容。
-// - 行事曆裡科學會自己的活動結束後會自動列進活動紀錄；這裡可以替它「補照片」，或新增行事曆上沒有的活動。
+// - 科學會頁的活動紀錄只列這裡新增的（2026-12-16 起行事曆上的活動不再自動列進去）。
 // - 只放照片（2026-12 起不再放影片）。以前上傳過影片的紀錄，編輯儲存時會把影片一起刪掉。
 // - 照片可以放好幾張（最多 30 張），點一張設成封面。照片存在 activities/{id}/photos/{photoId}（見 src/utils/imageDocs.js），
 //   封面另外裁成 16:9 小圖存在 photo 欄位，列表和科學會頁直接用。
@@ -14,9 +14,11 @@ import { formatFullDate, schoolYear } from '@/utils/date'
 import { toDateInput, fromDateInput } from '@/utils/dateInput'
 
 const notify = inject('notify')
-const { records, pendingEvents, loading } = useActivities()
+const { records, loading } = useActivities()
 
-const empty = () => ({ title: '', date: toDateInput(new Date()), note: '', photo: '' })
+const empty = () => ({ title: '', date: toDateInput(new Date()), note: '', photo: '', igUrl: '' })
+// IG 貼文連結：貼整個網址，存之前檢查是不是 instagram.com 的貼文（跟 firestore.rules 一樣）
+const IG_RE = /^https:\/\/(www\.)?instagram\.com\/(p|reel|reels|tv)\/[A-Za-z0-9_-]+\/?(\?.*)?$/
 const form = reactive(empty())
 const editingId = ref(null) // 正在編輯的活動紀錄；新增時是 null
 const oldVideo = ref(null) // 以前上傳過的影片（儲存或刪除時一起清掉）
@@ -49,15 +51,8 @@ function startNew() {
 }
 
 // 行事曆的活動：帶入名稱、日期、備註，存成一筆新的活動紀錄（同一天同名，網站上就改用這筆）
-function startFromEvent(e) {
-  reset({ title: e.title, date: toDateInput(e.start), note: e.note ?? '' })
-  editingId.value = null
-  oldVideo.value = null
-  open.value = true
-}
-
 function startEdit(a) {
-  reset({ title: a.title, date: toDateInput(a.start), note: a.note, photo: a.photo })
+  reset({ title: a.title, date: toDateInput(a.start), note: a.note, photo: a.photo, igUrl: a.igUrl || '' })
   editingId.value = a.id
   oldVideo.value = a.video
   open.value = true
@@ -106,6 +101,8 @@ async function submit() {
   const date = fromDateInput(form.date)
   if (!form.title.trim()) return (error.value = '請輸入活動名稱')
   if (!date) return (error.value = '請選擇日期')
+  form.igUrl = (form.igUrl || '').trim()
+  if (form.igUrl && !IG_RE.test(form.igUrl)) return (error.value = 'IG 連結要是貼文的網址，例如 https://www.instagram.com/p/…')
   busy.value = true
   error.value = ''
   const id = editingId.value ?? newActivityId()
@@ -157,8 +154,8 @@ async function remove() {
   <section aria-label="活動紀錄管理">
     <div class="sync-note">
       <p>
-        <strong>活動紀錄</strong>會列在科學會頁的「活動紀錄」分頁。行事曆裡科學會自己的活動，結束後會自動列進去；
-        想加照片或心得，按「補照片」。行事曆上沒有的活動，用「新增活動紀錄」。
+        <strong>活動紀錄</strong>會列在科學會頁的「活動紀錄」分頁，每場一頁、可以分享。
+        辦完活動用「新增活動紀錄」加進來，放照片、選封面。
       </p>
     </div>
 
@@ -186,20 +183,6 @@ async function remove() {
         </li>
       </ul>
 
-      <template v-if="pendingEvents.length">
-        <div class="section-head sub-head"><h3 class="section-title">行事曆上已結束的活動</h3></div>
-        <p class="hint">這些已經自動列在活動紀錄裡，只有名稱和日期。</p>
-        <ul class="admin-list">
-          <li v-for="e in pendingEvents" :key="e.id" class="admin-item">
-            <span class="dot dot--activity" aria-hidden="true"></span>
-            <div class="admin-main">
-              <p class="admin-title">{{ e.title }}</p>
-              <p class="admin-meta num"><span>{{ formatFullDate(e.start) }}</span><span v-if="e.note">{{ e.note }}</span></p>
-            </div>
-            <button class="btn btn--ghost btn--sm" @click="startFromEvent(e)">補照片</button>
-          </li>
-        </ul>
-      </template>
     </template>
 
     <EditorDialog :open="open" :title="editingId ? '編輯活動紀錄' : '新增活動紀錄'" :busy="busy" @close="open = false" @submit="submit">
@@ -215,6 +198,11 @@ async function remove() {
       <label class="field">
         <span class="field-label">說明（選填）</span>
         <textarea v-model="form.note" class="input textarea" maxlength="2000" rows="3" placeholder="地點、做了什麼、心得"></textarea>
+      </label>
+      <label class="field">
+        <span class="field-label">IG 貼文連結（選填）</span>
+        <input v-model="form.igUrl" type="url" inputmode="url" class="input" maxlength="300" placeholder="https://www.instagram.com/p/…" />
+        <span class="field-hint">活動頁會多一個「在 IG 看貼文」的按鈕</span>
       </label>
 
       <div class="field">
@@ -242,7 +230,7 @@ async function remove() {
           <button type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="form.photo = ''">移除</button>
         </div>
         <div>
-          <button
+          <button :aria-busy="photoBusy"
             type="button"
             class="btn btn--ghost btn--sm"
             :disabled="photoBusy || busy || photos.length >= MAX_PHOTOS"
@@ -261,7 +249,7 @@ async function remove() {
         <button v-if="editingId" type="button" class="btn btn--plain" :disabled="busy" @click="remove">刪除</button>
         <span class="spacer"></span>
         <button type="button" class="btn btn--plain" :disabled="busy" @click="open = false">取消</button>
-        <button type="submit" class="btn" :disabled="busy || photoBusy">{{ busy ? '儲存中…' : '儲存' }}</button>
+        <button :aria-busy="busy" type="submit" class="btn" :disabled="busy || photoBusy">{{ busy ? '儲存中…' : '儲存' }}</button>
       </template>
     </EditorDialog>
   </section>

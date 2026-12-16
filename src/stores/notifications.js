@@ -2,7 +2,9 @@
 // 一則通知只存一份文件，aud 是收件對象（'all'、'staff'、'role:officer'、'u:{uid}'…，見 firestore.rules），
 // 每個人只查寄給自己的；公告不另外存通知，直接用公告列表。
 // 已讀：登入的人記在 users/{uid}（notifReadAt＝全部已讀的時間、notifRead＝之後一則一則讀過的 id）；
-// 沒登入就記在這台裝置（localStorage）。
+// 沒登入的人沒有通知（鈴鐺不顯示數字，打開只有登入說明）。
+// 管理員另外看得到還沒處理的資安回報（securityReports 的 status == 'open'，規則本來就讓 admin 讀），
+// 學生送回報時不用替管理員寫通知。科幹也一樣看得到還沒處理的「想對科學會說的話」（councilMessages）。
 import { computed, effectScope, ref, watch } from 'vue'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db, isFirebaseReady } from '@/firebase'
@@ -14,9 +16,13 @@ const DAY = 86400000
 const LOCAL = 'cse-notif-read'
 const scope = effectScope(true)
 const sent = ref([]) // 後台發的通知
+const security = ref([]) // 管理員：還沒處理的資安回報
+const messages = ref([]) // 科幹：還沒處理的「想對科學會說的話」
 const local = ref(readLocal())
 let started = false
 let unsub = null
+let unsubSec = null
+let unsubMsg = null
 
 function readLocal() {
   try {
@@ -52,6 +58,31 @@ function mapSent(snap) {
   }
 }
 
+function mapSecurity(snap) {
+  const d = snap.data()
+  const where = typeof d.where === 'string' && d.where.trim() ? d.where.trim().slice(0, 30) : ''
+  return {
+    id: `s:${snap.id}`,
+    kind: 'security',
+    title: where ? `新的資安回報：${where}` : '新的資安回報',
+    body: String(d.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80),
+    link: '/admin?tab=security',
+    at: d.createdAt?.toDate?.() ?? new Date(0)
+  }
+}
+
+function mapMessage(snap) {
+  const d = snap.data()
+  return {
+    id: `m:${snap.id}`,
+    kind: 'message',
+    title: d.anon ? '有人對科學會留言' : `${String(d.name || '同學').slice(0, 20)} 對科學會留言`,
+    body: String(d.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80),
+    link: '/message',
+    at: d.createdAt?.toDate?.() ?? new Date(0)
+  }
+}
+
 function start() {
   if (started) return
   started = true
@@ -76,6 +107,43 @@ function start() {
       },
       { immediate: true }
     )
+    const { isAdmin, isOfficer } = useAuth()
+    watch(
+      () => (state.user && isOfficer.value ? state.user.uid : ''),
+      (uid) => {
+        unsubMsg?.()
+        unsubMsg = null
+        messages.value = []
+        if (!uid || !isFirebaseReady) return
+        unsubMsg = onSnapshot(
+          query(collection(db, 'councilMessages'), where('status', '==', 'open')),
+          (snap) => (messages.value = snap.docs.map(mapMessage)),
+          (err) => {
+            console.error(err)
+            messages.value = []
+          }
+        )
+      },
+      { immediate: true }
+    )
+    watch(
+      () => (state.user && isAdmin.value ? state.user.uid : ''),
+      (uid) => {
+        unsubSec?.()
+        unsubSec = null
+        security.value = []
+        if (!uid || !isFirebaseReady) return
+        unsubSec = onSnapshot(
+          query(collection(db, 'securityReports'), where('status', '==', 'open')),
+          (snap) => (security.value = snap.docs.map(mapSecurity)),
+          (err) => {
+            console.error(err)
+            security.value = []
+          }
+        )
+      },
+      { immediate: true }
+    )
   })
 }
 
@@ -85,6 +153,7 @@ export function useNotifications() {
   const { announcements } = useAnnouncements()
 
   const items = computed(() => {
+    if (!isSignedIn.value) return []
     const since = Date.now() - NOTIF_DAYS * DAY
     const fromNews = announcements.value.map((a) => ({
       id: `a:${a.id}`,
@@ -96,6 +165,7 @@ export function useNotifications() {
     }))
     return [...sent.value, ...fromNews]
       .filter((n) => n.at.getTime() >= since)
+      .concat(security.value, messages.value) // 還沒處理的資安回報和科學會留言不管多久以前都列著
       .sort((a, b) => b.at - a.at)
       .slice(0, 40)
   })

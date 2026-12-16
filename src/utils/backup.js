@@ -19,7 +19,7 @@ export const COLLECTION_LABELS = {
   settings: '網站設定',
   users: '權限'
 }
-const CONTENT_LABELS = { bell: '作息時間', links: '常用連結', freshman: '新生專區', building: '資訊大樓', intro: '科系簡介' }
+const CONTENT_LABELS = { bell: '作息時間', links: '常用連結', freshman: '新生專區', building: '資訊大樓', intro: '科系簡介', sig: '共學社群', awards: '競賽成績' }
 
 /** 讀出整個資料庫。onProgress(讀了幾份, 目前知道的總份數) */
 export async function collectBackup(onProgress = () => {}) {

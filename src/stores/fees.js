@@ -3,7 +3,7 @@
 //   kind（opening 上期結餘 / income 收入 / expense 支出）, amount（整數，元）, note（選填）
 //   updatedAt, updatedBy（最後是誰改的）
 // 帳本來源是科學會的 Google 試算表（用途、餘額、收入、支出、結算），後台可以整份貼上匯入。
-// 只有校內帳號讀得到，科幹以上才能寫（firestore.rules）。程式裡不放任何金額。
+// 只有資訊科的人讀得到（firestore.rules 的 isCseMember），科幹以上才能寫。程式裡不放任何金額。
 import { computed, effectScope, ref, watch } from 'vue'
 import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore'
 import { db, isFirebaseReady } from '@/firebase'
@@ -11,7 +11,7 @@ import { useAuth } from './auth'
 
 const scope = effectScope(true)
 const data = ref([])
-// 'guest'（沒登入，看不到）| 'loading' | 'ready' | 'error'
+// 'guest'（沒登入，看不到）| 'other'（登入了但不是資訊科）| 'loading' | 'ready' | 'error'
 const status = ref('loading')
 let started = false
 let unsub = null
@@ -32,16 +32,16 @@ function mapFee(snap) {
 }
 
 function start() {
-  const { state, isSchoolMember } = useAuth()
+  const { state, isSignedIn, isCseMember } = useAuth()
   watch(
-    () => (state.ready ? isSchoolMember.value : undefined),
-    (school) => {
-      if (school === undefined) return
+    () => (state.ready ? (isCseMember.value ? 'cse' : isSignedIn.value ? 'other' : 'guest') : undefined),
+    (who) => {
+      if (who === undefined) return
       unsub?.()
       unsub = null
       data.value = []
-      if (!isFirebaseReady || !school) {
-        status.value = isFirebaseReady ? 'guest' : 'ready'
+      if (!isFirebaseReady || who !== 'cse') {
+        status.value = isFirebaseReady ? who : 'ready'
         return
       }
       status.value = 'loading'

@@ -68,10 +68,10 @@
   --gutter: 20px;
   /* 動畫：時間和曲線全站共用 */
   --dur-1: 0.18s; /* 顏色、透明度這類小變化 */
-  --dur-2: 0.45s; /* 移動、底線長出來 */
-  --dur-3: 0.7s; /* 進場（短一點、距離小一點，捲動時比較舒服） */
+  --dur-2: 0.28s; /* 移動、底線長出來（介面動畫都在 0.3 秒內，按了馬上有反應） */
+  --dur-3: 0.5s; /* 進場（短一點、距離小一點，捲動時比較舒服） */
   --dur-page: 0.6s; /* 換頁 */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* 快速出發、慢慢停下，像真的有重量 */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* 快速出發、慢慢停下，像真的有重量 */
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-spring: cubic-bezier(0.3, 1.25, 0.5, 1); /* 只在導覽列指示器這種「被甩過去」的東西用，回彈很小 */
 
@@ -94,6 +94,31 @@
   :root {
     --gutter: 48px;
     --topnav-h: 72px;
+  }
+}
+/* 電腦版 1100px 以上：導覽列改到左邊（SideNav.vue），上方沒有導覽列，內容往右讓出側邊欄的寬度 */
+@media (min-width: 1100px) {
+  :root:not(.m-app) {
+    --side-w: 224px;
+    --topnav-h: 8px;
+  }
+  :root:not(.m-app) body {
+    padding-left: var(--side-w);
+  }
+  :root.side-mini:not(.m-app) {
+    --side-w: 68px;
+  }
+  /* 打開面板時捲軸會被鎖住，內容不要因為捲軸消失而往右跳 */
+  :root:not(.m-app) {
+    scrollbar-gutter: stable;
+  }
+  /* 有側邊欄就不需要報頭下面那條整排的橫線（那是上方導覽列時代的分隔），
+   * 標題直接接內容，和首頁一致 */
+  :root:not(.m-app) .hero {
+    border-bottom: 0;
+  }
+  :root:not(.m-app) .hero-inner {
+    padding-bottom: 8px;
   }
 }
 /* 觸控手機：底部有浮動導覽列 */
@@ -151,6 +176,12 @@ html,
 body {
   margin: 0;
   min-height: 100%;
+}
+
+/* 有自訂游標時（只有滑鼠電腦、非減少動態）藏掉系統游標，換成紫色點＋外圈 */
+html.has-cursor,
+html.has-cursor * {
+  cursor: none;
 }
 
 /* 像 App 一樣：捲到頂／底不會整頁回彈、不會連帶捲到後面的畫面 */
@@ -267,20 +298,13 @@ button {
 /* 小標：等寬字，前面一條短線 */
 .hero-eyebrow,
 .kicker {
+  /* 2026-12-16：小標改成一般字體、不拉字距、不加前面那條短線（等寬小字＋短線是很常見的「AI 版型」） */
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--ink-3);
-}
-.kicker::before {
-  content: '';
-  width: 24px;
-  height: 1px;
-  background: currentColor;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-2);
 }
 .dark .kicker {
   color: var(--on-hero-2);
@@ -867,6 +891,33 @@ a.entry:active {
   color: var(--bg);
 }
 
+.pill-seg {
+  display: inline-flex;
+  flex: none;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.pill-seg button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.16s var(--ease-out);
+}
+.pill-seg button:active {
+  transform: scale(0.97);
+}
+.pill-seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
 .segmented {
   display: flex;
   gap: 24px;
@@ -955,6 +1006,31 @@ a.entry:active {
   opacity: 0.4;
   cursor: not-allowed;
 }
+/* 按下去還在跑（aria-busy）：按鈕前面出現一個轉圈，按鈕不變淡，看得出是「在處理」不是「不能按」 */
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+.btn[aria-busy='true']:disabled {
+  opacity: 0.8;
+}
+.btn[aria-busy='true']::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.7s linear infinite, btn-spin-in 0.16s var(--ease-out);
+}
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes btn-spin-in {
+  from { opacity: 0; }
+}
+
 .btn--ghost {
   background: transparent;
   color: var(--brand);
@@ -1413,31 +1489,7 @@ body::after {
   color: #020602;
 }
 
-/* 彩蛋：連點 logo 轉一圈 */
-.egg-spin {
-  display: inline-block;
-  animation: egg-spin 0.9s var(--ease-out);
-}
-@keyframes egg-spin {
-  to {
-    transform: rotate(720deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .egg-spin {
-    animation: none;
-  }
-}
-
 /* ---------- 彩蛋特效（src/eggs/effects.js） ---------- */
-:root.egg-dizzy body { animation: egg-dizzy 1.4s var(--ease-out); }
-@keyframes egg-dizzy {
-  0%, 100% { transform: none; filter: none; }
-  15% { transform: rotate(-2.5deg) scale(1.02); filter: blur(1.5px); }
-  35% { transform: rotate(2deg) scale(0.99); filter: blur(2.5px); }
-  55% { transform: rotate(-1.2deg); filter: blur(1px); }
-  75% { transform: rotate(0.6deg); filter: blur(0.4px); }
-}
 :root.egg-glitch body { animation: egg-glitch 0.7s steps(1); }
 @keyframes egg-glitch {
   0%, 100% { transform: none; clip-path: none; filter: none; }
@@ -1711,4 +1763,20 @@ input[type='checkbox']:disabled {
 /* 底部（手機）／右邊（電腦）滑出來的面板開著時，後面的頁面不要跟著捲 */
 html.sheet-open {
   overflow: hidden;
+}
+
+/* 文字按鈕（面板底下的「略過」「上一步」「取消」）：以前每個元件自己寫，新手教學漏了就變成瀏覽器預設的方框，改成全站共用 */
+.linkish {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.linkish:hover:not(:disabled) {
+  color: var(--ink);
 }

@@ -1,0 +1,499 @@
+/*
+ * 手機版（App 風格）—— 2026-12-15 定案的設計稿「科網 App 風格新設計稿」
+ *   只在 <html class="m-app"> 時生效：900px 以下的觸控裝置（src/utils/mobileApp.js）。電腦版完全不受影響。
+ *   預覽網址可以在網址加 ?app=1，在電腦上看手機版。
+ *
+ * 規則（跟設計稿一樣）：
+ *   - 淺灰底（--bg），內容放在白色圓角的區塊裡（--surface），大面積只用黑白
+ *   - 紫色只當點綴：小圓點、進度條、目前所在、連結的小字。主要按鈕改成黑色膠囊
+ *   - icon 不放底色，只有線條（2026-12-16 改）；卡片裡面不再放灰色小格，改用細線分隔，最多兩層（頁面 → 白色卡片）
+ *   - 考試紅、活動綠、放假橘只在小圓點和小標
+ *   - 上方：左邊頭像（我的帳號選單）、中間頁名、右邊通知鈴鐺；底部：深色導覽列，中間是 logo 首頁鍵
+ *   - 動畫沿用原本的（換頁、標題解碼、往上浮進場、icon 畫出來）
+ * 顏色一樣只用變數；這裡只在 .m-app 底下重新指定幾個變數的值。
+ */
+:root.m-app {
+  --bg: #f1f1f4;
+  --surface: #ffffff;
+  --surface-2: #f3f3f6;
+  --ink: #18161f;
+  --ink-2: #6b6676;
+  --ink-3: #8f8a9c;
+  --line: #ececf0;
+  --line-strong: #dedde4;
+  --card-radius: 28px;
+  --card-pad: 18px;
+  --tile: #f3f3f6; /* icon 方塊、灰色膠囊 */
+  --track: #ececf0; /* 進度條的底 */
+  --gutter: 16px;
+  --topnav-h: 64px;
+  --nav-space: calc(84px + env(safe-area-inset-bottom));
+}
+/* 還沒加到主畫面的提示列（InstallBar.vue）多佔 88px */
+html.m-app.has-install-bar {
+  --nav-space: calc(172px + env(safe-area-inset-bottom));
+}
+:root.m-app[data-theme='dark'] {
+  --bg: #0f0f12;
+  --surface: #1a1a1f;
+  --surface-2: #24242a;
+  --ink: #ececee;
+  --ink-2: #a7a7ae;
+  --ink-3: #76767e;
+  --line: rgb(255 255 255 / 0.07);
+  --line-strong: rgb(255 255 255 / 0.14);
+  --tile: #26262c;
+  --track: #2a2a31;
+}
+
+:root.m-app body {
+  background: var(--bg);
+}
+
+/* ---------- 上方：頭像（左）、頁名（中）、鈴鐺（右） ---------- */
+:root.m-app .site-header {
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none; /* 透明的地方點得到底下的內容，只有兩顆按鈕能點 */
+  transition: background var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+:root.m-app .site-header.is-scrolled {
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  backdrop-filter: saturate(1.4) blur(12px);
+  box-shadow: 0 1px 0 var(--line);
+}
+:root.m-app .site-header .inner {
+  height: var(--topnav-h);
+  padding: 0 16px;
+  gap: 10px;
+}
+:root.m-app .site-header :is(.brand, .desktop-only) {
+  display: none;
+}
+/* 解題系統：鈴鐺左邊一顆白色膠囊「OJ ↗」，哪一頁都能直接去 */
+:root.m-app .site-header .oj {
+  order: 1;
+  pointer-events: auto;
+  height: 44px;
+  margin-left: auto;
+  padding: 0 8px;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 700;
+}
+:root.m-app .site-header .oj .oj-full {
+  display: none;
+}
+:root.m-app .site-header .oj .oj-short {
+  display: inline;
+}
+:root.m-app .site-header .oj + .bell-btn {
+  margin-left: 2px;
+}
+:root.m-app .site-header :is(.avatar-btn, .bell-btn) {
+  pointer-events: auto;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+:root.m-app .site-header .avatar-btn {
+  order: -1;
+  margin-right: auto;
+}
+:root.m-app .site-header .bell-btn {
+  order: 2;
+  margin-left: auto;
+}
+/* 搜尋只在電腦版（手機版的報頭沒有位置，也有底部導覽） */
+:root.m-app .site-header .search-btn {
+  display: none;
+}
+
+/* ---------- 每頁的報頭：頁名夾在頭像和鈴鐺中間 ---------- */
+:root.m-app .hero {
+  background: transparent;
+  border-bottom: 0;
+}
+:root.m-app .hero-inner {
+  padding: calc(env(safe-area-inset-top) + 9px) 16px 6px;
+}
+:root.m-app .hero-inner > :first-child {
+  min-height: 46px;
+  margin: 0 124px 0 58px; /* 左邊頭像、右邊 OJ＋鈴鐺 */
+}
+:root.m-app .hero-inner > .hero-title:first-child {
+  display: flex;
+  align-items: center;
+}
+:root.m-app .hero-inner > .hero-top:first-child {
+  margin-bottom: 10px;
+}
+:root.m-app .hero-title {
+  font-size: 1.625rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+:root.m-app .hero-inner > .hero-top:first-child + .hero-title {
+  font-size: 1.5rem;
+  padding: 0 4px;
+}
+:root.m-app .hero-lead {
+  margin-top: 6px;
+  padding: 0 4px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+:root.m-app .hero-btn {
+  height: 40px;
+  padding: 0 14px 0 8px;
+  border: 0;
+  background: var(--surface);
+}
+:root.m-app .hero-chips {
+  gap: 8px;
+}
+:root.m-app .hero-chip {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+}
+:root.m-app .hero-chip:first-child {
+  padding-left: 12px;
+}
+
+/* ---------- 內容：白色圓角區塊 ---------- */
+:root.m-app .sheet {
+  padding: 12px 16px 32px;
+  min-height: 0;
+}
+:root.m-app .sheet > .section,
+:root.m-app .sheet > section:not(.section) > .section-head:first-child {
+  margin-top: 16px;
+}
+:root.m-app .section {
+  margin-top: 16px;
+  padding: var(--card-pad);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+:root.m-app .section .section {
+  padding: 0;
+  margin-top: 20px;
+  border-radius: 0;
+  background: transparent;
+}
+:root.m-app .section-head {
+  padding-top: 0;
+  margin-bottom: 6px;
+  align-items: center;
+}
+:root.m-app .section-head::before {
+  content: none;
+}
+:root.m-app .section-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+:root.m-app .section-link {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+:root.m-app .head-note,
+:root.m-app .muted {
+  color: var(--ink-2);
+}
+
+/* 首頁那種一整段的區塊：裡面的 container 變成白色圓角卡片 */
+:root.m-app .band {
+  padding: 8px 0;
+  background: transparent;
+}
+:root.m-app .band > .container {
+  margin: 0 16px;
+  padding: 20px var(--card-pad);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+:root.m-app .band-head {
+  margin-bottom: 14px;
+  align-items: center;
+}
+:root.m-app .kicker {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+:root.m-app .kicker::before {
+  content: none;
+}
+:root.m-app .display {
+  margin-top: 6px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+:root.m-app .display br {
+  display: none;
+}
+:root.m-app .display-lead {
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+
+/* 條列：細線改成更淡的灰，左右不貼邊 */
+:root.m-app .entries > li {
+  border-bottom-color: var(--line);
+}
+:root.m-app .entries > li:last-child {
+  border-bottom: 0;
+}
+:root.m-app .entries--ruled {
+  border-top: 0;
+}
+:root.m-app .entry {
+  padding: 14px 0;
+}
+:root.m-app .empty {
+  color: var(--ink-2);
+}
+
+/* ---------- 按鈕：主要按鈕黑色膠囊，次要淺灰 ---------- */
+:root.m-app .btn {
+  min-height: 44px;
+  padding: 10px 20px;
+  background: var(--ink);
+  color: var(--bg);
+}
+:root.m-app[data-theme='dark'] .btn {
+  color: #111114;
+}
+:root.m-app .btn:hover:not(:disabled) {
+  background: var(--ink);
+}
+:root.m-app .btn--plain,
+:root.m-app .btn--ghost {
+  background: var(--tile);
+  color: var(--ink);
+  border: 0;
+}
+:root.m-app .btn--plain:hover:not(:disabled),
+:root.m-app .btn--ghost:hover:not(:disabled) {
+  background: var(--tile);
+}
+/* 黑底：上面那條把按鈕字改成深色是給白色主要按鈕用的，次要按鈕要換回淺色字，不然看不到 */
+:root.m-app[data-theme='dark'] :is(.btn--plain, .btn--ghost) {
+  color: var(--ink);
+}
+:root.m-app .btn--sm {
+  min-height: 36px;
+  padding: 6px 14px;
+}
+
+/* ---------- 篩選、分頁 ---------- */
+:root.m-app .chips {
+  gap: 8px;
+}
+:root.m-app .chip {
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+:root.m-app .chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+}
+/* 分頁：一條白色膠囊，選到的那格變黑 */
+:root.m-app .segmented {
+  gap: 0;
+  padding: 5px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+}
+:root.m-app .segmented button {
+  flex: 1 0 auto;
+  height: 40px;
+  padding: 0 16px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+:root.m-app .segmented button[aria-selected='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  border: 0;
+}
+:root.m-app .section .segmented,
+:root.m-app .band .segmented {
+  background: var(--tile);
+}
+:root.m-app .seg {
+  border: 0;
+  background: var(--tile);
+}
+:root.m-app .seg button[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+/* ---------- 輸入框 ---------- */
+:root.m-app .input,
+:root.m-app input[type='search'],
+:root.m-app select.input,
+:root.m-app textarea.input {
+  border-radius: 16px;
+}
+
+/* ---------- 頁尾：深色，上面圓角接住內容 ---------- */
+:root.m-app .site-footer {
+  margin-top: 24px;
+  border-radius: 30px 30px 0 0;
+}
+
+/* 跳出來的面板：手機從底部升起，上面圓角大一點 */
+:root.m-app .sheet-panel {
+  border-radius: 28px 28px 0 0;
+}
+
+/* ---------- 行事曆：月曆、選到的那天、清單都是白色卡片 ---------- */
+:root.m-app .cal-layout,
+:root.m-app .list-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+:root.m-app :is(.month, .day-panel, .list-groups > section) {
+  margin: 0;
+  padding: 16px 14px 14px;
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+:root.m-app :is(.day-panel, .list-groups > section) {
+  padding: 16px 18px 6px;
+}
+:root.m-app .month-head .icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+/* ---------- 公告內文、幹部介紹：白色卡片 ---------- */
+:root.m-app .article,
+:root.m-app .profile {
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  padding: 20px var(--card-pad);
+}
+
+/* ---------- 公告列表：每則一張白色卡片 ---------- */
+:root.m-app .news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 0;
+}
+:root.m-app .news-list > li {
+  padding: 2px 18px;
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+
+/* ---------- 共學社群：「可以用了」的模組、即將推出 ---------- */
+:root.m-app .live,
+:root.m-app .soon-list {
+  margin: 0 0 12px;
+  padding: 20px var(--card-pad);
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+:root.m-app .soon-list {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* ---------- 科學會：團體照圓角 ---------- */
+:root.m-app .group-frame {
+  border-radius: var(--card-radius);
+  overflow: hidden;
+}
+
+/* ---------- 從底部升起的表單（第一次登入、選老師、倒數設定…，src/components/AppSheet.vue）：跟頭像選單同一種白色卡片 ---------- */
+:root.m-app .sheet-panel {
+  border-top: 0;
+  border-radius: 30px 30px 0 0;
+  max-height: 88svh;
+  box-shadow: 0 -20px 50px -28px rgb(0 0 0 / 0.4);
+}
+:root.m-app .sheet-panel::before {
+  content: '';
+  align-self: center;
+  flex: none;
+  width: 40px;
+  height: 5px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: var(--line-strong);
+}
+:root.m-app .sheet-head {
+  padding: 12px 0 10px;
+  border-bottom: 0;
+}
+:root.m-app .sheet-close {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  background: transparent;
+  color: var(--ink);
+}
+:root.m-app .sheet-foot {
+  border-top: 0;
+  justify-content: center;
+  gap: 4px 18px;
+}
+/* 主要按鈕拉滿整行、放最上面，次要的文字按鈕排在下面 */
+:root.m-app .sheet-foot > .btn {
+  order: -1;
+  flex: 1 1 100%;
+  min-height: 52px;
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+:root.m-app .sheet-foot > .spacer {
+  display: none;
+}
+:root.m-app .sheet-foot > .linkish {
+  min-height: 40px;
+}
+
+/* 2026-12-16：手機版字整體小一號（rem 都跟著縮），比較不擠、比較像 App。
+   輸入框維持 16px 以上，iPhone 點進去才不會自動放大畫面。 */
+:root.m-app {
+  font-size: 15px;
+}
+:root.m-app :is(input, select, textarea) {
+  font-size: max(16px, 1em) !important;
+}

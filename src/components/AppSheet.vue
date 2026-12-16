@@ -9,7 +9,13 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, required: true },
   kicker: { type: String, default: '' },
-  busy: { type: Boolean, default: false }
+  busy: { type: Boolean, default: false },
+  // 手機上固定高度：內容換了（例如通知清單換成一則全文）面板也不會忽高忽低
+  fixed: { type: Boolean, default: false },
+  // 一定要看完才能關（新手教學第一次）：沒有關閉鈕，按外面或 Esc 都不會關
+  locked: { type: Boolean, default: false },
+  // 從電腦版側邊欄打開的（通知）：在側邊欄旁邊滑出來，側邊欄留著看得到
+  side: { type: Boolean, default: false }
 })
 const emit = defineEmits(['close', 'submit'])
 
@@ -17,7 +23,7 @@ const panel = ref(null)
 let lastFocus = null
 
 function close() {
-  if (!props.busy) emit('close')
+  if (!props.busy && !props.locked) emit('close')
 }
 function onKey(e) {
   if (e.key === 'Escape') close()
@@ -48,10 +54,11 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <Transition name="sheet">
-      <div v-if="open" class="sheet-layer" @click.self="close">
+      <div v-if="open" class="sheet-layer" :class="{ 'from-side': side }" @click.self="close">
         <form
           ref="panel"
           class="sheet-panel"
+          :class="{ 'is-fixed': fixed }"
           role="dialog"
           aria-modal="true"
           :aria-label="title"
@@ -63,7 +70,7 @@ onBeforeUnmount(() => {
               <p v-if="kicker" class="kicker">{{ kicker }}</p>
               <h2 class="sheet-title">{{ title }}</h2>
             </div>
-            <button type="button" class="sheet-close" aria-label="關閉" :disabled="busy" @click="close">
+            <button v-if="!locked" type="button" class="sheet-close" aria-label="關閉" :disabled="busy" @click="close">
               <AppIcon name="close" :size="20" />
             </button>
           </header>
@@ -104,6 +111,9 @@ onBeforeUnmount(() => {
     max-height: 90svh;
     border-top: 3px solid var(--ink);
     box-shadow: 0 -24px 60px -30px rgb(0 0 0 / 0.45);
+  }
+  .sheet-panel.is-fixed {
+    height: 78svh;
   }
 }
 /* 電腦：從右邊滑出來，跟頭像選單同一個位置 */
@@ -222,6 +232,24 @@ onBeforeUnmount(() => {
   .sheet-enter-from .sheet-panel,
   .sheet-leave-to .sheet-panel {
     transform: translateX(100%);
+  }
+}
+/* 電腦版有側邊欄時，所有面板都從側邊欄旁邊出來（不再從右邊）：遮罩只蓋內容那一側，面板貼著側邊欄右邊、從它後面滑出來 */
+@media (min-width: 1100px) {
+  :root:not(.m-app) .sheet-layer {
+    left: var(--side-w);
+    top: var(--beta-h, 0px);
+    overflow: hidden;
+    background: rgb(0 0 0 / 0.18);
+  }
+  :root:not(.m-app) .sheet-panel {
+    inset: 0 auto 0 0;
+    width: min(400px, 92vw);
+    box-shadow: 1px 0 0 var(--line), 24px 0 50px -30px rgb(0 0 0 / 0.4);
+  }
+  :root:not(.m-app) .sheet-enter-from .sheet-panel,
+  :root:not(.m-app) .sheet-leave-to .sheet-panel {
+    transform: translateX(-100%);
   }
 }
 @media (prefers-reduced-motion: reduce) {

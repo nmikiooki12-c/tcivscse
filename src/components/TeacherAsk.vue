@@ -98,7 +98,7 @@ function close() {
     <template #actions>
       <button type="button" class="linkish" :disabled="busy" @click="save('none')">我不是老師</button>
       <span class="spacer"></span>
-      <button type="submit" class="btn" :disabled="busy || !picked">{{ busy ? '儲存中…' : pickedInfo ? `我是${pickedInfo.name}老師` : '確定' }}</button>
+      <button :aria-busy="busy" type="submit" class="btn" :disabled="busy || !picked">{{ busy ? '儲存中…' : pickedInfo ? `我是${pickedInfo.name}老師` : '確定' }}</button>
     </template>
   </AppSheet>
 </template>

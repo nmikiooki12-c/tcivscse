@@ -4,12 +4,13 @@
 // 從左邊滑出來，點外面、按 Esc、換頁都會關。
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useAuth, signOut } from '@/stores/auth'
+import { useAuth } from '@/stores/auth'
+import { askLogout } from '@/stores/authFx'
 import { classOfUser } from '@/utils/studentClass'
 import UserAvatar from '@/components/UserAvatar.vue'
 import AppIcon from '@/components/AppIcon.vue'
 
-const props = defineProps({ open: Boolean })
+const props = defineProps({ open: Boolean, side: Boolean }) // side：從電腦版側邊欄打開，貼著側邊欄滑出來
 const emit = defineEmits(['close'])
 
 const route = useRoute()
@@ -29,13 +30,27 @@ const subtitle = computed(() => {
 const pages = [
   { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽' },
   { to: '/fees', label: '科費收支', desc: '收了多少、花在哪' },
-  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、升學' },
+  { to: '/message', label: '想對科學會說的話', desc: '建議、想辦的事，科幹會收到' },
+  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、證照' },
   { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事' },
   { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師' },
   { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站' }
 ]
 
+const mainPages = [
+  { to: '/', label: '首頁' },
+  { to: '/calendar', label: '行事曆' },
+  { to: '/news', label: '公告' },
+  { to: '/council', label: '科學會' },
+  { to: '/sig', label: '共學社群' }
+]
+
 const panel = ref(null)
+// 新手教學：關掉選單、打開教學（src/components/TourGuide.vue 聽這個事件）
+function openTour() {
+  emit('close')
+  window.dispatchEvent(new Event('cse-tour-open'))
+}
 function onKey(e) {
   if (e.key === 'Escape') emit('close')
 }
@@ -59,17 +74,18 @@ onBeforeUnmount(() => {
   document.documentElement.classList.remove('menu-open')
 })
 
-async function logout() {
+function logout() {
   emit('close')
-  await signOut()
+  askLogout()
 }
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="menu">
-      <div v-if="open" class="menu-layer" @click.self="emit('close')">
+      <div v-if="open" class="menu-layer" :class="{ 'from-side': side }" @click.self="emit('close')">
         <nav ref="panel" class="menu" role="dialog" aria-modal="true" aria-label="帳號和其他頁面">
+          <span class="grab" aria-hidden="true"></span>
           <!-- 自己 -->
           <div class="me">
             <UserAvatar
@@ -97,6 +113,7 @@ async function logout() {
           <ul v-if="isSignedIn" class="group" aria-label="帳號">
             <li>
               <RouterLink to="/login" class="row">
+                <span class="row-ico"><AppIcon name="user" :size="20" /></span>
                 <span class="row-label">我的帳號</span>
                 <span class="row-desc">換頭像、班級、身分</span>
                 <AppIcon name="chevron-right" :size="18" class="row-go" />
@@ -104,15 +121,35 @@ async function logout() {
             </li>
             <li v-if="isOfficer">
               <RouterLink to="/admin" class="row">
+                <span class="row-ico"><AppIcon name="shield" :size="20" /></span>
                 <span class="row-label">後台</span>
                 <span class="row-desc">編輯網站內容</span>
                 <AppIcon name="chevron-right" :size="18" class="row-go" />
               </RouterLink>
             </li>
             <li>
+              <button type="button" class="row row--plain" @click="openTour">
+                <span class="row-ico"><AppIcon name="sparkle" :size="20" /></span>
+                <span class="row-label">新手教學</span>
+                <span class="row-desc">再看一次怎麼用</span>
+              </button>
+            </li>
+            <li>
               <button type="button" class="row row--plain" @click="logout">
+                <span class="row-ico"><AppIcon name="logout" :size="20" /></span>
                 <span class="row-label">登出</span>
               </button>
+            </li>
+          </ul>
+
+          <!-- 視窗很窄（電腦、不是手機版）時，上面的導覽列收起來，主要頁面放這裡 -->
+          <p class="group-title narrow-only">網站</p>
+          <ul class="group narrow-only" aria-label="網站">
+            <li v-for="p in mainPages" :key="p.to">
+              <RouterLink :to="p.to" class="row row--noico">
+                <span class="row-label">{{ p.label }}</span>
+                <AppIcon name="chevron-right" :size="18" class="row-go" />
+              </RouterLink>
             </li>
           </ul>
 
@@ -120,7 +157,7 @@ async function logout() {
           <p class="group-title">資訊科</p>
           <ul class="group" aria-label="資訊科">
             <li v-for="p in pages" :key="p.to">
-              <RouterLink :to="p.to" class="row">
+              <RouterLink :to="p.to" class="row row--noico">
                 <span class="row-label">{{ p.label }}</span>
                 <span class="row-desc">{{ p.desc }}</span>
                 <AppIcon name="chevron-right" :size="18" class="row-go" />
@@ -199,6 +236,14 @@ async function logout() {
   margin-top: 16px;
 }
 
+.narrow-only {
+  display: none;
+}
+@media (max-width: 639.98px) {
+  html:not(.m-app) .narrow-only {
+    display: block;
+  }
+}
 .group-title {
   margin: 28px 0 0;
   padding-bottom: 8px;
@@ -272,6 +317,22 @@ async function logout() {
 .menu-leave-to .menu {
   transform: translateX(100%);
 }
+@media (min-width: 1100px) {
+  :root:not(.m-app) .menu-layer {
+    left: var(--side-w);
+    top: var(--beta-h, 0px);
+    overflow: hidden;
+    background: rgb(0 0 0 / 0.18);
+  }
+  :root:not(.m-app) .menu {
+    inset: 0 auto 0 0;
+    box-shadow: 1px 0 0 var(--line), 24px 0 50px -30px rgb(0 0 0 / 0.4);
+  }
+  :root:not(.m-app) .menu-enter-from .menu,
+  :root:not(.m-app) .menu-leave-to .menu {
+    transform: translateX(-100%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .menu-enter-active,
   .menu-leave-active,
@@ -279,5 +340,100 @@ async function logout() {
   .menu-leave-active .menu {
     transition: none;
   }
+}
+
+.row-ico,
+.grab {
+  display: none;
+}
+
+/* ---------- 手機版（App 風格，html.m-app）：從底部升起的面板，自己、帳號、資訊科各是一張白卡 ---------- */
+.m-app .menu-layer {
+  background: rgba(10, 10, 14, 0.42);
+}
+.m-app .menu {
+  inset: auto 0 0 0;
+  width: auto;
+  max-height: 88svh;
+  padding: 8px 14px calc(env(safe-area-inset-bottom) + 18px);
+  border-radius: 30px 30px 0 0;
+  background: var(--bg);
+  box-shadow: 0 -20px 50px -30px rgba(0, 0, 0, 0.5);
+}
+.m-app .grab {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: 2px auto 12px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+.m-app .me {
+  padding: 16px;
+  border: 0;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+.m-app .close {
+  align-self: center;
+  margin: 0;
+  background: var(--tile);
+}
+.m-app .login-btn {
+  margin-top: 12px;
+  min-height: 52px;
+}
+.m-app .group-title {
+  margin: 18px 6px 8px;
+  padding: 0;
+  border: 0;
+  font-size: 0.75rem;
+}
+.m-app .group {
+  margin-top: 12px;
+  padding: 4px 14px;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+.m-app .group-title + .group {
+  margin-top: 0;
+}
+.m-app .group li + li .row {
+  border-top: 1px solid var(--line);
+}
+.m-app .row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'ico label go' 'ico desc go';
+  column-gap: 14px;
+  min-height: 64px;
+  padding: 10px 0;
+  border-bottom: 0;
+}
+.m-app .row-ico {
+  grid-area: ico;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 42px;
+  color: var(--ink);
+}
+/* 2026-12-15：圖示不要底色方塊，只留線條（頭像除外）；「資訊科」那張卡的項目不放圖示 */
+.m-app .row--noico {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'label go' 'desc go';
+}
+.m-app .row--plain {
+  grid-template-areas: 'ico label go';
+  min-height: 56px;
+}
+.m-app .row--plain .row-label {
+  color: var(--ink-2);
+}
+.m-app .row:active {
+  opacity: 0.6;
+}
+.m-app .menu-enter-from .menu,
+.m-app .menu-leave-to .menu {
+  transform: translateY(100%);
 }
 </style>

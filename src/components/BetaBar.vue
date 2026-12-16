@@ -131,7 +131,7 @@ async function submit() {
       <p class="field-hint">發現資安漏洞（看得到或改得到不該碰的資料）請不要寫在這裡，改用<RouterLink :to="{ path: '/security', query: { from: route.fullPath } }" class="sec-link" @click="close">資安回報</RouterLink>，只有管理員看得到。</p>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
       <div class="report-actions">
-        <button class="btn" :disabled="sending || shotBusy || !text.trim()">{{ sending ? '送出中…' : '送出' }}</button>
+        <button :aria-busy="sending" class="btn" :disabled="sending || shotBusy || !text.trim()">{{ sending ? '送出中…' : '送出' }}</button>
         <button class="btn btn--plain" type="button" @click="close">取消</button>
       </div>
     </form>
@@ -200,6 +200,9 @@ async function submit() {
 }
 :global(html.has-beta-bar body) {
   padding-top: var(--beta-h);
+}
+:global(html.has-beta-bar .side-nav) {
+  top: var(--beta-h);
 }
 :global(html.has-beta-bar .site-header) {
   top: calc(var(--beta-h) + env(safe-area-inset-top));

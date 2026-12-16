@@ -10,7 +10,7 @@ import {
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from 'firebase/firestore'
 import { auth, db, isFirebaseReady, useEmulator } from '@/firebase'
 import { SCHOOL_DOMAIN, isSchoolEmail } from '@/constants/school'
-import { isStaffEmail } from '@/utils/studentClass'
+import { isStaffEmail, isCseStudentEmail } from '@/utils/studentClass'
 import { betaBlock } from '@/utils/betaAccess'
 import { BETA } from '@/constants/beta'
 import { TERMS_VERSION } from '@/constants/terms'
@@ -23,14 +23,17 @@ const state = reactive({
   photo: '', // 自己換的頭像（users/{uid}.photo，data:image）；沒換就用 Google 頭像
   classCode: '', // 自己選的班級（users/{uid}.classCode）；空的就從帳號看
   teacher: '', // 老師帳號第一次登入時選的「我是哪位老師」（users/{uid}.teacher）；'none' = 不是老師；空的 = 還沒選
+  termsUpdate: false, // 已經有帳號，但同意的是舊版條款：TermsAsk.vue 會請他重新同意
   needsTerms: false, // 新帳號：還沒同意使用條款、還沒建立 users 文件（src/components/TermsAsk.vue 會問）
   notifReadAt: null, // 通知「全部已讀」的時間（users/{uid}.notifReadAt）；這之前的都算讀過
   notifRead: [], // 之後一則一則讀過的通知 id（'n:通知 id'、'a:公告 id'），見 src/stores/notifications.js
   createdAt: null, // 帳號建立時間：沒按過已讀的人，從這之前一週開始算未讀
+  tourDone: 0, // 看完的新手教學版本（users/{uid}.tourDone），比 TOUR_VERSION 小就要看，見 src/components/TourGuide.vue
   prefs: null, // 自己的設定（users/{uid}.prefs：首頁倒數、首頁要顯示哪些區塊），見 src/stores/prefs.js
   access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'banned' 會被登出
   blocked: readBlocked(), // 被擋下來的帳號：{ reason: 'banned' | 'other' | 'late', email }，App.vue 顯示說明頁
   ready: false, // 第一次確認登入狀態完成
+  justSignedIn: 0, // 自己按登入成功的時間：登入過場（src/components/AuthTransition.vue）只在這時候播
   busy: false,
   error: ''
 })
@@ -122,12 +125,18 @@ function markReady() {
 async function ensureUserDoc(user) {
   const snap = await getDoc(doc(db, 'users', user.uid))
   state.needsTerms = !snap.exists()
+  state.termsUpdate = snap.exists() && snap.data()?.termsVersion !== TERMS_VERSION
 }
 
 /** 同意使用條款並建立帳號：role 固定是 student，記下同意的條款版本和時間（規則也會檢查） */
 export async function acceptTerms() {
   const user = auth.currentUser
   if (!isFirebaseReady || !user) return
+  if (state.termsUpdate) {
+    await updateDoc(doc(db, 'users', user.uid), { termsVersion: TERMS_VERSION, termsAt: serverTimestamp() })
+    state.termsUpdate = false
+    return
+  }
   await setDoc(doc(db, 'users', user.uid), {
     email: user.email,
     displayName: user.displayName || user.email,
@@ -154,6 +163,12 @@ function watchRole(uid) {
         state.notifReadAt = d.notifReadAt?.toDate?.() ?? null
         state.notifRead = Array.isArray(d.notifRead) ? d.notifRead.filter((x) => typeof x === 'string') : []
         state.createdAt = d.createdAt?.toDate?.() ?? null
+        state.tourDone = Number.isInteger(d.tourDone) ? d.tourDone : 0
+        // Google 頭貼網址記在自己的 users 文件（後台的人員清單才看得到大家的頭貼）；變了才寫
+        const gp = state.user?.googlePhoto
+        if (snap.exists() && gp && gp.length <= 600 && /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(gp) && d.googlePhoto !== gp) {
+          updateDoc(doc(db, 'users', uid), { googlePhoto: gp }).catch(() => {})
+        }
         if (state.user) state.user.displayName = (typeof d.displayName === 'string' && d.displayName.trim()) || state.user.googleName
         // 老師格式的帳號選了「不是老師」，或科幹被改回學生：內測期間登出
         const block = state.user && betaBlock(state.user.email, d, state.access)
@@ -207,6 +222,7 @@ export function initAuth() {
       state.notifReadAt = null
       state.notifRead = []
       state.createdAt = null
+      state.tourDone = 0
       state.needsTerms = false
       state.access = ''
       markReady()
@@ -282,6 +298,7 @@ export async function signIn() {
       return
     }
     await signInWithPopup(auth, provider)
+    state.justSignedIn = Date.now() // 給登入過場（AuthTransition）用：這次是自己按登入的
   } catch (err) {
     if (err.code === 'auth/popup-blocked') {
       state.error = '登入視窗被瀏覽器擋住了，請允許彈出視窗後再試一次。'
@@ -343,6 +360,14 @@ export async function markAllNotifRead() {
   await updateDoc(doc(db, 'users', state.user.uid), { notifReadAt: serverTimestamp(), notifRead: [] })
 }
 
+/** 新手教學看完了（記版本，換裝置也不用再看） */
+export async function markTourDone(version) {
+  if (!state.user) return
+  state.tourDone = version
+  if (!isFirebaseReady || state.user.uid === 'demo-student') return
+  await updateDoc(doc(db, 'users', state.user.uid), { tourDone: version }).catch((e) => console.error(e))
+}
+
 /** 'none' = 不要頭像（顯示空的頭像圖示，也不用 Google 頭像） */
 export async function setMyPhoto(dataUrl) {
   if (!isFirebaseReady || !state.user) return
@@ -366,6 +391,14 @@ export function useAuth() {
     isStaff: computed(() => !!state.user && isStaffEmail(state.user.email)),
     /** 選好了是哪位老師（'none' 和空的都不算） */
     teacherName: computed(() => (state.user && isStaffEmail(state.user.email) && state.teacher && state.teacher !== 'none' ? state.teacher : '')),
+    /** 資訊科的人：資訊科學生、科幹以上、選了是哪位老師的老師帳號（跟 firestore.rules 的 isCseMember 一樣，用在科費收支） */
+    isCseMember: computed(
+      () =>
+        !!state.user &&
+        (isCseStudentEmail(state.user.email) ||
+          hasRole('officer') ||
+          (isStaffEmail(state.user.email) && !!state.teacher && state.teacher !== 'none'))
+    ),
     isOfficer: computed(() => hasRole('officer')),
     isAdmin: computed(() => hasRole('admin'))
   }

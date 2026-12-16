@@ -157,7 +157,7 @@ async function restore() {
         <span class="field-label">再輸入一次</span>
         <input v-model="pw2" class="input" type="password" autocomplete="new-password" :disabled="making" />
       </label>
-      <button class="btn" :disabled="making || !pw1 || !pw2">{{ making ? progress || '處理中…' : '下載備份' }}</button>
+      <button :aria-busy="making" class="btn" :disabled="making || !pw1 || !pw2">{{ making ? progress || '處理中…' : '下載備份' }}</button>
     </form>
     <p v-if="madeError" class="form-error" role="alert">{{ madeError }}</p>
     <p v-if="lastSize !== null" class="muted usage num">
@@ -182,7 +182,7 @@ async function restore() {
         <span class="field-label">備份密碼</span>
         <input v-model="pw" class="input" type="password" autocomplete="off" :disabled="opening || restoring" @keydown.enter.prevent="open" />
       </label>
-      <button type="button" class="btn" :disabled="!fileText || !pw || opening || restoring" @click="open">
+      <button :aria-busy="opening" type="button" class="btn" :disabled="!fileText || !pw || opening || restoring" @click="open">
         {{ opening ? '打開中…' : '打開' }}
       </button>
     </div>
@@ -211,7 +211,7 @@ async function restore() {
           </ul>
         </div>
         <div class="restore-bar">
-          <button type="button" class="btn" :disabled="!picked.size || restoring" @click="restore">
+          <button :aria-busy="restoring" type="button" class="btn" :disabled="!picked.size || restoring" @click="restore">
             {{ restoring ? '還原中…' : `還原勾選的 ${picked.size} 筆` }}
           </button>
           <span class="muted">「現在沒有了」的預設勾選；「內容不一樣」的要自己勾，還原會蓋掉之後的修改。</span>

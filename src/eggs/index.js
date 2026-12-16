@@ -1,4 +1,4 @@
-// 全站彩蛋：清單、解鎖紀錄、全站共用的觸發（Konami、F12 主控台、連點 logo、狂切主題、半夜來逛）。
+// 全站彩蛋：清單、解鎖紀錄、全站共用的觸發（Konami、F12 主控台、半夜來逛；2026-12-15 拿掉連點 logo、狂切主題）。
 //
 // - 解鎖紀錄依帳號記（2026-12-14 起，舊的紀錄全部重來）：users/{uid}/eggs/{彩蛋 id}，at = 伺服器時間。
 //   一個彩蛋一份文件、只能新增（規則擋掉改時間和刪除），換裝置也一樣。
@@ -13,7 +13,7 @@ import { ref, watch } from 'vue'
 import { collection, doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db, isFirebaseReady } from '@/firebase'
 import { useAuth } from '@/stores/auth'
-import { dizzy, glitch, nightSky } from './effects'
+import { glitch, nightSky } from './effects'
 
 export const EGGS = [
   { id: 'snake', name: '貪吃蛇', hint: '網站載入的那兩秒，中間那個圖案好像可以點' },
@@ -25,10 +25,9 @@ export const EGGS = [
   { id: 'sudo', name: '權限不足', hint: '在終端機裡假裝自己是管理員' },
   { id: 'matrix', name: '代碼雨', hint: '終端機裡有一個電影名字的指令' },
   { id: 'teapot', name: '418', hint: '叫終端機泡杯咖啡' },
-  { id: 'logo', name: '暈頭轉向', hint: '上面的 logo 連點好多下' },
-  { id: 'theme', name: '眼睛還好嗎', hint: '太陽、月亮，切個不停' },
   { id: 'night', name: '夜貓子', hint: '凌晨還在逛科網' },
   { id: 'standee', name: '立牌', hint: '教師團隊裡，帶頭的那一位好像可以點' },
+  { id: 'lin', name: '林居利', hint: '科幹合成，合到最大的那位之後，還有一位' },
   { id: 'xmas', name: '點亮聖誕樹', hint: '聖誕節前後，首頁報頭多了一顆星星；終端機裡也種了一棵樹' }
 ]
 
@@ -116,36 +115,6 @@ function onKey(e) {
   }
 }
 
-// ---------- 連點上方 logo（3 秒內 7 下） ----------
-let logoClicks = []
-function onClick(e) {
-  if (!e.target?.closest?.('.site-header .brand')) return
-  const now = Date.now()
-  logoClicks = logoClicks.filter((t) => now - t < 3000)
-  logoClicks.push(now)
-  if (logoClicks.length >= 7) {
-    logoClicks = []
-    const mark = document.querySelector('.site-header .brand .mark')
-    mark?.classList.remove('egg-spin')
-    void mark?.offsetWidth
-    mark?.classList.add('egg-spin')
-    unlock('logo')
-  }
-}
-
-// ---------- 狂切主題（6 秒內 8 次）：theme.js 切換時呼叫 ----------
-let themeFlips = []
-export function noteThemeFlip() {
-  const now = Date.now()
-  themeFlips = themeFlips.filter((t) => now - t < 6000)
-  themeFlips.push(now)
-  if (themeFlips.length >= 8) {
-    themeFlips = []
-    dizzy()
-    unlock('theme')
-  }
-}
-
 // ---------- F12 主控台：科徽 ASCII＋歡迎詞，打 cse.hello() 解鎖 ----------
 function consoleBanner() {
   const art = [
@@ -183,11 +152,11 @@ export function initEggs() {
   } catch (e) {}
   watchAccount()
   window.addEventListener('keydown', onKey)
-  window.addEventListener('click', onClick, true)
   consoleBanner()
   // 凌晨 0 點到 5 點來逛：等載入畫面消失再跳提示
   const h = new Date().getHours()
-  if (h < 5) setTimeout(() => { if (!isFound('night')) nightSky(); unlock('night') }, 3500)
+  // 預覽網址拍截圖（?demo=）時不跳
+  if (h < 5 && !/[?&]demo=/.test(location.search)) setTimeout(() => { if (!isFound('night')) nightSky(); unlock('night') }, 3500)
 }
 
 // ---------- 點亮聖誕樹：報頭的星星（聖誕節期間）、終端機 unwrap 都會打開 ----------

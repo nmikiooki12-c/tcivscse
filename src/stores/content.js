@@ -4,6 +4,7 @@
 // - 還沒填 Firebase 設定（src/firebase-config.js）時，改用 src/data/mock.js 的示範資料，網站照樣能看。
 // - 讀取權限由 firestore.rules 決定。訪客讀公告時一定要加 where('audience', '==', 'public')，
 //   不然整個查詢會被規則拒絕。
+import { DEFAULT_AWARDS, groupAwards } from '@/utils/awardsData'
 import { ref, computed, watch, effectScope } from 'vue'
 import { SITE_NEWS } from '@/constants/site-news'
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
@@ -172,6 +173,48 @@ const settingsSource = shared((data, status) => {
   )
 })
 
+// ---------- 網站開關（settings/control，後台「網站開關」，只有管理員能改；規則也一樣） ----------
+// 第一段路徑 → 頁面名稱。關掉的頁面一般人只看到「暫時關閉」，管理員照常看得到。
+export const CONTROL_PAGES = [
+  { key: 'calendar', label: '行事曆' },
+  { key: 'news', label: '公告' },
+  { key: 'council', label: '科學會' },
+  { key: 'sig', label: '共學社群' },
+  { key: 'awards', label: '競賽成績' },
+  { key: 'fees', label: '科費收支' },
+  { key: 'more', label: '關於資訊科' },
+  { key: 'message', label: '想對科學會說的話' },
+  { key: 'changelog', label: '版本日誌' }
+]
+const DEFAULT_CONTROL = { maintenance: false, maintenanceNote: '', closedPages: [], messagesOff: false, updatedAt: null }
+const controlSource = shared((data, status) => {
+  if (isDemo) {
+    data.value = DEFAULT_CONTROL
+    status.value = 'ready'
+    return
+  }
+  const keys = CONTROL_PAGES.map((p) => p.key)
+  listen(
+    doc(db, 'settings', 'control'),
+    (snap) => {
+      const d = snap.data() ?? {}
+      return {
+        maintenance: d.maintenance === true,
+        maintenanceNote: typeof d.maintenanceNote === 'string' ? d.maintenanceNote : '',
+        closedPages: Array.isArray(d.closedPages) ? d.closedPages.filter((k) => keys.includes(k)) : [],
+        messagesOff: d.messagesOff === true,
+        updatedAt: toDate(d.updatedAt)
+      }
+    },
+    data,
+    status
+  )
+})
+export function useControl() {
+  const { data, status } = controlSource()
+  return { control: computed(() => data.value ?? DEFAULT_CONTROL), status }
+}
+
 // 後台沒設統測日期時，用學校行事曆裡的「統一入學測驗」
 const schoolExam = () => {
   const today = new Date()
@@ -236,6 +279,7 @@ function mapActivity(snap) {
     photos: Array.isArray(d.photos) ? d.photos.filter((x) => typeof x === 'string') : [], // 照片 id（照順序）
     coverId: d.coverId ?? '',
     videoUrl: d.videoUrl ?? '',
+    igUrl: typeof d.igUrl === 'string' ? d.igUrl : '',
     video: v?.key ? { key: v.key, type: v.type, size: Number(v.size), chunks: Number(v.chunks) } : null,
     source: 'record'
   }
@@ -251,30 +295,15 @@ const activitiesSource = shared((data, status) => {
 })
 
 /**
- * records：後台新增的活動紀錄（後台用）
- * history：科學會頁要列的全部活動紀錄（活動紀錄＋行事曆裡已結束的科學會活動），新的在前面
- * pendingEvents：行事曆裡已結束、還沒補紀錄的科學會活動（後台「補照片／影片」用）
+ * records：後台新增的活動紀錄
+ * history：科學會頁要列的活動紀錄，新的在前面。2026-12-16 起只列後台新增的，
+ *          行事曆上的活動不再自動列進來（像「科展初審結果公告」這種不是科學會辦的活動）
  */
 export function useActivities() {
   const { data, status } = activitiesSource()
-  const { own, status: eventsStatus } = useEvents()
   const records = computed(() => (data.value ?? []).slice().sort((a, b) => b.start - a.start))
-  const pastEvents = computed(() =>
-    own.value.filter((e) => e.type === 'activity' && startOfDayTime(e.end ?? e.start) < startOfDayTime(new Date()))
-  )
-  const pendingEvents = computed(() => {
-    const have = new Set(records.value.map(dayKey))
-    return pastEvents.value.filter((e) => !have.has(dayKey(e))).sort((a, b) => b.start - a.start)
-  })
-  const history = computed(() => [...records.value, ...pendingEvents.value].sort((a, b) => b.start - a.start))
-  const loading = computed(() => status.value === 'loading' || eventsStatus.value === 'loading')
-  return { records, history, pendingEvents, status, loading }
-}
-
-function startOfDayTime(d) {
-  const x = new Date(d)
-  x.setHours(0, 0, 0, 0)
-  return x.getTime()
+  const loading = computed(() => status.value === 'loading')
+  return { records, history: records, status, loading }
 }
 
 // ---------- 老師 ----------
@@ -387,6 +416,25 @@ export function useSiteContent() {
     return out
   })
   return { content, custom, status }
+}
+
+/**
+ * 競賽成績（content/awards，後台「競賽成績」分頁改）。資料庫沒有就用 src/constants/competitions.js。
+ * custom：後台改過了；flat：後台表單用的三張清單；其他是 /awards 頁用的分組格式
+ */
+export function useAwards() {
+  const { data, status } = contentSource()
+  const saved = computed(() => data.value?.awards ?? null)
+  const flat = computed(() => (saved.value ? { craft: saved.value.craft ?? [], skills: saved.value.skills ?? [], fair: saved.value.fair ?? [] } : DEFAULT_AWARDS))
+  const grouped = computed(() => groupAwards(flat.value))
+  return {
+    status,
+    custom: computed(() => !!saved.value),
+    flat,
+    craftResults: computed(() => grouped.value.craftResults),
+    skillResults: computed(() => grouped.value.skillResults),
+    scienceFairResults: computed(() => grouped.value.scienceFairResults)
+  }
 }
 
 // ---------- 公告列表 ----------

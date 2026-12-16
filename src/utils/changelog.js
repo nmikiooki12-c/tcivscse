@@ -1,0 +1,98 @@
+// 版本日誌：直接讀 CHANGELOG.md（只有一份來源），整理成一版一版給 /changelog 頁用。
+// 標題格式：「## 2026-12-15（五十三）標題」→ v0.53；以後也可以直接寫版本號「## 2026-12-21（v1.0.0）正式上線」。
+// 「## 2026-12-13 之前」是最早的一段，當成 v0.0.0。版本號都整理成「主.次.修正」三段（v0.53 → v0.53.0）。
+// 每一條前面可以加類別：「- [新增] …」「- [改進] …」「- [修正] …」「- [移除] …」，頁面上會變成小標籤。
+import raw from '../../CHANGELOG.md?raw'
+import { BETA } from '@/constants/beta'
+
+const DIGITS = { 零: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
+
+/** 中文數字（一到九百九十九）轉成數字，看不懂就回 null */
+export function zhNumber(s) {
+  if (/^\d+$/.test(s)) return Number(s)
+  let total = 0
+  let cur = 0
+  for (const ch of s) {
+    if (ch in DIGITS) cur = DIGITS[ch]
+    else if (ch === '十') {
+      total += (cur || 1) * 10
+      cur = 0
+    } else if (ch === '百') {
+      total += (cur || 1) * 100
+      cur = 0
+    } else return null
+  }
+  return total + cur
+}
+
+/** 一行裡的 **粗體** 和 `程式碼` 拆成片段（不用 v-html） */
+export function inline(text) {
+  const out = []
+  const re = /\*\*(.+?)\*\*|`([^`]+)`/g
+  let last = 0
+  let m
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push({ t: 'text', v: text.slice(last, m.index) })
+    out.push(m[1] != null ? { t: 'b', v: m[1] } : { t: 'code', v: m[2] })
+    last = re.lastIndex
+  }
+  if (last < text.length) out.push({ t: 'text', v: text.slice(last) })
+  return out
+}
+
+/** 「0.59」「v1」→「v0.59.0」「v1.0.0」 */
+export function semver(mark) {
+  const parts = mark.replace(/^v/, '').split('.').map((x) => x.replace(/\D/g, '') || '0')
+  while (parts.length < 3) parts.push('0')
+  return `v${parts.slice(0, 3).join('.')}`
+}
+
+const HEAD = /^##\s+(\d{4}-\d{2}-\d{2})\s*(?:（([^）]+)）)?\s*(.*)$/
+
+export function parseChangelog(text = raw) {
+  const releases = []
+  let cur = null
+  for (const line of text.split('\n')) {
+    const h = line.match(HEAD)
+    if (h) {
+      const [, date, mark, rest] = h
+      let version = ''
+      let n = -1
+      let title = rest.trim()
+      if (mark && /^v?\d/.test(mark)) {
+        version = semver(mark)
+        const m = version.match(/^v0\.(\d+)\./)
+        n = m ? Number(m[1]) : 1
+      } else if (mark) {
+        n = zhNumber(mark) ?? -1
+        if (n >= 0) version = `v0.${n}.0`
+      } else if (title.startsWith('之前')) {
+        version = 'v0.0.0'
+        n = 0
+        title = '最早的版本'
+      }
+      cur = { date, version, n, title, items: [] }
+      releases.push(cur)
+      continue
+    }
+    if (!cur) continue
+    const t = line.trim()
+    if (!t || t.includes('git log')) {
+      // 「詳見 git log」那種寫給開發者的句子，頁面上換成一般說法
+      if (t.includes('git log')) cur.items.push(inline(t.replace(/[，,]?\s*詳見\s*`?git log`?/, '')))
+      continue
+    }
+    const body = t.replace(/^-\s+/, '')
+    const k = body.match(/^\[(新增|改進|修正|移除)\]\s*/)
+    cur.items.push(Object.assign(inline(k ? body.slice(k[0].length) : body), { kind: k?.[1] ?? '' }))
+  }
+  return releases.filter((r) => r.version)
+}
+
+// 還沒到的版本先不顯示：日期在今天（台灣時間）之後的，和正式上線那天（OPEN_AT）早上 8:00 之前的 v1.0.0
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date())
+const openDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(BETA.OPEN_AT)
+const notYet = (r) => r.date > today || (Date.now() < BETA.OPEN_AT.getTime() && r.date >= openDay)
+export const releases = parseChangelog().filter((r) => !notYet(r))
+/** 目前的版本號（最上面那一段） */
+export const currentVersion = releases[0]?.version ?? ''
