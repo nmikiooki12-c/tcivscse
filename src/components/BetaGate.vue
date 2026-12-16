@@ -53,9 +53,18 @@ const pad = (n) => String(n).padStart(2, '0')
 const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 const range = `${formatFullDate(BETA.START)} ${hm(BETA.START)} 到 ${formatFullDate(BETA.END)} ${hm(BETA.END)}`
 
-// 倒數到開始
+// 倒數：開始前倒數到內測開始，結束後倒數到正式開放
+const target = computed(() => (props.mode === 'after' ? BETA.OPEN_AT : BETA.START))
+// 開放時間一律用台灣時間顯示（不管看的人電腦設什麼時區）
+const tw = Object.fromEntries(
+  new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(BETA.OPEN_AT)
+    .map((p) => [p.type, p.value])
+)
+const openText = `${tw.month} 月 ${tw.day} 日`
+const openWhen = `${tw.month}/${tw.day}（${tw.weekday.replace('週', '')}）早上 ${+tw.hour}:${tw.minute}`
 const left = computed(() => {
-  const s = Math.max(0, Math.floor((BETA.START.getTime() - now.value) / 1000))
+  const s = Math.max(0, Math.floor((target.value.getTime() - now.value) / 1000))
   return { d: Math.floor(s / 86400), h: pad(Math.floor((s % 86400) / 3600)), m: pad(Math.floor((s % 3600) / 60)), s: pad(s % 60), done: s === 0 }
 })
 // 時間到了就重新整理一次，讓 App.vue 換成測試期間的畫面
@@ -72,8 +81,16 @@ const tick = computed(() => {
 <template>
   <main class="gate" :class="`gate--${mode}`">
     <div class="gate-inner">
-      <span class="gate-logo"><LogoMark :size="56" /></span>
-      <p class="gate-kicker num">{{ mode === 'blocked' ? blockedInfo.kicker : '台中高工資訊科・科網 內部測試' }}</p>
+      <!-- 等待中的小動畫：標誌輕輕跳一下，圓點晚一拍跟上，2.8 秒一輪 -->
+      <span v-if="mode === 'before' || mode === 'after'" class="gate-logo gate-logo--wait" aria-hidden="true">
+        <svg viewBox="176 176 648 670" width="72" height="75" fill="currentColor" stroke="currentColor" stroke-width="9.56" stroke-linejoin="round" focusable="false">
+          <g class="wait-body"><g transform="matrix(0.871502,0,0,0.871502,91.765511,81.455014)"><path d="M482.803,715.272C482.803,715.272 521.611,568.825 484.099,557.776C473.404,554.626 444.341,555.536 423.409,554.655C312.982,550.008 414.368,364.385 478.326,356.452C206.318,517.568 223.046,262.215 440.649,120.27C416.806,154.134 381.258,245.016 420.712,284.775C440.966,305.185 534.486,284.212 557.809,278.434C695.143,244.415 669.953,249.373 573.07,336.829C485.946,415.476 554.875,454.982 619.482,460.4C646.62,462.676 670.617,499.111 657.234,531.336C623.127,613.461 482.803,715.272 482.803,715.272Z"/></g></g>
+          <ellipse class="wait-shadow" cx="527.5" cy="830" rx="44" ry="8" stroke="none" />
+          <g class="wait-dot"><g transform="matrix(0.871502,0,0,0.871502,87.93938,78.91511)"><circle cx="504.39" cy="807.194" r="35.964"/></g></g>
+        </svg>
+      </span>
+      <span v-else class="gate-logo"><LogoMark :size="56" /></span>
+      <p class="gate-kicker num">{{ mode === 'blocked' ? blockedInfo.kicker : mode === 'after' ? '台中高工資訊科・科網' : '台中高工資訊科・科網 內部測試' }}</p>
 
       <template v-if="mode === 'blocked'">
         <h1 class="gate-title">{{ blockedInfo.title }}</h1>
@@ -104,8 +121,12 @@ const tick = computed(() => {
       </template>
 
       <template v-else-if="mode === 'after'">
-        <h1 class="gate-title">內部測試結束了</h1>
-        <p class="gate-lead">謝謝大家幫忙測試！回報的問題修好之後就會正式開放，請等科學會公告。</p>
+        <h1 class="gate-title">{{ openText }}<br />正式開放</h1>
+        <p class="gate-lead">內部測試結束了，謝謝大家幫忙。<b>{{ openWhen }}</b> 打開這個網址就能用。</p>
+        <p v-if="!tick.done" class="gate-count num" aria-live="off">
+          <template v-if="tick.d"><b>{{ tick.d }}</b><small>天</small></template>
+          <b>{{ tick.h }}</b><small>時</small><b>{{ tick.m }}</b><small>分</small><b>{{ tick.s }}</b><small>秒</small>
+        </p>
       </template>
 
       <template v-else>
@@ -276,6 +297,49 @@ const tick = computed(() => {
   text-underline-offset: 3px;
   cursor: pointer;
 }
+/* 等待動畫（只動 transform／opacity）：停 1 秒 → 主體先蹲一下再往上跳 → 落地回彈；
+   圓點晚一拍跟上（keyframe 往後挪 5%），落地時壓扁一點；影子在跳起時縮小變淡。 */
+.gate-logo--wait svg {
+  display: block;
+  overflow: visible;
+}
+.wait-dot,
+.wait-body,
+.wait-shadow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: 2.8s infinite both;
+}
+.wait-body {
+  animation-name: wait-body;
+}
+.wait-dot {
+  animation-name: wait-dot;
+}
+.wait-shadow {
+  transform-origin: 50% 50%;
+  opacity: 0.16;
+  animation-name: wait-shadow;
+}
+@keyframes wait-body {
+  0%, 36% { transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+  42% { transform: translateY(0) scale(1.03, 0.95); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  56% { transform: translateY(-14%) scale(0.99, 1.02); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.5); }
+  68% { transform: translateY(0) scale(1.02, 0.97); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  80%, 100% { transform: translateY(0) scale(1); }
+}
+@keyframes wait-dot {
+  0%, 41% { transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+  47% { transform: translateY(0) scale(1.1, 0.88); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  61% { transform: translateY(-120%) scale(0.95, 1.06); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.5); }
+  73% { transform: translateY(0) scale(1.12, 0.86); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  85%, 100% { transform: translateY(0) scale(1); }
+}
+@keyframes wait-shadow {
+  0%, 44% { transform: scaleX(1); opacity: 0.16; animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  60% { transform: scaleX(0.6); opacity: 0.06; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.5); }
+  73%, 100% { transform: scaleX(1); opacity: 0.16; }
+}
 @keyframes rise {
   from {
     opacity: 0;
@@ -283,7 +347,10 @@ const tick = computed(() => {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gate-inner {
+  .gate-inner,
+  .wait-dot,
+  .wait-body,
+  .wait-shadow {
     animation: none;
   }
 }

@@ -17,7 +17,9 @@ export const BETA = {
   CONTACT: 'u410631@tcivs.tc.edu.tw',
   START: new Date('2026-12-14T08:00:00+08:00'),
   END: new Date('2026-12-16T16:00:00+08:00'),
-  AFTER_END: 'closed'
+  AFTER_END: 'closed',
+  // 正式開放的時間（等待頁的倒數）。開放的開關還是上面的 ENABLED／CSE_ONLY 和 firestore.rules 的 cseOnly()
+  OPEN_AT: new Date('2026-12-21T08:00:00+08:00')
 }
 
 // Firebase Hosting 的預覽頻道網址長這樣：tcivs-cse--pr12-xxxx.web.app（正式站是 tcivs-cse.web.app）
