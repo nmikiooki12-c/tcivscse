@@ -325,12 +325,13 @@ function logout() {
     background: rgb(0 0 0 / 0.18);
   }
   :root:not(.m-app) .menu {
-    inset: 0 auto 0 0;
-    box-shadow: 1px 0 0 var(--line), 24px 0 50px -30px rgb(0 0 0 / 0.4);
+    inset: 10px auto 10px 10px;
+    border-radius: 22px;
+    box-shadow: 0 0 0 1px var(--line), 0 24px 60px -24px rgb(0 0 0 / 0.38);
   }
   :root:not(.m-app) .menu-enter-from .menu,
   :root:not(.m-app) .menu-leave-to .menu {
-    transform: translateX(-100%);
+    transform: translateX(calc(-100% - 12px));
   }
 }
 @media (prefers-reduced-motion: reduce) {
