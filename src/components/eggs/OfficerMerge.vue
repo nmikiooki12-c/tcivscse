@@ -17,7 +17,8 @@ const emit = defineEmits(['close'])
 
 const W = 400 // 棋盤寬度（邏輯單位），畫的時候再依實際大小縮放
 const H = 560
-const DANGER = 96 // 虛線的高度：球的頂端停在這條線上面太久就結束
+const DANGER = 96 // 虛線的高度：球的頂端停在這條線上面超過 2 秒就結束
+const SHAKE_EVERY = 200 // 每拿 200 分可以搖一次容器（最多存 3 次）
 const MAX_LEVELS = 11
 const BEST_KEY = 'egg-merge-best'
 // 個別科幹的球調小（乘上這個倍數），但一定比前一級大一點，合成起來還是越來越大
@@ -45,6 +46,9 @@ const over = ref(false)
 const won = ref(false) // 合出林居利
 const nextLevel = ref(0)
 const topReached = ref(0) // 目前合成到第幾級（給下面的合成路線標示）
+const shakesUsed = ref(0)
+const shakes = computed(() => Math.min(3, Math.floor(score.value / SHAKE_EVERY) - shakesUsed.value))
+const shaking = ref(false)
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let balls = []
@@ -56,6 +60,7 @@ let frame = 0
 let last = 0
 let acc = 0
 let dangerSince = 0
+let graceUntil = 0
 let colors = {}
 let id = 0
 const images = new Map()
@@ -77,6 +82,7 @@ function reset() {
   balls = []
   pops = []
   score.value = 0
+  shakesUsed.value = 0
   over.value = false
   won.value = false
   topReached.value = 0
@@ -102,6 +108,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 // ---------- 物理 ----------
 const G = 1500
 function physics(dt) {
+  const now0 = performance.now()
   for (const b of balls) {
     b.vy += G * dt
     b.vx *= 0.995
@@ -117,6 +124,11 @@ function physics(dt) {
       } else if (b.x > W - b.r) {
         b.x = W - b.r
         b.vx = -Math.abs(b.vx) * 0.3
+      }
+      // 天花板：被擠的球不會被推出容器（以前一被擠出上緣就馬上結束）
+      if (b.y < b.r && now0 - b.born > 300) {
+        b.y = b.r
+        if (b.vy < 0) b.vy = 0
       }
       if (b.y > H - b.r) {
         b.y = H - b.r
@@ -191,13 +203,13 @@ function merge(a, b) {
 }
 
 function checkOver(now) {
-  // 擠出棋盤上緣：滿了，馬上結束
-  const full = balls.some((b) => now - b.born > 600 && b.y - b.r < 0)
-  // 落下後超過 0.8 秒的球，頂端還在虛線上面 → 開始計時，連續 1.2 秒就結束（不看速度，堆滿時球會一直抖）
-  const danger = full || balls.some((b) => now - b.born > 800 && b.y - b.r < DANGER)
+  // 落下後超過 1 秒的球，頂端還在虛線上面 → 開始計時，連續 2 秒都這樣才結束。
+  // 合成、搖晃時球會短暫被擠過線，不算；搖晃後 1.5 秒內也不算（不看速度，堆滿時球會一直抖）
+  if (now < graceUntil) return (dangerSince = 0)
+  const danger = balls.some((b) => now - b.born > 1000 && b.y - b.r < DANGER)
   if (!danger) return (dangerSince = 0)
   if (!dangerSince) dangerSince = now
-  if (full || now - dangerSince > 1200) {
+  if (now - dangerSince > 2000) {
     over.value = true
     saveBest()
   }
@@ -373,10 +385,26 @@ function onKey(e) {
   if (e.key === 'Escape') return emit('close')
   if (e.key === 'ArrowLeft') aimX = clamp(aimX - 18, 0, W)
   else if (e.key === 'ArrowRight') aimX = clamp(aimX + 18, 0, W)
+  else if (e.key === 's' || e.key === 'S') shake()
   else if (e.code === 'Space' || e.key === 'Enter' || e.key === 'ArrowDown') {
     over.value ? restart() : drop()
   } else return
   e.preventDefault()
+}
+// 搖晃容器：每顆球往上、往左右隨機彈一下，讓卡住的位置重新滾動
+function shake() {
+  if (over.value || shakes.value <= 0) return
+  shakesUsed.value++
+  for (const b of balls) {
+    b.vx += (Math.random() * 2 - 1) * 420
+    b.vy -= 260 + Math.random() * 260
+  }
+  graceUntil = performance.now() + 1500
+  dangerSince = 0
+  if (!reduced) {
+    shaking.value = false
+    requestAnimationFrame(() => (shaking.value = true))
+  }
 }
 function restart() {
   reset()
@@ -434,10 +462,13 @@ const pad4 = (n) => String(n).padStart(4, '0')
           </span>
           <span class="next-name">{{ levels[nextLevel].position }} {{ levels[nextLevel].name }}</span>
         </div>
-        <p class="egg-help">移動瞄準、點一下放開。兩位一樣的科幹碰在一起，會合成下一位、變大一號。</p>
+        <p class="egg-help">移動瞄準、點一下放開。兩位一樣的科幹碰在一起，會合成下一位、變大一號。每拿 {{ SHAKE_EVERY }} 分可以搖一次容器（S 鍵）。</p>
+        <button v-if="score >= SHAKE_EVERY && !over" type="button" class="egg-shake" :disabled="shakes <= 0" @click="shake">
+          搖晃容器<span class="num">×{{ Math.max(0, shakes) }}</span>
+        </button>
       </aside>
 
-      <div class="egg-board">
+      <div class="egg-board" :class="{ 'is-shaking': shaking }" @animationend="shaking = false">
         <canvas
           ref="canvas"
           class="egg-canvas"
@@ -650,6 +681,39 @@ const pad4 = (n) => String(n).padStart(4, '0')
   .egg-board {
     height: min(calc(100dvh - 230px), calc((100vw - var(--gutter) * 2) * 1.4));
   }
+}
+.egg-board.is-shaking {
+  animation: egg-shake 0.42s var(--ease-out);
+}
+@keyframes egg-shake {
+  15% { transform: translateX(-7px) rotate(-1deg); }
+  35% { transform: translateX(6px) rotate(0.8deg); }
+  55% { transform: translateX(-4px) rotate(-0.4deg); }
+  75% { transform: translateX(2px); }
+}
+.egg-shake {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out), opacity var(--dur-1);
+}
+.egg-shake:active {
+  transform: scale(0.97);
+}
+.egg-shake:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .egg-canvas {
   display: block;

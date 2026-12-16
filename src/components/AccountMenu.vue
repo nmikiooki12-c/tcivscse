@@ -9,7 +9,7 @@ import { classOfUser } from '@/utils/studentClass'
 import UserAvatar from '@/components/UserAvatar.vue'
 import AppIcon from '@/components/AppIcon.vue'
 
-const props = defineProps({ open: Boolean })
+const props = defineProps({ open: Boolean, side: Boolean }) // side：從電腦版側邊欄打開，貼著側邊欄滑出來
 const emit = defineEmits(['close'])
 
 const route = useRoute()
@@ -82,7 +82,7 @@ async function logout() {
 <template>
   <Teleport to="body">
     <Transition name="menu">
-      <div v-if="open" class="menu-layer" @click.self="emit('close')">
+      <div v-if="open" class="menu-layer" :class="{ 'from-side': side }" @click.self="emit('close')">
         <nav ref="panel" class="menu" role="dialog" aria-modal="true" aria-label="帳號和其他頁面">
           <span class="grab" aria-hidden="true"></span>
           <!-- 自己 -->
@@ -315,6 +315,22 @@ async function logout() {
 .menu-enter-from .menu,
 .menu-leave-to .menu {
   transform: translateX(100%);
+}
+@media (min-width: 1100px) {
+  :root:not(.m-app) .menu-layer.from-side {
+    left: var(--side-w);
+    top: var(--beta-h, 0px);
+    overflow: hidden;
+    background: rgb(0 0 0 / 0.18);
+  }
+  :root:not(.m-app) .from-side .menu {
+    inset: 0 auto 0 0;
+    box-shadow: 1px 0 0 var(--line), 24px 0 50px -30px rgb(0 0 0 / 0.4);
+  }
+  :root:not(.m-app) .menu-enter-from.from-side .menu,
+  :root:not(.m-app) .menu-leave-to.from-side .menu {
+    transform: translateX(-100%);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .menu-enter-active,

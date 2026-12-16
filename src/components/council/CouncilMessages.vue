@@ -3,9 +3,11 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuth } from '@/stores/auth'
+import { useControl } from '@/stores/content'
 import { MSG_MAX, listCouncilMessages, sendCouncilMessage, setCouncilMessageStatus } from '@/stores/councilMessages'
 
 const { state, isSignedIn, isOfficer } = useAuth()
+const { control } = useControl() // 後台可以暫停收件
 const text = ref('')
 const anon = ref(false)
 const busy = ref(false)
@@ -58,7 +60,8 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 
 <template>
   <div class="msg">
-    <p v-if="!isSignedIn" class="empty">
+    <p v-if="control.messagesOff" class="empty">科學會暫停收件中，之後會再開放。</p>
+    <p v-else-if="!isSignedIn" class="empty">
       <RouterLink to="/login">登入學校帳號</RouterLink>之後就可以留言。
     </p>
     <form v-else class="form" @submit.prevent="send">

@@ -9,8 +9,10 @@ import { SCHOOL_DOMAIN } from '@/constants/school'
 import { useAuth, signIn, signOut, clearBlocked } from '@/stores/auth'
 import { ACCESS_CONTACT } from '@/constants/access'
 import { formatFullDate } from '@/utils/date'
+import { useControl } from '@/stores/content'
 
-const props = defineProps({ mode: { type: String, required: true } }) // 'before' | 'after' | 'signin' | 'blocked'
+const props = defineProps({ mode: { type: String, required: true } }) // 'before' | 'after' | 'signin' | 'blocked' | 'maintenance'
+const { control } = useControl()
 
 const { state, isAvailable, isSignedIn } = useAuth()
 
@@ -82,7 +84,7 @@ const tick = computed(() => {
   <main class="gate" :class="`gate--${mode}`">
     <div class="gate-inner">
       <!-- 等待中的小動畫：標誌輕輕跳一下，圓點晚一拍跟上，2.8 秒一輪 -->
-      <span v-if="mode === 'before' || mode === 'after'" class="gate-logo gate-logo--wait" aria-hidden="true">
+      <span v-if="mode === 'before' || mode === 'after' || mode === 'maintenance'" class="gate-logo gate-logo--wait" aria-hidden="true">
         <svg viewBox="176 176 648 670" width="72" height="75" fill="currentColor" stroke="currentColor" stroke-width="9.56" stroke-linejoin="round" focusable="false">
           <g class="wait-body"><g transform="matrix(0.871502,0,0,0.871502,91.765511,81.455014)"><path d="M482.803,715.272C482.803,715.272 521.611,568.825 484.099,557.776C473.404,554.626 444.341,555.536 423.409,554.655C312.982,550.008 414.368,364.385 478.326,356.452C206.318,517.568 223.046,262.215 440.649,120.27C416.806,154.134 381.258,245.016 420.712,284.775C440.966,305.185 534.486,284.212 557.809,278.434C695.143,244.415 669.953,249.373 573.07,336.829C485.946,415.476 554.875,454.982 619.482,460.4C646.62,462.676 670.617,499.111 657.234,531.336C623.127,613.461 482.803,715.272 482.803,715.272Z"/></g></g>
           <ellipse class="wait-shadow" cx="527.5" cy="830" rx="44" ry="8" stroke="none" />
@@ -90,7 +92,7 @@ const tick = computed(() => {
         </svg>
       </span>
       <span v-else class="gate-logo"><LogoMark :size="56" /></span>
-      <p class="gate-kicker num">{{ mode === 'blocked' ? blockedInfo.kicker : mode === 'after' ? '台中高工資訊科・科網' : '台中高工資訊科・科網 內部測試' }}</p>
+      <p class="gate-kicker num">{{ mode === 'blocked' ? blockedInfo.kicker : mode === 'after' || mode === 'maintenance' ? '台中高工資訊科・科網' : '台中高工資訊科・科網 內部測試' }}</p>
 
       <template v-if="mode === 'blocked'">
         <h1 class="gate-title">{{ blockedInfo.title }}</h1>
@@ -120,6 +122,11 @@ const tick = computed(() => {
         </p>
       </template>
 
+      <template v-else-if="mode === 'maintenance'">
+        <h1 class="gate-title">網站維護中</h1>
+        <p class="gate-lead">{{ control.maintenanceNote || '科網正在維護，很快就回來。' }}</p>
+      </template>
+
       <template v-else-if="mode === 'after'">
         <h1 class="gate-title">{{ openText }}<br />正式開放</h1>
         <p class="gate-lead">內部測試結束了，謝謝大家幫忙。<b>{{ openWhen }}</b> 打開這個網址就能用。</p>
@@ -139,7 +146,7 @@ const tick = computed(() => {
       </template>
 
       <!-- 管理員從這裡登入（登入後如果是管理員就不會再看到這頁） -->
-      <p v-if="mode === 'before' || mode === 'after'" class="gate-admin">
+      <p v-if="mode === 'before' || mode === 'after' || mode === 'maintenance'" class="gate-admin">
         <template v-if="isSignedIn">
           已登入 {{ state.user.email }}，這個帳號不是管理員。<button class="linkish" type="button" @click="signOut">登出</button>
         </template>

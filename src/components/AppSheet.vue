@@ -13,7 +13,9 @@ const props = defineProps({
   // 手機上固定高度：內容換了（例如通知清單換成一則全文）面板也不會忽高忽低
   fixed: { type: Boolean, default: false },
   // 一定要看完才能關（新手教學第一次）：沒有關閉鈕，按外面或 Esc 都不會關
-  locked: { type: Boolean, default: false }
+  locked: { type: Boolean, default: false },
+  // 從電腦版側邊欄打開的（通知）：在側邊欄旁邊滑出來，側邊欄留著看得到
+  side: { type: Boolean, default: false }
 })
 const emit = defineEmits(['close', 'submit'])
 
@@ -52,7 +54,7 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <Transition name="sheet">
-      <div v-if="open" class="sheet-layer" @click.self="close">
+      <div v-if="open" class="sheet-layer" :class="{ 'from-side': side }" @click.self="close">
         <form
           ref="panel"
           class="sheet-panel"
@@ -230,6 +232,24 @@ onBeforeUnmount(() => {
   .sheet-enter-from .sheet-panel,
   .sheet-leave-to .sheet-panel {
     transform: translateX(100%);
+  }
+}
+/* 從側邊欄打開：遮罩只蓋內容那一側，面板貼著側邊欄右邊、從它後面滑出來 */
+@media (min-width: 1100px) {
+  :root:not(.m-app) .sheet-layer.from-side {
+    left: var(--side-w);
+    top: var(--beta-h, 0px);
+    overflow: hidden;
+    background: rgb(0 0 0 / 0.18);
+  }
+  :root:not(.m-app) .from-side .sheet-panel {
+    inset: 0 auto 0 0;
+    width: min(400px, 92vw);
+    box-shadow: 1px 0 0 var(--line), 24px 0 50px -30px rgb(0 0 0 / 0.4);
+  }
+  :root:not(.m-app) .sheet-enter-from.from-side .sheet-panel,
+  :root:not(.m-app) .sheet-leave-to.from-side .sheet-panel {
+    transform: translateX(-100%);
   }
 }
 @media (prefers-reduced-motion: reduce) {

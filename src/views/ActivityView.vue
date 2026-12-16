@@ -98,6 +98,9 @@ function back() {
         </div>
 
         <p v-if="item.note" class="note">{{ item.note }}</p>
+        <a v-if="item.igUrl" :href="item.igUrl" target="_blank" rel="noopener" class="ig-link">
+          在 IG 看這篇貼文<AppIcon name="external" :size="14" />
+        </a>
 
         <ul v-if="photos.length" class="grid" aria-label="活動照片">
           <li v-for="(pid, i) in photos" :key="pid">
@@ -162,6 +165,16 @@ function back() {
   line-height: 1.85;
   font-size: 1.0625rem;
   white-space: pre-line;
+}
+.ig-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .grid {
   list-style: none;
