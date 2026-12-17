@@ -181,7 +181,11 @@ body {
 /* 有自訂游標時（只有滑鼠電腦、非減少動態）藏掉系統游標，換成紫色點＋外圈 */
 html.has-cursor,
 html.has-cursor * {
-  cursor: none;
+  /* !important：壓過各元件 scoped 樣式裡的 cursor:pointer（scoped 會被加上 [data-v-*]
+     權重變高、否則原生小手會從自製游標底下漏出來變雙游標）。
+     自製游標關著時（偏好減少動態／觸控／沒滑鼠）這條不生效，元件的 cursor:pointer
+     仍是正常 fallback，不會害按鈕變成沒有游標。 */
+  cursor: none !important;
 }
 
 /* 像 App 一樣：捲到頂／底不會整頁回彈、不會連帶捲到後面的畫面 */
