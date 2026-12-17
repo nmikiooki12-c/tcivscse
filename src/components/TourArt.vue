@@ -718,4 +718,32 @@ defineProps({
   opacity: 1;
   transform: none;
 }
+
+/* ---------- 2026-12 新版玻璃：示意圖跟著網站換成玻璃卡片、膠囊和圓形按鈕 ---------- */
+.art {
+  background:
+    radial-gradient(60% 70% at 18% 20%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 70%),
+    radial-gradient(50% 60% at 85% 90%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 70%),
+    var(--surface-2);
+  border-radius: 24px;
+}
+.w {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
+  backdrop-filter: blur(12px) saturate(170%);
+}
+.card {
+  border-radius: 20px;
+}
+.tabbar {
+  border-radius: 999px;
+}
+.home-btn {
+  border-radius: 50%;
+}
+.menu {
+  border-radius: 22px;
+}
 </style>

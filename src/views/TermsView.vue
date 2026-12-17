@@ -10,8 +10,8 @@ import { TERMS, TERMS_VERSION } from '@/constants/terms'
       <p class="hero-lead">第一次登入科網時要同意這些條款，才會建立帳號。</p>
     </PageHero>
     <div class="sheet">
-      <section class="section" aria-label="條款內容">
-        <div class="section-head"><h2 class="section-title">條款內容</h2></div>
+      <section class="glass gcard" aria-label="條款內容">
+        <div class="gcard-head"><h2 class="gcard-title">條款內容</h2></div>
         <ol class="terms">
           <li v-for="(t, i) in TERMS" :key="i">{{ t }}</li>
         </ol>

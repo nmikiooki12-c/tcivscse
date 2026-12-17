@@ -152,40 +152,6 @@ const when = (d) => (d ? `${formatFullDate(d)} ${pad(d.getHours())}:${pad(d.getM
   color: var(--ink-3);
 }
 /* 開關：一個膠囊，打開時紫色、圓點滑到右邊 */
-.switch {
-  appearance: none;
-  flex: none;
-  position: relative;
-  width: 40px;
-  height: 24px;
-  margin: 0;
-  border-radius: 999px;
-  background: var(--line-strong);
-  cursor: pointer;
-  transition: background var(--dur-1) ease;
-}
-.switch::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-  transition: transform 0.2s var(--ease-out);
-}
-.switch:checked {
-  background: var(--brand);
-}
-.switch:checked::after {
-  transform: translateX(16px);
-}
-.switch:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
 .field {
   margin-top: 8px;
 }

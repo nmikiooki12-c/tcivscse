@@ -11,9 +11,7 @@ import CouncilMessages from '@/components/council/CouncilMessages.vue'
       <p class="hero-lead">活動建議、想辦的事、哪裡可以更好，都可以寫。科幹會收到通知。</p>
     </PageHero>
     <div class="sheet">
-      <section class="section" aria-label="留言">
-        <CouncilMessages />
-      </section>
+      <CouncilMessages />
     </div>
   </main>
 </template>

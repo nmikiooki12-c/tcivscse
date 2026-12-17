@@ -55,6 +55,18 @@ const tabs = computed(() => [
     : [])
 ])
 // 分頁記在網址（?tab=events），重新整理後還在同一頁
+// 電腦版左邊的分組選單
+const GROUP_OF = { reports: '回報', security: '回報', notifs: '回報', students: '管理', control: '管理', roles: '管理', backup: '管理' }
+const groups = computed(() => {
+  const out = []
+  for (const t of tabs.value) {
+    const name = GROUP_OF[t.key] || '內容'
+    let g = out.find((x) => x.name === name)
+    if (!g) out.push((g = { name, items: [] }))
+    g.items.push(t)
+  }
+  return out
+})
 const tab = computed(() => tabs.value.find((t) => t.key === route.query.tab) ?? tabs.value[0])
 function select(key) {
   router.replace({ query: { ...route.query, tab: key } })
@@ -83,17 +95,32 @@ const remindBackup = computed(() => isAdmin.value && tab.value.key !== 'backup' 
         你是<strong>{{ roleLabel }}</strong>，可以編輯公告、行事曆、活動紀錄、科幹、老師、網站內容、共學社群、競賽成績和科費收支<template v-if="isAdmin">，也可以設定其他人的權限</template>。
         存檔後網站會馬上更新。
       </p>
-      <p class="admin-who">
-        {{ state.user?.email }}
-        <button class="hero-btn" @click="askLogout">登出</button>
+      <p class="admin-who glass">
+        <span>{{ state.user?.email?.split('@')[0] }}・{{ roleLabel }}</span>
+        <button type="button" class="who-out" @click="askLogout">登出</button>
       </p>
     </PageHero>
     <div class="sheet">
-      <p v-if="remindBackup" class="backup-remind">
-        <span>{{ backupDays === null ? '這台裝置還沒備份過資料庫' : `已經 ${backupDays} 天沒備份資料庫` }}，下載一份比較安心。</span>
-        <button type="button" class="btn btn--sm" @click="select('backup')">去備份</button>
+      <p v-if="remindBackup" class="backup-remind glass">
+        <span><b>{{ backupDays === null ? '這台裝置還沒備份過資料庫' : `已經 ${backupDays} 天沒備份資料庫` }}</b>下載一份比較安心</span>
+        <button type="button" class="backup-go" @click="select('backup')">去備份</button>
       </p>
-      <div class="segmented" role="tablist" aria-label="後台分頁">
+      <div class="admin-grid">
+      <nav class="glass gcard admin-nav" aria-label="後台分頁">
+        <template v-for="g in groups" :key="g.name">
+          <p class="nav-group">{{ g.name }}</p>
+          <button
+            v-for="t in g.items"
+            :key="t.key"
+            type="button"
+            class="nav-item"
+            :aria-current="tab.key === t.key ? 'page' : undefined"
+            @click="select(t.key)"
+          >{{ t.label }}</button>
+        </template>
+      </nav>
+      <div class="admin-main">
+      <div class="segmented admin-tabs" role="tablist" aria-label="後台分頁">
         <button
           v-for="t in tabs"
           :key="t.key"
@@ -104,9 +131,14 @@ const remindBackup = computed(() => isAdmin.value && tab.value.key !== 'backup' 
           {{ t.label }}
         </button>
       </div>
-      <KeepAlive>
-        <Transition name="swap" mode="out-in"><component :is="tab.component" :key="tab.key" /></Transition>
-      </KeepAlive>
+      <section class="glass gcard admin-body">
+        <div class="gcard-head"><h2 class="gcard-title">{{ tab.label }}</h2></div>
+        <KeepAlive>
+          <Transition name="swap" mode="out-in"><component :is="tab.component" :key="tab.key" /></Transition>
+        </KeepAlive>
+      </section>
+      </div>
+      </div>
     </div>
 
     <Transition name="toast">
@@ -116,29 +148,127 @@ const remindBackup = computed(() => isAdmin.value && tab.value.key !== 'backup' 
 </template>
 
 <style scoped>
-/* 太久沒備份：一行提醒，粗線開頭（不用卡片框） */
 .backup-remind {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  margin: 0 0 20px;
-  padding: 8px 0 8px 14px;
-  border-left: 3px solid var(--brand);
-  font-size: 0.9375rem;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 0 0 16px;
+  padding: 14px 16px 14px 20px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--exam-soft) 80%, transparent);
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.backup-remind b {
+  display: block;
+  color: var(--ink);
+}
+.backup-go {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--exam);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.backup-go:active,
+.who-out:active,
+.nav-item:active {
+  transform: scale(0.97);
 }
 .admin-who {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   margin-top: 16px;
-  font-family: var(--font-mono);
+  padding: 4px 4px 4px 16px;
+  border-radius: 999px;
   font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.who-out {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.admin-grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.admin-main {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.admin-nav {
+  display: none;
+}
+.admin-tabs {
+  overflow-x: auto;
+  max-width: 100%;
+  justify-self: start;
+  scrollbar-width: none;
+}
+@media (min-width: 900px) {
+  .admin-grid {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .admin-nav {
+    position: sticky;
+    top: 24px;
+    display: grid;
+    gap: 2px;
+    padding: 14px 10px;
+  }
+  .admin-tabs {
+    display: none;
+  }
+}
+.nav-group {
+  margin: 12px 12px 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
   color: var(--ink-3);
 }
-.admin-who .hero-btn {
-  padding: 0 12px;
-  font-family: var(--font-sans);
+.nav-group:first-child {
+  margin-top: 0;
+}
+.nav-item {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out);
+}
+.nav-item[aria-current='page'] {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nav-item:not([aria-current='page']):hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
 }
 .toast {
   position: fixed;

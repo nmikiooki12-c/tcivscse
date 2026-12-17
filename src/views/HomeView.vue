@@ -361,7 +361,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             <p v-if="hero.date" class="exam-date num">
               <span class="exam-y">{{ new Date(hero.date).getFullYear() }} 年 </span>{{ formatFullDate(hero.date).replace(/^\d+ 年 /, '') }}<template v-if="hero.state === 'ongoing' && hero.end">・到 {{ formatDate(hero.end) }}</template><span v-if="heroWeeks" class="exam-weeks">・大約還有 {{ heroWeeks }} 週</span>
             </p>
-            <div v-if="isMobileApp && heroProgress != null" class="m-progress">
+            <div v-if="heroProgress != null" class="m-progress">
               <span class="m-progress-text"><span>{{ semester.label }}</span><b class="num">{{ Math.round(heroProgress * 100) }}%</b></span>
               <span class="m-progress-bar" aria-hidden="true"><span :style="{ transform: `scaleX(${heroProgress})` }"></span></span>
             </div>
@@ -686,6 +686,28 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   .today {
     padding-left: 40px;
     border-left: 1px solid var(--line);
+  }
+  /* 左右兩欄一樣高：倒數那欄把學期進度和其他倒數推到底，右邊今天的課排兩欄變短 */
+  .countdown {
+    display: flex;
+    flex-direction: column;
+  }
+  .countdown > .m-progress {
+    margin-top: auto;
+    padding-top: 28px;
+  }
+  .countdown > .m-progress + .cd-more {
+    margin-top: 22px;
+  }
+  .countdown > .cd-more:not(.m-progress + .cd-more) {
+    margin-top: auto;
+  }
+  .lesson-list {
+    columns: 2;
+    column-gap: 24px;
+  }
+  .lesson-list li {
+    break-inside: avoid;
   }
 }
 

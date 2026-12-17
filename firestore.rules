@@ -619,7 +619,7 @@ service cloud.firestore {
       allow create: if (isSchool() || (cseOnly() && isStaff() && notBanned()))
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt', 'termsVersion', 'termsAt'])
-        && request.resource.data.termsVersion == '2026-12-16'
+        && request.resource.data.termsVersion == '2026-12-21'
         && request.resource.data.termsAt == request.time
         && request.resource.data.role == 'student'
         && request.resource.data.email == request.auth.token.email
@@ -634,8 +634,8 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher', 'notifReadAt', 'notifRead', 'tourDone', 'termsVersion', 'termsAt', 'googlePhoto'])
           // 條款更新後重新同意：版本只能是現在的版本（跟 src/constants/terms.js 一樣），時間是伺服器時間
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['termsVersion', 'termsAt'])
-              || (resource.data.get('termsVersion', '') != '2026-12-16'
-                  && request.resource.data.termsVersion == '2026-12-16' && request.resource.data.termsAt == request.time))
+              || (resource.data.get('termsVersion', '') != '2026-12-21'
+                  && request.resource.data.termsVersion == '2026-12-21' && request.resource.data.termsAt == request.time))
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
           // Google 帳號的大頭貼網址（登入時自己記一份，讓管理員在後台看得到大家的頭貼）：只能是 Google 的 https 網址

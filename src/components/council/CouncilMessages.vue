@@ -2,6 +2,7 @@
 // 「想對科學會說的話」頁（/message，src/views/MessageView.vue）的內容：上面寫留言，科幹以上下面多一個收件匣（還沒處理的在前面，可以標成處理完）。
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import AppIcon from '@/components/AppIcon.vue'
 import { useAuth } from '@/stores/auth'
 import { useControl } from '@/stores/content'
 import { MSG_MAX, listCouncilMessages, sendCouncilMessage, setCouncilMessageStatus } from '@/stores/councilMessages'
@@ -45,7 +46,8 @@ async function load() {
   }
 }
 watch(() => isOfficer.value && state.user?.uid, (ok) => ok && load(), { immediate: true })
-const sorted = computed(() => [...list.value].sort((a, b) => (a.status === b.status ? 0 : a.status === 'open' ? -1 : 1)))
+const show = ref('open')
+const shown = computed(() => list.value.filter((m) => (show.value === 'open' ? m.status === 'open' : m.status !== 'open')))
 const openCount = computed(() => list.value.filter((m) => m.status === 'open').length)
 async function toggle(m) {
   const next = m.status === 'open' ? 'done' : 'open'
@@ -59,85 +61,149 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 </script>
 
 <template>
-  <div class="msg glass glass-card">
-    <p v-if="control.messagesOff" class="empty">科學會暫停收件中，之後會再開放。</p>
-    <p v-else-if="!isSignedIn" class="empty">
-      <RouterLink to="/login">登入學校帳號</RouterLink>之後就可以留言。
-    </p>
-    <form v-else class="form" @submit.prevent="send">
-      <textarea v-model="text" class="field" rows="5" :maxlength="MSG_MAX" placeholder="想說什麼？" @input="sent = false"></textarea>
-      <div class="row">
-        <label class="check"><input v-model="anon" type="checkbox" /> 不具名</label>
-        <span class="count num">{{ text.length }}／{{ MSG_MAX }}</span>
-        <button :aria-busy="busy" type="submit" class="btn" :disabled="busy || !text.trim()">{{ busy ? '送出中…' : '送出' }}</button>
+  <div class="msg" :class="{ 'has-inbox': isOfficer }">
+    <section class="glass gcard" aria-labelledby="msg-write">
+      <div class="gcard-head">
+        <h2 id="msg-write" class="gcard-title">寫留言</h2>
+        <span class="gcard-note">最多 {{ MSG_MAX }} 字</span>
       </div>
-      <p v-if="anon" class="note">科幹看不到你的名字。為了防止有人亂留言，管理員還是查得到是哪個帳號。</p>
-      <p v-if="sent" class="ok">收到了，謝謝你。</p>
-      <p v-if="err" class="bad">{{ err }}</p>
-    </form>
+      <p v-if="control.messagesOff" class="empty">科學會暫停收件中，之後會再開放。</p>
+      <p v-else-if="!isSignedIn" class="empty">
+        <RouterLink to="/login">登入學校帳號</RouterLink>之後就可以留言。
+      </p>
+      <form v-else class="form" @submit.prevent="send">
+        <textarea
+          v-model="text"
+          class="field"
+          rows="5"
+          :maxlength="MSG_MAX"
+          aria-label="留言內容"
+          placeholder="想說什麼？活動建議、想辦的事、哪裡可以更好都可以"
+          @input="sent = false"
+        ></textarea>
+        <div class="row">
+          <label class="anon">
+            <input v-model="anon" type="checkbox" class="switch" />
+            <span class="anon-text">
+              <b>不具名</b>
+              <small>{{ anon ? '科幹看不到你的名字' : `會顯示你的名字：${state.user?.displayName || '同學'}` }}</small>
+            </span>
+          </label>
+          <span class="count num">{{ text.length }}／{{ MSG_MAX }}</span>
+          <button :aria-busy="busy" type="submit" class="btn send" :disabled="busy || !text.trim()">{{ busy ? '送出中…' : '送出' }}</button>
+        </div>
+        <p v-if="anon" class="note">為了防止有人亂留言，管理員還是查得到是哪個帳號。</p>
+        <p v-if="sent" class="ok">收到了，謝謝你。</p>
+        <p v-if="err" class="bad">{{ err }}</p>
+      </form>
+    </section>
 
-    <template v-if="isOfficer">
-      <div class="section-head inbox-head">
-        <h3 class="section-title small">收到的留言</h3>
-        <span class="head-note">{{ openCount ? `${openCount} 則還沒處理` : '都處理完了' }}・只有科幹看得到</span>
+    <section v-if="isOfficer" class="glass gcard" aria-labelledby="msg-inbox">
+      <div class="gcard-head">
+        <h2 id="msg-inbox" class="gcard-title">收到的留言</h2>
+        <span class="gcard-note">{{ openCount ? `${openCount} 則還沒處理` : '都處理完了' }}</span>
+      </div>
+      <div class="inbox-bar">
+        <span class="only"><AppIcon name="shield" :size="14" />只有科幹看得到</span>
+        <div class="segmented" role="tablist" aria-label="篩選留言">
+          <button role="tab" :aria-selected="show === 'open'" @click="show = 'open'">還沒處理</button>
+          <button role="tab" :aria-selected="show === 'done'" @click="show = 'done'">處理完</button>
+        </div>
       </div>
       <p v-if="loading && !list.length" class="empty">讀取中…</p>
-      <p v-else-if="!list.length" class="empty">還沒有人留言。</p>
-      <ul v-else class="inbox">
-        <li v-for="m in sorted" :key="m.id" :class="{ done: m.status === 'done' }">
+      <p v-else-if="!shown.length" class="empty">{{ list.length ? (show === 'open' ? '都處理完了。' : '還沒有處理完的留言。') : '還沒有人留言。' }}</p>
+      <TransitionGroup v-else tag="ul" name="inbox" class="inbox">
+        <li v-for="m in shown" :key="m.id">
           <p class="who">
             <b>{{ m.anon ? '不具名' : m.name || '同學' }}</b><span class="num">{{ when(m.createdAt) }}</span>
           </p>
           <p class="body">{{ m.text }}</p>
-          <button type="button" class="linkish" @click="toggle(m)">{{ m.status === 'open' ? '標成處理完' : '改回沒處理' }}</button>
+          <button type="button" class="mini-btn" @click="toggle(m)">{{ m.status === 'open' ? '標成處理完' : '改回沒處理' }}</button>
         </li>
-      </ul>
-    </template>
+      </TransitionGroup>
+    </section>
   </div>
 </template>
 
 <style scoped>
 .msg {
-  max-width: 640px;
+  display: grid;
+  gap: 16px;
+  max-width: 680px;
 }
-.lead {
-  margin: 0 0 16px;
-  color: var(--ink-2);
+@media (min-width: 900px) {
+  .msg.has-inbox {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    max-width: none;
+  }
 }
 .form {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 .field {
   width: 100%;
-  padding: 12px 14px;
+  min-height: 136px;
+  padding: 14px 16px;
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
   line-height: 1.7;
   resize: vertical;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .field:focus {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--brand-soft);
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
-.check {
+.anon {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
+  cursor: pointer;
+}
+.anon-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+.anon-text b {
   font-size: 0.9375rem;
+}
+.anon-text small {
+  font-size: 0.75rem;
+  color: var(--ink-3);
 }
 .count {
   margin-left: auto;
   font-size: 0.8125rem;
   color: var(--ink-3);
+}
+.send {
+  min-width: 88px;
+}
+.send:disabled {
+  background: var(--brand-soft);
+  color: color-mix(in srgb, var(--brand) 45%, transparent);
+  box-shadow: none;
+}
+@media (max-width: 899.98px) {
+  .send {
+    order: 3;
+  }
+  .count {
+    order: 2;
+  }
 }
 .note,
 .ok,
@@ -154,27 +220,34 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 .bad {
   color: var(--exam);
 }
-.inbox-head {
-  margin-top: 40px;
+.inbox-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
 }
-.small {
-  font-size: 1.125rem;
+.only {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--brand);
 }
 .inbox {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--line);
 }
 .inbox li {
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
-.inbox li.done {
-  opacity: 0.5;
-}
 .who {
   display: flex;
+  justify-content: space-between;
   gap: 10px;
   margin: 0 0 4px;
   font-size: 0.875rem;
@@ -183,9 +256,40 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
   color: var(--ink-3);
 }
 .body {
-  margin: 0 0 6px;
+  margin: 0 0 10px;
   white-space: pre-wrap;
   line-height: 1.7;
+}
+.mini-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out), border-color 0.16s ease;
+}
+.mini-btn:active {
+  transform: scale(0.96);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mini-btn:hover {
+    border-color: var(--brand);
+    color: var(--brand);
+  }
+}
+.inbox-enter-active,
+.inbox-leave-active {
+  transition: opacity 0.2s ease, transform 0.25s var(--ease-out);
+}
+.inbox-enter-from,
+.inbox-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
 }
 .empty a {
   color: var(--brand);

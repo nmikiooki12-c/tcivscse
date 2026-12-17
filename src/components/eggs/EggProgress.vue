@@ -9,10 +9,13 @@ const count = computed(() => list.value.filter((e) => e.got).length)
 </script>
 
 <template>
-  <section v-if="count" class="section eggs" aria-labelledby="eggs-title">
-    <div class="section-head">
-      <h2 id="eggs-title" class="section-title">彩蛋</h2>
-      <span class="muted head-note">找到 {{ count }}／{{ list.length }}</span>
+  <section v-if="count" class="glass gcard eggs" aria-labelledby="eggs-title">
+    <div class="gcard-head">
+      <h2 id="eggs-title" class="gcard-title">彩蛋</h2>
+      <span class="gcard-note">找到 <b class="num">{{ count }}</b>／{{ list.length }}</span>
+    </div>
+    <div class="bar" role="progressbar" :aria-valuenow="count" aria-valuemin="0" :aria-valuemax="list.length">
+      <span :style="{ transform: `scaleX(${count / list.length})` }" />
     </div>
     <ol class="grid">
       <li v-for="e in list" :key="e.id" :class="{ got: e.got }">
@@ -28,50 +31,67 @@ const count = computed(() => list.value.filter((e) => e.got).length)
 </template>
 
 <style scoped>
-.eggs {
-  max-width: 640px;
+.gcard-note b {
+  color: var(--brand);
 }
-.head-note {
-  font-size: 0.8125rem;
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+  transform-origin: left;
+  transition: transform 600ms var(--ease-out);
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 0;
-  margin: 8px 0 0;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--line);
 }
 .grid li {
   display: grid;
-  gap: 2px;
-  padding: 12px 4px;
-  border-bottom: 1px solid var(--line);
+  gap: 4px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1.5px dashed var(--line-strong);
   color: var(--ink-3);
 }
 .grid li.got {
+  border: 1px solid var(--glass-border);
+  background: var(--brand-soft);
   color: var(--ink);
 }
 .no {
   font-size: 0.75rem;
-  color: var(--ink-3);
 }
 .got .no {
   color: var(--brand);
   font-weight: 700;
 }
 .name {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .hint {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   font-size: 0.875rem;
   color: var(--ink-2);
 }
 .hint a {
   color: var(--brand);
   font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar span {
+    transition: none;
+  }
 }
 </style>
