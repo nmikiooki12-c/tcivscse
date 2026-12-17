@@ -110,9 +110,47 @@ html.m-app.has-install-bar {
   order: 2;
   margin-left: auto;
 }
-/* 搜尋只在電腦版（手機版的報頭沒有位置，也有底部導覽） */
+/* 搜尋：首頁沒有，其他頁在右上角 */
 :root.m-app .site-header .search-btn {
   display: none;
+}
+/* 新版 UI：右上角的按鈕都是圓形玻璃 */
+:root.m-app .site-header .bell-btn,
+:root.m-app .site-header:not(.is-home) :is(.oj, .avatar-btn, .search-btn) {
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+/* 其他頁：左邊 logo 回首頁，右邊依序搜尋、OJ、鈴鐺、頭像 */
+:root.m-app .site-header:not(.is-home) .inner {
+  gap: 8px;
+}
+:root.m-app .site-header:not(.is-home) .brand {
+  display: inline-flex;
+  order: -2;
+  margin-right: auto;
+  pointer-events: auto;
+}
+:root.m-app .site-header:not(.is-home) .search-btn.desktop-only {
+  display: inline-flex;
+  order: 0;
+  margin: 0;
+  pointer-events: auto;
+}
+:root.m-app .site-header:not(.is-home) .oj {
+  margin-left: 0;
+  padding: 0 16px;
+  border-radius: 22px;
+}
+:root.m-app .site-header:not(.is-home) .oj + .bell-btn,
+:root.m-app .site-header:not(.is-home) .bell-btn {
+  margin-left: 0;
+}
+:root.m-app .site-header:not(.is-home) .avatar-btn {
+  order: 3;
+  margin-right: 0;
 }
 
 /* ---------- 每頁的報頭：頁名夾在頭像和鈴鐺中間 ---------- */
@@ -121,21 +159,14 @@ html.m-app.has-install-bar {
   border-bottom: 0;
 }
 :root.m-app .hero-inner {
-  padding: calc(env(safe-area-inset-top) + 9px) 16px 6px;
-}
-:root.m-app .hero-inner > :first-child {
-  min-height: 46px;
-  margin: 0 124px 0 58px; /* 左邊頭像、右邊 OJ＋鈴鐺 */
-}
-:root.m-app .hero-inner > .hero-title:first-child {
-  display: flex;
-  align-items: center;
+  /* 新版 UI：頁名放在上面那排按鈕的下面 */
+  padding: calc(env(safe-area-inset-top) + var(--topnav-h) + 4px) 16px 6px;
 }
 :root.m-app .hero-inner > .hero-top:first-child {
   margin-bottom: 10px;
 }
 :root.m-app .hero-title {
-  font-size: 1.625rem;
+  font-size: 1.875rem;
   font-weight: 900;
   letter-spacing: 0;
   line-height: 1.2;
@@ -403,22 +434,36 @@ html.m-app.has-install-bar {
   padding: 20px var(--card-pad);
 }
 
-/* ---------- 公告列表：每則一張白色卡片 ---------- */
+/* ---------- 公告列表：一張白色圓角卡片，裡面一則一列、細線分開（新版 UI） ---------- */
 :root.m-app .news-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: block;
+  padding: 0 16px;
   border: 0;
+  border-radius: 24px;
+  background: var(--surface);
 }
 :root.m-app .news-list > li {
-  padding: 2px 18px;
-  border: 0;
-  border-radius: var(--card-radius);
-  background: var(--surface);
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--line);
+}
+:root.m-app .news-list > li:last-child {
+  border-bottom: 0;
+}
+:root.m-app .news-seg {
+  margin: 2px 0 12px;
 }
 
 /* ---------- 共學社群：「可以用了」的模組、即將推出 ---------- */
-:root.m-app .live,
+:root.m-app .live {
+  margin: 0 0 12px;
+  padding: 20px;
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
 :root.m-app .soon-list {
   margin: 0 0 12px;
   padding: 20px var(--card-pad);

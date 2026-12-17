@@ -87,7 +87,7 @@ function showDept() {
 <style scoped>
 /* 分類：跟全站一樣的玻璃分段切換（2026-12-17 新版 UI） */
 .news-seg {
-  margin: 0 0 20px;
+  margin: 0 0 12px;
 }
 
 .head-link {
@@ -106,7 +106,27 @@ function showDept() {
   margin-top: 16px;
 }
 .news-list {
-  margin-top: 28px;
+  margin-top: 0;
+}
+/* 電腦版（設計稿）：一則一列，左邊 150px 放置頂／類型／日期，滑過去整列淡淡一層 */
+@media (min-width: 900px) {
+  :root:not(.m-app) .news-list {
+    border-top: 0;
+  }
+  :root:not(.m-app) .news-list :deep(.entry) {
+    grid-template-columns: 150px minmax(0, 1fr) 32px;
+    column-gap: 24px;
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+  :root:not(.m-app) .news-list :deep(.entry-meta) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  :root:not(.m-app) .news-list :deep(.entry-title) {
+    font-size: 1.1875rem;
+  }
 }
 /* 切換分類時，新出現的公告一列接一列浮上來；位置改變的會滑到新位置 */
 .row-enter-active {

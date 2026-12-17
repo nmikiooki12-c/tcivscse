@@ -740,6 +740,39 @@ const listGroups = computed(() => {
     border: 0;
     padding: 0;
   }
+  :root:not(.m-app) .day-panel .section-head::before {
+    display: none;
+  }
+  :root:not(.m-app) .day-panel .section-title {
+    font-size: 1.25rem;
+  }
+  /* 設計稿：月曆／清單、訂閱放在頁名那一排的右邊；顏色已經寫在本月摘要裡，不用再一排說明 */
+  :root:not(.m-app) .toolbar {
+    position: relative;
+    z-index: 1;
+    justify-content: flex-end;
+    gap: 14px;
+    margin: -66px 0 28px auto;
+    width: max-content;
+  }
+  :root:not(.m-app) .toolbar .legend {
+    display: none;
+  }
+  /* 選到那天的事項：一張淡白的小卡 */
+  :root:not(.m-app) .day-panel :deep(.entries > li) {
+    border: 0;
+  }
+  :root:not(.m-app) .day-panel :deep(.entry) {
+    margin-top: 10px;
+    padding: 14px 16px;
+    border: 1px solid rgb(0 0 0 / 0.06);
+    border-radius: 18px;
+    background: rgb(255 255 255 / 0.6);
+  }
+  :root[data-theme='dark']:not(.m-app) .day-panel :deep(.entry) {
+    border-color: rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.05);
+  }
   :root:not(.m-app) .month-head {
     margin-bottom: 14px;
   }

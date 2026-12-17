@@ -53,7 +53,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 </script>
 
 <template>
-  <header class="site-header" :class="{ 'is-scrolled': scrolled }">
+  <header class="site-header" :class="{ 'is-scrolled': scrolled, 'is-home': route.path === '/' }">
     <div class="inner">
       <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁" data-cursor="首頁">
         <span class="mark"><LogoMark :size="34" /></span>

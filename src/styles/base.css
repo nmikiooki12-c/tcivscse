@@ -135,6 +135,9 @@
     padding-top: 22px;
     padding-bottom: 8px;
   }
+  :root:not(.m-app) .sheet {
+    padding-top: 20px;
+  }
 }
 /* 觸控手機：底部有浮動導覽列 */
 @media (max-width: 899.98px) and (hover: none) {
