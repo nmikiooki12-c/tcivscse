@@ -238,6 +238,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   place-items: end center;
   margin: 0;
   height: clamp(340px, 62vw, 520px);
+  overflow-x: clip;
   border-bottom: 2px solid var(--ink);
 }
 @media (min-width: 900px) {
@@ -262,15 +263,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   user-select: none;
   animation: rise var(--dur-3) var(--ease-out) 0.05s backwards;
 }
+/* 去背照直接站在線上（沒有底色）；只有方形照片時才裁成拱形 */
 .arch {
   position: relative;
   display: grid;
-  place-items: center;
-  width: min(68%, 300px);
-  height: 92%;
-  overflow: hidden;
-  border-radius: 999px 999px 0 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 12%, var(--surface)), color-mix(in srgb, var(--brand) 22%, var(--surface)));
+  place-items: end center;
+  width: 100%;
+  height: 94%;
   animation: photo-in var(--dur-3) var(--ease-out) 0.1s backwards;
 }
 .arch-cut {
@@ -278,7 +277,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   left: 50%;
   bottom: 0;
   translate: -50% 0;
-  height: 94%;
+  height: 100%;
   width: auto;
   max-width: none;
   object-fit: contain;
@@ -286,14 +285,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   filter: url(#cutout-edge);
 }
 .arch-photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
+  width: min(68%, 300px);
   height: 100%;
+  border-radius: 999px 999px 0 0;
   object-fit: cover;
   object-position: 50% 20%;
 }
 .arch-initial {
+  align-self: center;
   font-size: clamp(5rem, 16vw, 7.5rem);
   font-weight: 900;
   line-height: 1;
