@@ -1469,8 +1469,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 46px;
-  margin: 0 124px 0 58px;
+  /* 首頁上方也是跟其他頁一樣的一排按鈕，問候語放在那排下面 */
+  margin: 58px 2px 4px;
 }
 .m-greet-date {
   font-size: 0.8125rem;
@@ -1478,7 +1478,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   line-height: 1.3;
 }
 .m-greet-hi {
-  font-size: 1.25rem;
+  font-size: 1.625rem;
   font-weight: 700;
   line-height: 1.3;
   white-space: nowrap;

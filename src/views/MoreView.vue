@@ -35,7 +35,7 @@ function jump(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
   history.replaceState(history.state, '', '#' + id)
 }
-const TOPIC_ICONS = ['code', 'oj', 'sig', 'book']
+const TOPIC_ICONS = ['code', 'shield', 'oj', 'book']
 
 const departmentIntro = computed(() => content.value.intro)
 const totalCourses = curriculum.reduce((n, y) => n + y.courses.length, 0)
@@ -208,10 +208,9 @@ const freshmanSteps = computed(() =>
   min-height: 40px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-bg-strong);
-  backdrop-filter: blur(18px) saturate(170%);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
   color: var(--ink);
   font-weight: 600;
   font-size: 0.875rem;
