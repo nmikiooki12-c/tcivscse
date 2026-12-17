@@ -254,7 +254,7 @@ export const EN = {
   移除: 'Removed',
   '版本號是「主版本.次版本.修正」：大改版加主版本，加新功能或改畫面加次版本，只修小問題加修正。': 'Versions are major.minor.patch: major for big redesigns, minor for new features or visual changes, patch for small fixes.',
   '關於資訊科': "About the department",
-  '科系簡介、新生專區、老師和常用連結都在這頁。也可以點右上角的頭像，從選單直接跳到想看的那一段。': "Department overview, new-student guide, teachers and links are all on this page. You can also jump to a section from the menu under your avatar.",
+  '科系簡介、新生專區、老師和常用連結都在這頁。也可以從頭像選單直接跳到想看的那一段。': "Department overview, new-student guide, teachers and links are all on this page. You can also jump to a section from the menu under your avatar.",
   '後台管理': "Admin",
   '前往': "Go",
   '這頁有什麼': "On this page",
