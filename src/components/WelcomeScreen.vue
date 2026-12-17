@@ -1,23 +1,29 @@
 <script setup>
 // 正式開放（v1.0.0）後，每台裝置第一次打開科網看到的歡迎畫面，像新手機第一次開機的「你好」。
-// 流程：「你好」→「Hello」→ 標誌和一句話 →「開始使用」。點任何地方可以直接跳到最後一步。
-// 看過記在這台裝置（localStorage cse-welcome）。開放時間（BETA.OPEN_AT）前不出現；預覽網址加 ?welcome=1 直接看。
-// 關掉之後才輪到新手教學（TourGuide 會等 welcomeOpen 變 false）。
+// 只有一個畫面：中間「你好」「Hello」一直輪流換；第一輪（你好 → Hello）播完，下面浮出「開始使用」。
+// 點畫面任何地方可以讓按鈕直接出來。看過記在這台裝置（localStorage cse-welcome）。
+// 開放時間（BETA.OPEN_AT）前不出現；預覽網址加 ?welcome=1 直接看。
+// 關掉之後才輪到新手教學（TourGuide 會等 welcomeOpen 變 false，第一頁選語言和外觀）。
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { BETA } from '@/constants/beta'
 import { canForce } from '@/utils/mobileApp'
 import { reducedMotion } from '@/utils/motion'
 import { splashDone } from '@/utils/splash'
 import { welcomeOpen } from '@/composables/useWelcome'
-import LogoMark from '@/components/LogoMark.vue'
 
 const KEY = 'cse-welcome'
 const VERSION = '1'
+const WORDS = [
+  { text: '你好', lang: 'zh-Hant' },
+  { text: 'Hello', lang: 'en' }
+]
 const open = ref(false)
-const step = ref(0) // 0 你好、1 Hello、2 歡迎
+const word = ref(0)
+const ready = ref(false) // 「開始使用」出來了沒
 const leaving = ref(false)
 const btn = ref(null)
-let timers = []
+let loop = 0
+let reveal = 0
 
 function seen() {
   try {
@@ -26,16 +32,17 @@ function seen() {
     return true
   }
 }
-function toEnd() {
-  timers.forEach(clearTimeout)
-  timers = []
-  step.value = 2
-  setTimeout(() => btn.value?.focus(), 400)
+function showButton() {
+  if (ready.value) return
+  clearTimeout(reveal)
+  ready.value = true
+  setTimeout(() => btn.value?.focus({ preventScroll: true }), 400)
 }
 function finish() {
   try {
     localStorage.setItem(KEY, VERSION)
   } catch {}
+  clearInterval(loop)
   leaving.value = true
   setTimeout(() => {
     open.value = false
@@ -49,10 +56,14 @@ onMounted(async () => {
   welcomeOpen.value = true
   open.value = true
   await splashDone()
-  if (reducedMotion()) return toEnd()
-  timers = [setTimeout(() => (step.value = 1), 1700), setTimeout(toEnd, 3400)]
+  if (reducedMotion()) return showButton()
+  loop = setInterval(() => (word.value = (word.value + 1) % WORDS.length), 2200)
+  reveal = setTimeout(showButton, 3400)
 })
-onBeforeUnmount(() => timers.forEach(clearTimeout))
+onBeforeUnmount(() => {
+  clearInterval(loop)
+  clearTimeout(reveal)
+})
 </script>
 
 <template>
@@ -63,19 +74,18 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
     role="dialog"
     aria-modal="true"
     aria-label="歡迎來到科網"
-    @click="step < 2 && toEnd()"
+    @click="showButton"
   >
-    <Transition name="hello" mode="out-in">
-      <p v-if="step === 0" key="zh" class="hello" lang="zh-Hant">你好</p>
-      <p v-else-if="step === 1" key="en" class="hello hello--en" lang="en">Hello</p>
-      <div v-else key="end" class="end">
-        <span class="mark"><LogoMark :size="56" /></span>
-        <h1 class="title">歡迎來到科網</h1>
-        <p class="lead">台中高工資訊科的課表、行事曆、公告和競賽成績，現在都在這裡。</p>
-        <button ref="btn" type="button" class="btn go" @click.stop="finish">開始使用</button>
-      </div>
-    </Transition>
-    <p v-if="step < 2" class="skip" aria-hidden="true">點一下繼續</p>
+    <div class="stage" data-no-i18n>
+      <Transition name="hello" mode="out-in">
+        <p :key="word" class="hello" :class="{ 'hello--en': WORDS[word].lang === 'en' }" :lang="WORDS[word].lang">{{ WORDS[word].text }}</p>
+      </Transition>
+    </div>
+    <div class="foot">
+      <Transition name="go">
+        <button v-if="ready" ref="btn" type="button" class="btn go" @click.stop="finish">開始使用</button>
+      </Transition>
+    </div>
   </div>
 </template>
 
@@ -112,52 +122,34 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
   font-weight: 700;
   letter-spacing: -0.04em;
 }
-.end {
-  display: grid;
-  justify-items: center;
-  max-width: 30rem;
-}
-.mark {
+.stage {
   display: grid;
   place-items: center;
-  width: 96px;
-  height: 96px;
-  border-radius: 28px;
-  background: var(--brand);
-  color: #fff;
-  animation: pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  min-height: 1.3em;
+  font-size: clamp(4.5rem, 16vw, 9rem);
 }
-.title {
-  margin: 28px 0 0;
-  font-size: clamp(1.875rem, 5vw, 2.5rem);
-  font-weight: 800;
-  line-height: 1.25;
-  animation: up 0.6s var(--ease-out) 0.12s both;
-}
-.lead {
-  margin: 12px 0 0;
-  text-wrap: balance;
-  font-size: 1.0625rem;
-  line-height: 1.6;
-  color: var(--ink-2);
-  animation: up 0.6s var(--ease-out) 0.2s both;
+.foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(clamp(48px, 14vh, 120px) + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  min-height: 52px;
 }
 .go {
   min-width: 200px;
   min-height: 52px;
-  margin-top: 36px;
   border-radius: 26px;
   font-size: 1rem;
-  animation: up 0.6s var(--ease-out) 0.3s both;
 }
-.skip {
-  position: absolute;
-  bottom: calc(28px + env(safe-area-inset-bottom));
-  left: 0;
-  right: 0;
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--ink-3);
+.go-enter-active {
+  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out), filter 0.6s var(--ease-out);
+}
+.go-enter-from {
+  opacity: 0;
+  transform: translateY(16px);
+  filter: blur(4px);
 }
 
 .hello-enter-active {
@@ -175,29 +167,12 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
   opacity: 0;
   filter: blur(6px);
 }
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-}
-@keyframes up {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .welcome,
   .hello-enter-active,
-  .hello-leave-active {
+  .hello-leave-active,
+  .go-enter-active {
     transition: opacity 0.2s ease;
-  }
-  .mark,
-  .title,
-  .lead,
-  .go {
-    animation: none;
   }
 }
 </style>

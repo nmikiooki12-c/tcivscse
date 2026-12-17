@@ -121,6 +121,8 @@
    * 才讓出寬度：等待頁、維護頁沒有側邊欄，內容要在整個視窗置中 */
   :root.has-side:not(.m-app) {
     --side-w: 96px;
+    /* 側欄本身已經留了 16px 邊，內容左右留白縮小一點，內容離側欄近一些 */
+    --gutter: 32px;
   }
   :root.has-side:not(.m-app) body {
     padding-left: var(--side-w);

@@ -10,6 +10,11 @@ export const TOUR_VERSION = Date.now() >= BETA.OPEN_AT.getTime() ? 2 : 1
 
 export const TOUR = [
   {
+    art: 'setup',
+    title: '先選語言和外觀',
+    text: '不用登入就能改，之後在「我的帳號」的設定也能再換。'
+  },
+  {
     art: 'home',
     title: '首頁一打開就看得到',
     text: '距離統測幾天、今天的課、這週有什麼事。點「今天」那張卡看整週課表。'

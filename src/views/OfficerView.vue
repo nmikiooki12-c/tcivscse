@@ -1,5 +1,5 @@
 <script setup>
-// 科幹個人頁（/council/:id）：拱形照片＋淡淡的大號編號，右邊（手機在下面）是職位、名字、幹介、負責什麼、上一位／下一位。
+// 科幹個人頁（/council/:id）：拱形照片＋淡淡的大號編號，右邊（手機在下面）是職位、名字、幹介、上一位／下一位。
 // 電腦版整塊放在一張玻璃卡裡，←→ 鍵換人；手機左右滑換人。下面是同屆名單，點名字切換。
 import { computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
@@ -102,11 +102,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             </a>
             <span v-else class="ig-none">幹介貼文還沒發</span>
             <span v-if="sameTerm.length > 1" class="swipe-hint">左右滑動換人</span>
-          </div>
-
-          <div class="duty">
-            <p class="duty-title">負責什麼</p>
-            <p class="duty-text">{{ officer.duty || '還沒填，之後會補上。' }}</p>
           </div>
 
           <nav v-if="sameTerm.length > 1" class="pager" aria-label="同屆的上一位、下一位">
@@ -299,7 +294,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   color: var(--brand);
 }
 
-/* 文字：小標 → 職位 → 名字 → 幹介 → 負責什麼 → 上一位／下一位 */
+/* 文字：小標 → 職位 → 名字 → 幹介 → 上一位／下一位 */
 .intro {
   display: grid;
   align-content: center;
@@ -373,27 +368,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   }
 }
 
-.duty {
-  margin-top: 20px;
-  padding: 16px 18px;
-  border: 1.5px dashed var(--line-strong);
-  border-radius: 20px;
-  animation: rise var(--dur-3) var(--ease-out) 0.3s backwards;
-}
-.duty-title {
-  font-weight: 800;
-}
-.duty-text {
-  margin-top: 4px;
-  color: var(--ink-2);
-  line-height: 1.6;
-}
 
 .pager {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 28px;
   animation: rise var(--dur-3) var(--ease-out) 0.34s backwards;
 }
 .pager-link {
@@ -530,7 +510,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   .intro-pos,
   .intro-name,
   .intro-actions,
-  .duty,
   .pager {
     animation: none;
   }

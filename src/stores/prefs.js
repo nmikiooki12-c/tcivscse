@@ -4,6 +4,7 @@
 import { computed, ref } from 'vue'
 import { useAuth, updateMyPrefs } from './auth'
 import { cleanKeys, DEFAULT_COUNTDOWNS } from '@/utils/countdowns'
+import { isMobileApp } from '@/utils/mobileApp'
 
 const LOCAL = 'cse-prefs'
 
@@ -22,8 +23,10 @@ export const HOME_SECTIONS = [
 ]
 const SECTION_IDS = new Set(HOME_SECTIONS.map((s) => s.id))
 // 沒設定過的人預設收起來的區塊：「現在的狀況」「時間軸」講的和「近期事項」是同一批事，
-// 首頁只留近期事項一個；想看的人可以在「我的帳號 → 設定」打開
+// 手機首頁只留近期事項一個；電腦版的時間軸是一張可以左右捲的卡片（TimelineCard），預設打開。
+// 想看的人可以在「我的帳號 → 設定」打開
 export const DEFAULT_HIDE = ['statement', 'rail']
+const defaultHide = () => (isMobileApp.value ? DEFAULT_HIDE : ['statement'])
 const cleanHide = (list) => (Array.isArray(list) ? [...new Set(list.filter((id) => SECTION_IDS.has(id)))] : [])
 
 function readLocal() {
@@ -39,7 +42,7 @@ const local = ref(readLocal())
 function normalize(src) {
   return {
     countdowns: Array.isArray(src?.countdowns) ? cleanKeys(src.countdowns) : [...DEFAULT_COUNTDOWNS],
-    hide: Array.isArray(src?.hide) ? cleanHide(src.hide) : [...DEFAULT_HIDE]
+    hide: Array.isArray(src?.hide) ? cleanHide(src.hide) : [...defaultHide()]
   }
 }
 

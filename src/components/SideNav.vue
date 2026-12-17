@@ -190,11 +190,12 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
 @media (min-width: 1100px) {
   :root:not(.m-app) .rail {
     --w: 64px;
-    /* 每一格的高度跟著視窗高度：全部項目（約 15 格）一次放得下，底下還留一段空。
-     * 視窗高 900 以上是 48px，筆電 700 左右 36px（不要擠成一團），最小 36px */
-    --row: clamp(36px, calc((100dvh - var(--beta-h, 0px) - 200px) / 15), 48px);
-    --gap: clamp(6px, calc(var(--row) - 36px), 12px);
-    --pad: clamp(6px, calc(var(--row) - 40px), 8px);
+    /* 每一格的高度跟著視窗高度：全部項目（最多 15 格）一次放得下，中間固定留至少 48px 的空。
+     * 扣掉上下邊距 32、片與片之間的間距、卡片內距、分隔線和留白（共約 190px）再平均分，
+     * 高螢幕 46px、筆電 40px 上下；格子變矮時間距跟著縮，但不會小到擠在一起 */
+    --row: clamp(32px, calc((100dvh - var(--beta-h, 0px) - 222px) / 15), 46px);
+    --gap: clamp(8px, calc(var(--row) - 28px), 14px);
+    --pad: clamp(6px, calc(var(--row) - 32px), 10px);
     position: fixed;
     top: 16px;
     bottom: 16px;
