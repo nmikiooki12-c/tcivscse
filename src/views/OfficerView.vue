@@ -1,7 +1,7 @@
 <script setup>
-// 科幹個人頁（/council/:id）：像刊物的人物頁——左邊是文字（職位、名字、幹介連結），右邊是去背照站在一條細線上。
-// 文字不壓在照片上；手機先看照片，文字接在下面。下面是同屆的上一位／下一位和整屆的人。
-import { computed } from 'vue'
+// 科幹個人頁（/council/:id）：拱形照片＋淡淡的大號編號，右邊（手機在下面）是職位、名字、幹介、負責什麼、上一位／下一位。
+// 電腦版整塊放在一張玻璃卡裡，←→ 鍵換人；手機左右滑換人。下面是同屆名單，點名字切換。
+import { computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import { useOfficers } from '@/stores/content'
@@ -23,11 +23,42 @@ function back() {
   if (window.history.state?.back) router.back()
   else router.push('/council')
 }
+function go(o) {
+  if (o) router.replace(`/council/${o.id}`)
+}
+
+// 電腦：←→ 換人（打字時不搶）
+function onKey(e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return
+  const t = e.target
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+  if (e.key === 'ArrowLeft') go(prev.value)
+  else if (e.key === 'ArrowRight') go(next.value)
+}
+// 手機：橫向快滑換人，直向捲動不受影響
+let sx = 0
+let sy = 0
+let st = 0
+function onTouchStart(e) {
+  const p = e.touches[0]
+  sx = p.clientX
+  sy = p.clientY
+  st = Date.now()
+}
+function onTouchEnd(e) {
+  const p = e.changedTouches[0]
+  const dx = p.clientX - sx
+  const dy = p.clientY - sy
+  if (Math.abs(dx) < 56 || Math.abs(dy) > Math.abs(dx) * 0.6 || Date.now() - st > 600) return
+  go(dx < 0 ? next.value : prev.value)
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
   <main class="page officer-page">
-    <!-- 去背照邊緣常有一圈白邊：把透明邊界往內收 1px 再柔化，深色底上才不會發光 -->
+    <!-- 去背照邊緣常有一圈白邊：把透明邊界往內收 1px 再柔化 -->
     <svg class="defs" width="0" height="0" aria-hidden="true">
       <filter id="cutout-edge" color-interpolation-filters="sRGB">
         <feMorphology in="SourceAlpha" operator="erode" radius="1.2" result="eroded" />
@@ -38,50 +69,61 @@ function back() {
 
     <div class="profile-wrap">
       <div class="profile-top">
-        <button class="hero-btn" data-cursor="返回" @click="back"><AppIcon name="chevron-left" :size="18" />科學會</button>
-        <span v-if="sameTerm.length > 1" class="profile-count num">{{ pad(index + 1) }} / {{ pad(sameTerm.length) }}</span>
+        <button class="back glass" data-cursor="返回" @click="back"><AppIcon name="chevron-left" :size="16" />科學會</button>
+        <span v-if="sameTerm.length > 1" class="profile-count num">
+          {{ pad(index + 1) }} / {{ pad(sameTerm.length) }}<span class="key-hint">← → 鍵切換</span>
+        </span>
       </div>
 
-      <section v-if="officer" :key="officer.id" class="profile" :aria-label="`${officer.position} ${officer.name}`">
+      <section
+        v-if="officer"
+        :key="officer.id"
+        class="profile"
+        :aria-label="`${officer.position} ${officer.name}`"
+        @touchstart.passive="onTouchStart"
+        @touchend.passive="onTouchEnd"
+      >
         <figure class="portrait">
-          <!-- 背景淡淡的大號編號：同屆第幾位 -->
           <span class="portrait-no num" aria-hidden="true">{{ pad(index + 1) }}</span>
-          <img v-if="officer.portrait" :src="officer.portrait" :alt="officer.name" class="portrait-img" />
-          <img v-else-if="officer.photo" :src="officer.photo" :alt="officer.name" class="portrait-img portrait-img--square" />
-          <span v-else class="portrait-initial" aria-hidden="true">{{ officer.name.slice(-2) }}</span>
+          <span class="arch">
+            <img v-if="officer.portrait" :src="officer.portrait" :alt="officer.name" class="arch-cut" />
+            <img v-else-if="officer.photo" :src="officer.photo" :alt="officer.name" class="arch-photo" />
+            <span v-else class="arch-initial" aria-hidden="true">{{ officer.name.slice(0, 1) }}</span>
+          </span>
         </figure>
 
         <div class="intro">
           <p class="intro-kicker num">CSE 科學會・第 {{ officer.term }} 屆</p>
           <p class="intro-pos">{{ officer.position }}</p>
           <h1 class="intro-name">{{ officer.name }}</h1>
-          <p v-if="officer.duty" class="intro-duty">{{ officer.duty }}</p>
           <div class="intro-actions">
-            <a
-              v-if="officer.postUrl"
-              v-magnetic
-              :href="officer.postUrl"
-              target="_blank"
-              rel="noopener"
-              class="btn"
-              data-cursor="開啟 ↗"
-            >
-              <span class="roll"><span>看 IG 幹介</span></span>
-              <AppIcon name="external" :size="16" />
+            <a v-if="officer.postUrl" :href="officer.postUrl" target="_blank" rel="noopener" class="ig glass" data-cursor="開啟 ↗">
+              看 IG 幹介<AppIcon name="external" :size="16" />
             </a>
-            <p v-else class="empty">幹介貼文還沒發</p>
+            <span v-else class="ig-none">幹介貼文還沒發</span>
+            <span v-if="sameTerm.length > 1" class="swipe-hint">左右滑動換人</span>
           </div>
 
-          <nav v-if="prev || next" class="pager" aria-label="同屆的上一位、下一位">
-            <RouterLink v-if="prev" :to="`/council/${prev.id}`" class="pager-link" data-cursor="上一位">
+          <div class="duty">
+            <p class="duty-title">負責什麼</p>
+            <p class="duty-text">{{ officer.duty || '還沒填，之後會補上。' }}</p>
+          </div>
+
+          <nav v-if="sameTerm.length > 1" class="pager" aria-label="同屆的上一位、下一位">
+            <RouterLink v-if="prev" :to="`/council/${prev.id}`" replace class="pager-link glass" data-cursor="上一位">
               <span class="pager-dir">← 上一位</span>
-              <span class="pager-name"><span class="pager-pos">{{ prev.position }}</span>{{ prev.name }}</span>
+              <span class="pager-name">{{ prev.position }} {{ prev.name }}</span>
             </RouterLink>
-            <span v-else></span>
-            <RouterLink v-if="next" :to="`/council/${next.id}`" class="pager-link pager-link--next" data-cursor="下一位">
+            <span v-else class="pager-link glass is-off" aria-hidden="true">
+              <span class="pager-dir">← 上一位</span><span class="pager-name">沒有了</span>
+            </span>
+            <RouterLink v-if="next" :to="`/council/${next.id}`" replace class="pager-link pager-link--next glass" data-cursor="下一位">
               <span class="pager-dir">下一位 →</span>
-              <span class="pager-name"><span class="pager-pos">{{ next.position }}</span>{{ next.name }}</span>
+              <span class="pager-name">{{ next.position }} {{ next.name }}</span>
             </RouterLink>
+            <span v-else class="pager-link pager-link--next glass is-off" aria-hidden="true">
+              <span class="pager-dir">下一位 →</span><span class="pager-name">沒有了</span>
+            </span>
           </nav>
         </div>
       </section>
@@ -90,28 +132,22 @@ function back() {
         <h1 class="intro-name">{{ status === 'loading' ? '　' : '找不到' }}</h1>
         <p v-if="status !== 'loading'" class="profile-missing">網址可能打錯了，或資料已經刪除。</p>
       </section>
-    </div>
 
-    <div v-if="officer && sameTerm.length > 1" class="sheet">
-      <section v-if="sameTerm.length > 1" v-reveal class="glass gcard">
-        <div class="gcard-head">
-          <h2 class="gcard-title">第 {{ officer.term }} 屆科學會</h2>
-          <span class="head-note num">{{ sameTerm.length }} 位</span>
+      <section v-if="officer && sameTerm.length > 1" class="roster" aria-label="同屆科幹">
+        <div class="roster-head">
+          <h2 class="roster-title">第 {{ officer.term }} 屆科學會</h2>
+          <span class="roster-note num">{{ sameTerm.length }} 位・點名字切換</span>
         </div>
         <ul class="team">
           <li v-for="o in sameTerm" :key="o.id">
             <RouterLink
               :to="`/council/${o.id}`"
-              class="team-link"
+              replace
+              class="team-link glass"
               :aria-current="o.id === officer.id ? 'page' : undefined"
-              data-cursor="認識"
             >
-              <span class="team-photo">
-                <img v-if="o.photo" :src="o.photo" alt="" loading="lazy" />
-                <span v-else>{{ o.name.slice(-2) }}</span>
-              </span>
-              <span class="team-name">{{ o.name }}</span>
               <span class="team-pos">{{ o.position }}</span>
+              <span class="team-name">{{ o.name }}</span>
             </RouterLink>
           </li>
         </ul>
@@ -126,134 +162,166 @@ function back() {
   width: 0;
   height: 0;
 }
-
-/* ---------- 人物頁：左文字、右照片（手機：照片在上） ---------- */
 .profile-wrap {
   max-width: calc(var(--content-max) + var(--gutter) * 2);
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + var(--topnav-h) + 20px) var(--gutter) 0;
+  padding: calc(env(safe-area-inset-top) + var(--topnav-h) + 20px) var(--gutter) 40px;
 }
+
+/* 上方：返回膠囊＋第幾位 */
 .profile-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 34px;
+  margin-bottom: 18px;
   animation: rise var(--dur-3) var(--ease-out) backwards;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0 18px 0 12px;
+  border-radius: 999px;
+  background: var(--glass-bg-strong);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.back:active,
+.ig:active,
+.pager-link:active,
+.team-link:active {
+  transform: scale(0.97);
 }
 .profile-count {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
   color: var(--ink-3);
 }
+.key-hint {
+  margin-left: 14px;
+}
+@media (max-width: 899.98px), (hover: none) {
+  .key-hint {
+    display: none;
+  }
+}
 
+/* 主卡：電腦是一張玻璃卡（左照片、右文字），手機直接排在頁面上 */
 .profile {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'portrait' 'intro';
 }
 @media (min-width: 900px) {
   .profile {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: 'intro portrait';
-    align-items: end;
-    column-gap: 56px;
-    min-height: clamp(520px, 76vh, 820px);
+    align-items: center;
+    column-gap: clamp(28px, 4vw, 56px);
+    padding: 28px clamp(24px, 3vw, 40px) 24px 28px;
+    border: 1px solid var(--glass-border);
+    border-radius: 32px;
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    box-shadow: var(--glass-shadow);
   }
 }
 
-/* 照片：站在一條細線上（像舞台），背後一個淡淡的大號編號 */
+/* 照片：拱形色塊站在一條線上，背後淡淡的大號編號 */
 .portrait {
-  grid-area: portrait;
   position: relative;
   display: grid;
   place-items: end center;
   margin: 0;
-  height: clamp(300px, 56vh, 520px);
+  height: clamp(340px, 62vw, 520px);
+  overflow-x: clip;
   border-bottom: 2px solid var(--ink);
 }
 @media (min-width: 900px) {
   .portrait {
-    height: 100%;
-    min-height: clamp(480px, 70vh, 780px);
+    align-self: stretch;
+    height: auto;
+    min-height: clamp(380px, 52vh, 520px);
+    padding-top: 36px;
   }
 }
 .portrait-no {
   position: absolute;
-  top: 4%;
+  top: 0;
   right: 0;
   font-family: var(--font-mono);
-  font-size: clamp(7rem, 20vw, 15rem);
-  font-weight: 700;
+  font-size: clamp(8rem, 28vw, 13rem);
+  font-weight: 400;
   line-height: 0.8;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.04em;
   color: transparent;
   -webkit-text-stroke: 1.5px var(--line-strong);
   user-select: none;
   animation: rise var(--dur-3) var(--ease-out) 0.05s backwards;
 }
-/* 去背照左右通常有很多透明邊：照片照高度放大，超出欄寬的透明邊裁掉，人才夠大 */
-.portrait {
-  overflow-x: clip;
+/* 去背照直接站在線上（沒有底色）；只有方形照片時才裁成拱形 */
+.arch {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  height: 94%;
+  animation: photo-in var(--dur-3) var(--ease-out) 0.1s backwards;
 }
-.portrait-img {
+.arch-cut {
   position: absolute;
   left: 50%;
   bottom: 0;
   translate: -50% 0;
-  display: block;
+  height: 100%;
   width: auto;
   max-width: none;
-  height: 100%;
   object-fit: contain;
   object-position: 50% 100%;
   filter: url(#cutout-edge);
-  animation: photo-in var(--dur-3) var(--ease-out) 0.1s backwards;
 }
-/* 後台上傳的方形照片（不是去背）：方方正正放在線上 */
-.portrait-img--square {
-  position: relative;
-  left: auto;
-  translate: none;
-  align-self: center;
-  width: min(340px, 78%);
-  height: auto;
-  aspect-ratio: 1;
+.arch-photo {
+  width: min(68%, 300px);
+  height: 100%;
+  border-radius: 999px 999px 0 0;
   object-fit: cover;
-  filter: none;
+  object-position: 50% 20%;
 }
-.portrait-initial {
-  position: relative;
+.arch-initial {
   align-self: center;
-  font-size: clamp(7rem, 22vw, 14rem);
+  font-size: clamp(5rem, 16vw, 7.5rem);
   font-weight: 900;
   line-height: 1;
-  color: var(--surface-2);
+  color: var(--brand);
 }
 
-/* 文字：職位（小標）→ 名字（最大）→ 職掌 → 幹介連結 → 上一位／下一位 */
+/* 文字：小標 → 職位 → 名字 → 幹介 → 負責什麼 → 上一位／下一位 */
 .intro {
-  grid-area: intro;
   display: grid;
-  align-content: end;
-  padding: 28px 0 8px;
+  align-content: center;
+  padding-top: 22px;
 }
 @media (min-width: 900px) {
   .intro {
-    padding: 0 0 4px;
+    padding-top: 0;
   }
 }
 .intro-kicker {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--ink-3);
   animation: rise var(--dur-3) var(--ease-out) 0.12s backwards;
 }
 .intro-pos {
   margin-top: 18px;
-  font-size: clamp(1.125rem, 2vw, 1.5rem);
+  font-size: 1.125rem;
   font-weight: 800;
-  animation: rise var(--dur-3) var(--ease-out) 0.18s backwards;
+  animation: rise var(--dur-3) var(--ease-out) 0.16s backwards;
 }
 .intro-pos::before {
   content: '';
@@ -265,28 +333,104 @@ function back() {
   background: var(--ink);
 }
 .intro-name {
-  margin-top: 4px;
-  font-size: clamp(3.5rem, 9vw, 7.5rem);
+  margin-top: 6px;
+  font-size: clamp(3.25rem, 7vw, 5rem);
   font-weight: 900;
-  line-height: 1.02;
-  letter-spacing: 0.01em;
-}
-.intro-name > span {
-  display: inline-block;
-  animation: title-in var(--dur-3) var(--ease-out) 0.22s backwards;
-}
-.intro-duty {
-  max-width: 28em;
-  margin-top: 14px;
-  color: var(--ink-2);
-  animation: rise var(--dur-3) var(--ease-out) 0.3s backwards;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  animation: rise var(--dur-3) var(--ease-out) 0.2s backwards;
 }
 .intro-actions {
-  margin-top: 28px;
-  animation: rise var(--dur-3) var(--ease-out) 0.36s backwards;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 20px;
+  animation: rise var(--dur-3) var(--ease-out) 0.26s backwards;
 }
-.intro-actions .btn {
-  justify-self: start;
+.ig {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--glass-bg-strong);
+  color: var(--ink);
+  font-weight: 800;
+  transition: transform 160ms var(--ease-out);
+}
+.ig-none {
+  color: var(--ink-3);
+}
+.swipe-hint {
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+@media (min-width: 900px) and (hover: hover) {
+  .swipe-hint {
+    display: none;
+  }
+}
+
+.duty {
+  margin-top: 20px;
+  padding: 16px 18px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 20px;
+  animation: rise var(--dur-3) var(--ease-out) 0.3s backwards;
+}
+.duty-title {
+  font-weight: 800;
+}
+.duty-text {
+  margin-top: 4px;
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+  animation: rise var(--dur-3) var(--ease-out) 0.34s backwards;
+}
+.pager-link {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--glass-bg-strong);
+  transition: transform 160ms var(--ease-out);
+}
+.pager-link--next {
+  text-align: right;
+}
+.pager-dir {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.pager-name {
+  overflow: hidden;
+  font-weight: 800;
+  color: var(--brand);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pager-link.is-off {
+  opacity: 0.5;
+  box-shadow: none;
+}
+.pager-link.is-off .pager-name {
+  color: var(--ink-3);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pager-link:not(.is-off):hover,
+  .ig:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .profile--empty {
@@ -300,146 +444,95 @@ function back() {
   color: var(--ink-2);
 }
 
+/* 同屆名單：職位小字＋名字，目前這位是深色 */
+.roster {
+  margin-top: 28px;
+}
+.roster-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.roster-title {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.roster-note {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.team {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 1100px) {
+  .team {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+@media (max-width: 899.98px) {
+  .team {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.team-link {
+  display: grid;
+  gap: 1px;
+  min-height: 52px;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: var(--glass-bg-strong);
+  transition: transform 160ms var(--ease-out), background-color 200ms var(--ease-out);
+}
+.team-pos {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+.team-name {
+  overflow: hidden;
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.team-link[aria-current='page'] {
+  border-color: transparent;
+  background: var(--ink);
+  color: var(--bg);
+}
+.team-link[aria-current='page'] .team-pos {
+  color: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .team-link:not([aria-current='page']):hover {
+    transform: translateY(-2px);
+  }
+}
+
 @keyframes photo-in {
   from {
     opacity: 0;
-    transform: translateY(32px);
+    transform: translateY(24px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .profile-top,
   .portrait-no,
-  .portrait-img,
+  .arch,
   .intro-kicker,
   .intro-pos,
-  .intro-name > span,
-  .intro-duty,
-  .intro-actions {
+  .intro-name,
+  .intro-actions,
+  .duty,
+  .pager {
     animation: none;
   }
-}
-.is-loading .profile-wrap * {
-  animation-play-state: paused;
-}
-
-/* ---------- 上一位／下一位 ---------- */
-.pager {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-top: 32px;
-  border-top: 1px solid var(--line-strong);
-}
-.pager-link {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 14px 0;
-}
-.pager-link--next {
-  text-align: right;
-}
-.pager-dir {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--ink-3);
-  transition: transform var(--dur-2) var(--ease-out), color var(--dur-1);
-}
-.pager-name {
-  font-size: 1.125rem;
-  font-weight: 800;
-}
-.pager-pos {
-  margin-right: 8px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--ink-3);
-}
-@media (hover: hover) {
-  .pager-link:hover .pager-dir {
-    color: var(--ink);
-    transform: translateX(-6px);
-  }
-  .pager-link--next:hover .pager-dir {
-    transform: translateX(6px);
-  }
-}
-
-.head-note {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--ink-3);
-}
-
-/* 同屆：小張去背照排成一列（手機可以左右滑），自己那位底下一條紫線（目前所在） */
-.team {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 8px 4px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-@media (max-width: 899.98px) {
-  .team {
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    grid-auto-columns: 88px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    margin-right: calc(var(--gutter) * -1);
-    padding-right: var(--gutter);
-    scrollbar-width: none;
-  }
-  .team::-webkit-scrollbar {
-    display: none;
-  }
-  .team li {
-    scroll-snap-align: start;
-  }
-}
-.team-link {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding-bottom: 10px;
-  border-bottom: 2px solid transparent;
-  text-align: center;
-  transition: border-color var(--dur-1);
-}
-.team-link[aria-current='page'] {
-  border-bottom-color: var(--brand);
-}
-.team-photo {
-  display: grid;
-  place-items: end center;
-  width: 100%;
-  aspect-ratio: 1;
-  overflow: hidden;
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--ink-3);
-}
-.team-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: 50% 100%;
-  transition: transform var(--dur-2) var(--ease-out);
-}
-.team-name {
-  font-weight: 800;
-}
-.team-pos {
-  font-size: 0.75rem;
-  color: var(--ink-3);
-}
-@media (hover: hover) {
-  .team-link:hover .team-photo img {
-    transform: translateY(-6px) scale(1.04);
-  }
-}
-.team-link:not([aria-current='page']) .team-photo img {
-  filter: grayscale(0.15);
 }
 </style>
