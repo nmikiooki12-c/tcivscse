@@ -359,7 +359,8 @@ const skillCounts = computed(() => {
 .latest .section-head::before {
   display: none;
 }
-.latest :deep(.award-list) {
+.latest :deep(.award-list),
+.latest :deep(.ar-rows) {
   border-top: 0;
 }
 .latest .head-note {
@@ -400,7 +401,7 @@ const skillCounts = computed(() => {
   }
 }
 .panel {
-  margin-top: 24px;
+  margin-top: 0;
 }
 .panel-lead {
   max-width: 44em;
