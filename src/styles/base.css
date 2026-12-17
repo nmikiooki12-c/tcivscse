@@ -1941,6 +1941,16 @@ details[open] > :not(summary) {
 .gcard > * {
   position: relative;
 }
+/* 卡片裡的提示：卡片本身已經框起來，不用再加左邊那條線；下面接按鈕時留一點距離 */
+.gcard > .notice {
+  padding-left: 0;
+  border-left: 0;
+  font-size: 1rem;
+  color: var(--ink);
+}
+.gcard > .notice + .btn {
+  margin-top: 16px;
+}
 .gcard-head {
   display: flex;
   flex-wrap: wrap;
