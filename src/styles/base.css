@@ -1905,3 +1905,18 @@ details[open] > :not(summary) {
 .glass-card > :last-child {
   margin-bottom: 0;
 }
+/* 手機版外層 .sheet 已經是一張卡片，不要再包一層（框中框） */
+@media (max-width: 899.98px) {
+  .glass.glass-card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass.glass-card::before {
+    content: none;
+  }
+}
