@@ -1362,3 +1362,145 @@ describe('不要頭像', () => {
     await assertFails(updateDoc(me, { photo: 'https://evil.example/a.jpg' }))
   })
 })
+
+describe('共學筆記（notes）', () => {
+  // csePupil 當成名單凍結前就登入過的另一位資訊科學生；再放一則 pupil 發的筆記給改／刪／檢舉用
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'users', users.csePupil.uid), {
+        email: users.csePupil.token.email,
+        displayName: 'csePupil',
+        role: 'student',
+        createdAt: joinedEarly()
+      })
+      await setDoc(doc(db, 'notes', 'n1'), {
+        kind: 'markdown',
+        title: '遞迴筆記',
+        url: '',
+        body: '# 遞迴\n**base case** 很重要',
+        tag: '程式設計',
+        authorUid: users.pupil.uid,
+        authorName: 'pupil',
+        createdAt: joinedEarly(),
+        updatedAt: joinedEarly()
+      })
+    })
+  })
+
+  const note = (key, overrides = {}) => ({
+    kind: 'markdown',
+    title: '我的筆記',
+    url: '',
+    body: '內容',
+    tag: '',
+    authorUid: users[key].uid,
+    authorName: key,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides
+  })
+  // 網站發表的方式：筆記和頻率限制同一批寫入
+  function share(key, id = 'new1', overrides = {}, limitOverrides = {}) {
+    const db = dbAs(key)
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'notes', id), note(key, overrides))
+    batch.set(doc(db, 'noteLimits', users[key].uid), { lastAt: serverTimestamp(), noteId: id, ...limitOverrides })
+    return batch.commit()
+  }
+
+  it('資訊科成員讀得到、發得了', async () => {
+    await assertSucceeds(getDoc(doc(dbAs('pupil'), 'notes', 'n1')))
+    await assertSucceeds(getDocs(collection(dbAs('officer'), 'notes')))
+    await assertSucceeds(share('pupil'))
+    await assertSucceeds(share('csePupil', 'new2'))
+    // 連結型（用科幹帳號，避免同一帳號觸發頻率限制）
+    await assertSucceeds(share('officer', 'l1', { kind: 'link', url: 'https://example.com/a', body: '' }, { noteId: 'l1' }))
+  })
+
+  it('非資訊科、訪客、校外都不能讀、不能發', async () => {
+    await assertFails(getDoc(doc(dbAs('student'), 'notes', 'n1'))) // 校內但不是資訊科
+    await assertFails(getDoc(doc(guestDb(), 'notes', 'n1')))
+    await assertFails(getDoc(doc(dbAs('outsider'), 'notes', 'n1')))
+    await assertFails(getDocs(collection(dbAs('student'), 'notes')))
+    await assertFails(share('student'))
+    await assertFails(setDoc(doc(guestDb(), 'notes', 'g1'), note('pupil')))
+  })
+
+  it('只能發自己的；沒帶頻率限制、限制指到別則都被擋', async () => {
+    await assertFails(share('pupil', 'x1', { authorUid: 'officer1' })) // 冒用別人
+    await assertFails(setDoc(doc(dbAs('pupil'), 'notes', 'x2'), note('pupil'))) // 沒一起寫 noteLimits
+    await assertFails(share('pupil', 'x3', {}, { noteId: 'other' })) // 限制指到別則
+    await assertFails(share('pupil', 'x4', {}, { lastAt: Timestamp.fromDate(new Date('2026-01-01')) }))
+  })
+
+  it('格式檢查：連結要 https、markdown 內文不可空、兩者互斥、標題與 tag 長度', async () => {
+    await assertFails(share('pupil', 'f1', { kind: 'link', url: 'http://a.b', body: '' }, { noteId: 'f1' })) // 不是 https
+    await assertFails(share('pupil', 'f2', { kind: 'link', url: 'https://a.b', body: '內容' }, { noteId: 'f2' })) // 連結型帶 body
+    await assertFails(share('pupil', 'f3', { kind: 'markdown', body: '', url: '' }, { noteId: 'f3' })) // 內文空
+    await assertFails(share('pupil', 'f4', { kind: 'markdown', body: 'ok', url: 'https://a' }, { noteId: 'f4' })) // markdown 帶 url
+    await assertFails(share('pupil', 'f5', { title: '' }, { noteId: 'f5' }))
+    await assertFails(share('pupil', 'f6', { title: 'x'.repeat(101) }, { noteId: 'f6' }))
+    await assertFails(share('pupil', 'f7', { tag: 'x'.repeat(21) }, { noteId: 'f7' }))
+    await assertFails(share('pupil', 'f8', { kind: 'other' }, { noteId: 'f8' }))
+  })
+
+  it('作者本人能改自己的；別人（含科幹）不能改；authorUid／authorName／createdAt 不能動', async () => {
+    await assertSucceeds(updateDoc(doc(dbAs('pupil'), 'notes', 'n1'), { title: '改標題', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(dbAs('csePupil'), 'notes', 'n1'), { title: 'x', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(dbAs('officer'), 'notes', 'n1'), { title: 'x', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(dbAs('pupil'), 'notes', 'n1'), { authorUid: 'csepupil1', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(dbAs('pupil'), 'notes', 'n1'), { authorName: '別人', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(dbAs('pupil'), 'notes', 'n1'), { createdAt: serverTimestamp(), updatedAt: serverTimestamp() }))
+  })
+
+  it('作者刪自己的；科幹能下架任何一則；其他成員不能刪別人的', async () => {
+    await assertFails(deleteDoc(doc(dbAs('csePupil'), 'notes', 'n1'))) // 不是作者也不是科幹
+    await assertFails(deleteDoc(doc(dbAs('student'), 'notes', 'n1'))) // 非資訊科
+    await assertSucceeds(deleteDoc(doc(dbAs('officer'), 'notes', 'n1'))) // 科幹下架
+  })
+
+  it('作者本人可以刪自己的', async () => {
+    await assertSucceeds(deleteDoc(doc(dbAs('pupil'), 'notes', 'n1')))
+  })
+
+  it('同一個帳號 30 秒內不能再發；超過可以', async () => {
+    await assertSucceeds(share('pupil', 'a1', {}, { noteId: 'a1' }))
+    await assertFails(share('pupil', 'a2', {}, { noteId: 'a2' }))
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'noteLimits', users.pupil.uid), { lastAt: Timestamp.fromMillis(Date.now() - 31000), noteId: 'a1' })
+    )
+    await assertSucceeds(share('pupil', 'a3', {}, { noteId: 'a3' }))
+  })
+
+  describe('檢舉筆記（noteReports）', () => {
+    const report = (key, overrides = {}) => ({
+      uid: users[key].uid,
+      email: users[key].token.email,
+      noteId: 'n1',
+      reason: 'inappropriate',
+      detail: '',
+      status: 'open',
+      createdAt: serverTimestamp(),
+      ...overrides
+    })
+
+    it('資訊科成員能檢舉；冒用別人、原因不對、非資訊科被擋', async () => {
+      await assertSucceeds(setDoc(doc(dbAs('csePupil'), 'noteReports', 'r1'), report('csePupil')))
+      await assertFails(setDoc(doc(dbAs('csePupil'), 'noteReports', 'r2'), report('csePupil', { uid: 'officer1' })))
+      await assertFails(setDoc(doc(dbAs('csePupil'), 'noteReports', 'r3'), report('csePupil', { reason: 'bad' })))
+      await assertFails(setDoc(doc(dbAs('student'), 'noteReports', 'r4'), report('student'))) // 非資訊科
+      await assertFails(setDoc(doc(guestDb(), 'noteReports', 'r5'), report('csePupil')))
+    })
+
+    it('科幹讀、標已處理；admin 刪；其他人讀不到', async () => {
+      await assertSucceeds(setDoc(doc(dbAs('pupil'), 'noteReports', 'r1'), report('pupil')))
+      await assertFails(getDoc(doc(dbAs('csePupil'), 'noteReports', 'r1')))
+      await assertSucceeds(getDocs(collection(dbAs('officer'), 'noteReports')))
+      await assertSucceeds(updateDoc(doc(dbAs('officer'), 'noteReports', 'r1'), { status: 'done' }))
+      await assertFails(updateDoc(doc(dbAs('officer'), 'noteReports', 'r1'), { detail: '改掉' }))
+      await assertFails(deleteDoc(doc(dbAs('officer'), 'noteReports', 'r1')))
+      await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'noteReports', 'r1')))
+    })
+  })
+})
