@@ -679,8 +679,18 @@ const pad4 = (n) => String(n).padStart(4, '0')
   background: linear-gradient(var(--surface-2), var(--surface-2)) bottom / 100% 0 no-repeat;
 }
 @media (max-width: 899.98px) {
+  /* 手機：分數卡在上、容器吃掉剩下的高度，不會撐出去蓋到標題或下面的合成路線 */
+  .egg-body {
+    align-content: stretch;
+    grid-template-rows: auto minmax(0, 1fr);
+    justify-items: center;
+  }
+  .egg-side {
+    width: 100%;
+  }
   .egg-board {
-    height: min(calc(100dvh - 230px), calc((100vw - var(--gutter) * 2) * 1.4));
+    height: 100%;
+    max-height: calc((100vw - var(--gutter) * 2) * 1.4);
   }
 }
 .egg-board.is-shaking {
