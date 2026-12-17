@@ -136,6 +136,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 }
 .lead {
   margin: 12px 0 0;
+  text-wrap: balance;
   font-size: 1.0625rem;
   line-height: 1.6;
   color: var(--ink-2);

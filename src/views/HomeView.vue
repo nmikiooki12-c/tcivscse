@@ -1370,6 +1370,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   }
 }
 .term-intro code {
+  white-space: nowrap;
   padding: 1px 7px;
   border-radius: 6px;
   background: var(--brand-soft);
