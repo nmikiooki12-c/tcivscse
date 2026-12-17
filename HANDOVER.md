@@ -285,6 +285,7 @@ IG 發了幹介貼文之後：後台 → 科幹資料 →「貼上名單」，�
 | 學校行事曆的過濾和分類規則 | `scripts/fetch-calendar.mjs` |
 | 學校網域（同時要改 `firestore.rules`） | `src/constants/school.js` |
 | 顏色、共用樣式 | `src/styles/base.css`（顏色只能用裡面的變數） |
+| 節日裝飾（聖誕節 12/18–12/25 自動出現：雪花、首頁倒數、logo 的像素聖誕帽） | `src/constants/seasons.js`、`src/components/XmasSnow.vue`、`public/images/xmas-hat.png`（9 格動畫圖） |
 | Logo | `src/components/LogoMark.vue`、`public/favicon.svg`、`index.html`（載入畫面）；PWA icon 用 `python scripts/make-icons.py public/icons` 重新產生 |
 
 ⚠ 證照目前是**示範內容**，第一次接手請在後台「網站內容」對照實際情況改一次。作息時間已經照學校課表網站的上課時間設定（2026-12），每學期開學對照 https://ns.tcivs.tc.edu.tw/html2100/index_class.htm 檢查一次，後台和 `src/constants/schedule.js` 都要改。
