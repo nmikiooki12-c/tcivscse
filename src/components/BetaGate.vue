@@ -69,10 +69,10 @@ const left = computed(() => {
   const s = Math.max(0, Math.floor((target.value.getTime() - now.value) / 1000))
   return { d: Math.floor(s / 86400), h: pad(Math.floor((s % 86400) / 3600)), m: pad(Math.floor((s % 3600) / 60)), s: pad(s % 60), done: s === 0 }
 })
-// 時間到了就重新整理一次，讓 App.vue 換成測試期間的畫面
+// 時間到了就重新整理一次，讓 App.vue 換成測試期間／正式開放的畫面（版本日誌、新手教學版本也一起更新）
 const reloaded = ref(false)
 const tick = computed(() => {
-  if (props.mode === 'before' && left.value.done && !reloaded.value) {
+  if ((props.mode === 'before' || props.mode === 'after') && left.value.done && !reloaded.value) {
     reloaded.value = true
     setTimeout(() => window.location.reload(), 800)
   }

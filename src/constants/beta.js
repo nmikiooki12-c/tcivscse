@@ -11,6 +11,32 @@
 // 被擋的人畫面會顯示 CONTACT 聯絡資訊。firestore.rules 的 betaMembersUntil() 要一樣。
 // 正式開放（2026-12-21 08:00，OPEN_AT）到了就自動開：betaPhase 回傳 'off'、CSE_ONLY 變成 false，
 // firestore.rules 的 cseOnly() 也用同一個時間（request.time）自動變成 false，不用再改程式。
+// Firebase Hosting 的預覽頻道網址長這樣：tcivs-cse--pr12-xxxx.web.app（正式站是 tcivs-cse.web.app）
+const isPreviewHost = () => typeof location !== 'undefined' && /^tcivs-cse--[a-z0-9-]+\.web\.app$/.test(location.hostname)
+
+const REAL_OPEN_AT = new Date('2026-12-21T08:00:00+08:00')
+// 預覽站模擬正式上線：網址加 ?launch=10 → 等待頁從 10 秒開始倒數，時間到就跟正式上線一樣開放。
+// 記在這個分頁（sessionStorage），每次加 ?launch 都會清掉這台裝置的歡迎畫面、新手教學、更新小卡紀錄，重新跑一次。
+const SIM_KEY = 'cse-launch-sim'
+if (isPreviewHost()) {
+  const q = new URLSearchParams(location.search)
+  const n = q.get('launch')
+  if (n !== null) {
+    sessionStorage.setItem(SIM_KEY, String(Date.now() + (Number(n) > 0 ? Number(n) : 10) * 1000))
+    sessionStorage.removeItem('cse-beta-preview')
+    for (const k of ['cse-welcome', 'cse-tour', 'cse-seen-version']) localStorage.removeItem(k)
+    // 把 ?launch 從網址拿掉，時間到重新整理時才不會又從頭倒數
+    q.delete('launch')
+    history.replaceState(history.state, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash)
+  }
+}
+/** 正在模擬正式上線的話，回傳模擬的開放時間 */
+export function launchSim() {
+  if (!isPreviewHost()) return null
+  const v = sessionStorage.getItem(SIM_KEY)
+  return v ? new Date(Number(v)) : null
+}
+
 export const BETA = {
   ENABLED: true,
   // 到 OPEN_AT 之前只開放資訊科；時間到自動變成 false
@@ -23,17 +49,18 @@ export const BETA = {
   END: new Date('2026-12-16T16:00:00+08:00'),
   AFTER_END: 'closed',
   // 正式開放的時間：等待頁倒數到這裡，時間到網站自動對所有人開放（firestore.rules 的 cseOnly() 要一樣）
-  OPEN_AT: new Date('2026-12-21T08:00:00+08:00')
+  get OPEN_AT() {
+    return launchSim() || REAL_OPEN_AT
+  }
 }
-
-// Firebase Hosting 的預覽頻道網址長這樣：tcivs-cse--pr12-xxxx.web.app（正式站是 tcivs-cse.web.app）
-const isPreviewHost = () => typeof location !== 'undefined' && /^tcivs-cse--[a-z0-9-]+\.web\.app$/.test(location.hostname)
 
 /** 'before' | 'during' | 'after' | 'off' */
 export function betaPhase(now = new Date()) {
   if (!BETA.ENABLED) return 'off'
   // 本機開發和 PR 預覽網址（tcivs-cse--pr…web.app，7 天後失效）：預設不擋；網址有 ?beta=... 時照那個顯示（測試用）
   if (import.meta.env.DEV || isPreviewHost()) {
+    const sim = launchSim()
+    if (sim) return now < sim ? 'after' : 'off'
     // 換頁後網址的 ?beta 會不見，所以記在這個分頁裡（sessionStorage）；?beta=off 取消
     let q = new URLSearchParams(window.location.search).get('beta')
     if (q) sessionStorage.setItem('cse-beta-preview', q)
