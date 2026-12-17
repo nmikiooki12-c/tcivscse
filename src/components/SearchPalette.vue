@@ -143,13 +143,19 @@ watch(searchOpen, (v) => {
   padding: 12vh 20px 20px;
   background: rgb(0 0 0 / 0.32);
 }
+/* 電腦版有側邊欄：搜尋框置中在內容那一側，不壓到側邊欄 */
+@media (min-width: 1100px) {
+  :root:not(.m-app) .sp-layer {
+    left: var(--side-w);
+  }
+}
 .sp {
   width: min(560px, 100%);
   max-height: 70vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.24);

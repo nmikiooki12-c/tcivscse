@@ -242,14 +242,20 @@ onBeforeUnmount(() => {
     overflow: hidden;
     background: rgb(0 0 0 / 0.18);
   }
+  /* 面板浮在內容上：四邊留一點空、圓角，跟側邊欄的圓角選取同一套感覺 */
   :root:not(.m-app) .sheet-panel {
-    inset: 0 auto 0 0;
+    inset: 10px auto 10px 10px;
     width: min(400px, 92vw);
-    box-shadow: 1px 0 0 var(--line), 24px 0 50px -30px rgb(0 0 0 / 0.4);
+    overflow: hidden;
+    border-radius: 22px;
+    box-shadow: 0 0 0 1px var(--line), 0 24px 60px -24px rgb(0 0 0 / 0.38);
+  }
+  :root:not(.m-app) .sheet-head {
+    border-bottom: 1px solid var(--line);
   }
   :root:not(.m-app) .sheet-enter-from .sheet-panel,
   :root:not(.m-app) .sheet-leave-to .sheet-panel {
-    transform: translateX(-100%);
+    transform: translateX(calc(-100% - 12px));
   }
 }
 @media (prefers-reduced-motion: reduce) {

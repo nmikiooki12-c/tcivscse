@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
+import CalendarSubscribe from '@/components/CalendarSubscribe.vue'
 import EventList from '@/components/EventList.vue'
 import EventPinSheet from '@/components/EventPinSheet.vue'
 import { useEvents } from '@/stores/content'
@@ -135,12 +136,15 @@ const listGroups = computed(() => {
         <button role="tab" :aria-selected="mode === 'list'" @click="mode = 'list'">清單</button>
       </div>
 
+      <div class="toolbar-end">
       <!-- 色塊說明 -->
       <ul class="legend list" aria-label="顏色說明">
         <li v-for="t in EVENT_TYPE_KEYS" :key="t">
           <span class="swatch" :class="`swatch--${EVENT_TYPES[t].tone}`"></span>{{ EVENT_TYPES[t].label }}
         </li>
       </ul>
+      <CalendarSubscribe />
+      </div>
     </div>
 
     <Transition name="swap" mode="out-in">
@@ -252,6 +256,12 @@ const listGroups = computed(() => {
   border-bottom: 0;
 }
 
+.toolbar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
 .legend {
   display: flex;
   gap: 16px;
@@ -425,16 +435,34 @@ const listGroups = computed(() => {
     border-radius: 0;
     border-bottom: 1px solid var(--line);
     text-align: left;
-    transition: background var(--dur-1);
+    position: relative;
+    isolation: isolate;
   }
   .day:not(:nth-child(7n)) {
     border-right: 1px solid var(--line);
   }
-  .day:hover {
+  /* 滑過、選到的那天：格子裡面一塊圓角底色（格線不動），選到時微微放大一下 */
+  .day::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    z-index: -1;
+    border-radius: 12px;
     background: var(--surface-2);
+    opacity: 0;
+    transform: scale(0.96);
+    transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out), background-color 180ms;
   }
-  .day.is-selected {
+  .day.is-selected::before {
     background: var(--brand-soft);
+    opacity: 1;
+    transform: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .day:hover::before {
+      opacity: 1;
+      transform: none;
+    }
   }
   .day-num {
     width: 28px;

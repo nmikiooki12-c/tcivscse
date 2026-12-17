@@ -6,7 +6,9 @@ import { computed, ref } from 'vue'
 const props = defineProps({
   days: { type: Object, required: true },
   /** 每列右邊顯示什麼：老師的課表顯示班級 */
-  whoLabel: { type: String, default: '' }
+  whoLabel: { type: String, default: '' },
+  /** 今天是國定假日的話傳假日名稱：今天那一欄改寫「今天放假」，不照課表走 */
+  holiday: { type: String, default: '' }
 })
 const NAMES = ['', '一', '二', '三', '四', '五', '六']
 const dayList = computed(() => {
@@ -31,13 +33,13 @@ const day = ref(dayList.value.includes(todayDow) ? todayDow : 1)
         <thead>
           <tr>
             <th scope="col"><span class="sr-only">節次</span></th>
-            <th v-for="d in dayList" :key="d" scope="col" :class="d === todayDow && 'is-today'">{{ NAMES[d] }}</th>
+            <th v-for="d in dayList" :key="d" scope="col" :class="[d === todayDow && 'is-today', d === todayDow && holiday && 'is-off']">{{ NAMES[d] }}<span v-if="d === todayDow && holiday" class="tt-off-tag">今天放假</span></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="p in periods" :key="p">
             <th scope="row" class="num">{{ p }}</th>
-            <td v-for="d in dayList" :key="d" :class="[cell(d, p) && 'has', d === todayDow && 'is-today']">
+            <td v-for="d in dayList" :key="d" :class="[cell(d, p) && 'has', d === todayDow && 'is-today', d === todayDow && holiday && 'is-off']">
               <template v-if="cell(d, p)">
                 <span class="tt-subject">{{ cell(d, p).subject }}</span>
                 <span class="tt-who">{{ cell(d, p).teachers.join('、') }}</span>
@@ -61,7 +63,8 @@ const day = ref(dayList.value.includes(todayDow) ? todayDow : 1)
             {{ NAMES[d] }}
           </button>
         </div>
-        <ol v-if="(days[day] || []).length" class="tt-list">
+        <p v-if="day === todayDow && holiday" class="tt-off"><b>今天放假</b>{{ holiday }}，不用照課表上課。</p>
+        <ol v-else-if="(days[day] || []).length" class="tt-list">
           <li v-for="l in days[day]" :key="l.period">
             <span class="tt-no num">{{ l.period }}</span>
             <span class="tt-subject">{{ l.subject }}</span>
@@ -104,6 +107,39 @@ const day = ref(dayList.value.includes(todayDow) ? todayDow : 1)
 }
 .tt-table thead .is-today {
   color: var(--brand);
+}
+/* 國定假日：今天那欄淡掉，上面寫「今天放假」 */
+.tt-table td.is-off {
+  background: transparent;
+}
+.tt-table td.is-off > * {
+  opacity: 0.35;
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-3);
+}
+.tt-off-tag {
+  display: block;
+  width: max-content;
+  margin: 4px auto 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.tt-off {
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+  color: var(--ink-2);
+}
+.tt-off b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--brand);
+  font-size: 1.0625rem;
 }
 .tt-subject {
   display: block;

@@ -33,7 +33,7 @@ import { useAuth } from '@/stores/auth'
 import { OJ_URL } from '@/constants/platforms'
 import { classOfUser } from '@/utils/studentClass'
 import { teacherWeek } from '@/utils/teacherTimetable'
-import { isMobileApp } from '@/utils/mobileApp'
+import { isMobileApp, canForce } from '@/utils/mobileApp'
 import { useRouter } from 'vue-router'
 import { xmasOn, xmasLine } from '@/constants/seasons'
 import { openXmas } from '@/eggs'
@@ -154,7 +154,9 @@ const greeting = computed(() => {
 
 // ---------- 今天 ----------
 const todayEvents = computed(() => events.value.filter((e) => eventCoversDay(e, today.value)))
-const isHolidayToday = computed(() => todayEvents.value.some((e) => e.type === 'holiday'))
+// 預覽網址加 ?holiday=1 可以看放假那天長怎樣
+const FAKE_HOLIDAY = canForce() && new URLSearchParams(location.search).get('holiday') === '1'
+const isHolidayToday = computed(() => FAKE_HOLIDAY || todayEvents.value.some((e) => e.type === 'holiday'))
 const bell = computed(() => bellStatus(now.value, { isHoliday: isHolidayToday.value, bell: content.value.bell.items }))
 
 // 共學社群的三塊：後台「共學社群」分頁改（content/sig）
@@ -222,7 +224,7 @@ const bellText = computed(() => {
     case 'weekend':
       return { big: `星期${WEEKDAYS[now.value.getDay()]}`, small: '今天不用上課' }
     case 'holiday':
-      return { big: '放假', small: '今天不用上課' }
+      return { big: '今天放假', small: `${todayEvents.value.find((e) => e.type === 'holiday')?.title || '國定假日'}・不用照課表上課` }
     case 'before':
       return { big: '還沒上課', small: `${b.left} 分鐘後${b.next.label}` }
     case 'slot':
@@ -1296,9 +1298,10 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   content: '';
   position: absolute;
   left: 0;
-  right: 0;
-  top: -2px;
-  height: 3px;
+  right: 10px;
+  top: -1px;
+  height: 4px;
+  border-radius: 999px;
   background: var(--brand);
 }
 .wday.is-today .wday-head b {
@@ -1321,9 +1324,28 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   font-size: 0.75rem;
   color: var(--ink-3);
 }
-@media (hover: hover) and (pointer: fine) {
-  a.wday:hover {
+/* 電腦版滑過某一天：格子裡浮出一塊圓角底色（不是整格方塊變灰） */
+@media (hover: hover) and (pointer: fine) and (min-width: 720px) {
+  .wday {
+    isolation: isolate;
+  }
+  a.wday::after {
+    content: '';
+    position: absolute;
+    inset: 6px 4px 4px -6px;
+    z-index: -1;
+    border-radius: 12px;
     background: var(--surface-2);
+    opacity: 0;
+    transform: scale(0.96);
+    transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out);
+  }
+  a.wday:not(:first-child)::after {
+    left: 4px;
+  }
+  a.wday:hover::after {
+    opacity: 1;
+    transform: none;
   }
 }
 /* 手機：七格太擠，改成直的一天一列，只列有事的日子和今天 */
