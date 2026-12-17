@@ -410,7 +410,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 @click="openDay(c.date)"
                 @keydown.enter="openDay(c.date)"
               >
-                <span class="dot" :class="`dot--${c.tone}`"></span>{{ c.title }}
+                <span class="dot" :class="`dot--${c.tone}`"></span><span class="chip-title">{{ c.title }}</span>
                 <b class="chip-days num" :class="`tone-${c.tone}`">{{ c.text }}</b>
               </li>
             </ul>
@@ -2149,6 +2149,14 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  :root:not(.m-app) .countdown .chip-title,
+  :root:not(.m-app) .countdown .cd-title {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   :root:not(.m-app) .countdown .hero-chip .dot {
     display: inline-block;
     margin-right: 6px;
@@ -2311,6 +2319,10 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     min-width: 0;
     margin: 0;
     padding: 26px 28px 18px;
+  }
+  :root:not(.m-app) .duo > .band--tint {
+    animation: none;
+    clip-path: none;
   }
   :root:not(.m-app) .duo > .band:only-child {
     grid-column: 1 / -1;
