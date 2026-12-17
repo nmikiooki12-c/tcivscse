@@ -359,6 +359,9 @@ const skillCounts = computed(() => {
 .latest .section-head::before {
   display: none;
 }
+.latest :deep(.award-list) {
+  border-top: 0;
+}
 .latest .head-note {
   color: var(--brand);
   font-weight: 600;
@@ -366,7 +369,7 @@ const skillCounts = computed(() => {
 @media (min-width: 900px) {
   :root:not(.m-app) .latest {
     display: grid;
-    grid-template-columns: minmax(0, 15em) minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: 24px;
     align-items: center;
   }
@@ -376,10 +379,13 @@ const skillCounts = computed(() => {
     align-items: flex-start;
     gap: 4px;
   }
-  :root:not(.m-app) .latest :deep(.award-list) {
+  :root:not(.m-app) .latest :deep(.ar-rows) {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0 24px;
+    gap: 0 32px;
+  }
+  :root:not(.m-app) .latest :deep(.ar) {
+    border-bottom: 0;
   }
 }
 .awards-tabs {
