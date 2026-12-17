@@ -542,6 +542,81 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/securityReports/$(request.resource.data.reportId));
     }
 
+    // ---------- 共學筆記（/sig/notes，共學社群的筆記分享） ----------
+    // 資訊科成員（isCseMember）可以分享筆記：連結（kind=link，https 網址）或自己寫的 markdown（kind=markdown）。
+    // 讀取也只給資訊科成員（跟科費一樣內部才看得到）。自己能改、能刪自己的；科幹以上可以下架任何一則。
+    // markdown 的 XSS 在前台轉譯時過濾（規則沒辦法檢查 HTML，見 src/utils/markdown.js）。
+    // 同一個帳號 30 秒一則（noteLimits/{uid}，同一批寫入），避免灌爆；跟 src/constants/notes.js 的 RATE_SECONDS 一樣。
+    function validNote(d) {
+      return d.keys().hasOnly(['kind', 'title', 'url', 'body', 'tag', 'authorUid', 'authorName', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['kind', 'title', 'authorUid', 'authorName', 'createdAt', 'updatedAt'])
+        && d.kind in ['link', 'markdown']
+        && validTitle(d.title)
+        && (d.kind == 'link'
+            ? (d.get('url', '') is string && d.get('url', '').matches('^https://.+') && d.get('url', '').size() <= 500 && d.get('body', '') == '')
+            : (d.get('body', '') is string && d.get('body', '').size() > 0 && d.get('body', '').size() <= 20000 && d.get('url', '') == ''))
+        && validText(d.get('tag', ''), 20)
+        && d.authorName is string && d.authorName.size() > 0 && d.authorName.size() <= 100
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+    function noteGapOk(uid) {
+      return !exists(/databases/$(database)/documents/noteLimits/$(uid))
+        || get(/databases/$(database)/documents/noteLimits/$(uid)).data.lastAt + duration.value(30, 's') <= request.time;
+    }
+    match /notes/{noteId} {
+      allow read: if isCseMember();
+      allow create: if isCseMember()
+        && validNote(request.resource.data)
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && noteGapOk(request.auth.uid)
+        && getAfter(/databases/$(database)/documents/noteLimits/$(request.auth.uid)).data.noteId == noteId
+        && getAfter(/databases/$(database)/documents/noteLimits/$(request.auth.uid)).data.lastAt == request.time;
+      // 作者本人可以改自己的；authorUid、authorName、createdAt 不能動，updatedAt 一定是現在
+      allow update: if isCseMember()
+        && resource.data.authorUid == request.auth.uid
+        && validNote(request.resource.data)
+        && request.resource.data.authorUid == resource.data.authorUid
+        && request.resource.data.authorName == resource.data.authorName
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      // 作者本人刪自己的，或科幹以上下架任何一則
+      allow delete: if isCseMember() && (resource.data.authorUid == request.auth.uid || isOfficer());
+    }
+    match /noteLimits/{uid} {
+      allow get: if isCseMember() && request.auth.uid == uid;
+      allow create, update: if isCseMember()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastAt', 'noteId'])
+        && request.resource.data.lastAt == request.time
+        && request.resource.data.noteId is string
+        && noteGapOk(uid)
+        && existsAfter(/databases/$(database)/documents/notes/$(request.resource.data.noteId))
+        && !exists(/databases/$(database)/documents/notes/$(request.resource.data.noteId));
+    }
+    // 檢舉筆記（後台「共學筆記」分頁處理）：資訊科成員可以檢舉，科幹以上讀、標處理完，admin 能刪
+    function validNoteReport(d) {
+      return d.keys().hasOnly(['uid', 'email', 'noteId', 'reason', 'detail', 'status', 'createdAt'])
+        && d.keys().hasAll(['uid', 'email', 'noteId', 'reason', 'status', 'createdAt'])
+        && d.uid == request.auth.uid
+        && d.email == request.auth.token.email
+        && d.noteId is string && d.noteId.size() > 0 && d.noteId.size() <= 64
+        && d.reason in ['spam', 'inappropriate', 'wrong', 'other']
+        && validText(d.get('detail', ''), 500)
+        && d.status == 'open'
+        && d.createdAt == request.time;
+    }
+    match /noteReports/{reportId} {
+      allow create: if isCseMember() && validNoteReport(request.resource.data);
+      allow read: if isOfficer();
+      allow update: if isOfficer()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['open', 'done'];
+      allow delete: if isAdmin();
+    }
+
     // ---------- 帳號封鎖／允許（後台學生名單，只有 admin 能改） ----------
     // state：'banned' 封鎖、'allowed' 允許（不受內測限制）。刪掉文件 = 回到一般狀態（解封）。
     // 自己讀得到自己的（網站要知道自己被封鎖才能顯示說明頁）；不能封鎖自己，避免把最後一位管理員關在外面
