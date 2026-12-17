@@ -218,6 +218,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   min-height: 44px;
   padding: 12px 8px;
+  border: 0;
   border-radius: 16px;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
