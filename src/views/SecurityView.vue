@@ -68,16 +68,16 @@ async function submit() {
     </PageHero>
 
     <div class="sheet">
-      <section class="section" aria-labelledby="sec-rules">
-        <div class="section-head"><h2 id="sec-rules" class="section-title">回報前請先看</h2></div>
+      <section class="glass gcard" aria-labelledby="sec-rules">
+        <div class="gcard-head"><h2 id="sec-rules" class="gcard-title">回報前請先看</h2></div>
         <ol class="rules">
           <li v-for="(r, i) in SECURITY_RULES" :key="i">{{ r }}</li>
         </ol>
         <p class="notice">一般的錯字、跑版或建議，不用走這裡，在網站上的「回報問題」或跟科學會說就好。</p>
       </section>
 
-      <section class="section" aria-labelledby="sec-form">
-        <div class="section-head"><h2 id="sec-form" class="section-title">回報</h2></div>
+      <section class="glass gcard" aria-labelledby="sec-form">
+        <div class="gcard-head"><h2 id="sec-form" class="gcard-title">回報</h2></div>
 
         <template v-if="!isSignedIn">
           <p class="lead">用學校帳號登入，就可以直接在這裡送出，只有網站管理員看得到。</p>

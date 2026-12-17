@@ -21,7 +21,7 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
       <p class="scheme">版本號是「主版本.次版本.修正」：大改版加主版本，加新功能或改畫面加次版本，只修小問題加修正。</p>
     </PageHero>
     <div class="sheet">
-      <section v-for="(r, i) in shown" :id="r.version" :key="r.version" class="section rel" :aria-label="r.version">
+      <section v-for="(r, i) in shown" :id="r.version" :key="r.version" class="glass gcard rel" :aria-label="r.version">
         <div class="rel-head">
           <p class="rel-meta num">
             <span class="ver">{{ r.version }}</span>

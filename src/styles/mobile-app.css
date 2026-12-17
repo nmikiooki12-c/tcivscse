@@ -110,45 +110,45 @@ html.m-app.has-install-bar {
   order: 2;
   margin-left: auto;
 }
-/* 搜尋：首頁沒有，其他頁在右上角 */
+/* 搜尋：每一頁（包括首頁）都在右上角 */
 :root.m-app .site-header .search-btn {
   display: none;
 }
 /* 新版 UI：右上角的按鈕都是圓形玻璃 */
 :root.m-app .site-header .bell-btn,
-:root.m-app .site-header:not(.is-home) :is(.oj, .avatar-btn, .search-btn) {
+:root.m-app .site-header :is(.oj, .avatar-btn, .search-btn) {
   border: 1px solid var(--glass-border);
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
   backdrop-filter: blur(16px) saturate(180%);
   box-shadow: var(--glass-shadow);
 }
-/* 其他頁：左邊 logo 回首頁，右邊依序搜尋、OJ、鈴鐺、頭像 */
-:root.m-app .site-header:not(.is-home) .inner {
+/* 每一頁都一樣：左邊 logo 回首頁，右邊依序搜尋、OJ、鈴鐺、頭像 */
+:root.m-app .site-header .inner {
   gap: 8px;
 }
-:root.m-app .site-header:not(.is-home) .brand {
+:root.m-app .site-header .brand {
   display: inline-flex;
   order: -2;
   margin-right: auto;
   pointer-events: auto;
 }
-:root.m-app .site-header:not(.is-home) .search-btn.desktop-only {
+:root.m-app .site-header .search-btn.desktop-only {
   display: inline-flex;
   order: 0;
   margin: 0;
   pointer-events: auto;
 }
-:root.m-app .site-header:not(.is-home) .oj {
+:root.m-app .site-header .oj {
   margin-left: 0;
   padding: 0 16px;
   border-radius: 22px;
 }
-:root.m-app .site-header:not(.is-home) .oj + .bell-btn,
-:root.m-app .site-header:not(.is-home) .bell-btn {
+:root.m-app .site-header .oj + .bell-btn,
+:root.m-app .site-header .bell-btn {
   margin-left: 0;
 }
-:root.m-app .site-header:not(.is-home) .avatar-btn {
+:root.m-app .site-header .avatar-btn {
   order: 3;
   margin-right: 0;
 }
@@ -377,7 +377,23 @@ html.m-app.has-install-bar {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: transparent;
+  background: var(--glass-bg-strong);
+}
+/* 手機行事曆上方：一排就好，左邊月曆／清單，右邊訂閱，置中對齊；顏色說明上面的月份摘要已經有色點，這裡收掉 */
+:root.m-app .toolbar {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+}
+:root.m-app .toolbar-end {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+:root.m-app .toolbar .legend {
+  display: none;
+}
+:root.m-app .toolbar .sub-btn {
+  margin-bottom: 0;
 }
 
 /* ---------- 公告內文、幹部介紹：白色卡片 ---------- */
@@ -502,4 +518,14 @@ html.m-app.has-install-bar {
 }
 :root.m-app :is(input, select, textarea) {
   font-size: max(16px, 1em) !important;
+}
+/* 玻璃卡裡面的舊段落不要再變成一張白卡（避免框中框） */
+:root.m-app .gcard .section {
+  padding: 0;
+  margin-top: 20px;
+  border-radius: 0;
+  background: transparent;
+}
+:root.m-app .gcard .section:first-child {
+  margin-top: 0;
 }

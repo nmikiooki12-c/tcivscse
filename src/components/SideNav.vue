@@ -48,13 +48,20 @@ const sub = computed(() => {
   return c ? c.name : '帳號和設定'
 })
 
-// 展開：滑鼠在上面，或鍵盤焦點在裡面
-const hover = ref(false)
-const focusIn = ref(false)
-const open = computed(() => hover.value || focusIn.value)
-function onFocusOut(e) {
-  if (!e.currentTarget.contains(e.relatedTarget)) focusIn.value = false
+// 展開：按左上角的側欄按鈕才展開／收起（記在這台裝置），展開時內容往右推，不蓋在內容上
+const open = ref(typeof localStorage !== 'undefined' && localStorage.getItem('cse-side-open') === '1')
+function applyOpen() {
+  document.documentElement.classList.toggle('side-open', open.value)
 }
+function toggleOpen() {
+  open.value = !open.value
+  try {
+    localStorage.setItem('cse-side-open', open.value ? '1' : '0')
+  } catch {}
+  applyOpen()
+}
+onMounted(applyOpen)
+onBeforeUnmount(() => document.documentElement.classList.remove('side-open'))
 
 // 鏡片：量目前那一格的位置再滑過去（用量的，後台那格有沒有、視窗矮時格子變小都不用另外算）
 const navEl = ref(null)
@@ -78,12 +85,20 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
     class="rail"
     :class="{ 'is-open': open }"
     aria-label="側邊導覽"
-    @mouseenter="hover = true"
-    @mouseleave="hover = false"
-    @focusin="focusIn = true"
-    @focusout="onFocusOut"
   >
-    <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁"><LogoMark :size="26" /></RouterLink>
+    <div class="top">
+      <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁"><LogoMark :size="26" /></RouterLink>
+      <button
+        type="button"
+        class="toggle glass"
+        :aria-expanded="open"
+        :aria-label="open ? '收起側欄' : '展開側欄'"
+        :title="open ? '收起側欄' : '展開側欄'"
+        @click="toggleOpen"
+      >
+        <NavIcon name="sidebar" :size="18" />
+      </button>
+    </div>
 
     <button type="button" class="search glass" aria-keyshortcuts="/" aria-label="搜尋" @click="openSearch()">
       <AppIcon name="search" :size="18" />
@@ -185,7 +200,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
     view-transition-name: side-nav;
   }
   :root:not(.m-app) .rail.is-open {
-    --w: 224px;
+    --w: 232px;
   }
   /* 管理員模式那條在最上面時，側邊欄從那條下面開始 */
   :root.has-beta-bar:not(.m-app) .rail {
@@ -193,6 +208,45 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
   }
 }
 
+.top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: var(--w);
+  transition: width 460ms var(--ease-glass);
+}
+.is-open .top {
+  flex-direction: row;
+  justify-content: space-between;
+}
+.toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: transform 0.22s var(--ease-out), color 0.16s ease;
+}
+.is-open .toggle {
+  margin-right: 10px;
+}
+.toggle:active {
+  transform: scale(0.94);
+}
+@media (hover: hover) and (pointer: fine) {
+  .toggle:hover {
+    color: var(--ink);
+  }
+}
+.toggle:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
 .brand {
   display: grid;
   place-items: center;
@@ -408,6 +462,7 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .search,
   .card,
+  .top,
   .lens,
   .lbl {
     transition: none;

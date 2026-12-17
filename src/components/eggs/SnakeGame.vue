@@ -280,7 +280,6 @@ const pad3 = (n) => String(n).padStart(3, '0')
         <span class="label">SCORE</span>
         <strong class="big num" :class="{ bump }" @animationend="bump = false">{{ pad3(score) }}</strong>
         <span class="best num"><span class="label">BEST</span> {{ pad3(best) }}</span>
-        <p class="egg-help desktop-help">方向鍵／WASD 移動・空白鍵暫停</p>
       </div>
 
       <div
@@ -294,7 +293,7 @@ const pad3 = (n) => String(n).padStart(3, '0')
           <div v-if="state !== 'playing'" class="egg-msg">
             <template v-if="state === 'ready'">
               <strong>貪吃蛇</strong>
-              <span>按方向鍵，或在這裡滑一下開始</span>
+              <span>按「開始」或方向鍵<br />空白鍵 開始／暫停</span>
             </template>
             <template v-else-if="state === 'paused'">
               <strong>暫停</strong>
@@ -308,6 +307,28 @@ const pad3 = (n) => String(n).padStart(3, '0')
           </div>
         </Transition>
       </div>
+
+      <aside class="egg-ctrl">
+        <div class="egg-card how desktop-help">
+          <span class="label">怎麼玩</span>
+          <ul>
+            <li>方向鍵或 WASD 移動</li>
+            <li>吃到點會變長、加分</li>
+            <li>撞到牆或自己就結束</li>
+            <li>空白鍵 暫停</li>
+          </ul>
+        </div>
+        <div class="egg-card pad-card">
+          <button type="button" class="go" @click="primary">{{ state === 'playing' ? '暫停' : state === 'over' ? '再玩' : '開始' }}</button>
+          <div class="dpad" aria-label="方向">
+            <button type="button" class="up" aria-label="上" @click="turn(0, -1)">▲</button>
+            <button type="button" class="left" aria-label="左" @click="turn(-1, 0)">◀</button>
+            <button type="button" class="right" aria-label="右" @click="turn(1, 0)">▶</button>
+            <button type="button" class="down" aria-label="下" @click="turn(0, 1)">▼</button>
+          </div>
+          <span class="pad-note desktop-help">也可以點這裡控制</span>
+        </div>
+      </aside>
     </div>
   </div>
 </template>
@@ -378,9 +399,9 @@ const pad3 = (n) => String(n).padStart(3, '0')
 }
 @media (min-width: 900px) {
   .egg-body {
-    grid-template-columns: auto auto;
-    align-items: end;
-    gap: 56px;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    gap: 32px;
   }
 }
 .egg-score {
@@ -438,11 +459,77 @@ const pad3 = (n) => String(n).padStart(3, '0')
 }
 .egg-board {
   position: relative;
-  width: min(86vw, calc(100dvh - 260px), 600px);
+  width: min(86vw, calc(100dvh - 380px), 600px);
   min-width: 260px;
   aspect-ratio: 1;
   border: 1px solid var(--line-strong);
   touch-action: none;
+}
+@media (min-width: 900px) {
+  .egg-board {
+    width: min(48vw, calc(100dvh - 200px), 600px);
+  }
+}
+.egg-ctrl {
+  display: grid;
+  gap: 14px;
+}
+.how ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+.pad-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.go {
+  width: 88px;
+  height: 88px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--brand);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.0625rem;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.dpad {
+  display: grid;
+  grid-template: repeat(3, 40px) / repeat(3, 40px);
+  gap: 4px;
+}
+.dpad button {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.go:active,
+.dpad button:active {
+  transform: scale(0.94);
+}
+.dpad .up { grid-area: 1 / 2; }
+.dpad .left { grid-area: 2 / 1; }
+.dpad .right { grid-area: 2 / 3; }
+.dpad .down { grid-area: 3 / 2; }
+.pad-note {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+@media (min-width: 900px) {
+  .pad-card {
+    flex-direction: column;
+  }
 }
 .egg-canvas {
   display: block;

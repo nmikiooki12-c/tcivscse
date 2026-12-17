@@ -117,7 +117,7 @@ describe('校外帳號被擋', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-16',
+        termsVersion: '2026-12-21',
         termsAt: serverTimestamp()
       })
     )
@@ -172,7 +172,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: '新同學',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-16',
+        termsVersion: '2026-12-21',
         termsAt: serverTimestamp()
       })
     )
@@ -186,7 +186,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: '新同學',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-16',
+        termsVersion: '2026-12-21',
         termsAt: serverTimestamp()
       })
     )
@@ -201,7 +201,7 @@ describe('第一次登入建立 users 文件', () => {
           displayName: '新同學',
           role,
           createdAt: serverTimestamp(),
-          termsVersion: '2026-12-16',
+          termsVersion: '2026-12-21',
           termsAt: serverTimestamp()
         })
       )
@@ -215,7 +215,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-16',
+        termsVersion: '2026-12-21',
         termsAt: serverTimestamp()
       })
     )
@@ -790,7 +790,7 @@ describe('不是用 Google 登入的帳號被擋', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-16',
+        termsVersion: '2026-12-21',
         termsAt: serverTimestamp()
       })
     )
@@ -950,7 +950,7 @@ describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
 })
 
 describe('內測只開放資訊科（cseOnly）', () => {
-  const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp(), termsVersion: '2026-12-16', termsAt: serverTimestamp() })
+  const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp(), termsVersion: '2026-12-21', termsAt: serverTimestamp() })
 
   it('名單凍結前登入過的資訊科學生可以看校內公告、記彩蛋', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -1060,13 +1060,13 @@ describe('使用條款（新帳號要同意才建得了）', () => {
     const db = dbAs('newbie')
     await assertFails(setDoc(doc(db, 'users', 'newbie1'), base))
     await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2020-01-01', termsAt: serverTimestamp() }))
-    await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-16', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
-    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-16', termsAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-21', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-21', termsAt: serverTimestamp() }))
   })
 
   it('同意的紀錄不能自己改', async () => {
     const db = dbAs('newbie')
-    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-16', termsAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-21', termsAt: serverTimestamp() }))
     await assertFails(updateDoc(doc(db, 'users', 'newbie1'), { termsAt: serverTimestamp() }))
   })
 
@@ -1076,8 +1076,8 @@ describe('使用條款（新帳號要同意才建得了）', () => {
     })
     const db = dbAs('student')
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2020-01-01', termsAt: serverTimestamp() }))
-    await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-16', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
-    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-16', termsAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-21', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-21', termsAt: serverTimestamp() }))
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsAt: serverTimestamp() }))
   })
 
@@ -1231,7 +1231,7 @@ describe('帳號封鎖／允許（access）', () => {
         displayName: '林老師',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-16',
+        termsVersion: '2026-12-21',
         termsAt: serverTimestamp()
       })
     )
@@ -1250,7 +1250,7 @@ describe('帳號封鎖／允許（access）', () => {
       displayName: '化工同學',
       role: 'student',
       createdAt: serverTimestamp(),
-      termsVersion: '2026-12-16',
+      termsVersion: '2026-12-21',
       termsAt: serverTimestamp()
     })
     await assertFails(setDoc(doc(dbAs('otherPupil'), 'users', users.otherPupil.uid), newUser('otherPupil')))

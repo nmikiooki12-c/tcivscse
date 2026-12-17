@@ -93,9 +93,9 @@ function back() {
     </div>
 
     <div v-if="officer && sameTerm.length > 1" class="sheet">
-      <section v-if="sameTerm.length > 1" v-reveal class="section">
-        <div class="section-head">
-          <h2 class="section-title">第 {{ officer.term }} 屆科學會</h2>
+      <section v-if="sameTerm.length > 1" v-reveal class="glass gcard">
+        <div class="gcard-head">
+          <h2 class="gcard-title">第 {{ officer.term }} 屆科學會</h2>
           <span class="head-note num">{{ sameTerm.length }} 位</span>
         </div>
         <ul class="team">

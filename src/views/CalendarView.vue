@@ -388,16 +388,16 @@ const listGroups = computed(() => {
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: 12px;
-  background: transparent;
+  border-radius: 50%;
   color: var(--ink-2);
 }
 .icon-btn {
   transition: background var(--dur-1), color var(--dur-1);
 }
-.icon-btn:hover {
-  background: var(--surface-2);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover {
+    color: var(--ink);
+  }
 }
 
 .grid {
