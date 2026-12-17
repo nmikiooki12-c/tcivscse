@@ -175,7 +175,7 @@ function logout() {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgb(0 0 0 / 0.36);
+  background: var(--scrim);
 }
 .menu {
   position: absolute;
@@ -317,23 +317,6 @@ function logout() {
 .menu-leave-to .menu {
   transform: translateX(100%);
 }
-@media (min-width: 1100px) {
-  :root:not(.m-app) .menu-layer {
-    left: var(--side-w);
-    top: var(--beta-h, 0px);
-    overflow: hidden;
-    background: rgb(0 0 0 / 0.18);
-  }
-  :root:not(.m-app) .menu {
-    inset: 10px auto 10px 10px;
-    border-radius: 22px;
-    box-shadow: 0 0 0 1px var(--line), 0 24px 60px -24px rgb(0 0 0 / 0.38);
-  }
-  :root:not(.m-app) .menu-enter-from .menu,
-  :root:not(.m-app) .menu-leave-to .menu {
-    transform: translateX(calc(-100% - 12px));
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .menu-enter-active,
   .menu-leave-active,
@@ -349,17 +332,17 @@ function logout() {
 }
 
 /* ---------- 手機版（App 風格，html.m-app）：從底部升起的面板，自己、帳號、資訊科各是一張白卡 ---------- */
-.m-app .menu-layer {
-  background: rgba(10, 10, 14, 0.42);
-}
 .m-app .menu {
-  inset: auto 0 0 0;
+  inset: auto 8px calc(8px + env(safe-area-inset-bottom) * 0.5) 8px;
   width: auto;
-  max-height: 88svh;
-  padding: 8px 14px calc(env(safe-area-inset-bottom) + 18px);
-  border-radius: 30px 30px 0 0;
-  background: var(--bg);
-  box-shadow: 0 -20px 50px -30px rgba(0, 0, 0, 0.5);
+  max-height: calc(100svh - 56px);
+  padding: 8px 14px 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 34px;
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--glass-shadow);
 }
 .m-app .grab {
   display: block;
@@ -435,6 +418,117 @@ function logout() {
 }
 .m-app .menu-enter-from .menu,
 .m-app .menu-leave-to .menu {
-  transform: translateY(100%);
+  transform: translateY(calc(100% + 16px));
+}
+
+/* ---------- 新版 UI（2026-12-17）：打開 460ms、長尾巴；關掉 260ms。裡面每一列錯開一點浮上來 ---------- */
+.menu-enter-active {
+  transition: background 0.3s ease;
+}
+.menu-leave-active {
+  transition: background 0.2s ease;
+}
+.menu-enter-active .menu {
+  transition: transform 460ms var(--ease-drawer), opacity 220ms ease;
+}
+.menu-leave-active .menu {
+  transition: transform 260ms var(--ease-drawer), opacity 160ms ease;
+}
+.menu-enter-active :is(.me, .group, .group-title, .login-btn) {
+  animation: row-in 400ms var(--ease-out) backwards;
+}
+.menu-enter-active .group { animation-delay: 90ms; }
+.menu-enter-active .group-title { animation-delay: 125ms; }
+.menu-enter-active .group-title + .group { animation-delay: 160ms; }
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* 電腦版有側邊欄：一片玻璃貼著側邊欄、靠下（從帳號那顆按鈕長出來），列有 icon、沒有線 */
+@media (min-width: 1100px) {
+  :root:not(.m-app) .menu-layer {
+    left: var(--side-w);
+    top: var(--beta-h, 0px);
+  }
+  :root:not(.m-app) .menu {
+    inset: auto auto 16px 0;
+    width: 360px;
+    max-height: calc(100% - 32px);
+    padding: 18px 14px 10px;
+    border: 1px solid var(--glass-border);
+    border-radius: 30px;
+    background: var(--glass-bg-strong);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: var(--glass-shadow);
+    transform-origin: 0% 100%;
+  }
+  :root:not(.m-app) .menu-enter-from .menu,
+  :root:not(.m-app) .menu-leave-to .menu {
+    transform: translate(-10px, 10px) scale(0.92);
+    opacity: 0;
+  }
+  :root:not(.m-app) .me {
+    padding: 0 6px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  :root:not(.m-app) .close {
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    box-shadow: var(--glass-shadow);
+  }
+  :root:not(.m-app) .group-title {
+    margin: 16px 10px 4px;
+    padding: 0;
+    border: 0;
+    font-family: inherit;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  :root:not(.m-app) .group {
+    margin-top: 10px;
+  }
+  :root:not(.m-app) .row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'ico label go' 'ico desc go';
+    column-gap: 12px;
+    padding: 10px;
+    border: 0;
+    border-radius: 16px;
+    transition: background-color 0.16s ease, transform 0.16s var(--ease-out);
+  }
+  :root:not(.m-app) .row--noico {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'label go' 'desc go';
+  }
+  :root:not(.m-app) .row--plain {
+    grid-template-areas: 'ico label go';
+  }
+  :root:not(.m-app) .row-ico {
+    grid-area: ico;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    color: var(--ink);
+  }
+  :root:not(.m-app) .row:active {
+    transform: scale(0.98);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 1100px) {
+  :root:not(.m-app) .row:hover {
+    background: var(--lens);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-enter-active :is(.me, .group, .group-title, .login-btn) {
+    animation: none;
+  }
 }
 </style>

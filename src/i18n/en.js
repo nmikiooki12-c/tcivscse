@@ -23,6 +23,13 @@ const sy = (y) => `${+y + 1911}–${String(+y + 1912).slice(2)}`
 const exam = (n) => n.trim().replace(/^(?:(\d{4}) )?統測$/, (_, y) => (y ? `the ${y} TVE exam` : 'the TVE exam'))
 
 export const EN = {
+  // 2026-12-17 新版 UI
+  昨天: 'Yesterday',
+  更早: 'Earlier',
+  下一個放假: 'Next day off',
+  '跨好幾天的事項會連成一條，標題只寫一次': 'Events that run several days are drawn as one bar, with the title written once',
+  '解題系統 ↗': 'Online Judge ↗',
+  還沒有通知: 'No notifications yet',
   // 導覽
   首頁: 'Home',
   行事曆: 'Calendar',
@@ -865,6 +872,9 @@ export const EN = {
 
 // 有數字的句子
 export const PATTERNS = [
+  [/^(\d+) 則沒讀過$/, '$1 unread'],
+  [/^還沒有(公告|一般|留言)通知$/, (_, k) => `No ${{ 公告: 'news', 一般: 'general', 留言: 'message' }[k]} notifications yet`],
+  [/^(\d+\/\d+（.）) (.+)・還有 (\d+) 天$/, (_, d, t, n) => `${md(d)} ${t} · in ${n} day${n === '1' ? '' : 's'}`],
   [/^資訊科辦公室\s+(.+) 轉 (\d+)$/, 'CSE office $1 ext. $2'],
   [/^冠軍 (\d+) 次・前三名 (\d+) 次$/, '$1× 1st · $2× top 3'],
   [/^© (\d+) 台中高工資訊科科學會$/, '© $1 TCIVS CSE Student Council'],

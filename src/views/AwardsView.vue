@@ -351,15 +351,11 @@ const skillCounts = computed(() => {
   top: var(--topnav-h);
   z-index: 5;
   margin-top: 48px;
-  background: var(--bg);
 }
 @media (max-width: 899.98px) and (hover: none) {
   .awards-tabs {
     top: 0;
   }
-}
-.awards-tabs button {
-  font-size: 1.0625rem;
 }
 .panel {
   margin-top: 24px;

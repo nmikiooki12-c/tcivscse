@@ -8,16 +8,16 @@
  *   - 紫色只當點綴：小圓點、進度條、目前所在、連結的小字。主要按鈕改成黑色膠囊
  *   - icon 不放底色，只有線條（2026-12-16 改）；卡片裡面不再放灰色小格，改用細線分隔，最多兩層（頁面 → 白色卡片）
  *   - 考試紅、活動綠、放假橘只在小圓點和小標
- *   - 上方：左邊頭像（我的帳號選單）、中間頁名、右邊通知鈴鐺；底部：深色導覽列，中間是 logo 首頁鍵
+ *   - 上方：左邊頭像（我的帳號選單）、中間頁名、右邊通知鈴鐺；底部：玻璃控制列（只有 icon）＋右邊圓形首頁鍵（2026-12-17）
  *   - 動畫沿用原本的（換頁、標題解碼、往上浮進場、icon 畫出來）
  * 顏色一樣只用變數；這裡只在 .m-app 底下重新指定幾個變數的值。
  */
 :root.m-app {
-  --bg: #f1f1f4;
+  --bg: #eeeef2;
   --surface: #ffffff;
   --surface-2: #f3f3f6;
-  --ink: #18161f;
-  --ink-2: #6b6676;
+  --ink: #1a1a1f;
+  --ink-2: #5f5d69;
   --ink-3: #8f8a9c;
   --line: #ececf0;
   --line-strong: #dedde4;
@@ -27,18 +27,18 @@
   --track: #ececf0; /* 進度條的底 */
   --gutter: 16px;
   --topnav-h: 64px;
-  --nav-space: calc(84px + env(safe-area-inset-bottom));
+  --nav-space: calc(98px + env(safe-area-inset-bottom));
 }
 /* 還沒加到主畫面的提示列（InstallBar.vue）多佔 88px */
 html.m-app.has-install-bar {
-  --nav-space: calc(172px + env(safe-area-inset-bottom));
+  --nav-space: calc(186px + env(safe-area-inset-bottom));
 }
 :root.m-app[data-theme='dark'] {
-  --bg: #0f0f12;
-  --surface: #1a1a1f;
-  --surface-2: #24242a;
-  --ink: #ececee;
-  --ink-2: #a7a7ae;
+  --bg: #141317;
+  --surface: #1c1b20;
+  --surface-2: #25242a;
+  --ink: #ededf0;
+  --ink-2: #a3a1ad;
   --ink-3: #76767e;
   --line: rgb(255 255 255 / 0.07);
   --line-strong: rgb(255 255 255 / 0.14);
@@ -370,10 +370,6 @@ html.m-app.has-install-bar {
   border-radius: 30px 30px 0 0;
 }
 
-/* 跳出來的面板：手機從底部升起，上面圓角大一點 */
-:root.m-app .sheet-panel {
-  border-radius: 28px 28px 0 0;
-}
 
 /* ---------- 行事曆：月曆、選到的那天、清單都是白色卡片 ---------- */
 :root.m-app .cal-layout,
@@ -441,12 +437,23 @@ html.m-app.has-install-bar {
   overflow: hidden;
 }
 
-/* ---------- 從底部升起的表單（第一次登入、選老師、倒數設定…，src/components/AppSheet.vue）：跟頭像選單同一種白色卡片 ---------- */
+/* ---------- 從底部升起的面板（通知、第一次登入、選老師、倒數設定…，src/components/AppSheet.vue）----------
+ * 2026-12-17 新版 UI：一片浮起來的玻璃，四邊留 8px、圓角 34px，跟頭像選單同一種 */
 :root.m-app .sheet-panel {
-  border-top: 0;
-  border-radius: 30px 30px 0 0;
-  max-height: 88svh;
-  box-shadow: 0 -20px 50px -28px rgb(0 0 0 / 0.4);
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom) * 0.5);
+  border: 1px solid var(--glass-border);
+  border-radius: 34px;
+  max-height: calc(100svh - 56px);
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
+}
+:root.m-app .sheet-panel.is-fixed {
+  height: min(700px, calc(100svh - 56px));
 }
 :root.m-app .sheet-panel::before {
   content: '';

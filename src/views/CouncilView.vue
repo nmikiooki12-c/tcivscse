@@ -385,15 +385,11 @@ function noteSwipe() {
   top: var(--topnav-h);
   z-index: 5;
   margin-top: 36px;
-  background: var(--bg);
 }
 @media (max-width: 899.98px) and (hover: none) {
   .council-tabs {
     top: 0;
   }
-}
-.council-tabs button {
-  font-size: 1.0625rem;
 }
 .tab-count {
   margin-left: 6px;

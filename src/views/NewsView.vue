@@ -43,8 +43,8 @@ function showDept() {
     </PageHero>
 
     <div class="sheet">
-    <div class="chips" role="group" aria-label="依分類篩選">
-      <button v-for="f in filters" :key="f" class="chip" :aria-pressed="filter === f" @click="filter = f">{{ f }}</button>
+    <div class="pill-seg news-seg" role="group" aria-label="依分類篩選">
+      <button v-for="f in filters" :key="f" :aria-pressed="filter === f" @click="filter = f">{{ f }}</button>
     </div>
 
 
@@ -85,6 +85,11 @@ function showDept() {
 </template>
 
 <style scoped>
+/* 分類：跟全站一樣的玻璃分段切換（2026-12-17 新版 UI） */
+.news-seg {
+  margin: 0 0 20px;
+}
+
 .head-link {
   padding: 0;
   border: 0;
