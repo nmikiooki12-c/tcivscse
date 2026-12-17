@@ -346,11 +346,47 @@ const skillCounts = computed(() => {
   font-size: 0.8125rem;
   color: var(--ink-3);
 }
+.latest {
+  margin-top: 0;
+  padding: 20px 24px;
+  border-radius: 28px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+}
+.latest .section-head::before {
+  display: none;
+}
+.latest .head-note {
+  color: var(--brand);
+  font-weight: 600;
+}
+@media (min-width: 900px) {
+  :root:not(.m-app) .latest {
+    display: grid;
+    grid-template-columns: minmax(0, 15em) minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+  }
+  :root:not(.m-app) .latest .section-head {
+    margin: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  :root:not(.m-app) .latest :deep(.award-list) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 24px;
+  }
+}
 .awards-tabs {
   position: sticky;
   top: var(--topnav-h);
   z-index: 5;
-  margin-top: 48px;
+  margin: 32px 0 14px;
 }
 @media (max-width: 899.98px) and (hover: none) {
   .awards-tabs {
