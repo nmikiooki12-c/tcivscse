@@ -187,6 +187,14 @@ html.has-cursor * {
      仍是正常 fallback，不會害按鈕變成沒有游標。 */
   cursor: none !important;
 }
+/* 例外：文字輸入框還原原生文字游標（I-beam）。自製游標滑到輸入框會「整個隱藏」，
+   好讓原生文字游標露出來；上面的 !important 若把它也壓成 none，輸入框就會變成
+   「完全沒有游標」（例如終端機彩蛋、後台表單、搜尋、回報、筆記編輯）。 */
+html.has-cursor input:not([type='checkbox']):not([type='radio']):not([type='range']),
+html.has-cursor textarea,
+html.has-cursor [contenteditable='true'] {
+  cursor: text !important;
+}
 
 /* 像 App 一樣：捲到頂／底不會整頁回彈、不會連帶捲到後面的畫面 */
 html,
