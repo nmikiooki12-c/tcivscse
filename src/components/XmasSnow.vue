@@ -1,6 +1,6 @@
 <script setup>
 // 聖誕節期間的飄雪（src/constants/seasons.js 決定什麼時候出現）。
-// 雪是一顆一顆的小方塊（像素），跟彩蛋碎片同一種樣子，不用圓點、不發光；顏色是 currentColor，放在哪裡就跟著那裡的字色。
+// 雪是小圓點，只放在深色底（頁尾），淺色底上會像灰塵；不發光；顏色是 currentColor，放在哪裡就跟著那裡的字色。
 // 只用 CSS 動畫（容器查詢單位 cqh 讓每片雪都從最上面飄到最下面），不跟著滑鼠、不擋點擊。
 // 「減少動態效果」開著時整個不出現。
 import { onMounted, ref } from 'vue'
@@ -61,6 +61,7 @@ onMounted(() => {
   position: absolute;
   top: 0;
   background: currentColor;
+  border-radius: 50%;
   animation: fall linear infinite;
   will-change: transform;
 }

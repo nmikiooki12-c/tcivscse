@@ -35,7 +35,6 @@ import { classOfUser } from '@/utils/studentClass'
 import { teacherWeek } from '@/utils/teacherTimetable'
 import { isMobileApp } from '@/utils/mobileApp'
 import { useRouter } from 'vue-router'
-import XmasSnow from '@/components/XmasSnow.vue'
 import { xmasOn, xmasLine } from '@/constants/seasons'
 import { openXmas } from '@/eggs'
 
@@ -308,7 +307,7 @@ const ticker = computed(() => {
 })
 
 // ---------- 聖誕節（12/18–12/25，src/constants/seasons.js） ----------
-// 報頭中間多一行「聖誕節還有幾天」，前面一顆星星；報頭飄雪；跑馬燈最前面多一則。
+// 報頭日期列多一顆紅色圓角小標「聖誕節還有幾天」（手機 App 版放在問候語上面）；跑馬燈最前面多一則。
 const xmasText = computed(() => xmasLine(now.value))
 const xmasTicker = computed(() => {
   const left = 25 - Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Taipei', day: 'numeric' }).format(now.value))
@@ -348,10 +347,15 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   <main class="page home">
     <!-- 報頭 + 倒數 + 今天 -->
     <header class="masthead" :class="{ 'is-xmas': xmasOn }">
-      <XmasSnow v-if="xmasOn" :count="30" :strength="0.32" />
       <div class="container">
         <div v-if="isMobileApp" class="m-greet">
-          <p class="m-greet-date num">{{ formatFullDate(now) }}</p>
+          <p v-if="xmasOn" class="m-greet-date xmas-note">
+            <svg :key="starPoke" class="xmas-star" :class="{ poked: starPoke }" viewBox="0 0 20 20" aria-hidden="true" @click="pokeStar">
+                <path d="M10 1.5l2.5 5.6 6.1.6-4.6 4.1 1.3 6-5.3-3.1-5.3 3.1 1.3-6L1.4 7.7l6.1-.6z" />
+              </svg>
+            {{ xmasText }}
+          </p>
+          <p v-else class="m-greet-date num">{{ formatFullDate(now) }}</p>
           <p class="m-greet-hi">{{ greeting }}</p>
         </div>
         <div v-else class="dateline num">
@@ -691,25 +695,25 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   animation-play-state: paused;
 }
 
-/* 聖誕節：報頭飄雪在最底層，內容疊在上面 */
-.masthead.is-xmas {
-  position: relative;
-}
-.masthead.is-xmas > .container {
-  position: relative;
-  z-index: 1;
-}
+/* 聖誕節：日期列的紅色圓角小標，一眼看得出是節日 */
 .xmas-note {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--ink);
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: var(--exam-soft);
+  color: var(--exam);
+  font-weight: 600;
   white-space: nowrap;
 }
-/* 星星：實心、跟字一樣黑；點一下轉一下（彩蛋入口，不寫出來） */
+.m-greet-date.xmas-note {
+  align-self: flex-start;
+  margin-bottom: 2px;
+}
 .xmas-star {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   fill: currentColor;
   cursor: pointer;
   /* 點擊範圍比星星大一點，手機也點得到 */
