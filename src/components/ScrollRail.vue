@@ -176,7 +176,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
   position: relative;
   width: calc(var(--day) * 61 + var(--gutter) * 2);
   height: 420px;
-  margin-left: max(var(--gutter), calc((100vw - var(--content-max)) / 2));
+  margin-left: max(var(--gutter), calc((100vw - var(--side-w, 0px) - var(--content-max)) / 2)); /* 扣掉側邊欄，和上面的內容對齊 */
   transform: translate3d(calc(var(--p) * var(--shift) * -1px), 0, 0);
   will-change: transform;
 }

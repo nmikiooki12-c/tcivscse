@@ -191,9 +191,10 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
   :root:not(.m-app) .rail {
     --w: 64px;
     /* 每一格的高度跟著視窗高度：全部項目（約 15 格）一次放得下，底下還留一段空。
-     * 視窗高 900 以上是 48px，筆電 700 左右縮到 34px 上下，最小 32px */
-    --row: clamp(32px, calc((100dvh - var(--beta-h, 0px) - 230px) / 15), 48px);
-    --gap: clamp(8px, calc(var(--row) - 32px), 12px);
+     * 視窗高 900 以上是 48px，筆電 700 左右 36px（不要擠成一團），最小 36px */
+    --row: clamp(36px, calc((100dvh - var(--beta-h, 0px) - 200px) / 15), 48px);
+    --gap: clamp(6px, calc(var(--row) - 36px), 12px);
+    --pad: clamp(6px, calc(var(--row) - 40px), 8px);
     position: fixed;
     top: 16px;
     bottom: 16px;
@@ -322,7 +323,7 @@ kbd {
 .card {
   display: flex;
   flex-direction: column;
-  padding: 8px;
+  padding: var(--pad, 8px);
   border-radius: 32px;
 }
 /* 頁面那片：視窗太矮時自己捲（鏡片在裡面，跟著一起捲） */
@@ -343,8 +344,8 @@ kbd {
 .lens {
   position: absolute;
   top: 0;
-  left: 8px;
-  right: 8px;
+  left: var(--pad, 8px);
+  right: var(--pad, 8px);
   border-radius: 24px;
   background: var(--lens);
   box-shadow: var(--lens-edge);
