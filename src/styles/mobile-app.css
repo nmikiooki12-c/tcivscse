@@ -397,8 +397,7 @@ html.m-app.has-install-bar {
 }
 
 /* ---------- 公告內文、幹部介紹：白色卡片 ---------- */
-:root.m-app .article,
-:root.m-app .profile {
+:root.m-app .article {
   border-radius: var(--card-radius);
   background: var(--surface);
   padding: 20px var(--card-pad);

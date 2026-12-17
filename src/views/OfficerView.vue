@@ -473,6 +473,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   padding: 0;
   list-style: none;
 }
+@media (min-width: 1100px) {
+  .team {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
 @media (max-width: 899.98px) {
   .team {
     grid-template-columns: repeat(3, minmax(0, 1fr));
