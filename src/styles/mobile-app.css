@@ -332,59 +332,13 @@ html.m-app.has-install-bar {
   padding: 6px 14px;
 }
 
-/* ---------- 篩選、分頁 ---------- */
-:root.m-app .chips {
-  gap: 8px;
-}
-:root.m-app .chip {
-  height: 38px;
-  padding: 0 16px;
-  border: 0;
-  background: var(--surface);
-  color: var(--ink);
+/* ---------- 篩選、分頁：跟電腦版同一套玻璃和鏡片，手機只把每格放大好按 ---------- */
+:root.m-app :is(.segmented button, .chips > .chip) {
+  min-height: 40px;
   font-size: 0.875rem;
-  font-weight: 500;
-}
-:root.m-app .chip[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 700;
-}
-/* 分頁：一條白色膠囊，選到的那格變黑 */
-:root.m-app .segmented {
-  gap: 0;
-  padding: 5px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface);
 }
 :root.m-app .segmented button {
   flex: 1 0 auto;
-  height: 40px;
-  padding: 0 16px;
-  margin: 0;
-  border: 0;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  color: var(--ink-2);
-}
-:root.m-app .segmented button[aria-selected='true'] {
-  background: var(--ink);
-  color: var(--bg);
-  border: 0;
-}
-:root.m-app .section .segmented,
-:root.m-app .band .segmented {
-  background: var(--tile);
-}
-:root.m-app .seg {
-  border: 0;
-  background: var(--tile);
-}
-:root.m-app .seg button[aria-checked='true'] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
 /* ---------- 輸入框 ---------- */

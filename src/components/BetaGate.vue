@@ -78,11 +78,21 @@ const tick = computed(() => {
   }
   return left.value
 })
+// 倒數拆成一格一格（天／時／分／秒），每格一片玻璃；天數是 0 就不顯示那格
+const countUnits = computed(() => {
+  const t = tick.value
+  return [
+    ...(t.d ? [{ l: '天', v: t.d }] : []),
+    { l: '時', v: t.h },
+    { l: '分', v: t.m },
+    { l: '秒', v: t.s }
+  ]
+})
 </script>
 
 <template>
   <main class="gate" :class="`gate--${mode}`">
-    <div class="gate-inner">
+    <div class="gate-inner glass">
       <!-- 等待中的小動畫：標誌輕輕跳一下，圓點晚一拍跟上，2.8 秒一輪 -->
       <span v-if="mode === 'before' || mode === 'after' || mode === 'maintenance'" class="gate-logo gate-logo--wait" aria-hidden="true">
         <svg viewBox="176 176 648 670" width="72" height="75" fill="currentColor" stroke="currentColor" stroke-width="9.56" stroke-linejoin="round" focusable="false">
@@ -116,10 +126,12 @@ const tick = computed(() => {
       <template v-else-if="mode === 'before'">
         <h1 class="gate-title">等待中…</h1>
         <p class="gate-lead">內部測試 <b>{{ range }}</b>。時間到就會自動打開，測試期間要用學校帳號登入。</p>
-        <p class="gate-count num" aria-live="off">
-          <template v-if="tick.d"><b>{{ tick.d }}</b><small>天</small></template>
-          <b>{{ tick.h }}</b><small>時</small><b>{{ tick.m }}</b><small>分</small><b>{{ tick.s }}</b><small>秒</small>
-        </p>
+        <div class="gate-count num" aria-live="off">
+          <span v-for="u in countUnits" :key="u.l" class="cd glass">
+            <Transition name="tick"><b :key="u.v">{{ u.v }}</b></Transition>
+            <small>{{ u.l }}</small>
+          </span>
+        </div>
       </template>
 
       <template v-else-if="mode === 'maintenance'">
@@ -130,10 +142,12 @@ const tick = computed(() => {
       <template v-else-if="mode === 'after'">
         <h1 class="gate-title">{{ openText }}<br />正式開放</h1>
         <p class="gate-lead">內部測試結束了，謝謝大家幫忙。<b>{{ openWhen }}</b> 打開這個網址就能用。</p>
-        <p v-if="!tick.done" class="gate-count num" aria-live="off">
-          <template v-if="tick.d"><b>{{ tick.d }}</b><small>天</small></template>
-          <b>{{ tick.h }}</b><small>時</small><b>{{ tick.m }}</b><small>分</small><b>{{ tick.s }}</b><small>秒</small>
-        </p>
+        <div v-if="!tick.done" class="gate-count num" aria-live="off">
+          <span v-for="u in countUnits" :key="u.l" class="cd glass">
+            <Transition name="tick"><b :key="u.v">{{ u.v }}</b></Transition>
+            <small>{{ u.l }}</small>
+          </span>
+        </div>
       </template>
 
       <template v-else>
@@ -169,9 +183,51 @@ const tick = computed(() => {
   color: var(--ink);
 }
 .gate-inner {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 640px;
+  padding: clamp(24px, 5vw, 44px);
+  border-radius: 32px;
   animation: rise var(--dur-3) var(--ease-out) backwards;
+}
+/* 玻璃後面要有東西才看得出是玻璃：兩團很淡的品牌紫光，慢慢飄 */
+.gate {
+  position: relative;
+  overflow: hidden;
+}
+.gate::before,
+.gate::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--brand) 22%, transparent), transparent);
+  pointer-events: none;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.gate::before {
+  top: -25vmax;
+  left: -20vmax;
+}
+.gate::after {
+  right: -25vmax;
+  bottom: -30vmax;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--brand) 12%, transparent), transparent);
+  animation-delay: -9s;
+}
+@keyframes drift {
+  to {
+    transform: translate(6vmax, 4vmax) scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gate::before,
+  .gate::after {
+    animation: none;
+  }
 }
 .gate-logo {
   display: inline-block;
@@ -216,23 +272,59 @@ const tick = computed(() => {
 .gate-count {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 6px;
+  gap: 10px;
   margin-top: 28px;
-  padding-top: 18px;
-  border-top: 2px solid var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.gate-count b {
-  font-size: clamp(2.75rem, 10vw, 5rem);
+/* 每格一片玻璃，數字換的時候舊的往上淡出、新的從下面浮上來 */
+.cd {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 84px;
+  height: 96px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-radius: 24px;
+}
+.cd b {
+  grid-area: 1 / 1;
+  font-size: 2.75rem;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;
 }
-.gate-count small {
-  margin-right: 10px;
-  font-size: 1rem;
+.cd small {
+  margin-top: 6px;
+  font-size: 0.8125rem;
   color: var(--ink-3);
+}
+.tick-enter-active,
+.tick-leave-active {
+  transition: transform 360ms var(--ease-out), opacity 240ms ease;
+}
+.tick-enter-from {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.tick-leave-to {
+  opacity: 0;
+  transform: translateY(-14px);
+}
+.m-app .cd {
+  flex: 1;
+  min-width: 0;
+  height: 84px;
+}
+.m-app .cd b {
+  font-size: 2.25rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tick-enter-from,
+  .tick-leave-to {
+    transform: none;
+  }
 }
 .gate .btn {
   margin-top: 24px;

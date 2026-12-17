@@ -891,38 +891,11 @@ a.entry:active {
 .dot--activity { background: var(--activity); }
 .dot--holiday { background: var(--holiday); }
 
-/* ---------- 篩選、分段切換 ---------- */
+/* ---------- 篩選膠囊：跟分段切換同一套玻璃（樣式在下面「分段切換」） ---------- */
 .chips {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
   scrollbar-width: none;
 }
 .chips::-webkit-scrollbar { display: none; }
-
-.chip {
-  flex: none;
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  border-radius: 999px;
-  padding: 6px 16px;
-  font-size: 0.9375rem;
-  color: var(--ink-2);
-  transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1), transform var(--dur-1) var(--ease-out);
-}
-.chip:hover {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-.chip:active {
-  transform: scale(0.96);
-}
-.chip[aria-pressed='true'] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
-}
 
 /* 只給螢幕閱讀器的文字 */
 .sr-only {
@@ -1805,7 +1778,8 @@ details[open] > :not(summary) {
 /* 分段切換（月曆／清單、公告分類、競賽、後台分頁）：一條玻璃膠囊，選到的是裡面一顆白色小膠囊 */
 .segmented,
 .pill-seg,
-.seg {
+.seg,
+.chips {
   position: relative;
   display: inline-flex;
   gap: 0;
@@ -1822,7 +1796,10 @@ details[open] > :not(summary) {
 }
 .segmented button,
 .pill-seg button,
-.seg button {
+.seg button,
+.chips > .chip {
+  position: relative;
+  z-index: 1;
   flex: none;
   min-height: 36px;
   margin: 0;
@@ -1839,27 +1816,60 @@ details[open] > :not(summary) {
 }
 .segmented button:active,
 .pill-seg button:active,
-.seg button:active {
+.seg button:active,
+.chip:active {
   transform: scale(0.97);
 }
 @media (hover: hover) and (pointer: fine) {
   .segmented button:hover,
   .pill-seg button:hover,
-  .seg button:hover {
+  .seg button:hover,
+  .chip:hover {
     color: var(--ink);
   }
 }
 .segmented button[aria-selected='true'],
 .pill-seg button[aria-pressed='true'],
-.seg button[aria-checked='true'] {
+.seg button[aria-checked='true'],
+.chip[aria-pressed='true'] {
   border-bottom: 0;
   background: var(--knob);
   color: var(--ink);
   font-weight: 700;
   box-shadow: 0 2px 8px rgb(40 30 80 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.9);
 }
-:root[data-theme='dark'] :is(.segmented button[aria-selected='true'], .pill-seg button[aria-pressed='true'], .seg button[aria-checked='true']) {
+:root[data-theme='dark'] :is(.segmented button[aria-selected='true'], .pill-seg button[aria-pressed='true'], .seg button[aria-checked='true'], .chip[aria-pressed='true']) {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+/* 鏡片：選到的那格底下的白色玻璃，換選項時帶回彈滑過去（src/utils/glassLens.js 算位置） */
+.has-lens::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--lens-w);
+  height: var(--lens-h);
+  border-radius: 18px;
+  background: var(--knob);
+  box-shadow: 0 2px 8px rgb(40 30 80 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  transform: translate(var(--lens-x), var(--lens-y));
+  pointer-events: none;
+}
+:root[data-theme='dark'] .has-lens::before {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+.lens-ready::before {
+  transition: transform 460ms cubic-bezier(0.34, 1.36, 0.5, 1), width 460ms cubic-bezier(0.34, 1.36, 0.5, 1);
+}
+.has-lens > :is([aria-selected='true'], [aria-pressed='true'], [aria-checked='true']) {
+  background: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lens-ready::before {
+    transition: none;
+  }
 }
 
 /* 每頁最上面一條：左邊今天日期、右邊學年度（等寬小字），跟首頁同一條 */
