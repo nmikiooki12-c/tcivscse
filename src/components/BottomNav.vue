@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
 /* 底部列下面一直有內容在捲，太透明會跟底下的字混在一起：用比較霧的玻璃 */
 .pill.glass,
 .home.glass {
-  background: var(--glass-bg-strong);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
 }

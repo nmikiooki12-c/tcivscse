@@ -1888,3 +1888,20 @@ details[open] > :not(summary) {
     display: none;
   }
 }
+
+/* 沒有專屬設計稿的頁面（留言、科費登入提示）：內容放進同一種玻璃卡片，跟其他頁一致 */
+.glass-card {
+  border-radius: 28px;
+  padding: clamp(20px, 4vw, 28px);
+  background: var(--glass-bg-strong);
+}
+.glass-card > * {
+  position: relative;
+}
+.glass-card .empty,
+.glass-card .notice {
+  margin: 0 0 12px;
+}
+.glass-card > :last-child {
+  margin-bottom: 0;
+}
