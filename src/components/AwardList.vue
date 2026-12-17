@@ -144,7 +144,7 @@ const shown = computed(() => (open.value ? props.rows : recent.value))
   font-weight: 700;
 }
 .is-big .ar {
-  grid-template-columns: 5em minmax(0, 1fr) auto;
+  grid-template-columns: max-content minmax(0, 1fr) auto; /* 職類全名（電腦軟體設計）一行放得下 */
   grid-template-areas: 'lead main rank';
   padding: 16px 0;
 }

@@ -621,8 +621,16 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
           <p class="kicker">終端機</p>
           <h2 id="term-title" class="display">用指令<br /><em>逛科網</em></h2>
           <p class="display-lead">資訊科的網站，當然要能打指令。試試 <code>exam</code>、<code>events</code>、<code>bell</code>，或是 <code>cd calendar</code> 直接換頁。</p>
+          <ul class="term-keys" aria-label="鍵盤小技巧">
+            <li><kbd>Tab</kbd>自動補完指令</li>
+            <li><kbd>↑ ↓</kbd>翻之前打過的指令</li>
+            <li><kbd>Ctrl L</kbd>清畫面</li>
+          </ul>
         </div>
-        <TerminalBox v-reveal="120" />
+        <div v-reveal="120" class="term-box">
+          <TerminalBox />
+          <p class="term-tip">手機鍵盤打字比較慢，下面的指令按鈕可以直接點。</p>
+        </div>
       </div>
     </section>
 
@@ -708,6 +716,20 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   }
   .lesson-list li {
     break-inside: avoid;
+  }
+  /* 右欄窄（筆電）時，老師名字放到科目下面一行，科目名稱才不會被擠成一字一行 */
+  .lessons {
+    container-type: inline-size;
+  }
+  @container (max-width: 640px) {
+    .lesson-list li {
+      grid-template-columns: 1.6em minmax(0, 1fr);
+      row-gap: 0;
+    }
+    .lesson-who {
+      grid-column: 2;
+      text-align: left;
+    }
   }
 }
 
@@ -1028,7 +1050,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .lesson-list li {
   display: grid;
-  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  /* 科目照自己的長度，老師名字吃剩下的空間、太長就換行（不要反過來把科目擠成直排） */
+  grid-template-columns: 1.6em auto minmax(0, 1fr);
   align-items: baseline;
   gap: 10px;
   padding: 5px 0;
@@ -1347,12 +1370,53 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   }
 }
 .term-intro code {
-  padding: 1px 6px;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  white-space: nowrap;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--brand-soft);
   font-family: var(--font-mono);
   font-size: 0.875em;
+  color: var(--brand);
+}
+/* 鍵盤小技巧：只有電腦版有鍵盤才顯示；手機改顯示終端機下面那行 */
+.term-keys {
+  display: none;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  gap: 10px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.term-keys li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.term-keys kbd {
+  min-width: 4.5em;
+  padding: 2px 10px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 7px;
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-align: center;
   color: var(--ink);
+}
+.term-tip {
+  margin: 12px 4px 0;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+@media (min-width: 900px) {
+  .term-keys {
+    display: grid;
+  }
+  .term-tip {
+    display: none;
+  }
 }
 
 /* ---------- 公告 ---------- */

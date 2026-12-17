@@ -3,7 +3,7 @@
 // 第一次登入的人身分是「學生」（users/{uid}.role，規則禁止自己改）。
 // 登入後：看得出班級的同學，首頁「今天」會照自己班的課表；科幹可以進後台。
 // 後台沒登入時也會帶到這裡（網址有 ?next=），登入成功而且是科幹就回到原本要去的頁面。
-import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import TeacherAsk from '@/components/TeacherAsk.vue'
@@ -192,6 +192,27 @@ const tabs = computed(() => {
 })
 const tabPick = ref('')
 const tab = computed(() => (tabs.value.some((t) => t.id === tabPick.value) ? tabPick.value : tabs.value[0].id))
+// 電腦版：右邊課表、設定、彩蛋全部排下來，左邊帳號卡片跟著捲（sticky）；上面的按鈕變成跳到那一段，捲到哪一段就亮哪一個
+const pickTab = (id) => {
+  tabPick.value = id
+  if (isDesk.value) document.getElementById(`acct-${id}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+}
+let raf = 0
+const onScroll = () => {
+  if (!isDesk.value || raf) return
+  raf = requestAnimationFrame(() => {
+    raf = 0
+    const line = innerHeight * 0.35
+    let cur = tabs.value[0]?.id
+    for (const t of tabs.value) {
+      const el = document.getElementById(`acct-${t.id}`)
+      if (el && el.getBoundingClientRect().top <= line) cur = t.id
+    }
+    if (cur && cur !== tabPick.value) tabPick.value = cur
+  })
+}
+onMounted(() => addEventListener('scroll', onScroll, { passive: true }))
+onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) })
 </script>
 
 <template>
@@ -306,10 +327,10 @@ const tab = computed(() => (tabs.value.some((t) => t.id === tabPick.value) ? tab
 
       <div class="side">
       <div v-if="tabs.length > 1" class="segmented acct-tabs" role="tablist" aria-label="我的帳號">
-        <button v-for="t in tabs" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id" @click="tabPick = t.id">{{ t.label }}</button>
+        <button v-for="t in tabs" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id" @click="pickTab(t.id)">{{ t.label }}</button>
       </div>
       <!-- 我的課表：老師是自己在資訊科班級的課，學生是自己班的課 -->
-      <section v-if="myWeek" v-show="tab === 'timetable'" class="glass gcard" aria-labelledby="tt-title">
+      <section v-if="myWeek" v-show="isDesk || tab === 'timetable'" id="acct-timetable" class="glass gcard" aria-labelledby="tt-title">
         <div class="gcard-head">
           <h2 id="tt-title" class="gcard-title">我的課表</h2>
           <span class="muted head-note">{{ teacherName ? '只有資訊科班級的課' : myClass?.name }}，{{ timetable?.term?.replace('課表', '') }}</span>
@@ -318,10 +339,10 @@ const tab = computed(() => (tabs.value.some((t) => t.id === tabPick.value) ? tab
       </section>
 
       <!-- 彩蛋收集進度：找到第一個之後才出現 -->
-      <EggProgress v-if="isSignedIn" v-show="tab === 'eggs'" />
+      <EggProgress v-if="isSignedIn" v-show="isDesk || tab === 'eggs'" id="acct-eggs" />
 
       <!-- 設定：登入前後都可以調 -->
-      <section v-show="tab === 'prefs'" class="glass gcard prefs" aria-labelledby="prefs-title">
+      <section v-show="isDesk || tab === 'prefs'" id="acct-prefs" class="glass gcard prefs" aria-labelledby="prefs-title">
         <div class="gcard-head">
           <h2 id="prefs-title" class="gcard-title">設定</h2>
           <span class="muted head-note">{{ synced ? '倒數和首頁區塊存在帳號裡' : '登入前只存在這台裝置' }}</span>
@@ -446,6 +467,18 @@ const tab = computed(() => (tabs.value.some((t) => t.id === tabPick.value) ? tab
   }
   .acct-tabs {
     justify-self: end;
+    position: sticky;
+    top: 16px;
+    z-index: 2;
+  }
+  /* 左邊帳號卡片固定在畫面上，右邊捲 */
+  .acct > .login {
+    position: sticky;
+    top: 24px;
+  }
+  .side > section,
+  .side > :deep(section) {
+    scroll-margin-top: 72px;
   }
   .toggles {
     grid-template-columns: repeat(2, minmax(0, 1fr));

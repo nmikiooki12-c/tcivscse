@@ -37,7 +37,7 @@ const latest = computed(() => craftResults.value[0] ?? { year: '', entries: [] }
 const latestRows = computed(() =>
   latest.value.entries.map((e) => ({
     key: e.name,
-    lead: e.category.replace('電腦', ''),
+    lead: e.category, // 職類全名（電腦修護、電腦軟體設計），不要省略
     name: e.name,
     teacher: e.teacher,
     rank: e.rank,

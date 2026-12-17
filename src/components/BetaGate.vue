@@ -453,4 +453,30 @@ const countUnits = computed(() => {
     animation: none;
   }
 }
+/* 筆電（視窗矮）：整張卡片一個畫面放得下，不用捲 */
+@media (min-width: 900px) and (max-height: 780px) {
+  .gate {
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+  .gate-inner {
+    padding: 28px 40px;
+  }
+  .gate-logo :deep(svg) {
+    width: 44px;
+    height: 44px;
+  }
+  .gate-kicker {
+    margin-top: 12px;
+  }
+  .gate-title {
+    font-size: clamp(2.25rem, 8.5vh, 4.5rem);
+  }
+  .gate-count {
+    margin-top: 18px;
+  }
+  .cd {
+    height: 80px;
+  }
+}
 </style>

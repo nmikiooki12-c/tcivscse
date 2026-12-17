@@ -12,6 +12,7 @@ import TourArt from '@/components/TourArt.vue'
 import { useAuth, markTourDone } from '@/stores/auth'
 import { canInstall, installed, promptInstall } from '@/utils/install'
 import { TOUR, TOUR_VERSION } from '@/constants/tour'
+import { welcomeOpen } from '@/composables/useWelcome'
 import { isMobileApp, canForce } from '@/utils/mobileApp'
 import { reducedMotion } from '@/utils/motion'
 
@@ -79,7 +80,7 @@ function prev() {
 
 // 第一次：登入好了、沒有在問條款或老師身分，等載入畫面消失再跳
 const ready = computed(
-  () => state.ready && isSignedIn.value && !state.needsTerms && !state.termsUpdate && !(isStaff.value && !state.teacher)
+  () => !welcomeOpen.value && state.ready && isSignedIn.value && !state.needsTerms && !state.termsUpdate && !(isStaff.value && !state.teacher)
 )
 let timer
 watch(

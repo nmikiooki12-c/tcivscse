@@ -115,16 +115,19 @@
 /* 電腦版 1100px 以上：導覽列改到左邊（SideNav.vue），上方沒有導覽列，內容往右讓出側邊欄的寬度 */
 @media (min-width: 1100px) {
   :root:not(.m-app) {
-    /* 側邊欄是浮在左邊的玻璃窄條（64px，左右各留 16px）；滑鼠移上去才展開，蓋在內容上，內容不會跟著跳 */
-    --side-w: 96px;
     --topnav-h: 8px;
   }
-  :root:not(.m-app) body {
+  /* 側邊欄是浮在左邊的玻璃窄條（64px，左右各留 16px）。只有側邊欄真的在畫面上（has-side，SideNav 加的）
+   * 才讓出寬度：等待頁、維護頁沒有側邊欄，內容要在整個視窗置中 */
+  :root.has-side:not(.m-app) {
+    --side-w: 96px;
+  }
+  :root.has-side:not(.m-app) body {
     padding-left: var(--side-w);
     transition: padding-left 420ms var(--ease-drawer);
   }
   /* 側欄展開（按左上角按鈕）：內容整個往右推，不蓋在內容上 */
-  :root.side-open:not(.m-app) {
+  :root.has-side.side-open:not(.m-app) {
     --side-w: 264px;
   }
   /* 打開面板時捲軸會被鎖住，內容不要因為捲軸消失而往右跳 */
@@ -1118,7 +1121,7 @@ body::after {
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   opacity: 0.045;
-  animation: grain 0.9s steps(3) infinite;
+  /* 2026-12-18：顆粒不再一直跳動（整個視窗大小的圖層每秒重畫三次，舊筆電捲動會卡），看起來一樣 */
 }
 :root[data-theme='dark'] body::after {
   opacity: 0.07;
@@ -1937,6 +1940,16 @@ details[open] > :not(summary) {
 }
 .gcard > * {
   position: relative;
+}
+/* 卡片裡的提示：卡片本身已經框起來，不用再加左邊那條線；下面接按鈕時留一點距離 */
+.gcard > .notice {
+  padding-left: 0;
+  border-left: 0;
+  font-size: 1rem;
+  color: var(--ink);
+}
+.gcard > .notice + .btn {
+  margin-top: 16px;
 }
 .gcard-head {
   display: flex;

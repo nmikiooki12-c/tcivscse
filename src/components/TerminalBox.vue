@@ -2,7 +2,7 @@
 // 互動式終端機：資訊科嘛，總要有一個可以打指令的地方。
 // 指令都是讀網站本身的資料（行事曆、公告、科幹、作息），也可以用 cd 換頁。
 // 支援：上下鍵翻歷史指令、Tab 自動補完、Ctrl+L 清畫面。
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent, useTeachers } from '@/stores/content'
 import { EVENT_TYPES } from '@/constants/types'
@@ -183,7 +183,8 @@ const COMMANDS = {
         `Uptime: 統測倒數 ${settings.value.examDate ? daysUntil(settings.value.examDate) : '—'} 天`,
         'Shell: tcivs-sh 1.0'
       ]
-      art.forEach((a, i) => print(`${a}  ${info[i] ?? ''}`, i === 0 ? 'ok' : 'out'))
+      // 圖和文字分兩欄排，字寬不同的字型也不會歪
+      art.forEach((a, i) => print(info[i] ?? '', i === 0 ? 'ok' : 'out', { art: a }))
     }
   },
   echo: {
@@ -341,6 +342,22 @@ function quick(cmd) {
   field.value?.focus({ preventScroll: true })
 }
 
+const QUICK = ['help', 'exam', 'events', 'bell', 'council', 'neofetch', 'ls', 'clear']
+// 放大：整個終端機蓋在畫面中間，Esc 或點旁邊縮回去
+const big = ref(false)
+function toggleBig() {
+  big.value = !big.value
+  nextTick(() => {
+    if (screen.value) screen.value.scrollTop = screen.value.scrollHeight
+    field.value?.focus({ preventScroll: true })
+  })
+}
+const onEsc = (e) => {
+  if (e.key === 'Escape' && big.value) toggleBig()
+}
+onMounted(() => addEventListener('keydown', onEsc))
+onBeforeUnmount(() => removeEventListener('keydown', onEsc))
+
 onMounted(() => {
   print('tcivs-sh 1.0 — 台中高工資訊科', 'ok')
   print('打 help 看看可以做什麼，或直接點下面的指令。', 'dim')
@@ -348,14 +365,19 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="term" @click="field?.focus({ preventScroll: true })">
-    <div class="bar" aria-hidden="true">
-      <span class="lights"><i></i><i></i><i></i></span>
-      <span class="bar-title">guest@tcivs-cse: ~</span>
+  <div class="term-wrap">
+  <!-- 放大時搬到 body 底下，才不會被外層的動畫（transform）卡住位置 -->
+  <Teleport to="body" :disabled="!big">
+  <div class="term" :class="{ 'is-big': big }" @click="field?.focus({ preventScroll: true })">
+    <div class="bar">
+      <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="bar-title" aria-hidden="true">guest@tcivs-cse: ~</span>
+      <button type="button" class="big-btn" :aria-pressed="big" @click.stop="toggleBig">{{ big ? '縮小' : '放大' }}</button>
     </div>
     <div ref="screen" class="screen" role="log" aria-live="polite" aria-label="終端機輸出">
-      <p v-for="l in lines" :key="l.id" class="line" :class="[`is-${l.kind}`, l.tone && `tone-${l.tone}`]">
+      <p v-for="l in lines" :key="l.id" class="line" :class="[`is-${l.kind}`, l.tone && `tone-${l.tone}`, l.art != null && 'has-art']">
         <template v-if="l.kind === 'in'"><span class="ps">guest@tcivs-cse:~$</span> {{ l.text }}</template>
+        <template v-else-if="l.art != null"><span class="art" aria-hidden="true">{{ l.art }}</span><span>{{ l.text }}</span></template>
         <RouterLink v-else-if="l.to" :to="l.to" class="line-link">{{ l.text }}</RouterLink>
         <template v-else>{{ l.text }}</template>
       </p>
@@ -376,10 +398,13 @@ onMounted(() => {
       </form>
     </div>
     <div class="quick">
-      <button v-for="c in ['help', 'exam', 'events', 'bell', 'council', 'neofetch']" :key="c" type="button" @click.stop="quick(c)">
+      <button v-for="c in QUICK" :key="c" type="button" @click.stop="quick(c)">
         {{ c }}
       </button>
     </div>
+  </div>
+  <div v-if="big" class="term-scrim" aria-hidden="true" @click="toggleBig"></div>
+  </Teleport>
   </div>
 </template>
 
@@ -389,46 +414,128 @@ onMounted(() => {
   --t-bg: var(--term-bg);
   --t-fg: var(--term-fg);
   --t-dim: var(--term-dim);
-  background: var(--t-bg);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px 8px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #2a2a33, #16161b);
   color: var(--t-fg);
   font-family: var(--font-mono);
   font-size: 0.875rem;
   line-height: 1.65;
-  border: 1px solid var(--term-line);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 30px 60px -24px rgba(40, 20, 90, 0.35), 0 2px 6px rgba(0, 0, 0, 0.12);
   cursor: text;
 }
+.term.is-big {
+  position: fixed;
+  z-index: 260;
+  top: 6vh;
+  bottom: 6vh;
+  right: max(24px, calc((100vw - var(--side-w, 0px) - 1100px) / 2));
+  left: calc(var(--side-w, 0px) + max(24px, calc((100vw - var(--side-w, 0px) - 1100px) / 2)));
+  animation: big-in var(--dur-3, 0.32s) var(--ease-out) both;
+}
+@keyframes big-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.term-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 259;
+  background: rgba(10, 8, 20, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
 .bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 14px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--term-line);
+  padding: 10px 6px 10px 8px;
 }
 .lights {
   display: flex;
-  gap: 6px;
+  gap: 7px;
 }
 .lights i {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  border: 1px solid var(--term-line-2);
+  background: #ff5f57;
+}
+.lights i:nth-child(2) {
+  background: #febc2e;
+}
+.lights i:nth-child(3) {
+  background: #28c840;
 }
 .bar-title {
   font-size: 0.75rem;
   color: var(--t-dim);
 }
+.big-btn {
+  justify-self: end;
+  padding: 3px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--t-fg);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: background var(--dur-1), transform 160ms var(--ease-out);
+}
+.big-btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .big-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
 .screen {
-  height: 360px;
+  display: flex;
+  flex-direction: column;
+  height: 340px;
   overflow-y: auto;
-  padding: 14px 16px 16px;
+  padding: 14px 16px 12px;
+  border-radius: 16px 16px 0 0;
+  background: var(--t-bg);
   scrollbar-width: thin;
   scrollbar-color: var(--term-line-2) transparent;
 }
+.is-big .screen {
+  flex: 1;
+  height: auto;
+}
+/* 字從下面長上來：內容少的時候貼著提示字元，不會上面空一大塊、字卻在最上面 */
+.screen > :first-child {
+  margin-top: auto;
+}
 .line {
+  margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
   animation: line-in var(--dur-2) var(--ease-out) backwards;
+}
+.line.has-art {
+  display: flex;
+  gap: 1.5ch;
+  white-space: pre;
+}
+.line.has-art > :last-child {
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.art {
+  flex: 0 0 10ch;
+  overflow: hidden;
+  color: var(--brand-light);
+  font-weight: 400;
 }
 @keyframes line-in {
   from {
@@ -478,31 +585,57 @@ onMounted(() => {
   caret-color: var(--brand-light);
   outline: none;
 }
+/* 常用指令：一排膠囊，放不下就左右滑 */
 .quick {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  padding: 10px 14px;
+  padding: 10px 12px 12px;
   border-top: 1px solid var(--term-line);
+  border-radius: 0 0 16px 16px;
+  background: var(--t-bg);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+.quick::-webkit-scrollbar {
+  display: none;
 }
 .quick button {
-  padding: 3px 10px;
+  flex: none;
+  padding: 5px 13px;
   border: 1px solid var(--term-line-2);
-  border-radius: 4px;
-  background: transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
   color: var(--t-dim);
   font: inherit;
   font-size: 0.75rem;
-  transition: color var(--dur-1), border-color var(--dur-1);
+  transition: color var(--dur-1), border-color var(--dur-1), transform 160ms var(--ease-out);
 }
-.quick button:hover {
-  color: var(--t-fg);
-  border-color: var(--t-fg);
+.quick button:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .quick button:hover {
+    color: var(--t-fg);
+    border-color: var(--t-fg);
+  }
 }
 @media (max-width: 599.98px) {
   .screen {
     height: 300px;
     font-size: 0.8125rem;
+  }
+  .term {
+    border-radius: 22px;
+  }
+  .term.is-big {
+    inset: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .term.is-big {
+    animation: none;
   }
 }
 </style>

@@ -57,7 +57,7 @@ const freshmanSteps = computed(() =>
 <template>
   <main class="page">
     <PageHero title="關於資訊科">
-      <p class="hero-lead">科系簡介、新生專區、老師和常用連結都在這頁。也可以點右上角的頭像，從選單直接跳到想看的那一段。</p>
+      <p class="hero-lead">科系簡介、新生專區、老師和常用連結都在這頁。也可以從頭像選單直接跳到想看的那一段。</p>
     </PageHero>
 
     <div class="sheet">
