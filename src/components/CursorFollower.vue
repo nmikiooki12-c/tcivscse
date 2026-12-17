@@ -161,7 +161,9 @@ onBeforeUnmount(() => {
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 100;
+  /* 要蓋在所有東西之上（彩蛋視窗、面板、通知等 z-index 1100~1200），
+     否則游標會被那些高層視窗遮住、彩蛋頁就看起來「沒有游標」 */
+  z-index: 2147483647;
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
@@ -209,7 +211,7 @@ onBeforeUnmount(() => {
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 99;
+  z-index: 2147483646;
   width: 6px;
   height: 6px;
   border-radius: 50%;

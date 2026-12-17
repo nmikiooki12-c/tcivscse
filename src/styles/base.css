@@ -181,7 +181,19 @@ body {
 /* 有自訂游標時（只有滑鼠電腦、非減少動態）藏掉系統游標，換成紫色點＋外圈 */
 html.has-cursor,
 html.has-cursor * {
-  cursor: none;
+  /* !important：壓過各元件 scoped 樣式裡的 cursor:pointer（scoped 會被加上 [data-v-*]
+     權重變高、否則原生小手會從自製游標底下漏出來變雙游標）。
+     自製游標關著時（偏好減少動態／觸控／沒滑鼠）這條不生效，元件的 cursor:pointer
+     仍是正常 fallback，不會害按鈕變成沒有游標。 */
+  cursor: none !important;
+}
+/* 例外：文字輸入框還原原生文字游標（I-beam）。自製游標滑到輸入框會「整個隱藏」，
+   好讓原生文字游標露出來；上面的 !important 若把它也壓成 none，輸入框就會變成
+   「完全沒有游標」（例如終端機彩蛋、後台表單、搜尋、回報、筆記編輯）。 */
+html.has-cursor input:not([type='checkbox']):not([type='radio']):not([type='range']),
+html.has-cursor textarea,
+html.has-cursor [contenteditable='true'] {
+  cursor: text !important;
 }
 
 /* 像 App 一樣：捲到頂／底不會整頁回彈、不會連帶捲到後面的畫面 */
