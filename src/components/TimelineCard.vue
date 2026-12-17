@@ -242,4 +242,15 @@ const pills = computed(() => {
   align-items: center;
   gap: 6px;
 }
+@media (max-width: 899.98px) {
+  .tl-title {
+    font-size: 1.375rem;
+  }
+  .tl-card {
+    border-radius: 28px;
+  }
+  .tl-track {
+    margin-left: 16px;
+  }
+}
 </style>

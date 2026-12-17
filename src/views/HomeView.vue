@@ -21,7 +21,6 @@ import { sortAnnouncements } from '@/utils/announcements'
 import RollingNumber from '@/components/RollingNumber.vue'
 import TickerBand from '@/components/TickerBand.vue'
 import ScrollStatement from '@/components/ScrollStatement.vue'
-import ScrollRail from '@/components/ScrollRail.vue'
 import TimelineCard from '@/components/TimelineCard.vue'
 import TerminalBox from '@/components/TerminalBox.vue'
 import { prettyNote } from '@/utils/note'
@@ -445,7 +444,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               </ol>
             </details>
             <!-- 電腦版：今天每一節一格，上完的實心、現在這節亮紫色 -->
-            <div v-if="myLessons && !isMobileApp" class="periods">
+            <div v-if="myLessons" class="periods">
               <p class="periods-text num"><span>今天 {{ myLessons.length }} 節</span><span>上完 {{ myLessons.filter((l) => lessonState(l) === 'past').length }} 節</span></p>
               <ol class="periods-bar" aria-hidden="true">
                 <li v-for="l in myLessons" :key="l.period" :class="lessonState(l) && `is-${lessonState(l)}`"></li>
@@ -459,7 +458,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               </li>
             </ul>
             <p v-else class="today-none">今天行事曆上沒有事情</p>
-            <div v-if="!isMobileApp" class="tomorrow">
+            <div class="tomorrow">
               <p class="tomorrow-title">明天</p>
               <ul v-if="tomorrowEvents.length" class="today-list">
                 <li v-for="e in tomorrowEvents.slice(0, 3)" :key="e.id">
@@ -553,8 +552,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 
     <!-- 釘住畫面、捲動推動畫的兩段 -->
     <ScrollStatement v-if="!isHidden('statement')" kicker="現在的狀況" :segments="statement" />
-    <ScrollRail v-if="!isHidden('rail') && isMobileApp" :events="events" />
-    <TimelineCard v-if="!isHidden('rail') && !isMobileApp" :events="events" />
+    <TimelineCard v-if="!isHidden('rail')" :events="events" />
 
     <div class="duo">
 
@@ -2202,52 +2200,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   :root:not(.m-app) .today .bell-bar > span {
     background: color-mix(in srgb, var(--brand) 60%, var(--bg));
   }
-  .periods {
-    margin-top: 16px;
-  }
-  .periods-text {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.75rem;
-    color: var(--ink-3);
-  }
-  .periods-bar {
-    display: flex;
-    gap: 4px;
-    margin: 6px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .periods-bar li {
-    flex: 1;
-    height: 6px;
-    border-radius: 99px;
-    background: var(--line);
-  }
-  .periods-bar li.is-past {
-    background: color-mix(in srgb, var(--brand) 45%, var(--surface));
-  }
-  .periods-bar li.is-now {
-    background: var(--brand);
-  }
-  .periods-bar li.is-next {
-    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--brand) 35%, transparent) 0 3px, transparent 3px 6px);
-  }
   :root:not(.m-app) .today .tt-link {
     display: inline-block;
     margin-top: 12px;
     color: var(--brand);
   }
-  .tomorrow {
-    margin-top: 18px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-  }
-  .tomorrow-title {
-    margin-bottom: 4px;
-    font-weight: 800;
-  }
-
   /* 這週：標題大一點、右邊連到行事曆；每天一張小卡，今天那張深色 */
   :root:not(.m-app) .week {
     background: transparent;
@@ -2365,6 +2322,49 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   :root:not(.m-app) .duo .entries > li:last-child .entry {
     border-bottom: 0;
   }
+}
+
+
+/* 今天幾節、明天：電腦和手機都有 */
+.periods {
+  margin-top: 16px;
+}
+.periods-text {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.periods-bar {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.periods-bar li {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--line);
+}
+.periods-bar li.is-past {
+  background: color-mix(in srgb, var(--brand) 45%, var(--surface));
+}
+.periods-bar li.is-now {
+  background: var(--brand);
+}
+.periods-bar li.is-next {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--brand) 35%, transparent) 0 3px, transparent 3px 6px);
+}
+.tomorrow {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.tomorrow-title {
+  margin-bottom: 4px;
+  font-weight: 800;
 }
 
 </style>

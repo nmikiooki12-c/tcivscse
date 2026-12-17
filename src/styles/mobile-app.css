@@ -460,7 +460,8 @@ html.m-app.has-install-bar {
   border: 1px solid var(--glass-border);
   border-radius: 34px;
   max-height: calc(100svh - 56px);
-  background: var(--glass-bg-strong);
+  /* 底下有深色區塊時會透出來，面板上字多，幾乎不透明 */
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
   box-shadow: var(--glass-shadow);
