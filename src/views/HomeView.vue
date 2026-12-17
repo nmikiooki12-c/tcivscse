@@ -597,7 +597,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               第 <em>{{ term }}</em> 屆科學會，<br />有事可以找這 {{ team.length }} 個人
             </h2>
           </div>
-          <RouterLink to="/council" class="section-link">每個人負責什麼</RouterLink>
+          <RouterLink to="/council" class="section-link">看全部科幹</RouterLink>
         </div>
         <ul class="team">
           <li v-for="(o, i) in team" :key="o.id" v-reveal="(i % 6) * 50">

@@ -100,7 +100,7 @@ function noteSwipe() {
   <main class="page">
     <PageHero title="科學會">
       <p v-if="currentOfficers.length" class="hero-lead">
-        第 <strong class="num">{{ currentTerm }}</strong> 屆，<strong>{{ currentOfficers.length }} 位科幹</strong>。點名字可以看每個人負責什麼、幹介貼文。
+        第 <strong class="num">{{ currentTerm }}</strong> 屆，<strong>{{ currentOfficers.length }} 位科幹</strong>。點名字可以看每個人的個人頁和幹介貼文。
       </p>
       <p v-else-if="officersStatus === 'loading'" class="hero-lead">讀取科幹資料中…</p>
       <p v-else class="hero-lead">科幹資料還沒建立</p>
