@@ -18,7 +18,7 @@ const route = useRoute()
 const { state: authState, isSignedIn, isOfficer } = useAuth()
 const menuOpen = ref(false)
 const notifOpen = ref(false)
-const { unreadCount } = useNotifications()
+const { items: notifItems, unreadCount, isUnread } = useNotifications()
 // 未讀變多（有新通知進來）時鈴鐺搖一下
 const ringing = ref(false)
 watch(unreadCount, (n, old) => {
@@ -26,8 +26,25 @@ watch(unreadCount, (n, old) => {
     ringing.value = false
     requestAnimationFrame(() => (ringing.value = true))
     setTimeout(() => (ringing.value = false), 1000)
+    showToast()
   }
 })
+
+// 新通知進來時上方滑下一張小卡（設計稿：新公告・剛剛＋查看），幾秒後自己收起
+const toast = ref(null)
+let toastTimer = 0
+function showToast() {
+  const newest = notifItems.value.filter(isUnread).sort((a, b) => b.at - a.at)[0]
+  if (!newest || notifOpen.value) return
+  toast.value = newest
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.value = null), 5000)
+}
+function openToast() {
+  toast.value = null
+  notifOpen.value = true
+}
+onBeforeUnmount(() => clearTimeout(toastTimer))
 
 const links = computed(() => [
   { to: '/', label: '首頁' },
@@ -74,7 +91,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
       <!-- 搜尋（電腦版；1100px 以上在側邊欄） -->
       <button type="button" class="bell-btn search-btn desktop-only" aria-label="搜尋" aria-keyshortcuts="/" data-cursor="搜尋" @click="openSearch()">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4 4" /></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0M20 20l-4-4" /></svg>
       </button>
 
       <!-- 解題系統（另一組做的外部網站，跟科網同一個帳號），從哪一頁都能直接去 -->
@@ -94,8 +111,8 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         @click="notifOpen = true"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-          <path class="bell-body" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" />
-          <path class="bell-clapper" d="M10 20.5a2.2 2.2 0 0 0 4 0" />
+          <path class="bell-body" d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+          <path class="bell-clapper" d="M10 20.5a2 2 0 0 0 4 0" />
         </svg>
         <Transition name="badge">
           <span v-if="unreadCount" :key="unreadCount > 9 ? '9+' : unreadCount" class="bell-count num">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
@@ -122,6 +139,20 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   </header>
   <AccountMenu :open="menuOpen" @close="menuOpen = false" />
   <NotifPanel :open="notifOpen" @close="notifOpen = false" />
+  <Teleport to="body">
+    <Transition name="ntoast">
+      <div v-if="toast" class="ntoast glass" role="status">
+        <span class="ntoast-ico" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" /></svg>
+        </span>
+        <span class="ntoast-text">
+          <span class="ntoast-kicker">新通知・剛剛</span>
+          <b class="ntoast-title">{{ toast.title }}</b>
+        </span>
+        <button type="button" class="ntoast-go" @click="openToast">查看</button>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -425,4 +456,86 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   background: var(--brand);
 }
 
+
+/* ---------- 新通知小卡 ---------- */
+.ntoast {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: 50%;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, calc(100vw - 24px));
+  padding: 10px 10px 10px 12px;
+  border-radius: 22px;
+  background: var(--glass-bg-strong);
+  transform: translateX(-50%);
+}
+.ntoast-ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.ntoast-ico svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ntoast-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ntoast-kicker {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.ntoast-title {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ntoast-go {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--brand);
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.ntoast-go:active {
+  transform: scale(0.97);
+}
+.ntoast-enter-active {
+  transition: transform 420ms cubic-bezier(0.34, 1.3, 0.5, 1), opacity 220ms ease;
+}
+.ntoast-leave-active {
+  transition: transform 260ms var(--ease-drawer), opacity 180ms ease;
+}
+.ntoast-enter-from,
+.ntoast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -24px) scale(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ntoast-enter-from,
+  .ntoast-leave-to {
+    transform: translateX(-50%);
+  }
+}
 </style>

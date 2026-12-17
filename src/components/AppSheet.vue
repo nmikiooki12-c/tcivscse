@@ -1,4 +1,5 @@
 <script setup>
+import { useSheetDrag } from '@/composables/useSheetDrag'
 // 前台共用的面板：手機從底部升起（跟「加到主畫面」提示一樣），電腦從右邊滑出來（跟頭像選單一樣）。
 // 頭：等寬小標＋粗標題＋粗線；身體可以捲；腳：按鈕。點外面、按 Esc 會關（處理中不能關）。
 // 後台的編輯框還是用 admin/EditorDialog.vue。
@@ -20,6 +21,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'submit'])
 
 const panel = ref(null)
+const { onPointerDown: dragStart } = useSheetDrag(panel, () => close())
 let lastFocus = null
 
 function close() {
@@ -65,7 +67,7 @@ onBeforeUnmount(() => {
           tabindex="-1"
           @submit.prevent="emit('submit')"
         >
-          <header class="sheet-head">
+          <header class="sheet-head" @pointerdown="!locked && !busy && dragStart($event)">
             <div class="sheet-heading">
               <p v-if="kicker" class="kicker">{{ kicker }}</p>
               <h2 class="sheet-title">{{ title }}</h2>
@@ -285,5 +287,9 @@ onBeforeUnmount(() => {
   .sheet-body > :deep(*) {
     animation: none;
   }
+}
+/* 手機：按住標題列往下拖可以關閉 */
+:root.m-app .sheet-head {
+  touch-action: none;
 }
 </style>

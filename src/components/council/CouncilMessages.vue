@@ -59,7 +59,7 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 </script>
 
 <template>
-  <div class="msg">
+  <div class="msg glass glass-card">
     <p v-if="control.messagesOff" class="empty">科學會暫停收件中，之後會再開放。</p>
     <p v-else-if="!isSignedIn" class="empty">
       <RouterLink to="/login">登入學校帳號</RouterLink>之後就可以留言。

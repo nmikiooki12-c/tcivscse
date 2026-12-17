@@ -37,12 +37,12 @@ const fullDate = (d) => `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`
     </PageHero>
 
     <div class="sheet">
-      <section v-if="status === 'guest'" class="section">
+      <section v-if="status === 'guest'" class="section glass glass-card">
         <p class="notice">用學校帳號登入才看得到科費收支。</p>
         <RouterLink to="/login" class="btn">用學校帳號登入</RouterLink>
       </section>
 
-      <section v-else-if="status === 'other'" class="section">
+      <section v-else-if="status === 'other'" class="section glass glass-card">
         <p class="notice">科費收支只有資訊科的同學和老師看得到。</p>
       </section>
 

@@ -1,7 +1,9 @@
 <script setup>
+import { useSheetDrag } from '@/composables/useSheetDrag'
 // 右上角點頭像打開的選單（取代以前的「更多」頁）：
-//   最上面是自己（頭像、名字、班級、身分）或「登入」→ 帳號（我的帳號、後台、登出）→ 資訊科的其他頁面。
-// 從左邊滑出來，點外面、按 Esc、換頁都會關。
+//   照新版設計稿（2026-12-17）：自己（頭像、名字、班級＋身分標籤）→ 兩張小卡（我的帳號、後台）
+//   → 資訊科兩欄 → 最下面一列「新手教學」和紅字「登出」。
+// 手機從底部升起，電腦從側邊欄的帳號按鈕旁邊長出來。點外面、按 Esc、換頁都會關。
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/stores/auth'
@@ -17,24 +19,26 @@ const route = useRoute()
 const { state, isAvailable, isSignedIn, isOfficer, isStaff, teacherName } = useAuth()
 
 const ROLE_NAME = { student: '學生', officer: '科幹', admin: '管理員' }
+// 第二行：班級座號（老師寫「○○○老師」）；身分（科幹、管理員）另外用紫色小標籤
 const subtitle = computed(() => {
   if (!isSignedIn.value) return ''
-  // 老師顯示「○○○老師」，權限一樣是學生，所以不另外寫身分；同學顯示班級和座號
-  if (teacherName.value) return `${teacherName.value}老師${state.role && state.role !== 'student' ? '・' + ROLE_NAME[state.role] : ''}`
+  if (teacherName.value) return `${teacherName.value}老師`
   const c = isStaff.value ? null : classOfUser(state.user.email, state.classCode)
-  const cls = c ? `${c.name}${c.seat ? ` ${c.seat} 號` : ''}` : ''
-  return [cls, ROLE_NAME[state.role]].filter(Boolean).join('・')
+  return c ? `${c.name}${c.seat ? ` ${c.seat} 號` : ''}` : ''
 })
+const roleBadge = computed(() =>
+  isSignedIn.value && state.role && state.role !== 'student' ? ROLE_NAME[state.role] : ''
+)
 
 // 以前「更多」頁的目錄
 const pages = [
-  { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽' },
-  { to: '/fees', label: '科費收支', desc: '收了多少、花在哪' },
-  { to: '/message', label: '想對科學會說的話', desc: '建議、想辦的事，科幹會收到' },
-  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、證照' },
-  { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事' },
-  { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師' },
-  { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站' }
+  { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽', icon: 'trophy' },
+  { to: '/fees', label: '科費收支', desc: '收了多少、花在哪', icon: 'coins' },
+  { to: '/message', label: '想對科學會說的話', desc: '建議、想辦的事', icon: 'message' },
+  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、證照', icon: 'book' },
+  { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事', icon: 'home' },
+  { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師', icon: 'users' },
+  { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站', icon: 'arrow' }
 ]
 
 const mainPages = [
@@ -46,6 +50,7 @@ const mainPages = [
 ]
 
 const panel = ref(null)
+const { onPointerDown: dragStart } = useSheetDrag(panel, () => emit('close'))
 // 新手教學：關掉選單、打開教學（src/components/TourGuide.vue 聽這個事件）
 function openTour() {
   emit('close')
@@ -85,85 +90,77 @@ function logout() {
     <Transition name="menu">
       <div v-if="open" class="menu-layer" :class="{ 'from-side': side }" @click.self="emit('close')">
         <nav ref="panel" class="menu" role="dialog" aria-modal="true" aria-label="帳號和其他頁面">
-          <span class="grab" aria-hidden="true"></span>
+          <span class="grab" aria-hidden="true" @pointerdown="dragStart"></span>
           <!-- 自己 -->
-          <div class="me">
-            <UserAvatar
-              :photo="state.photo"
-              :google-photo="state.user?.googlePhoto"
-              :name="state.user?.displayName"
-              :size="56"
-            />
+          <div class="me" @pointerdown="dragStart">
+            <span class="me-avatar">
+              <UserAvatar
+                :photo="state.photo"
+                :google-photo="state.user?.googlePhoto"
+                :name="state.user?.displayName"
+                :size="52"
+              />
+            </span>
             <div v-if="isSignedIn" class="me-text">
               <p class="me-name">{{ state.user.displayName }}</p>
-              <p class="me-sub">{{ subtitle || state.user.email }}</p>
+              <p class="me-sub">
+                <span v-if="subtitle || !roleBadge">{{ subtitle || state.user.email }}</span>
+                <span v-if="roleBadge" class="me-role">{{ roleBadge }}</span>
+              </p>
             </div>
             <div v-else class="me-text">
               <p class="me-name">還沒登入</p>
               <p class="me-sub">用學校帳號登入，首頁會照你們班的課表</p>
             </div>
-            <button type="button" class="close" aria-label="關閉選單" @click="emit('close')">
-              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            <button type="button" class="close glass-btn" aria-label="關閉選單" @click="emit('close')">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
             </button>
           </div>
 
           <RouterLink v-if="!isSignedIn && isAvailable" to="/login" class="btn login-btn">用學校帳號登入</RouterLink>
 
-          <!-- 帳號 -->
-          <ul v-if="isSignedIn" class="group" aria-label="帳號">
-            <li>
-              <RouterLink to="/login" class="row">
-                <span class="row-ico"><AppIcon name="user" :size="20" /></span>
-                <span class="row-label">我的帳號</span>
-                <span class="row-desc">換頭像、班級、身分</span>
-                <AppIcon name="chevron-right" :size="18" class="row-go" />
-              </RouterLink>
-            </li>
-            <li v-if="isOfficer">
-              <RouterLink to="/admin" class="row">
-                <span class="row-ico"><AppIcon name="shield" :size="20" /></span>
-                <span class="row-label">後台</span>
-                <span class="row-desc">編輯網站內容</span>
-                <AppIcon name="chevron-right" :size="18" class="row-go" />
-              </RouterLink>
-            </li>
-            <li>
-              <button type="button" class="row row--plain" @click="openTour">
-                <span class="row-ico"><AppIcon name="sparkle" :size="20" /></span>
-                <span class="row-label">新手教學</span>
-                <span class="row-desc">再看一次怎麼用</span>
-              </button>
-            </li>
-            <li>
-              <button type="button" class="row row--plain" @click="logout">
-                <span class="row-ico"><AppIcon name="logout" :size="20" /></span>
-                <span class="row-label">登出</span>
-              </button>
-            </li>
-          </ul>
+          <!-- 帳號：兩張小卡 -->
+          <div v-if="isSignedIn" class="cards" aria-label="帳號">
+            <RouterLink to="/login" class="card">
+              <AppIcon name="user" :size="22" class="card-ico" />
+              <b class="card-label">我的帳號</b>
+              <span class="card-desc">換頭像、班級、身分</span>
+            </RouterLink>
+            <RouterLink v-if="isOfficer" to="/admin" class="card">
+              <AppIcon name="shield" :size="22" class="card-ico" />
+              <b class="card-label">後台</b>
+              <span class="card-desc">編輯網站內容</span>
+            </RouterLink>
+          </div>
 
           <!-- 視窗很窄（電腦、不是手機版）時，上面的導覽列收起來，主要頁面放這裡 -->
           <p class="group-title narrow-only">網站</p>
-          <ul class="group narrow-only" aria-label="網站">
+          <ul class="grid narrow-only" aria-label="網站">
             <li v-for="p in mainPages" :key="p.to">
-              <RouterLink :to="p.to" class="row row--noico">
-                <span class="row-label">{{ p.label }}</span>
-                <AppIcon name="chevron-right" :size="18" class="row-go" />
+              <RouterLink :to="p.to" class="item">
+                <span class="item-text"><b class="item-label">{{ p.label }}</b></span>
               </RouterLink>
             </li>
           </ul>
 
-          <!-- 資訊科 -->
+          <!-- 資訊科：兩欄 -->
           <p class="group-title">資訊科</p>
-          <ul class="group" aria-label="資訊科">
+          <ul class="grid" aria-label="資訊科">
             <li v-for="p in pages" :key="p.to">
-              <RouterLink :to="p.to" class="row row--noico">
-                <span class="row-label">{{ p.label }}</span>
-                <span class="row-desc">{{ p.desc }}</span>
-                <AppIcon name="chevron-right" :size="18" class="row-go" />
+              <RouterLink :to="p.to" class="item">
+                <AppIcon :name="p.icon" :size="20" class="item-ico" />
+                <span class="item-text">
+                  <b class="item-label">{{ p.label }}</b>
+                  <span class="item-desc">{{ p.desc }}</span>
+                </span>
               </RouterLink>
             </li>
           </ul>
+
+          <div class="foot">
+            <button type="button" class="foot-btn" @click="openTour">新手教學・再看一次怎麼用</button>
+            <button v-if="isSignedIn" type="button" class="foot-btn foot-btn--out" @click="logout">登出</button>
+          </div>
         </nav>
       </div>
     </Transition>
@@ -177,24 +174,44 @@ function logout() {
   z-index: 60;
   background: var(--scrim);
 }
+/* 一片玻璃。窄的電腦視窗：貼右邊；手機：從底部升起；有側邊欄的電腦：從帳號按鈕旁邊長出來 */
 .menu {
   position: absolute;
-  inset: 0 0 0 auto;
-  width: min(340px, 86vw);
+  top: 12px;
+  right: 12px;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100% - 24px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 24px);
-  background: var(--bg);
-  box-shadow: -1px 0 0 var(--line-strong), -20px 0 50px -30px rgb(0 0 0 / 0.5);
+  padding: 18px 16px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 30px;
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+  transform-origin: 100% 0%;
+}
+.grab {
+  display: none;
 }
 
 .me {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  padding-bottom: 18px;
-  border-bottom: 2px solid var(--ink);
+  gap: 12px;
+  padding: 4px 4px 0;
+}
+.me-avatar {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--ink);
+  background: var(--brand-soft, #efeafb);
+  overflow: hidden;
 }
 .me-name {
   margin: 0;
@@ -205,223 +222,172 @@ function logout() {
   white-space: nowrap;
 }
 .me-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   margin: 2px 0 0;
   font-size: 0.8125rem;
   color: var(--ink-2);
 }
+.me-role {
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: var(--brand-soft, #efeafb);
+  color: var(--brand-ink, #6d28d9);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
 .close {
-  align-self: start;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  margin: -4px -8px 0 0;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border: 0;
   border-radius: 50%;
-  background: transparent;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 .close path {
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 2;
   stroke-linecap: round;
-}
-.close:hover {
-  background: var(--surface-2);
 }
 .login-btn {
   display: flex;
   justify-content: center;
-  margin-top: 16px;
+  min-height: 48px;
+  margin-top: 14px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.6);
+  box-shadow: var(--glass-shadow);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
+}
+:root[data-theme='dark'] .card {
+  background: rgb(255 255 255 / 0.06);
+}
+.card-ico {
+  color: var(--brand);
+}
+.card-label {
+  font-size: 0.875rem;
+}
+.card-desc {
+  font-size: 0.75rem;
+  color: var(--ink-2);
 }
 
 .narrow-only {
-  display: none;
+  display: none !important;
 }
 @media (max-width: 639.98px) {
   html:not(.m-app) .narrow-only {
-    display: block;
+    display: block !important;
+  }
+  html:not(.m-app) ul.narrow-only {
+    display: grid !important;
   }
 }
 .group-title {
-  margin: 28px 0 0;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--ink);
-  font-family: var(--font-mono);
+  margin: 0;
+  padding: 16px 6px 4px;
   font-size: 0.75rem;
-  letter-spacing: 0.06em;
+  font-weight: 700;
   color: var(--ink-3);
 }
-.group {
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'label go' 'desc go';
-  align-items: center;
-  width: 100%;
-  padding: 12px 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  height: 100%;
+  padding: 10px;
+  border-radius: 16px;
   color: var(--ink);
-  font: inherit;
-  text-align: left;
+  text-decoration: none;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
 }
-.row-label {
-  grid-area: label;
-  font-weight: 700;
+.item-ico {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ink-2);
 }
-.row-desc {
-  grid-area: desc;
+.item-label {
+  display: block;
   font-size: 0.8125rem;
+}
+.item-desc {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.6875rem;
   color: var(--ink-3);
 }
-.row-go {
-  grid-area: go;
-  color: var(--ink-3);
-  transition: transform var(--dur-1) var(--ease-out);
-}
-.row[aria-current='page'] .row-label {
+.item[aria-current='page'] .item-label {
   color: var(--brand);
 }
-@media (hover: hover) {
-  .row:hover .row-go {
-    transform: translateX(3px);
-    color: var(--ink);
-  }
-}
-.row--plain .row-label {
-  font-weight: 500;
-  color: var(--ink-2);
-}
-
-/* 從左邊滑進來，底色淡入 */
-.menu-enter-active,
-.menu-leave-active {
-  transition: background var(--dur-2) var(--ease-out);
-}
-.menu-enter-active .menu,
-.menu-leave-active .menu {
-  transition: transform var(--dur-2) var(--ease-out);
-}
-.menu-enter-from,
-.menu-leave-to {
-  background: rgb(0 0 0 / 0);
-}
-.menu-enter-from .menu,
-.menu-leave-to .menu {
-  transform: translateX(100%);
-}
-@media (prefers-reduced-motion: reduce) {
-  .menu-enter-active,
-  .menu-leave-active,
-  .menu-enter-active .menu,
-  .menu-leave-active .menu {
-    transition: none;
-  }
-}
-
-.row-ico,
-.grab {
-  display: none;
-}
-
-/* ---------- 手機版（App 風格，html.m-app）：從底部升起的面板，自己、帳號、資訊科各是一張白卡 ---------- */
-.m-app .menu {
-  inset: auto 8px calc(8px + env(safe-area-inset-bottom) * 0.5) 8px;
-  width: auto;
-  max-height: calc(100svh - 56px);
-  padding: 8px 14px 18px;
-  border: 1px solid var(--glass-border);
-  border-radius: 34px;
-  background: var(--glass-bg-strong);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  box-shadow: var(--glass-shadow);
-}
-.m-app .grab {
-  display: block;
-  width: 40px;
-  height: 5px;
-  margin: 2px auto 12px;
-  border-radius: 999px;
-  background: var(--line-strong);
-}
-.m-app .me {
-  padding: 16px;
-  border: 0;
-  border-radius: var(--card-radius);
-  background: var(--surface);
-}
-.m-app .close {
-  align-self: center;
-  margin: 0;
-  background: var(--tile);
-}
-.m-app .login-btn {
-  margin-top: 12px;
-  min-height: 52px;
-}
-.m-app .group-title {
-  margin: 18px 6px 8px;
-  padding: 0;
-  border: 0;
-  font-size: 0.75rem;
-}
-.m-app .group {
-  margin-top: 12px;
-  padding: 4px 14px;
-  border-radius: var(--card-radius);
-  background: var(--surface);
-}
-.m-app .group-title + .group {
-  margin-top: 0;
-}
-.m-app .group li + li .row {
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid var(--line);
 }
-.m-app .row {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'ico label go' 'ico desc go';
-  column-gap: 14px;
-  min-height: 64px;
-  padding: 10px 0;
-  border-bottom: 0;
-}
-.m-app .row-ico {
-  grid-area: ico;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 42px;
-  color: var(--ink);
-}
-/* 2026-12-15：圖示不要底色方塊，只留線條（頭像除外）；「資訊科」那張卡的項目不放圖示 */
-.m-app .row--noico {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'label go' 'desc go';
-}
-.m-app .row--plain {
-  grid-template-areas: 'ico label go';
-  min-height: 56px;
-}
-.m-app .row--plain .row-label {
+.foot-btn {
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
   color: var(--ink-2);
+  font: 500 0.8125rem var(--font-sans, inherit);
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
 }
-.m-app .row:active {
-  opacity: 0.6;
+.foot-btn--out {
+  color: #d7373f;
+  font-weight: 700;
 }
-.m-app .menu-enter-from .menu,
-.m-app .menu-leave-to .menu {
-  transform: translateY(calc(100% + 16px));
+.card:active,
+.item:active,
+.foot-btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .item:hover,
+  .foot-btn:hover {
+    background: var(--lens);
+  }
+  .card:hover {
+    background: rgb(255 255 255 / 0.85);
+  }
 }
 
-/* ---------- 新版 UI（2026-12-17）：打開 460ms、長尾巴；關掉 260ms。裡面每一列錯開一點浮上來 ---------- */
+/* 打開：玻璃長出來（460ms、長尾巴）；關掉 260ms。裡面每一塊錯開一點浮上來 */
 .menu-enter-active {
   transition: background 0.3s ease;
 }
@@ -434,12 +400,22 @@ function logout() {
 .menu-leave-active .menu {
   transition: transform 260ms var(--ease-drawer), opacity 160ms ease;
 }
-.menu-enter-active :is(.me, .group, .group-title, .login-btn) {
+.menu-enter-from,
+.menu-leave-to {
+  background: rgb(0 0 0 / 0);
+}
+.menu-enter-from .menu,
+.menu-leave-to .menu {
+  transform: translate(10px, -10px) scale(0.92);
+  opacity: 0;
+}
+.menu-enter-active :is(.me, .cards, .group-title, .grid, .foot, .login-btn) {
   animation: row-in 400ms var(--ease-out) backwards;
 }
-.menu-enter-active .group { animation-delay: 90ms; }
-.menu-enter-active .group-title { animation-delay: 125ms; }
-.menu-enter-active .group-title + .group { animation-delay: 160ms; }
+.menu-enter-active .cards { animation-delay: 60ms; }
+.menu-enter-active .group-title { animation-delay: 100ms; }
+.menu-enter-active .grid { animation-delay: 130ms; }
+.menu-enter-active .foot { animation-delay: 170ms; }
 @keyframes row-in {
   from {
     opacity: 0;
@@ -447,7 +423,33 @@ function logout() {
   }
 }
 
-/* 電腦版有側邊欄：一片玻璃貼著側邊欄、靠下（從帳號那顆按鈕長出來），列有 icon、沒有線 */
+/* ---------- 手機版：從底部升起的一大片玻璃，上面有拉把 ---------- */
+.m-app .menu {
+  inset: auto 8px calc(8px + env(safe-area-inset-bottom) * 0.5) 8px;
+  width: auto;
+  max-height: calc(100svh - 56px);
+  padding: 10px 14px 14px;
+  border-radius: 34px;
+  transform-origin: 50% 100%;
+}
+.m-app .grab {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 10px;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 0.18);
+}
+:root[data-theme='dark'].m-app .grab {
+  background: rgb(255 255 255 / 0.25);
+}
+.m-app .menu-enter-from .menu,
+.m-app .menu-leave-to .menu {
+  transform: translateY(calc(100% + 16px));
+  opacity: 1;
+}
+
+/* ---------- 電腦版有側邊欄：貼著側邊欄、靠下，從帳號按鈕長出來 ---------- */
 @media (min-width: 1100px) {
   :root:not(.m-app) .menu-layer {
     left: var(--side-w);
@@ -455,80 +457,41 @@ function logout() {
   }
   :root:not(.m-app) .menu {
     inset: auto auto 16px 0;
-    width: 360px;
+    width: 380px;
     max-height: calc(100% - 32px);
-    padding: 18px 14px 10px;
-    border: 1px solid var(--glass-border);
-    border-radius: 30px;
-    background: var(--glass-bg-strong);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
-    box-shadow: var(--glass-shadow);
     transform-origin: 0% 100%;
   }
   :root:not(.m-app) .menu-enter-from .menu,
   :root:not(.m-app) .menu-leave-to .menu {
     transform: translate(-10px, 10px) scale(0.92);
-    opacity: 0;
-  }
-  :root:not(.m-app) .me {
-    padding: 0 6px 14px;
-    border-bottom: 1px solid var(--line);
-  }
-  :root:not(.m-app) .close {
-    width: 40px;
-    height: 40px;
-    margin: 0;
-    border: 1px solid var(--glass-border);
-    background: var(--glass-bg);
-    box-shadow: var(--glass-shadow);
-  }
-  :root:not(.m-app) .group-title {
-    margin: 16px 10px 4px;
-    padding: 0;
-    border: 0;
-    font-family: inherit;
-    font-weight: 700;
-    letter-spacing: 0;
-  }
-  :root:not(.m-app) .group {
-    margin-top: 10px;
-  }
-  :root:not(.m-app) .row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'ico label go' 'ico desc go';
-    column-gap: 12px;
-    padding: 10px;
-    border: 0;
-    border-radius: 16px;
-    transition: background-color 0.16s ease, transform 0.16s var(--ease-out);
-  }
-  :root:not(.m-app) .row--noico {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'label go' 'desc go';
-  }
-  :root:not(.m-app) .row--plain {
-    grid-template-areas: 'ico label go';
-  }
-  :root:not(.m-app) .row-ico {
-    grid-area: ico;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    color: var(--ink);
-  }
-  :root:not(.m-app) .row:active {
-    transform: scale(0.98);
-  }
-}
-@media (hover: hover) and (pointer: fine) and (min-width: 1100px) {
-  :root:not(.m-app) .row:hover {
-    background: var(--lens);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .menu-enter-active :is(.me, .group, .group-title, .login-btn) {
+  .menu-enter-active .menu,
+  .menu-leave-active .menu {
+    transition: opacity 160ms ease;
+  }
+  .menu-enter-from .menu,
+  .menu-leave-to .menu,
+  .m-app .menu-enter-from .menu,
+  .m-app .menu-leave-to .menu {
+    transform: none;
+    opacity: 0;
+  }
+  .menu-enter-active :is(.me, .cards, .group-title, .grid, .foot, .login-btn) {
     animation: none;
   }
+}
+/* 按住上方（小橫條或名字那一列）往下拖可以關閉；這一區交給拖曳，不捲動 */
+.m-app :is(.grab, .me) {
+  touch-action: none;
+}
+.m-app .grab {
+  position: relative;
+}
+.m-app .grab::before {
+  content: '';
+  position: absolute;
+  inset: -12px -60px;
 }
 </style>

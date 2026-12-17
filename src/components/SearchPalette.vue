@@ -98,7 +98,7 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar' }
     <div v-if="searchOpen" class="sp-layer" @click.self="closeSearch()">
       <div class="sp" role="dialog" aria-modal="true" aria-label="搜尋">
         <div class="sp-field">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4 4" /></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0M20 20l-4-4" /></svg>
           <input
             ref="input"
             v-model="q"
@@ -112,6 +112,7 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar' }
             @keydown="onKey"
           />
           <kbd>Esc</kbd>
+          <button type="button" class="sp-cancel" @click="closeSearch()">取消</button>
         </div>
         <ul v-if="results.length" id="sp-list" class="sp-list" role="listbox">
           <li
@@ -312,5 +313,40 @@ kbd {
   .sp-item {
     animation: none;
   }
+}
+
+/* 手機（設計稿：搜尋手機版）：整片玻璃貼在畫面上方，右邊一顆「取消」，不顯示 Esc */
+.sp-cancel {
+  display: none;
+}
+.m-app .sp-layer {
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 8px 20px;
+}
+.m-app .sp {
+  width: 100%;
+  max-height: calc(100dvh - 120px);
+}
+.m-app kbd {
+  display: none;
+}
+.m-app .sp-field {
+  padding-right: 6px;
+}
+.m-app .sp-cancel {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: transform 160ms var(--ease-out);
+}
+.m-app .sp-cancel:active {
+  transform: scale(0.97);
 }
 </style>
