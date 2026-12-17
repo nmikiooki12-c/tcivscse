@@ -212,6 +212,10 @@ button {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
+/* 鍵盤選到的外框一律帶圓角（元件自己有圓角的照它自己的） */
+:where(a, button, summary, [tabindex]):focus-visible {
+  border-radius: 8px;
+}
 
 /* 選取文字：內容區是紫底白字（「你現在選的」＝紫色），深色區塊反過來變成白底深字 */
 ::selection {
@@ -1220,6 +1224,7 @@ body::after {
     position: absolute;
     inset: -1px -20px;
     z-index: -1;
+    border-radius: var(--radius);
     background: var(--fill);
     transform: scaleY(0);
     transform-origin: bottom;
@@ -1779,4 +1784,37 @@ html.sheet-open {
 }
 .linkish:hover:not(:disabled) {
   color: var(--ink);
+}
+
+
+/* 展開的東西（<details>）：裡面的內容淡入、往下滑一點出來，不是突然跳出 */
+details[open] > :not(summary) {
+  animation: details-in 240ms var(--ease-out);
+}
+@keyframes details-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@supports (interpolate-size: allow-keywords) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 260ms var(--ease-out), content-visibility 260ms allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  details[open] > :not(summary) {
+    animation: none;
+  }
+  details::details-content {
+    transition: none;
+  }
 }

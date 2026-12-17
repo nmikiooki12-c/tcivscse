@@ -13,6 +13,7 @@ import TeacherAsk from './components/TeacherAsk.vue'
 import TermsAsk from './components/TermsAsk.vue'
 import AuthTransition from './components/AuthTransition.vue'
 import TourGuide from './components/TourGuide.vue'
+import UpdateCard from './components/UpdateCard.vue'
 import { supportsViewTransition } from './router'
 import { useControl } from './stores/content'
 import ClosedPage from './components/ClosedPage.vue'
@@ -84,5 +85,6 @@ function closeSnake() {
   <AuthTransition />
   <TeacherAsk />
   <TourGuide />
+  <UpdateCard />
   </template>
 </template>
