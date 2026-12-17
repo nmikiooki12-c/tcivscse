@@ -53,6 +53,8 @@ const open = ref(typeof localStorage !== 'undefined' && localStorage.getItem('cs
 function applyOpen() {
   document.documentElement.classList.toggle('side-open', open.value)
 }
+// 有側邊欄才讓內容往右讓位（base.css 的 has-side）；在 setup 就加，第一個畫面就排對
+if (typeof document !== 'undefined') document.documentElement.classList.add('has-side')
 function toggleOpen() {
   open.value = !open.value
   try {
@@ -61,7 +63,7 @@ function toggleOpen() {
   applyOpen()
 }
 onMounted(applyOpen)
-onBeforeUnmount(() => document.documentElement.classList.remove('side-open'))
+onBeforeUnmount(() => document.documentElement.classList.remove('side-open', 'has-side'))
 
 // 鏡片：量目前那一格的位置再滑過去（用量的，後台那格有沒有、視窗矮時格子變小都不用另外算）
 const navEl = ref(null)
@@ -188,6 +190,10 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
 @media (min-width: 1100px) {
   :root:not(.m-app) .rail {
     --w: 64px;
+    /* 每一格的高度跟著視窗高度：全部項目（約 15 格）一次放得下，底下還留一段空。
+     * 視窗高 900 以上是 48px，筆電 700 左右縮到 34px 上下，最小 32px */
+    --row: clamp(32px, calc((100dvh - var(--beta-h, 0px) - 230px) / 15), 48px);
+    --gap: clamp(8px, calc(var(--row) - 32px), 12px);
     position: fixed;
     top: 16px;
     bottom: 16px;
@@ -196,7 +202,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: var(--gap);
     view-transition-name: side-nav;
   }
   :root:not(.m-app) .rail.is-open {
@@ -208,24 +214,41 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
   }
 }
 
+/* 最上面一列：收起時只有標誌，滑鼠移過去（或 Tab 到）標誌換成「展開側欄」按鈕，省下一整格；
+ * 展開時標誌和按鈕排成一列 */
 .top {
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
   width: var(--w);
+  height: var(--row);
   transition: width 460ms var(--ease-glass);
 }
 .is-open .top {
-  flex-direction: row;
   justify-content: space-between;
+}
+.rail:not(.is-open) .toggle {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.22s var(--ease-out);
+}
+.rail:not(.is-open) .top:hover .toggle,
+.rail:not(.is-open) .toggle:focus-visible {
+  opacity: 1;
+}
+.rail:not(.is-open) .top:hover .brand,
+.rail:not(.is-open) .top:focus-within .brand {
+  opacity: 0;
 }
 .toggle {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: min(44px, var(--row));
+  height: min(44px, var(--row));
   padding: 0;
   border-radius: 50%;
   color: var(--ink-2);
@@ -252,7 +275,8 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
   place-items: center;
   flex: none;
   width: 64px;
-  height: 48px;
+  height: var(--row);
+  transition: opacity 0.16s ease, transform 0.22s var(--ease-out);
   border-radius: 24px;
   color: var(--logo-ink, var(--ink));
 }
@@ -269,7 +293,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 56px;
+  height: calc(var(--row) + 4px);
   padding: 0 0 0 22px;
   border-radius: 28px;
   color: var(--ink-2);
@@ -338,7 +362,7 @@ kbd {
   align-items: center;
   flex: none;
   gap: 14px;
-  height: 48px;
+  height: var(--row);
   padding: 0 14px;
   border: 0;
   border-radius: 24px;
@@ -393,7 +417,7 @@ kbd {
 .sep {
   flex: none;
   height: 1px;
-  margin: 6px 12px;
+  margin: calc(var(--gap) / 2) 12px;
   background: var(--line);
 }
 
@@ -446,18 +470,6 @@ kbd {
   color: var(--ink-3);
 }
 
-/* 視窗矮（筆電 768px 高）時每格矮一點，全部放得下 */
-@media (max-height: 820px) {
-  .item {
-    height: 42px;
-  }
-  .search {
-    height: 48px;
-  }
-  .brand {
-    height: 40px;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .search,

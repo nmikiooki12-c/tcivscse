@@ -709,6 +709,20 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   .lesson-list li {
     break-inside: avoid;
   }
+  /* 右欄窄（筆電）時，老師名字放到科目下面一行，科目名稱才不會被擠成一字一行 */
+  .lessons {
+    container-type: inline-size;
+  }
+  @container (max-width: 640px) {
+    .lesson-list li {
+      grid-template-columns: 1.6em minmax(0, 1fr);
+      row-gap: 0;
+    }
+    .lesson-who {
+      grid-column: 2;
+      text-align: left;
+    }
+  }
 }
 
 /* 倒數 */
@@ -1028,7 +1042,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .lesson-list li {
   display: grid;
-  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  /* 科目照自己的長度，老師名字吃剩下的空間、太長就換行（不要反過來把科目擠成直排） */
+  grid-template-columns: 1.6em auto minmax(0, 1fr);
   align-items: baseline;
   gap: 10px;
   padding: 5px 0;

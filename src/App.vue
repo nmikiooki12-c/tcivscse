@@ -18,6 +18,7 @@ import { supportsViewTransition } from './router'
 import { useControl } from './stores/content'
 import ClosedPage from './components/ClosedPage.vue'
 import BetaGate from './components/BetaGate.vue'
+import WelcomeScreen from './components/WelcomeScreen.vue'
 import BetaBar from './components/BetaBar.vue'
 import { BETA, betaPhase } from './constants/beta'
 import { canForce } from './utils/mobileApp'
@@ -86,5 +87,6 @@ function closeSnake() {
   <TeacherAsk />
   <TourGuide />
   <UpdateCard />
+  <WelcomeScreen />
   </template>
 </template>
