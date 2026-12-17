@@ -2,9 +2,10 @@
 // 內部測試的「門」：開始前顯示等待中＋倒數；結束後顯示已結束；測試期間沒登入的人要先登入。
 // 管理員不會看到這個（App.vue 判斷）。設定在 src/constants/beta.js。
 // blocked：帳號被擋下來的說明頁（管理員封鎖 banned、內測不開放 other／late），正式開放後封鎖也用這頁。
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import LogoMark from '@/components/LogoMark.vue'
-import { BETA } from '@/constants/beta'
+import { BETA, nowMs, syncClock } from '@/constants/beta'
+import { reducedMotion } from '@/utils/motion'
 import { SCHOOL_DOMAIN } from '@/constants/school'
 import { useAuth, signIn, signOut, clearBlocked } from '@/stores/auth'
 import { ACCESS_CONTACT } from '@/constants/access'
@@ -46,9 +47,16 @@ function switchAccount() {
   signIn()
 }
 
-const now = ref(Date.now())
+// 時間用校正過的（nowMs，跟網站伺服器對過），裝置時間不準也會在同一刻開放
+const now = ref(nowMs())
 let timer
-onMounted(() => (timer = setInterval(() => (now.value = Date.now()), 1000)))
+onMounted(async () => {
+  timer = setInterval(() => (now.value = nowMs()), 250)
+  if (props.mode === 'before' || props.mode === 'after') {
+    await syncClock()
+    now.value = nowMs()
+  }
+})
 onBeforeUnmount(() => clearInterval(timer))
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -69,15 +77,47 @@ const left = computed(() => {
   const s = Math.max(0, Math.floor((target.value.getTime() - now.value) / 1000))
   return { d: Math.floor(s / 86400), h: pad(Math.floor((s % 86400) / 3600)), m: pad(Math.floor((s % 3600) / 60)), s: pad(s % 60), done: s === 0 }
 })
-// 時間到了就重新整理一次，讓 App.vue 換成測試期間／正式開放的畫面（版本日誌、新手教學版本也一起更新）
-const reloaded = ref(false)
-const tick = computed(() => {
-  if ((props.mode === 'before' || props.mode === 'after') && left.value.done && !reloaded.value) {
-    reloaded.value = true
-    setTimeout(() => window.location.reload(), 800)
-  }
-  return left.value
-})
+// 時間到：卡片淡出（opening），再對一次時間，確定伺服器也到點了（多等 1.5 秒，資料庫規則才一定開了）才重新整理，
+// App.vue 就換成正式開放的畫面（版本日誌、新手教學版本也一起更新）。重新整理後不播載入動畫，直接接歡迎畫面（index.html 看 cse-opening）。
+// 保險：同一個分頁連續重新整理 3 次還是回到這頁（時間怪怪的），就停下來改顯示「進入科網」按鈕，不會一直跳。
+const tick = computed(() => left.value)
+const opening = ref(false)
+const stuck = ref(false)
+let openTimer
+function enter() {
+  try {
+    sessionStorage.setItem('cse-opening', '1')
+  } catch {}
+  window.location.reload()
+}
+async function startOpening() {
+  opening.value = true
+  await syncClock()
+  now.value = nowMs()
+  const remain = target.value.getTime() - nowMs()
+  if (remain > 2000) return (opening.value = false) // 伺服器還沒到點：繼續倒數，到 0 會再來一次
+  openTimer = setTimeout(() => {
+    let n = 0
+    try {
+      n = Number(sessionStorage.getItem('cse-opening-n')) || 0
+      sessionStorage.setItem('cse-opening-n', String(n + 1))
+    } catch {}
+    if (n >= 3) {
+      opening.value = false
+      stuck.value = true
+      return
+    }
+    enter()
+  }, Math.max(remain + 1500, reducedMotion() ? 0 : 700))
+}
+watch(
+  () => left.value.done,
+  (done) => {
+    if (done && !opening.value && !stuck.value && (props.mode === 'before' || props.mode === 'after')) startOpening()
+  },
+  { immediate: true }
+)
+onBeforeUnmount(() => clearTimeout(openTimer))
 // 倒數拆成一格一格（天／時／分／秒），每格一片玻璃；天數是 0 就不顯示那格
 const countUnits = computed(() => {
   const t = tick.value
@@ -91,7 +131,7 @@ const countUnits = computed(() => {
 </script>
 
 <template>
-  <main class="gate" :class="`gate--${mode}`">
+  <main class="gate" :class="[`gate--${mode}`, { 'gate--opening': opening }]">
     <div class="gate-inner glass">
       <!-- 等待中的小動畫：標誌輕輕跳一下，圓點晚一拍跟上，2.8 秒一輪 -->
       <span v-if="mode === 'before' || mode === 'after' || mode === 'maintenance'" class="gate-logo gate-logo--wait" aria-hidden="true">
@@ -142,12 +182,14 @@ const countUnits = computed(() => {
       <template v-else-if="mode === 'after'">
         <h1 class="gate-title">{{ openText }}<br />正式開放</h1>
         <p class="gate-lead">內部測試結束了，謝謝大家幫忙。<b>{{ openWhen }}</b> 打開這個網址就能用。</p>
-        <div v-if="!tick.done" class="gate-count num" aria-live="off">
+        <div v-if="!tick.done || opening" class="gate-count num" aria-live="off">
           <span v-for="u in countUnits" :key="u.l" class="cd glass">
             <Transition name="tick"><b :key="u.v">{{ u.v }}</b></Transition>
             <small>{{ u.l }}</small>
           </span>
         </div>
+        <p v-if="stuck" class="gate-lead">已經開放了。</p>
+        <button v-if="stuck" class="btn" type="button" @click="enter">進入科網</button>
       </template>
 
       <template v-else>
@@ -173,6 +215,23 @@ const countUnits = computed(() => {
 </template>
 
 <style scoped>
+/* 到點開放：卡片和背後的光一起淡出、微微縮小，接著重新整理進歡迎畫面（背景同色，看起來是同一個畫面在換） */
+.gate-inner {
+  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out), filter 0.6s var(--ease-out);
+}
+.gate::before,
+.gate::after {
+  transition: opacity 0.6s ease;
+}
+.gate--opening .gate-inner {
+  opacity: 0;
+  transform: scale(0.96);
+  filter: blur(6px);
+}
+.gate--opening::before,
+.gate--opening::after {
+  opacity: 0;
+}
 .gate {
   min-height: 100vh;
   min-height: 100dvh;
