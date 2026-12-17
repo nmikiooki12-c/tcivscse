@@ -379,21 +379,92 @@ function noteSwipe() {
   margin-top: 16px;
 }
 
+/* ---------- 電腦版（2026-12-17 新版 UI 設計稿） ----------
+ * 「想對科學會說的話」是頁名右邊的一顆玻璃膠囊；團體照圓角，
+ * 左下角的屆別、右下角的三張小圖都放在一小片玻璃上，照片不用再壓暗。 */
+@media (min-width: 900px) {
+  :root:not(.m-app) .msg-link {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 8px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 18px;
+    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
+    box-shadow: var(--glass-shadow);
+    color: var(--ink);
+  }
+  :root:not(.m-app) .group {
+    position: relative;
+    margin-top: 8px;
+  }
+  :root:not(.m-app) .group-frame {
+    border-radius: 28px;
+  }
+  :root:not(.m-app) .group-frame::after {
+    display: none;
+  }
+  :root:not(.m-app) :is(.group-cap, .group-thumbs) {
+    position: absolute;
+    bottom: 24px;
+    z-index: 1;
+    border: 1px solid rgb(255 255 255 / 0.7);
+    background: rgb(255 255 255 / 0.35);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
+    box-shadow: var(--glass-shadow);
+  }
+  :root:not(.m-app) .group-cap {
+    left: 24px;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px 12px 16px;
+    border-radius: 24px;
+    color: #1a1a1f;
+  }
+  :root:not(.m-app) .group-term {
+    font-size: 3.375rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  :root:not(.m-app) .group-label .mono {
+    color: #3a3940;
+  }
+  :root:not(.m-app) .group-thumbs {
+    right: 24px;
+    margin: 0;
+    padding: 6px;
+    gap: 6px;
+    border-radius: 22px;
+  }
+  :root:not(.m-app) .thumb {
+    width: 56px;
+    height: 36px;
+    border-radius: 14px;
+    overflow: hidden;
+    opacity: 0.7;
+  }
+  :root:not(.m-app) .thumb[aria-pressed='true'] {
+    opacity: 1;
+    box-shadow: inset 0 0 0 2px var(--brand), 0 0 0 2px var(--brand);
+  }
+}
+
 /* ---------- 分頁 ---------- */
 .council-tabs {
   position: sticky;
   top: var(--topnav-h);
   z-index: 5;
   margin-top: 36px;
-  background: var(--bg);
 }
 @media (max-width: 899.98px) and (hover: none) {
   .council-tabs {
     top: 0;
   }
-}
-.council-tabs button {
-  font-size: 1.0625rem;
 }
 .tab-count {
   margin-left: 6px;

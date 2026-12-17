@@ -39,7 +39,7 @@ async function go() {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(84px + env(safe-area-inset-bottom) + 36px); /* 底部選單中間的首頁鍵凸出來 26px，避開 */
+  bottom: calc(98px + env(safe-area-inset-bottom)); /* 在底部玻璃控制列上面 */
   z-index: 40;
   display: flex;
   align-items: center;
