@@ -5,6 +5,8 @@ import { useSettings, useSiteContent, isDemo } from '@/stores/content'
 import { safeUrl } from '@/utils/safeUrl'
 import { departmentHistory } from '@/constants/about'
 import { currentVersion } from '@/utils/changelog'
+import XmasSnow from '@/components/XmasSnow.vue'
+import { xmasOn } from '@/constants/seasons'
 
 const { settings } = useSettings()
 const { content } = useSiteContent()
@@ -31,6 +33,8 @@ const site = [
 
 <template>
   <footer class="site-footer dark">
+    <!-- 聖誕節期間：頁尾飄雪（src/constants/seasons.js） -->
+    <XmasSnow v-if="xmasOn" :count="36" :strength="0.55" />
     <div class="inner">
       <div class="top">
         <div class="about">
@@ -61,6 +65,10 @@ const site = [
 </template>
 
 <style scoped>
+.inner {
+  position: relative;
+  z-index: 1;
+}
 .foot-contact {
   margin-top: 10px;
   font-size: 0.8125rem;

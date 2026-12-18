@@ -672,7 +672,7 @@ service cloud.firestore {
         allow get, list: if isSchool() && (request.auth.uid == uid || isAdmin());
         allow create: if isSchool()
           && request.auth.uid == uid
-          && eggId in ['snake', 'merge', 'konami', 'console', 'breakout', 'secret', 'sudo', 'matrix', 'teapot', 'night', 'standee', 'lin']
+          && eggId in ['snake', 'merge', 'konami', 'console', 'breakout', 'secret', 'sudo', 'matrix', 'teapot', 'night', 'standee', 'lin', 'xmas']
           && request.resource.data.keys().hasOnly(['at'])
           && request.resource.data.at == request.time;
         allow update, delete: if false;

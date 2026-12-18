@@ -59,6 +59,13 @@ function closeSnake() {
   snake.value = false
   window.__snakeEgg = false
 }
+
+// 彩蛋：點亮聖誕樹（src/eggs/index.js 的 openXmas()）。一樣只有打開時才下載
+const XmasMatch = defineAsyncComponent(() => import('./components/eggs/XmasMatch.vue'))
+const xmasGame = ref(false)
+const openXmasGame = () => (xmasGame.value = true)
+window.addEventListener('xmas-egg', openXmasGame)
+onBeforeUnmount(() => window.removeEventListener('xmas-egg', openXmasGame))
 </script>
 
 <template>
@@ -77,6 +84,7 @@ function closeSnake() {
   <SiteFooter />
   <BottomNav />
   <SnakeGame v-if="snake" @close="closeSnake" />
+  <XmasMatch v-if="xmasGame" @close="xmasGame = false" />
   <CursorFollower />
   <SelectionToolbar />
   <EggToast />

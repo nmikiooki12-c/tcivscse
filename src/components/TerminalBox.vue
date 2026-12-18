@@ -9,7 +9,8 @@ import { EVENT_TYPES } from '@/constants/types'
 import { bellStatus } from '@/constants/schedule'
 import { daysUntil, eventCountdown, formatDate, formatRange, formatFullDate } from '@/utils/date'
 import { sortAnnouncements } from '@/utils/announcements'
-import { EGGS, found, isFound, foundCount, eggsSignedIn, unlock, termMode, setTermMode } from '@/eggs'
+import { EGGS, found, isFound, foundCount, eggsSignedIn, unlock, termMode, setTermMode, openXmas } from '@/eggs'
+import { isXmas, xmasLine } from '@/constants/seasons'
 
 const router = useRouter()
 const { events } = useEvents()
@@ -277,6 +278,23 @@ const COMMANDS = {
       print(termMode.value ? '綠色終端機模式：開' : '綠色終端機模式：關', 'ok')
     }
   },
+  // 聖誕樹：一年到頭都種著；樹下的禮物（unwrap）打開「點亮聖誕樹」
+  xmas: {
+    hidden: true,
+    run() {
+      const tree = ['        ★', '       /o\\', '      /*o*\\', '     /o*o*o\\', '    /*o*o*o*\\', '   /o*o*o*o*o\\', '       |_|']
+      tree.forEach((l, i) => print(l, i === 0 ? 'ok' : 'out'))
+      print(isXmas() ? xmasLine() : '還沒到聖誕節，樹先種著', 'ok')
+      print('樹下好像放了一個禮物……（unwrap）', 'dim')
+    }
+  },
+  unwrap: {
+    hidden: true,
+    run() {
+      print('→ 拆開禮物：點亮聖誕樹', 'ok')
+      openXmas()
+    }
+  },
   rm: {
     hidden: true,
     run() {
@@ -291,7 +309,7 @@ const COMMANDS = {
   }
 }
 // 中文別名
-const ALIAS = { brew: 'coffee', make: 'coffee', 咖啡: 'coffee', 彩蛋: 'eggs', 統測: 'exam', 倒數: 'exam', 行事曆: 'events', 公告: 'news', 科幹: 'council', 科學會: 'council', 老師: 'teachers', 第幾節: 'bell', 作息: 'schedule', 幫助: 'help', cls: 'clear' }
+const ALIAS = { brew: 'coffee', make: 'coffee', 咖啡: 'coffee', 彩蛋: 'eggs', 統測: 'exam', 倒數: 'exam', 行事曆: 'events', 公告: 'news', 科幹: 'council', 科學會: 'council', 老師: 'teachers', 第幾節: 'bell', 作息: 'schedule', 幫助: 'help', cls: 'clear', 聖誕: 'xmas', 聖誕節: 'xmas', christmas: 'xmas', tree: 'xmas', 拆禮物: 'unwrap' }
 
 async function run() {
   const raw = input.value.trim()
