@@ -290,6 +290,9 @@ export function initAuth() {
 
     state.error = ''
     setBlocked(null)
+    // 先看是不是新帳號，再設 state.user：登入過場（AuthTransition）要知道新帳號不播「歡迎回來」
+    let docError = null
+    await ensureUserDoc(user).catch((e) => (docError = e))
     state.user = {
       uid: user.uid,
       email: user.email,
@@ -299,7 +302,7 @@ export function initAuth() {
       googlePhoto: /^https:\/\//.test(user.photoURL || '') ? user.photoURL : ''
     }
     try {
-      await ensureUserDoc(user)
+      if (docError) throw docError
       watchAccess(user.uid, user.email)
       await watchRole(user.uid)
     } catch (err) {
