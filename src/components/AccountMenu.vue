@@ -11,6 +11,8 @@ import { askLogout } from '@/stores/authFx'
 import { classOfUser } from '@/utils/studentClass'
 import UserAvatar from '@/components/UserAvatar.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import { installMode, startInstall } from '@/utils/install'
+import { isMobileApp } from '@/utils/mobileApp'
 
 const props = defineProps({ open: Boolean, side: Boolean }) // side：從電腦版側邊欄打開，貼著側邊欄滑出來
 const emit = defineEmits(['close'])
@@ -55,6 +57,13 @@ const { onPointerDown: dragStart } = useSheetDrag(panel, () => emit('close'))
 function openTour() {
   emit('close')
   window.dispatchEvent(new Event('cse-tour-open'))
+}
+// 加到主畫面／安裝：能直接裝就叫出安裝視窗；手機不能直接裝就打開教學的那一頁，電腦就展開底部提示的步驟
+const canAdd = computed(() => !!installMode())
+function install() {
+  emit('close')
+  if (isMobileApp.value && installMode() !== 'prompt') window.dispatchEvent(new CustomEvent('cse-tour-open', { detail: 'install' }))
+  else startInstall()
 }
 function onKey(e) {
   if (e.key === 'Escape') emit('close')
@@ -158,6 +167,7 @@ function logout() {
           </ul>
 
           <div class="foot">
+            <button v-if="canAdd" type="button" class="foot-btn" @click="install">{{ isMobileApp ? '加到主畫面・像 App 一樣一點就開' : '安裝科網・像 App 一樣從桌面打開' }}</button>
             <button type="button" class="foot-btn" @click="openTour">新手教學・再看一次怎麼用</button>
             <button v-if="isSignedIn" type="button" class="foot-btn foot-btn--out" @click="logout">登出</button>
           </div>
@@ -383,7 +393,7 @@ function logout() {
     background: var(--lens);
   }
   .card:hover {
-    background: rgb(255 255 255 / 0.85);
+    background: var(--hover-glass);
   }
 }
 

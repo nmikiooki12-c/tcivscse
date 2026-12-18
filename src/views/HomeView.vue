@@ -347,7 +347,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
         <div class="top-grid">
           <!-- 倒數：每個人自己選（預設統測），第一個大字 -->
           <section
-            class="countdown scroll-drift"
+            class="countdown lg scroll-drift"
             :class="{ 'is-link': hero.date }"
             aria-labelledby="exam-label"
             :data-cursor="hero.date ? '看這天' : undefined"
@@ -416,7 +416,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
           </section>
 
           <!-- 今天 -->
-          <section class="today scroll-drift scroll-drift--fast" aria-labelledby="today-title">
+          <section class="today lg scroll-drift scroll-drift--fast" aria-labelledby="today-title">
             <div class="section-head">
               <h2 id="today-title" class="section-title">今天<span v-if="scheduleOwner && !isMobileApp" class="today-who">・{{ scheduleOwner }}</span></h2>
               <span class="clock num" aria-label="現在時間">{{ clock }}</span>
@@ -557,7 +557,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     <div class="duo">
 
     <!-- 近期事項 -->
-    <section v-if="!isHidden('upcoming')" id="upcoming" class="band" aria-labelledby="upcoming-title">
+    <section v-if="!isHidden('upcoming')" id="upcoming" class="band lg" aria-labelledby="upcoming-title">
       <div class="container">
         <div v-reveal class="band-head">
           <div>
@@ -592,7 +592,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     </section>
 
     <!-- 公告 -->
-    <section v-if="!isHidden('news')" class="band band--tint" aria-labelledby="news-title">
+    <section v-if="!isHidden('news')" class="band band--tint lg" aria-labelledby="news-title">
       <div class="container news-layout">
         <div v-reveal class="news-intro">
           <p class="kicker">公告</p>
@@ -2078,8 +2078,18 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 @media (min-width: 900px) {
   :root:not(.m-app) .top-grid {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    /* 兩張卡各自照內容高度（2026-12-18）：登入後右邊「今天」有課表會變很高，
+       以前左邊倒數被拉成一樣高、中間空一大塊，學期進度和其他倒數被推到最底下看不到 */
+    align-items: start;
     gap: 24px;
     padding: 20px 0 36px;
+  }
+  :root:not(.m-app) .countdown > .m-progress {
+    margin-top: 28px;
+    padding-top: 0;
+  }
+  :root:not(.m-app) .countdown > .cd-more:not(.m-progress + .cd-more) {
+    margin-top: 24px;
   }
   :root:not(.m-app) .countdown,
   :root:not(.m-app) .today,
@@ -2088,6 +2098,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     border-radius: 32px;
     background: var(--glass-bg-strong);
     box-shadow: var(--glass-shadow);
+    transition: box-shadow 0.3s var(--ease-out);
   }
   :root:not(.m-app) .countdown {
     padding: 28px 32px 28px;
@@ -2178,27 +2189,28 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     margin-top: 14px;
     padding: 18px 22px 18px;
     border-radius: 22px;
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--solid-bg);
+    color: var(--solid-ink);
+    box-shadow: var(--solid-shadow);
   }
   :root:not(.m-app) .bell-kicker {
     margin-bottom: 4px;
     font-size: 0.8125rem;
     font-weight: 700;
-    color: color-mix(in srgb, var(--brand) 55%, var(--bg));
+    color: color-mix(in srgb, var(--brand) 55%, var(--solid-ink));
   }
   :root:not(.m-app) .today .bell-big {
     font-size: clamp(1.5rem, 2.2vw, 1.875rem);
   }
   :root:not(.m-app) .today .bell-small {
-    color: color-mix(in srgb, var(--bg) 70%, transparent);
+    color: var(--solid-sub);
   }
   :root:not(.m-app) .today .bell-bar {
-    background: color-mix(in srgb, var(--bg) 22%, transparent);
+    background: color-mix(in srgb, var(--solid-ink) 22%, transparent);
     border-radius: 2px;
   }
   :root:not(.m-app) .today .bell-bar > span {
-    background: color-mix(in srgb, var(--brand) 60%, var(--bg));
+    background: color-mix(in srgb, var(--brand) 60%, var(--solid-ink));
   }
   :root:not(.m-app) .today .tt-link {
     display: inline-block;
@@ -2250,9 +2262,9 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     opacity: 0.6;
   }
   :root:not(.m-app) .wday.is-today {
-    background: var(--ink);
-    color: var(--bg);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+    background: var(--solid-bg);
+    color: var(--solid-ink);
+    box-shadow: var(--solid-shadow);
   }
   :root:not(.m-app) .wday.is-today::before {
     content: none;
@@ -2260,7 +2272,30 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   :root:not(.m-app) .wday.is-today .wday-head,
   :root:not(.m-app) .wday.is-today .wday-head b,
   :root:not(.m-app) .wday.is-today .wday-ev {
-    color: var(--bg);
+    color: var(--solid-ink);
+  }
+  /* 滑過某一天（2026-12-18）：整張小卡浮起來一點、亮一點；以前那塊灰底是給舊版沒有卡片的格子用的，
+     放在圓角小卡裡會偏一邊、今天那張深色卡上還會冒出一塊淺灰 */
+  :root:not(.m-app) .wday {
+    transition: transform 0.36s var(--ease-glass), box-shadow 0.24s var(--ease-out), background-color 0.2s ease;
+  }
+  :root:not(.m-app) a.wday::after {
+    content: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :root:not(.m-app) a.wday:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--hover-glass-edge);
+    }
+    :root:not(.m-app) a.wday:not(.is-today):hover {
+      background: var(--hover-glass);
+    }
+    :root:not(.m-app) a.wday.is-today:hover {
+      box-shadow: var(--solid-shadow), 0 14px 30px rgb(0 0 0 / 0.12);
+    }
+  }
+  :root:not(.m-app) a.wday:active {
+    transform: var(--glass-press);
   }
 
   /* 近期事項、公告：並排兩張卡 */

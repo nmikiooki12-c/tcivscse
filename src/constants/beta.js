@@ -18,11 +18,15 @@ const REAL_OPEN_AT = new Date('2026-12-21T08:00:00+08:00')
 // 預覽站模擬正式上線：網址加 ?launch=10 → 等待頁從 10 秒開始倒數，時間到就跟正式上線一樣開放。
 // 記在這個分頁（sessionStorage），每次加 ?launch 都會清掉這台裝置的歡迎畫面、新手教學、更新小卡紀錄，重新跑一次。
 const SIM_KEY = 'cse-launch-sim'
+const SIM_DAY_KEY = 'cse-launch-sim-day'
 if (isPreviewHost()) {
   const q = new URLSearchParams(location.search)
   const n = q.get('launch')
   if (n !== null) {
     sessionStorage.setItem(SIM_KEY, String(Date.now() + (Number(n) > 0 ? Number(n) : 10) * 1000))
+    // ?day=3：模擬開放後第 3 天（歡迎畫面只在建立帳號後播）；沒加就是開放當天
+    sessionStorage.setItem(SIM_DAY_KEY, String(Math.max(1, Number(q.get('day')) || 1)))
+    q.delete('day')
     sessionStorage.removeItem('cse-beta-preview')
     for (const k of ['cse-welcome', 'cse-tour', 'cse-seen-version']) localStorage.removeItem(k)
     // 把 ?launch 從網址拿掉，時間到重新整理時才不會又從頭倒數
@@ -35,6 +39,11 @@ export function launchSim() {
   if (!isPreviewHost()) return null
   const v = sessionStorage.getItem(SIM_KEY)
   return v ? new Date(Number(v)) : null
+}
+
+/** 模擬上線時模擬的是開放後第幾天（1 = 開放當天） */
+export function launchSimDay() {
+  return launchSim() ? Number(sessionStorage.getItem(SIM_DAY_KEY)) || 1 : 1
 }
 
 // 校正時鐘：有人的電腦／手機時間不準，到點時會比伺服器早或晚開。等待頁打開時跟網站伺服器對一次時間（syncClock），
@@ -68,6 +77,10 @@ export async function syncClock() {
 }
 /** 正式開放了沒（用校正過的時間） */
 export const isOpen = () => nowMs() >= BETA.OPEN_AT.getTime()
+// 開放後前兩天（到 12-23 08:00）：每台裝置第一次打開都播「你好」歡迎畫面；之後只有建立帳號後才播（WelcomeScreen.vue）
+export const WELCOME_ALL_MS = 2 * 24 * 3600 * 1000
+/** 還在「每個人第一次打開都播歡迎畫面」的前兩天嗎 */
+export const welcomeForAll = () => isOpen() && launchSimDay() < 3 && nowMs() < BETA.OPEN_AT.getTime() + WELCOME_ALL_MS
 
 export const BETA = {
   ENABLED: true,

@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { hasRole, authReady } from '@/stores/auth'
 import HomeView from '@/views/HomeView.vue'
 import { reducedMotion } from '@/utils/motion'
+import { SITE, SITE_NAME, HOME_TITLE, pageInfo } from '@/constants/seo'
 
 const routes = [
   { path: '/', name: 'home', component: HomeView, meta: { title: '首頁' } },
@@ -132,7 +133,8 @@ router.beforeResolve((to, from) => {
 })
 
 router.afterEach(async (to) => {
-  document.title = to.meta.title && to.name !== 'home' ? `${to.meta.title}｜台中高工資訊科` : '台中高工資訊科'
+  document.title = to.meta.title && to.name !== 'home' ? `${to.meta.title}｜${SITE_NAME}` : HOME_TITLE
+  updateSeo(to)
   if (finishTransition) {
     const done = finishTransition
     finishTransition = null
@@ -140,5 +142,27 @@ router.afterEach(async (to) => {
     done()
   }
 })
+
+// 搜尋引擎（src/constants/seo.js）：換頁時更新描述、canonical；要登入的頁面和找不到的頁面加 noindex。
+// 單篇公告、活動的描述由頁面自己（或部署時做的分享頁）處理，這裡只換 canonical
+function setHeadTag(selector, create, attr, value) {
+  let el = document.head.querySelector(selector)
+  if (value == null) return el?.remove()
+  if (!el) {
+    el = create()
+    document.head.appendChild(el)
+  }
+  el.setAttribute(attr, value)
+}
+function updateSeo(to) {
+  const info = pageInfo(to.path)
+  const hidden = (info && !info.index) || to.meta.minRole || to.name === 'not-found'
+  if (info?.desc) setHeadTag('meta[name="description"]', () => Object.assign(document.createElement('meta'), { name: 'description' }), 'content', info.desc)
+  const canon = to.name === 'not-found' ? null : SITE + (to.path === '/' ? '/' : to.path.replace(/\/+$/, ''))
+  setHeadTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), 'href', canon)
+  // 預覽網址本來就 noindex（index.html），不要拿掉
+  if (/^tcivs-cse--/.test(location.hostname)) return
+  setHeadTag('meta[name="robots"]', () => Object.assign(document.createElement('meta'), { name: 'robots' }), 'content', hidden ? 'noindex' : null)
+}
 
 export default router

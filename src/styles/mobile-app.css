@@ -460,8 +460,8 @@ html.m-app.has-install-bar {
   border: 1px solid var(--glass-border);
   border-radius: 34px;
   max-height: calc(100svh - 56px);
-  /* 底下有深色區塊時會透出來，面板上字多，幾乎不透明 */
-  background: color-mix(in srgb, var(--bg) 96%, transparent);
+  /* 2026-12-18 改成真的液態玻璃：跟電腦版面板同一種霧度，字一樣好讀 */
+  background: var(--glass-sheen), var(--glass-bg-strong);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
   box-shadow: var(--glass-shadow);
@@ -488,7 +488,9 @@ html.m-app.has-install-bar {
   width: 40px;
   height: 40px;
   margin: 0;
-  background: transparent;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
   color: var(--ink);
 }
 :root.m-app .sheet-foot {
@@ -528,4 +530,11 @@ html.m-app.has-install-bar {
 }
 :root.m-app .gcard .section:first-child {
   margin-top: 0;
+}
+
+/* 面板裡的卡片（第一次登入的資料、條款、勾選…）：一片薄玻璃，邊緣一道亮線 */
+:root.m-app .sheet-panel .glass-inset {
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6);
 }

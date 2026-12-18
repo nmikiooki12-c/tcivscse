@@ -14,7 +14,7 @@ import { useAuth, markTourDone } from '@/stores/auth'
 import { canInstall, installed, promptInstall } from '@/utils/install'
 import { TOUR, TOUR_VERSION } from '@/constants/tour'
 import { isOpen } from '@/constants/beta'
-import { welcomeOpen } from '@/composables/useWelcome'
+import { welcomeOpen, tourOpen } from '@/composables/useWelcome'
 import { isMobileApp, canForce } from '@/utils/mobileApp'
 import { reducedMotion } from '@/utils/motion'
 import { lang, setLang } from '@/i18n'
@@ -24,6 +24,7 @@ const { state, isSignedIn, isStaff } = useAuth()
 const KEY = 'cse-tour'
 
 const open = ref(false)
+watch(open, (v) => (tourOpen.value = v))
 const page = ref(0)
 const kind = computed(() => (isMobileApp.value ? 'm' : 'd'))
 const pick = (v) => (v && typeof v === 'object' ? v[kind.value] : v)

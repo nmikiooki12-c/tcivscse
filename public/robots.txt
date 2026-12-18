@@ -1,0 +1,7 @@
+# 台中高工資訊科科網（https://tcivs-cse.web.app）
+# 要登入才有內容的頁面在網頁裡加了 noindex（src/constants/seo.js），這裡只擋後台
+User-agent: *
+Allow: /
+Disallow: /admin
+
+Sitemap: https://tcivs-cse.web.app/sitemap.xml
