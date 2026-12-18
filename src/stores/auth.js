@@ -12,7 +12,7 @@ import { auth, db, isFirebaseReady, useEmulator } from '@/firebase'
 import { SCHOOL_DOMAIN, isSchoolEmail } from '@/constants/school'
 import { isStaffEmail, isCseStudentEmail } from '@/utils/studentClass'
 import { betaBlock } from '@/utils/betaAccess'
-import { BETA } from '@/constants/beta'
+import { BETA, launchSim } from '@/constants/beta'
 import { TERMS_VERSION } from '@/constants/terms'
 import { ACCESS_CONTACT } from '@/constants/access'
 
@@ -33,6 +33,8 @@ const state = reactive({
   access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'banned' 會被登出
   blocked: readBlocked(), // 被擋下來的帳號：{ reason: 'banned' | 'other' | 'late', email }，App.vue 顯示說明頁
   ready: false, // 第一次確認登入狀態完成
+  justCreated: 0, // 這次建立新帳號（同意條款）的時間：開放兩天後，歡迎畫面只在這時候播（WelcomeScreen.vue）
+  simPick: false, // 模擬上線（預覽站 ?launch）時按登入：打開假的「選擇帳號」（SimSignIn.vue），不連 Google
   justSignedIn: 0, // 自己按登入成功的時間：登入過場（src/components/AuthTransition.vue）只在這時候播
   busy: false,
   error: ''
@@ -130,6 +132,10 @@ async function ensureUserDoc(user) {
 
 /** 同意使用條款並建立帳號：role 固定是 student，記下同意的條款版本和時間（規則也會檢查） */
 export async function acceptTerms() {
+  if (isSimUser()) {
+    state.createdAt = new Date()
+    return created()
+  }
   const user = auth.currentUser
   if (!isFirebaseReady || !user) return
   if (state.termsUpdate) {
@@ -145,7 +151,30 @@ export async function acceptTerms() {
     termsVersion: TERMS_VERSION,
     termsAt: serverTimestamp()
   })
+  return created()
+}
+// 帳號建好了：先讓歡迎畫面接手（welcomeOpen），下一輪才關條款面板，新手教學才不會搶在歡迎畫面前面
+async function created() {
+  state.justCreated = Date.now()
+  await new Promise((r) => setTimeout(r))
   state.needsTerms = false
+}
+
+// ── 上線完整模擬（只有預覽站加 ?launch 時）──────────────────────────
+// 預覽站不能用 Google 登入，而且不能動到正式資料，所以按登入時改用假帳號，當成第一次登入的新帳號：
+// 確認資料 → 使用條款 → 建立帳號（都不寫進資料庫）→ 歡迎畫面（開放兩天後）→ 新手教學。
+export const SIM_USER = { uid: 'demo-student', email: 'u410612@tcivs.tc.edu.tw', displayName: '王小明', googleName: '王小明', googlePhoto: '' }
+export const isSimUser = () => state.user?.uid === SIM_USER.uid
+/** 在假的「選擇帳號」選了帳號 */
+export function simSignIn() {
+  state.simPick = false
+  state.error = ''
+  state.user = { ...SIM_USER }
+  state.role = 'student'
+  state.tourDone = 0
+  state.createdAt = null
+  state.needsTerms = true
+  state.justSignedIn = Date.now()
 }
 
 // 持續監聽自己的 users 文件，管理員改了 role 會即時反映
@@ -282,6 +311,7 @@ export function initAuth() {
 }
 
 export async function signIn() {
+  if (launchSim()) return void (state.simPick = true)
   if (!isFirebaseReady || state.busy) return
   state.error = ''
   state.busy = true
@@ -312,6 +342,10 @@ export async function signIn() {
 }
 
 export async function signOut() {
+  if (isSimUser()) {
+    Object.assign(state, { user: null, role: null, needsTerms: false, createdAt: null, tourDone: 0, error: '' })
+    return
+  }
   if (!isFirebaseReady) return
   state.error = ''
   await firebaseSignOut(auth)

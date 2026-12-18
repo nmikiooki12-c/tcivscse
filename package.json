@@ -16,7 +16,8 @@
     "test:rules": "firebase emulators:exec --project demo-tcivs-cse --only firestore \"vitest run\"",
     "dept-news": "node scripts/fetch-dept-news.mjs",
     "timetable": "node scripts/fetch-timetable.mjs",
-    "share-pages": "node scripts/make-share-pages.mjs"
+    "share-pages": "node scripts/make-share-pages.mjs",
+    "beta-pdf": "node scripts/make-beta-log.mjs"
   },
   "dependencies": {
     "firebase": "^13.5.0",
