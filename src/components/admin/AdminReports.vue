@@ -120,7 +120,7 @@ function download() {
             </button>
             <div v-if="shotOpen[r.id]" class="shots">
               <template v-for="sid in r.shots" :key="sid">
-                <button v-if="shotData[`${r.id}/${sid}`]" type="button" class="shot" @click="big = shotData[`${r.id}/${sid}`]">
+                <button v-if="shotData[`${r.id}/${sid}`]" type="button" class="shot" data-cursor="放大" @click="big = shotData[`${r.id}/${sid}`]">
                   <img :src="shotData[`${r.id}/${sid}`]" alt="回報的截圖" />
                 </button>
                 <span v-else class="muted">載入中…</span>
@@ -137,7 +137,7 @@ function download() {
       </li>
     </ul>
 
-    <div v-if="big" class="big" role="dialog" aria-label="截圖" @click="big = ''">
+    <div v-if="big" class="big" role="dialog" aria-label="截圖" data-cursor="關閉" @click="big = ''">
       <img :src="big" alt="回報的截圖（放大）" />
       <p class="muted">點一下關閉</p>
     </div>

@@ -204,6 +204,10 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
   line-height: 1.7;
   color: var(--ink-2);
 }
+/* 換行時不要只剩一兩個字掉到下一行（例如「上下對／齊」） */
+.rel-items li {
+  text-wrap: pretty;
+}
 .rel-items strong {
   color: var(--ink);
 }
