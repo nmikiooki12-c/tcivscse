@@ -72,6 +72,7 @@
   - 「通知」分頁只有 admin 看得到：選對象（全部／班級／老師／科幹／管理員／指定的人）和類型發通知，看發過的、刪除
   - 「資安回報」分頁只有 admin 看得到：從 /security 送來的資安回報，可以標已處理、刪除
   - 「備份」分頁只有 admin 看得到：下載加密的備份檔、從備份勾選還原（`src/utils/backup.js`、格式在 `src/utils/backupFormat.js`）。超過 14 天沒備份，後台最上面提醒（`src/utils/backupReminder.js`，記在裝置上）。每週自動備份（`.github/workflows/backup.yml` ＋ `scripts/backup-firestore.mjs`）是選用的，要另外設定唯讀服務帳號
+- **搜尋引擎**（2026-12-18）：頁面標題、描述、要不要收錄寫在 `src/constants/seo.js`（新增公開頁面要加進去）；部署時 `scripts/make-share-pages.mjs` 替公開頁面做 `dist/{path}.html`、做 `dist/sitemap.xml`；`public/robots.txt` 擋後台；`index.html` 有 JSON-LD（網站名稱、科學會）；預覽網址自動 noindex
 - **分享預覽**：部署時 `scripts/make-share-pages.mjs` 替每篇公開公告做 `dist/news/{id}.html`（og 標籤、第一張圖當預覽圖），`firebase.json` 開了 cleanUrls；校內公告不做
 
 ## 設計原則
