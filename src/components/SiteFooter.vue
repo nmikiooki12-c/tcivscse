@@ -25,7 +25,9 @@ const site = [
   { to: '/more', label: '關於資訊科' },
   { to: '/changelog', label: '版本日誌' },
   { to: '/terms', label: '使用條款' },
-  { to: '/security', label: '資安回報' }
+  { to: '/security', label: '資安回報' },
+  // 功能回報在資安回報那頁的最下面（壞掉的地方、建議），排在資安回報下面
+  { to: '/security#feedback', label: '功能回報' }
 ]
 </script>
 

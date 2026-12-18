@@ -758,6 +758,16 @@ const listGroups = computed(() => {
   :root:not(.m-app) .toolbar .legend {
     display: none;
   }
+  /* 月曆／清單和「訂閱到手機」並排要對齊：同一條中線、一樣高（46px，跟切換鈕一樣）。
+   * 訂閱鈕本來的 margin-bottom 是給旁邊那排色塊說明對齊用的，電腦版沒有那排，拿掉才不會比切換鈕高 8px */
+  :root:not(.m-app) .toolbar,
+  :root:not(.m-app) .toolbar-end {
+    align-items: center;
+  }
+  :root:not(.m-app) .toolbar :deep(.sub-btn) {
+    min-height: 46px;
+    margin-bottom: 0;
+  }
   /* 選到那天的事項：一張淡白的小卡 */
   :root:not(.m-app) .day-panel :deep(.entries > li) {
     border: 0;

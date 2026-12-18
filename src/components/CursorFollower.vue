@@ -3,7 +3,9 @@
 // 移到可以點的東西上，外圈放大、小點消失；移到輸入框上整個隱藏，不擋住文字游標。
 // 元素有 data-cursor="閱讀" 時，外圈變成一顆實心紫色圓，中間寫著那個字（告訴你點下去會做什麼）。
 // 移動時：外圈順著移動方向拉長（越快拉越長），後面拖著一串越來越小的點，停下來就收回去。
-// 只在有滑鼠的電腦上出現；手機、觸控和「減少動態效果」都不顯示。
+// 只在有滑鼠的電腦上出現；手機、觸控和「減少動態效果」都不顯示（中途在「我的帳號」打開減少動態，也會馬上換回系統游標）。
+// 系統游標整站藏起來（base.css 的 has-cursor），所以這個游標一定要在最上層：
+// 2026-12-17 前它的層級是 100，被放大的終端機、彩蛋、通知小卡等蓋住，滑鼠就「不見了」。現在搬到 body 底下、放最高層。
 import { reducedMotion } from '@/utils/motion'
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 
@@ -92,8 +94,50 @@ function setVisible(v) {
   trailEls.value.forEach((el) => el.classList.toggle('is-gone', !v))
 }
 
-const CLICKABLE = 'a, button, [role="tab"], label, select, summary'
-const TEXT = 'input:not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]'
+// 可以點的東西：外圈放大（取代系統的手指）。不能點的（停用的按鈕等）維持一般的樣子。
+// 不是 a／button 但可以點的元素，加 role="button"／role="link" 或 data-clickable 就好
+const CLICKABLE = [
+  'a[href]',
+  'button',
+  'label',
+  'select',
+  'summary',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="tab"]',
+  '[role="menuitem"]',
+  '[role="option"]',
+  '[role="switch"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+  'input[type="checkbox"]',
+  'input[type="radio"]',
+  'input[type="range"]',
+  'input[type="button"]',
+  'input[type="submit"]',
+  'input[type="reset"]',
+  'input[type="file"]',
+  'input[type="color"]',
+  '[data-clickable]'
+].join(', ')
+const DISABLED = ':disabled, [aria-disabled="true"]'
+// 打字的地方：自訂游標收起來，換成系統的文字游標（base.css 同一串選擇器）
+const TEXT = [
+  'input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="color"], [type="image"], :disabled)',
+  'textarea:not(:disabled)',
+  '[contenteditable="true"]',
+  '[contenteditable=""]'
+].join(', ')
+
+let lastTarget = null
+function classify(t) {
+  if (!t?.closest) return setState('idle')
+  if (t.closest(TEXT)) return setState('text')
+  const labeled = t.closest('[data-cursor]')
+  if (labeled && !labeled.matches(DISABLED)) return setState('label', labeled.dataset.cursor)
+  const hit = t.closest(CLICKABLE)
+  setState(hit && !hit.matches(DISABLED) && !hit.closest('[inert]') ? 'hover' : 'idle')
+}
 
 const move = (e) => {
   x = e.clientX
@@ -104,13 +148,13 @@ const move = (e) => {
     trail.forEach((t) => ((t.x = x), (t.y = y)))
   }
   setVisible(true)
+  // 底下的東西換了但沒有 pointerover（例如面板關掉、按鈕變停用），移動時也重新判斷一次，狀態才不會卡住
+  if (e.target !== lastTarget) over(e)
   wake()
 }
 const over = (e) => {
-  const t = e.target
-  const labeled = t.closest?.('[data-cursor]')
-  if (labeled) return setState('label', labeled.dataset.cursor)
-  setState(t.closest?.(TEXT) ? 'text' : t.closest?.(CLICKABLE) ? 'hover' : 'idle')
+  lastTarget = e.target
+  classify(e.target)
 }
 const down = () => {
   pressed = true
@@ -122,46 +166,75 @@ const up = () => {
 }
 const leave = () => setVisible(false)
 
-onMounted(() => {
-  const ok =
-    window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
-    !reducedMotion()
-  if (!ok) return
+// 開或關：滑鼠電腦、沒有減少動態才開。設定中途改了（我的帳號的「減少動態效果」、系統設定、接上／拔掉滑鼠）也跟著換，
+// 關掉時一定把 has-cursor 拿掉，系統游標才會回來
+const fine = window.matchMedia('(hover: hover) and (pointer: fine)')
+const reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)')
+let motionObserver = null
+
+function turnOn() {
+  if (enabled.value) return
   enabled.value = true
+  state = 'idle'
+  visible = false
+  lastTarget = null
   document.documentElement.classList.add('has-cursor')
   window.addEventListener('pointermove', move, { passive: true })
   window.addEventListener('pointerover', over, { passive: true })
   window.addEventListener('pointerdown', down)
   window.addEventListener('pointerup', up)
   document.documentElement.addEventListener('pointerleave', leave)
-})
-
-onBeforeUnmount(() => {
+}
+function turnOff() {
   document.documentElement.classList.remove('has-cursor')
   cancelAnimationFrame(frame)
+  frame = 0
+  last = 0
   window.removeEventListener('pointermove', move)
   window.removeEventListener('pointerover', over)
   window.removeEventListener('pointerdown', down)
   window.removeEventListener('pointerup', up)
   document.documentElement.removeEventListener('pointerleave', leave)
+  enabled.value = false
+}
+const refresh = () => (fine.matches && !reducedMotion() ? turnOn() : turnOff())
+
+onMounted(() => {
+  refresh()
+  fine.addEventListener('change', refresh)
+  reduceMq.addEventListener('change', refresh)
+  // 「我的帳號」的減少動態效果改的是 <html data-motion>
+  motionObserver = new MutationObserver(refresh)
+  motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] })
+})
+
+onBeforeUnmount(() => {
+  turnOff()
+  fine.removeEventListener('change', refresh)
+  reduceMq.removeEventListener('change', refresh)
+  motionObserver?.disconnect()
 })
 </script>
 
 <template>
-  <template v-if="enabled">
-    <div ref="ring" class="cursor-ring" aria-hidden="true"><span class="cursor-label">{{ label }}</span></div>
-    <div ref="dot" class="cursor-dot" aria-hidden="true"></div>
-    <div v-for="i in TRAIL" :key="i" ref="trailEls" class="cursor-trail" aria-hidden="true"></div>
-  </template>
+  <!-- 搬到 body 底下：不受 #app 裡任何層級影響，永遠蓋在面板、彩蛋、放大的終端機上面 -->
+  <Teleport to="body">
+    <template v-if="enabled">
+      <div ref="ring" class="cursor-ring" aria-hidden="true"><span class="cursor-label">{{ label }}</span></div>
+      <div ref="dot" class="cursor-dot" aria-hidden="true"></div>
+      <div v-for="i in TRAIL" :key="i" ref="trailEls" class="cursor-trail" aria-hidden="true"></div>
+    </template>
+  </Teleport>
 </template>
 
 <style scoped>
+/* 最上層：比網站裡任何面板、彩蛋（最高 2000）都高 */
 .cursor-ring,
 .cursor-dot {
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 100;
+  z-index: 2147483647;
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
@@ -209,7 +282,7 @@ onBeforeUnmount(() => {
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 99;
+  z-index: 2147483646;
   width: 6px;
   height: 6px;
   border-radius: 50%;
