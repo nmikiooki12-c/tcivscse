@@ -37,11 +37,43 @@ export function launchSim() {
   return v ? new Date(Number(v)) : null
 }
 
+// 校正時鐘：有人的電腦／手機時間不準，到點時會比伺服器早或晚開。等待頁打開時跟網站伺服器對一次時間（syncClock），
+// 差多少記在這個分頁（sessionStorage），重新整理後也照用。到點判斷一律用 nowMs()，不直接用 Date.now()。
+const CLOCK_KEY = 'cse-clock-offset'
+const readOffset = () => {
+  try {
+    return Number(sessionStorage.getItem(CLOCK_KEY)) || 0
+  } catch {
+    return 0
+  }
+}
+let offset = typeof sessionStorage !== 'undefined' ? readOffset() : 0
+/** 校正過的現在時間（毫秒）；預覽站模擬上線時用這台裝置的時間 */
+export function nowMs() {
+  return launchSim() ? Date.now() : Date.now() + offset
+}
+/** 跟網站伺服器對時間（回應標頭的 Date，誤差約 1 秒內）；連不到就維持原本 */
+export async function syncClock() {
+  try {
+    const t0 = Date.now()
+    const res = await fetch(`/?clock=${t0}`, { method: 'HEAD', cache: 'no-store' })
+    const date = res.headers.get('date')
+    if (!date) return
+    const t1 = Date.now()
+    offset = new Date(date).getTime() + 500 + (t1 - t0) / 2 - t1
+    sessionStorage.setItem(CLOCK_KEY, String(Math.round(offset)))
+  } catch {
+    /* 離線或被擋就用裝置時間 */
+  }
+}
+/** 正式開放了沒（用校正過的時間） */
+export const isOpen = () => nowMs() >= BETA.OPEN_AT.getTime()
+
 export const BETA = {
   ENABLED: true,
   // 到 OPEN_AT 之前只開放資訊科；時間到自動變成 false
   get CSE_ONLY() {
-    return Date.now() < this.OPEN_AT.getTime()
+    return nowMs() < this.OPEN_AT.getTime()
   },
   MEMBERS_UNTIL: new Date('2026-12-14T18:40:00+08:00'),
   CONTACT: 'u410631@tcivs.tc.edu.tw',
@@ -55,7 +87,7 @@ export const BETA = {
 }
 
 /** 'before' | 'during' | 'after' | 'off' */
-export function betaPhase(now = new Date()) {
+export function betaPhase(now = new Date(nowMs())) {
   if (!BETA.ENABLED) return 'off'
   // 本機開發和 PR 預覽網址（tcivs-cse--pr…web.app，7 天後失效）：預設不擋；網址有 ?beta=... 時照那個顯示（測試用）
   if (import.meta.env.DEV || isPreviewHost()) {

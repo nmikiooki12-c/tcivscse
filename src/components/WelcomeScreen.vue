@@ -5,7 +5,7 @@
 // 開放時間（BETA.OPEN_AT）前不出現；預覽網址加 ?welcome=1 直接看。
 // 關掉之後才輪到新手教學（TourGuide 會等 welcomeOpen 變 false，第一頁選語言和外觀）。
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { BETA } from '@/constants/beta'
+import { isOpen } from '@/constants/beta'
 import { canForce } from '@/utils/mobileApp'
 import { reducedMotion } from '@/utils/motion'
 import { splashDone } from '@/utils/splash'
@@ -21,6 +21,8 @@ const open = ref(false)
 const word = ref(0)
 const ready = ref(false) // 「開始使用」出來了沒
 const leaving = ref(false)
+// 從等待頁到點開放進來的（index.html 加了 sp-skip）：「你好」從模糊慢慢浮出，接住等待頁淡出的那一下
+const arriving = typeof document !== 'undefined' && document.documentElement.classList.contains('sp-skip')
 const btn = ref(null)
 let loop = 0
 let reveal = 0
@@ -52,7 +54,7 @@ function finish() {
 
 onMounted(async () => {
   const force = canForce() && new URLSearchParams(location.search).get('welcome') === '1'
-  if (!force && (seen() || Date.now() < BETA.OPEN_AT.getTime())) return
+  if (!force && (seen() || !isOpen())) return
   welcomeOpen.value = true
   open.value = true
   await splashDone()
@@ -70,7 +72,7 @@ onBeforeUnmount(() => {
   <div
     v-if="open"
     class="welcome"
-    :class="{ 'is-leaving': leaving }"
+    :class="{ 'is-leaving': leaving, 'is-arriving': arriving }"
     role="dialog"
     aria-modal="true"
     aria-label="歡迎來到科網"
@@ -100,6 +102,21 @@ onBeforeUnmount(() => {
   background: var(--bg);
   text-align: center;
   transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
+}
+.welcome.is-arriving .stage {
+  animation: arrive 0.9s var(--ease-out) both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome.is-arriving .stage {
+    animation: none;
+  }
 }
 .welcome.is-leaving {
   opacity: 0;

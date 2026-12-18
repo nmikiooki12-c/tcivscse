@@ -13,7 +13,7 @@ import TourArt from '@/components/TourArt.vue'
 import { useAuth, markTourDone } from '@/stores/auth'
 import { canInstall, installed, promptInstall } from '@/utils/install'
 import { TOUR, TOUR_VERSION } from '@/constants/tour'
-import { BETA } from '@/constants/beta'
+import { isOpen } from '@/constants/beta'
 import { welcomeOpen } from '@/composables/useWelcome'
 import { isMobileApp, canForce } from '@/utils/mobileApp'
 import { reducedMotion } from '@/utils/motion'
@@ -95,7 +95,7 @@ const ready = computed(
   () => !welcomeOpen.value && state.ready && isSignedIn.value && !state.needsTerms && !state.termsUpdate && !(isStaff.value && !state.teacher)
 )
 // 沒登入的人：正式開放後，歡迎畫面按「開始使用」接著跳（可以略過），一樣先選語言和外觀
-const guestReady = computed(() => !welcomeOpen.value && state.ready && !isSignedIn.value && Date.now() >= BETA.OPEN_AT.getTime())
+const guestReady = computed(() => !welcomeOpen.value && state.ready && !isSignedIn.value && isOpen())
 let timer
 watch(
   ready,

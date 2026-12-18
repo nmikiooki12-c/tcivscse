@@ -20,16 +20,16 @@ import ClosedPage from './components/ClosedPage.vue'
 import BetaGate from './components/BetaGate.vue'
 import WelcomeScreen from './components/WelcomeScreen.vue'
 import BetaBar from './components/BetaBar.vue'
-import { BETA, betaPhase } from './constants/beta'
+import { BETA, betaPhase, nowMs } from './constants/beta'
 import { canForce } from './utils/mobileApp'
 import { useAuth } from './stores/auth'
 
 // 內部測試（src/constants/beta.js）：開始前、結束後一般人只看到等待頁；測試期間要登入才能用。
 // 管理員不受影響。這只是畫面上的門，公開資料本來就是公開的；真正的權限還是在 firestore.rules。
 const { state: authState, isAdmin, isSignedIn } = useAuth()
-const now = ref(new Date())
+const now = ref(new Date(nowMs()))
 let clock
-onMounted(() => (clock = setInterval(() => (now.value = new Date()), 15000)))
+onMounted(() => (clock = setInterval(() => (now.value = new Date(nowMs())), 15000)))
 onBeforeUnmount(() => clearInterval(clock))
 const phase = computed(() => betaPhase(now.value))
 const { control } = useControl()

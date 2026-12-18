@@ -3,7 +3,7 @@
 // 「## 2026-12-13 之前」是最早的一段，當成 v0.0.0。版本號都整理成「主.次.修正」三段（v0.53 → v0.53.0）。
 // 每一條前面可以加類別：「- [新增] …」「- [改進] …」「- [修正] …」「- [移除] …」，頁面上會變成小標籤。
 import raw from '../../CHANGELOG.md?raw'
-import { BETA, launchSim } from '@/constants/beta'
+import { BETA, launchSim, isOpen } from '@/constants/beta'
 
 const DIGITS = { 零: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
 
@@ -93,8 +93,8 @@ export function parseChangelog(text = raw) {
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date())
 const openDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(BETA.OPEN_AT)
 // 預覽站模擬上線（?launch）開放之後，當成已經到了正式上線那天
-const simOpen = !!launchSim() && Date.now() >= BETA.OPEN_AT.getTime()
-const notYet = (r) => (simOpen ? r.date > '2026-12-21' : r.date > today) || (Date.now() < BETA.OPEN_AT.getTime() && r.date >= openDay)
+const simOpen = !!launchSim() && isOpen()
+const notYet = (r) => (simOpen ? r.date > '2026-12-21' : r.date > today) || (!isOpen() && r.date >= openDay)
 export const releases = parseChangelog().filter((r) => !notYet(r))
 /** 目前的版本號（最上面那一段） */
 export const currentVersion = releases[0]?.version ?? ''
