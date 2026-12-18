@@ -4,6 +4,8 @@
 import { computed, ref } from 'vue'
 import PageHero from '@/components/PageHero.vue'
 import { releases, currentVersion } from '@/utils/changelog'
+import { SOURCE_URL } from '@/constants/source'
+import AppIcon from '@/components/AppIcon.vue'
 
 const FIRST = 12
 const showAll = ref(false)
@@ -21,6 +23,14 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
       <p class="scheme">版本號是「主版本.次版本.修正」：大改版加主版本，加新功能或改畫面加次版本，只修小問題加修正。</p>
     </PageHero>
     <div class="sheet">
+      <section class="glass gcard credits" aria-label="誰做的">
+        <p class="credits-text">本科網由台中高工資訊科學會 架設維護管理及開發，Claude 協作及開發，本科網與OJ隸屬不同作者</p>
+        <a :href="SOURCE_URL" target="_blank" rel="noopener" class="src-btn">
+          <AppIcon name="code" :size="18" />
+          <span>看原始碼</span>
+          <span class="src-host">GitHub ↗</span>
+        </a>
+      </section>
       <section v-for="(r, i) in shown" :id="r.version" :key="r.version" class="glass gcard rel" :aria-label="r.version">
         <div class="rel-head">
           <p class="rel-meta num">
@@ -49,6 +59,40 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
 </template>
 
 <style scoped>
+/* 誰做的＋原始碼：放在版本列表上面，一句話加一顆按鈕 */
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+.credits-text {
+  flex: 1 1 320px;
+  margin: 0;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.src-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 160ms var(--ease-out);
+}
+.src-btn:active {
+  transform: var(--glass-press);
+}
+.src-host {
+  font-weight: 500;
+  opacity: 0.7;
+}
 .scheme {
   margin: 8px 0 0;
   font-size: 0.8125rem;

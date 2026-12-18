@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import { startGlassLens } from '@/utils/glassLens'
+import { startGlassLight } from '@/utils/glassLight'
 import App from './App.vue'
 import router from './router'
 import motion from './directives/motion'
@@ -21,6 +22,7 @@ const app = createApp(App).use(router).use(motion)
 router.isReady().then(() => {
   app.mount('#app')
   startGlassLens()
+  startGlassLight()
   hideSplash()
   crawlI18n(router)
 })
