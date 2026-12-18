@@ -235,6 +235,12 @@ html.has-cursor
   ) {
   cursor: text !important;
 }
+/* 需要系統游標的互動區（例如消消樂左右移動用的十字）：加 data-native-cursor，游標樣式寫在 --native-cursor。
+ * 在範圍裡自訂游標收起來、用系統游標；移出範圍就換回自訂游標（CursorFollower 的 NATIVE） */
+html.has-cursor [data-native-cursor],
+html.has-cursor [data-native-cursor] * {
+  cursor: var(--native-cursor, auto) !important;
+}
 
 /* 像 App 一樣：捲到頂／底不會整頁回彈、不會連帶捲到後面的畫面 */
 html,

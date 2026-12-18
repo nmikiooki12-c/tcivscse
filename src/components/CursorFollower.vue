@@ -24,7 +24,7 @@ let ry = -100
 let scale = 1
 let frame = 0
 let last = 0
-let state = 'idle' // idle | hover | label | text
+let state = 'idle' // idle | hover | label | text | native（用系統游標的互動區）
 let pressed = false
 let visible = false
 
@@ -129,9 +129,13 @@ const TEXT = [
   '[contenteditable=""]'
 ].join(', ')
 
+// 用系統游標的互動區（data-native-cursor，例如消消樂的十字）：在裡面自訂游標收起來，移出去就回來
+const NATIVE = '[data-native-cursor]'
+
 let lastTarget = null
 function classify(t) {
   if (!t?.closest) return setState('idle')
+  if (t.closest(NATIVE)) return setState('native')
   if (t.closest(TEXT)) return setState('text')
   const labeled = t.closest('[data-cursor]')
   if (labeled && !labeled.matches(DISABLED)) return setState('label', labeled.dataset.cursor)
@@ -303,7 +307,9 @@ onBeforeUnmount(() => {
 .cursor-dot[data-state='hover'],
 .cursor-dot[data-state='label'],
 .cursor-ring[data-state='text'],
-.cursor-dot[data-state='text'] {
+.cursor-dot[data-state='text'],
+.cursor-ring[data-state='native'],
+.cursor-dot[data-state='native'] {
   opacity: 0;
 }
 </style>

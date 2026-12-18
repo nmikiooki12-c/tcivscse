@@ -473,6 +473,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
         <canvas
           ref="canvas"
           class="egg-canvas"
+          data-native-cursor
           @pointermove="onMove"
           @pointerdown="onDown"
           @pointerup="onUp"
@@ -731,6 +732,8 @@ const pad4 = (n) => String(n).padStart(4, '0')
   width: 100%;
   height: 100%;
   touch-action: none;
+  /* 左右移動用系統的十字游標（data-native-cursor），移出畫布就換回網站的自訂游標 */
+  --native-cursor: crosshair;
   cursor: crosshair;
 }
 .egg-msg {
