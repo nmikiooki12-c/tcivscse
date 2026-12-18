@@ -125,12 +125,12 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
       >
         <NavIcon :name="l.icon" :size="20" /><span class="lbl" aria-hidden="true">{{ l.label }}</span>
       </RouterLink>
-      <span class="sep" role="separator"></span>
+      <span class="sep dept" role="separator"></span>
       <RouterLink
         v-for="l in dept"
         :key="l.to"
         :to="l.to"
-        class="item"
+        class="item dept"
         :aria-label="l.label"
         :aria-current="isActive(l.to) ? 'page' : undefined"
       >
@@ -193,7 +193,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
     /* 每一格的高度跟著視窗高度：全部項目（最多 15 格）一次放得下，中間固定留至少 48px 的空。
      * 扣掉上下邊距 32、片與片之間的間距、卡片內距、分隔線和留白（共約 190px）再平均分，
      * 高螢幕 46px、筆電 40px 上下；格子變矮時間距跟著縮，但不會小到擠在一起 */
-    --row: clamp(32px, calc((100dvh - var(--beta-h, 0px) - 222px) / 15), 46px);
+    --row: clamp(36px, calc((100dvh - var(--beta-h, 0px) - 222px) / 15), 46px);
     --gap: clamp(8px, calc(var(--row) - 28px), 14px);
     --pad: clamp(6px, calc(var(--row) - 32px), 10px);
     position: fixed;
@@ -218,6 +218,16 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
   }
   :root:not(.m-app) .rail.is-open {
     --w: 232px;
+  }
+  /* 矮的螢幕（筆電、瀏覽器開了書籤列）：「競賽成績、科費、關於資訊科、留言」這四格先收起來
+     （頭像選單裡都找得到），剩下的格子才不會擠成一團或要捲動 */
+  @media (max-height: 760px) {
+    :root:not(.m-app) .rail {
+      --row: clamp(34px, calc((100dvh - var(--beta-h, 0px) - 190px) / 10), 46px);
+    }
+    :root:not(.m-app) .rail .dept {
+      display: none;
+    }
   }
   /* 管理員模式那條在最上面時，側邊欄從那條下面開始 */
   :root.has-beta-bar:not(.m-app) .rail {
@@ -351,17 +361,24 @@ kbd {
   min-height: 0;
 }
 
+/* 鏡片（2026-12-18 改成圓的）：收起時是一顆圓形玻璃，正好圈住 icon；展開時拉成一條膠囊包住文字。
+ * icon 的中心在格子左邊 24px（左邊距 14 + 半個 icon 10），圓的直徑就是格子高度 */
 .lens {
   position: absolute;
   top: 0;
-  left: var(--pad, 8px);
-  right: var(--pad, 8px);
-  border-radius: 24px;
+  left: calc(var(--pad, 8px) + 24px - var(--row) / 2);
+  width: var(--row);
+  border-radius: 999px;
   background: var(--lens);
   box-shadow: var(--lens-edge);
   opacity: 0;
   pointer-events: none;
-  transition: transform 460ms var(--ease-glass), height 460ms var(--ease-glass), opacity 0.2s ease;
+  transition: transform 460ms var(--ease-glass), height 460ms var(--ease-glass), width 460ms var(--ease-glass),
+    left 460ms var(--ease-glass), opacity 0.2s ease;
+}
+.is-open .lens {
+  left: var(--pad, 8px);
+  width: calc(var(--w) - 2px - var(--pad, 8px) * 2);
 }
 .lens.is-on {
   opacity: 1;
@@ -376,7 +393,7 @@ kbd {
   height: var(--row);
   padding: 0 14px;
   border: 0;
-  border-radius: 24px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink-2);
   font: inherit;
@@ -391,8 +408,33 @@ kbd {
   font-weight: 700;
 }
 .item.is-on {
-  background: var(--lens);
   color: var(--lens-ink);
+}
+/* 滑過、打開中的通知／帳號：跟鏡片同一個形狀（收起是圓、展開是膠囊），從中間微微長出來 */
+.item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(24px - var(--row) / 2);
+  z-index: -1;
+  width: var(--row);
+  border-radius: 999px;
+  background: var(--hover-glass);
+  box-shadow: var(--hover-glass-edge);
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 0.16s ease, transform 0.36s var(--ease-glass);
+}
+.is-open .item::before {
+  left: 0;
+  width: 100%;
+}
+.item.is-on::before {
+  background: var(--lens);
+  box-shadow: var(--lens-edge);
+  opacity: 1;
+  transform: none;
 }
 .item:active,
 .search:active,
@@ -401,11 +443,11 @@ kbd {
 }
 @media (hover: hover) and (pointer: fine) {
   .item:not([aria-current='page']):not(.is-on):hover {
-    background: rgb(255 255 255 / 0.55);
     color: var(--ink);
   }
-  :root[data-theme='dark'] .item:not([aria-current='page']):not(.is-on):hover {
-    background: rgb(255 255 255 / 0.08);
+  .item:not([aria-current='page']):not(.is-on):hover::before {
+    opacity: 1;
+    transform: none;
   }
   .search:hover {
     color: var(--ink);
@@ -487,6 +529,7 @@ kbd {
   .card,
   .top,
   .lens,
+  .item::before,
   .lbl {
     transition: none;
   }

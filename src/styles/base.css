@@ -2120,3 +2120,110 @@ input.switch:focus-visible {
 .sheet > section + .gcard {
   margin-top: 16px;
 }
+
+/* ---------- Liquid Glass（2026-12-18 上線前最後一輪） ----------
+ * 浮起來的東西（側邊欄、面板、分段切換、電腦版首頁的卡片）都是同一片「液態玻璃」：
+ *   - 背景模糊再強一點、顏色更飽和（後面的東西透上來）
+ *   - 邊緣一圈「打光」：左上最亮、中間淡掉、右下再亮一點，像厚玻璃的折射邊
+ *   - 有滑鼠的電腦：滑鼠底下那一塊玻璃微微亮起來（src/utils/glassLight.js 只改那片玻璃自己的 --gx/--gy）
+ * 「現在／今天」那種要跳出來的一塊用 --solid-*：白底時是墨色，黑底時是帶紫的深色玻璃（不要一塊刺眼的白） */
+:root {
+  --glass-blur: blur(22px) saturate(190%);
+  --glass-rim: linear-gradient(160deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.25) 30%, rgb(255 255 255 / 0) 55%, rgb(255 255 255 / 0.6));
+  --glass-glow: rgb(255 255 255 / 0.5);
+  --glass-press: scale(0.97);
+  --solid-bg: var(--ink);
+  --solid-ink: var(--bg);
+  --solid-sub: color-mix(in srgb, var(--bg) 70%, transparent);
+  --solid-shadow: 0 10px 30px rgb(0 0 0 / 0.16);
+  --hover-glass: rgb(255 255 255 / 0.72);
+  --hover-glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 1px rgb(30 20 60 / 0.06), 0 6px 18px rgb(40 30 80 / 0.1);
+}
+:root[data-theme='dark'] {
+  --glass-rim: linear-gradient(160deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.08) 30%, rgb(255 255 255 / 0) 55%, rgb(255 255 255 / 0.2));
+  --glass-glow: rgb(255 255 255 / 0.1);
+  --solid-bg: color-mix(in srgb, var(--brand) 32%, #1c1b22);
+  --solid-ink: #ffffff;
+  --solid-sub: rgb(255 255 255 / 0.7);
+  --solid-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 10px 30px rgb(0 0 0 / 0.35);
+  --hover-glass: rgb(255 255 255 / 0.08);
+  --hover-glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.glass,
+:root:not(.m-app) .lg {
+  isolation: isolate;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:root:not(.m-app) .lg {
+  position: relative;
+}
+/* 光澤和滑鼠的亮光放在內容底下（z-index -1，在自己的底色上面），字不會被洗白 */
+.glass::before,
+:root:not(.m-app) .lg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(220px circle at var(--gx, -400px) var(--gy, -400px), var(--glass-glow), transparent 70%), var(--glass-sheen);
+}
+/* 邊緣打光：只畫 1px 的一圈（mask 把中間挖掉） */
+.glass::after,
+:root:not(.m-app) .lg::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: var(--glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* 條列滑過（電腦版）：不再整列塗黑反白，改成浮起一片玻璃鏡片，從中間微微放大出現（跟選取鏡片同一條回彈曲線） */
+@media (hover: hover) and (pointer: fine) {
+  :root:not(.m-app) .entry {
+    --fill: var(--hover-glass);
+    --on-fill: var(--ink);
+  }
+  :root:not(.m-app) a.entry::before {
+    inset: 2px -16px;
+    border-radius: 18px;
+    box-shadow: var(--hover-glass-edge);
+    opacity: 0;
+    transform: scale(0.97);
+    transform-origin: center;
+    transition: opacity 0.18s ease, transform 0.36s var(--ease-glass);
+  }
+  :root:not(.m-app) a.entry:hover::before {
+    opacity: 1;
+    transform: none;
+  }
+  :root:not(.m-app) a.entry:hover > * {
+    transform: translateX(8px);
+  }
+  :root:not(.m-app) a.entry:hover .entry-aside {
+    transform: translateX(-4px);
+  }
+  :root:not(.m-app) a.entry:hover .tag {
+    background: var(--surface-2);
+    box-shadow: none;
+  }
+  :root:not(.m-app) a.entry:hover .dot {
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.m-app) a.entry::before,
+  :root:not(.m-app) a.entry > * {
+    transition: opacity 0.18s ease;
+  }
+  :root:not(.m-app) a.entry:hover > *,
+  :root:not(.m-app) a.entry:hover .entry-aside {
+    transform: none;
+  }
+}

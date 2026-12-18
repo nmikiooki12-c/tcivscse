@@ -5,6 +5,7 @@ import { useSettings, useSiteContent, isDemo } from '@/stores/content'
 import { safeUrl } from '@/utils/safeUrl'
 import { departmentHistory } from '@/constants/about'
 import { currentVersion } from '@/utils/changelog'
+import { SOURCE_URL } from '@/constants/source'
 
 const { settings } = useSettings()
 const { content } = useSiteContent()
@@ -56,6 +57,7 @@ const site = [
       <div class="bottom">
         <span>© {{ year }} 台中高工資訊科科學會<template v-if="isDemo">・目前顯示示範資料（尚未設定 Firebase）</template></span>
         <RouterLink to="/changelog" class="foot-ver num">{{ currentVersion }}</RouterLink>
+        <a :href="SOURCE_URL" target="_blank" rel="noopener">原始碼 ↗</a>
         <a href="#" @click.prevent="toTop">回到頂端 ↑</a>
       </div>
     </div>
