@@ -56,6 +56,21 @@ onBeforeUnmount(() => window.removeEventListener('cse-install-help', onHelp))
   color: var(--ink);
   font-size: 0.875rem;
 }
+/* 手機：一條細的，只留標題和按鈕 */
+.install-bar:not(.is-desk) {
+  padding: 4px 4px 4px 12px;
+  font-size: 0.8125rem;
+}
+.install-bar:not(.is-desk) .row {
+  min-height: 34px;
+}
+.install-bar:not(.is-desk) .sub {
+  display: none;
+}
+.install-bar:not(.is-desk) .go {
+  min-height: 34px;
+  padding: 0 14px;
+}
 .install-bar.is-desk {
   left: auto;
   right: 24px;

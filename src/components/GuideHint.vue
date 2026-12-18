@@ -1,9 +1,10 @@
 <script setup>
-// 小提示（2026-12-18）：新手教學以外，在用得到的時候提醒一句，例如沒登入時說「第一次用學校帳號登入就會建立帳號」。
+// 小提示（2026-12-18）：新手教學以外，在用得到的時候提醒一句，例如行事曆可以訂閱到手機。
 // 規則：
 //   - 一次最多一則，進到那一頁 2.5 秒後才浮出來，不搶第一眼
 //   - 每一則在這台裝置只出現一次（localStorage cse-hints）；按 ×、按動作、換頁都算看過
 //   - 歡迎畫面、新手教學開著時、後台和登入頁不出現
+//   - 手機不能太煩：底部有安裝提示時不出現、一次開啟最多一則、6 秒後自己收起、最多兩行
 // 位置：電腦在右下角安裝提示上面；手機在底部控制列（和安裝提示）上面。
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -37,8 +38,6 @@ function markSeen(id) {
 
 // 每一則：在哪一頁（path，'*' = 每一頁）、給誰（guest／member）、要不要另外的條件、動作
 const HINTS = [
-  { id: 'join-home', path: '/', who: 'guest', text: '第一次用學校帳號登入就會建立帳號，首頁會直接顯示你們班今天的課。', act: '登入', to: '/login' },
-  { id: 'join-news', path: '/news', who: 'guest', text: '有些公告只給校內同學看，用學校帳號登入才看得到。', act: '登入', to: '/login' },
   { id: 'oj-same', path: '/sig', who: 'any', text: '解題系統跟科網用同一個學校帳號登入，不用另外註冊。', act: '打開解題系統', href: OJ_URL },
   { id: 'cal-sub', path: '/calendar', who: 'any', text: '行事曆可以訂閱到手機或 Google 日曆，考試和放假會自己出現。', act: '訂閱', click: '.sub-btn' },
   {
@@ -55,7 +54,18 @@ const HINTS = [
 ]
 
 const blocked = computed(() => welcomeOpen.value || tourOpen.value || !state.ready || /^\/(admin|login)/.test(route.path))
+const SESSION = 'cse-hint-shown'
+const mobileQuiet = () => {
+  if (!isMobileApp.value) return false
+  if (document.documentElement.classList.contains('has-install-bar')) return true
+  try {
+    return sessionStorage.getItem(SESSION) === '1'
+  } catch {
+    return false
+  }
+}
 const pick = () => {
+  if (mobileQuiet()) return null
   const p = route.path
   return HINTS.find(
     (h) =>
@@ -69,20 +79,32 @@ const pick = () => {
 
 const hint = ref(null)
 let timer = 0
+let auto = 0
 function schedule() {
   clearTimeout(timer)
+  clearTimeout(auto)
   if (hint.value) markSeen(hint.value.id)
   hint.value = null
   if (blocked.value) return
   timer = setTimeout(() => {
     if (blocked.value) return
     hint.value = pick() || null
-  }, 2500)
+    if (hint.value && isMobileApp.value) {
+      try {
+        sessionStorage.setItem(SESSION, '1')
+      } catch {}
+      auto = setTimeout(close, 6000)
+    }
+  }, isMobileApp.value ? 4000 : 2500)
 }
 watch(() => [route.path, blocked.value, isSignedIn.value], schedule, { immediate: true })
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  clearTimeout(auto)
+})
 
 function close() {
+  clearTimeout(auto)
   if (hint.value) markSeen(hint.value.id)
   hint.value = null
 }
@@ -125,13 +147,53 @@ function act() {
   color: var(--ink);
   font-size: 0.875rem;
 }
+/* 手機：窄一點、字小一點、最多兩行，不擋畫面 */
+.guide-hint:not(.is-desk) {
+  left: 16px;
+  right: 16px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px 6px 12px;
+  border-radius: 18px;
+  font-size: 0.8125rem;
+}
+.guide-hint:not(.is-desk) .ico {
+  margin-top: 0;
+}
+.guide-hint:not(.is-desk) .text {
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .guide-hint.is-desk {
   left: auto;
   right: 24px;
   bottom: 24px;
   width: 360px;
 }
-:root.has-install-bar .guide-hint.is-desk {
+:root.has-install-bar /* 手機：窄一點、字小一點、最多兩行，不擋畫面 */
+.guide-hint:not(.is-desk) {
+  left: 16px;
+  right: 16px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px 6px 12px;
+  border-radius: 18px;
+  font-size: 0.8125rem;
+}
+.guide-hint:not(.is-desk) .ico {
+  margin-top: 0;
+}
+.guide-hint:not(.is-desk) .text {
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.guide-hint.is-desk {
   bottom: 88px;
 }
 .ico {

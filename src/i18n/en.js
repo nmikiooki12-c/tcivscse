@@ -163,8 +163,6 @@ export const EN = {
   '選單列「檔案」→「加入 Dock」，之後從 Dock 一點就開。': 'In the menu bar choose File → “Add to Dock”, then open it from the Dock.',
   '加到主畫面・像 App 一樣一點就開': 'Add to Home Screen · open it like an app',
   '安裝科網・像 App 一樣從桌面打開': 'Install the site · open it from your desktop',
-  '第一次用學校帳號登入就會建立帳號，首頁會直接顯示你們班今天的課。': 'Signing in with your school account the first time creates your account, and the home page will show your class schedule.',
-  '有些公告只給校內同學看，用學校帳號登入才看得到。': 'Some announcements are for students only. Sign in with your school account to see them.',
   '解題系統跟科網用同一個學校帳號登入，不用另外註冊。': 'The judge uses the same school account. No separate sign-up needed.',
   '行事曆可以訂閱到手機或 Google 日曆，考試和放假會自己出現。': 'Subscribe to this calendar on your phone or Google Calendar so exams and days off show up there.',
   '訂閱': 'Subscribe',
