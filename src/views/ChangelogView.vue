@@ -19,6 +19,7 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
         目前版本 <strong class="num">{{ currentVersion }}</strong>，到現在一共更新了 <strong class="num">{{ updates }}</strong> 次。每一版改了什麼、哪天發布，都記在這裡。
       </p>
       <p class="scheme">版本號是「主版本.次版本.修正」：大改版加主版本，加新功能或改畫面加次版本，只修小問題加修正。</p>
+      <p class="credit">本科網由台中高工資訊科科學會開發、架設、管理與維護，程式開發與協作由 Claude 負責。解題系統（OJ）與本科網的架設者、管理者不同，由另一組製作、架設在不同的機器上。</p>
     </PageHero>
     <div class="sheet">
       <section v-for="(r, i) in shown" :id="r.version" :key="r.version" class="glass gcard rel" :aria-label="r.version">
@@ -52,6 +53,15 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
 .scheme {
   margin: 8px 0 0;
   font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.credit {
+  max-width: 60ch;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  line-height: 1.7;
   color: var(--ink-3);
 }
 .rel {
