@@ -1,4 +1,4 @@
-// 問題回報（內部測試期間，網站上方的「回報問題」）。存在 Firestore 的 reports，
+// 問題回報（/security 最下面的「功能回報」；內部測試期間是網站上方的「回報問題」）。存在 Firestore 的 reports，
 // 規則：校內帳號才能送、只能用自己的名字；科幹以上看得到、能標成已處理；admin 能刪（firestore.rules）。
 import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { db } from '@/firebase'

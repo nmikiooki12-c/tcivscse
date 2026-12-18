@@ -451,11 +451,20 @@ onMounted(() => {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
+/* 標頭：三顆燈、緊接著視窗標題，都靠左上；放大鈕在最右邊 */
 .bar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
   align-items: center;
+  gap: 14px;
   padding: 10px 6px 10px 8px;
+}
+.bar-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
 }
 .lights {
   display: flex;
@@ -512,10 +521,8 @@ onMounted(() => {
   flex: 1;
   height: auto;
 }
-/* 字從下面長上來：內容少的時候貼著提示字元，不會上面空一大塊、字卻在最上面 */
-.screen > :first-child {
-  margin-top: auto;
-}
+/* 像真的終端機：開頭的說明和提示字元從左上角開始，輸出往下長，滿了再自動捲到最新一行
+ * （2026-12-17 前是貼著底部長上來，上面空一大塊，標頭看起來掉在左下角） */
 .line {
   margin: 0;
   white-space: pre-wrap;

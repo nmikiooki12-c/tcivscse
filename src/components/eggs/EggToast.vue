@@ -60,7 +60,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Transition name="egg-unlock" @after-leave="onLeave">
-    <div v-if="current" :key="current.key" class="egg-unlock" aria-live="polite" @click="close">
+    <div v-if="current" :key="current.key" class="egg-unlock" aria-live="polite" data-clickable @click="close">
       <div ref="card" class="card" :class="{ flipped }">
         <!-- 背面 -->
         <div class="face back" aria-hidden="true">

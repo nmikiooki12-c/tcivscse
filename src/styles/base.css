@@ -217,10 +217,29 @@ body {
   min-height: 100%;
 }
 
-/* 有自訂游標時（只有滑鼠電腦、非減少動態）藏掉系統游標，換成紫色點＋外圈 */
+/* 有自訂游標時（只有滑鼠電腦、非減少動態）藏掉系統游標，換成紫色點＋外圈。
+ * 要 !important：元件裡的 cursor: pointer（例如側邊欄）選擇器比較具體，不加的話系統的手指會疊在自訂游標上。
+ * 「可以點」改由自訂游標的外圈放大表示（CursorFollower 的 CLICKABLE）。
+ * 打字的地方例外：自訂游標在輸入框上會收起來，這裡要換回系統的文字游標，不然滑鼠會整個不見。
+ * 這串選擇器跟 CursorFollower.vue 的 TEXT 要一致 */
 html.has-cursor,
 html.has-cursor * {
-  cursor: none;
+  cursor: none !important;
+}
+html.has-cursor
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='reset'], [type='file'], [type='color'], [type='image'], :disabled),
+    textarea:not(:disabled),
+    [contenteditable='true'],
+    [contenteditable='']
+  ) {
+  cursor: text !important;
+}
+/* 需要系統游標的互動區（例如消消樂左右移動用的十字）：加 data-native-cursor，游標樣式寫在 --native-cursor。
+ * 在範圍裡自訂游標收起來、用系統游標；移出範圍就換回自訂游標（CursorFollower 的 NATIVE） */
+html.has-cursor [data-native-cursor],
+html.has-cursor [data-native-cursor] * {
+  cursor: var(--native-cursor, auto) !important;
 }
 
 /* 像 App 一樣：捲到頂／底不會整頁回彈、不會連帶捲到後面的畫面 */

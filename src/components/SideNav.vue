@@ -206,6 +206,15 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
     align-items: flex-start;
     gap: var(--gap);
     view-transition-name: side-nav;
+    /* 浮在畫面上：只有三片玻璃本身接得到滑鼠，片與片之間的空白不擋住後面的內容 */
+    pointer-events: none;
+  }
+  :root:not(.m-app) .rail > * {
+    pointer-events: auto;
+  }
+  /* 中間撐開的空白也讓滑鼠穿過去 */
+  :root:not(.m-app) .rail > .grow {
+    pointer-events: none;
   }
   :root:not(.m-app) .rail.is-open {
     --w: 232px;

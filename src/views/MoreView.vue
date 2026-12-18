@@ -274,7 +274,8 @@ const freshmanSteps = computed(() =>
 @media (min-width: 900px) {
   .pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    /* 並排的兩張卡片一樣高，上下緣對齊（證照／新生專區、科史／畢業以後） */
+    align-items: stretch;
   }
 }
 @media (max-width: 559.98px) {
