@@ -78,14 +78,14 @@ async function decline() {
   >
     <template v-if="step === 'confirm'">
       <p class="sheet-hint">科網會用這個帳號建立你的帳號。資料對了再按下一步，不對就換一個帳號登入。</p>
-      <div class="who">
+      <div class="who glass-inset">
         <UserAvatar :photo="''" :google-photo="user?.googlePhoto" :name="user?.displayName" :size="56" />
         <div class="who-text">
           <p class="who-name">{{ user?.displayName }}</p>
           <p class="who-mail">{{ user?.email }}</p>
         </div>
       </div>
-      <dl class="facts">
+      <dl class="facts glass-inset">
         <div>
           <dt>身分</dt>
           <dd>{{ who.label }}</dd>
@@ -100,10 +100,10 @@ async function decline() {
 
     <template v-else>
       <p class="sheet-hint">{{ update ? '科網正式上線，使用條款有更新。請讀完下面的新版條款，同意後就可以繼續用。' : '請讀完下面的使用條款，同意後才會建立帳號。' }}</p>
-      <ol class="terms">
+      <ol class="terms glass-inset">
         <li v-for="(t, i) in TERMS" :key="i">{{ t }}</li>
       </ol>
-      <label class="agree">
+      <label class="agree glass-inset">
         <input v-model="agreed" type="checkbox" />
         <span>我已閱讀並同意以上使用條款</span>
       </label>
@@ -175,14 +175,17 @@ async function decline() {
 .m-app .who {
   padding: 16px;
   border-radius: 22px 22px 0 0;
-  background: var(--surface);
+  border-bottom: 0 !important;
+  background: var(--glass-bg);
 }
 .m-app .facts {
   margin-top: -18px;
   padding: 0 16px 4px;
   border-top: 0;
   border-radius: 0 0 22px 22px;
-  background: var(--surface);
+  border-top: 0 !important;
+  box-shadow: none !important;
+  background: var(--glass-bg);
 }
 .m-app .facts > div:first-child {
   border-top: 1px solid var(--line);
@@ -238,7 +241,7 @@ async function decline() {
   padding: 4px 16px;
   border-top: 0;
   border-radius: 22px;
-  background: var(--surface);
+  background: var(--glass-bg);
 }
 .m-app .terms li:last-child {
   border-bottom: 0;
@@ -247,7 +250,7 @@ async function decline() {
   min-height: 56px;
   padding: 0 16px;
   border-radius: 18px;
-  background: var(--surface);
+  background: var(--glass-bg);
 }
 .linkish {
   padding: 6px 0;

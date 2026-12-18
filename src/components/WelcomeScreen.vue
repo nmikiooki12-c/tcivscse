@@ -2,10 +2,13 @@
 // 正式開放（v1.0.0）後，每台裝置第一次打開科網看到的歡迎畫面，像新手機第一次開機的「你好」。
 // 只有一個畫面：中間「你好」「Hello」一直輪流換；第一輪（你好 → Hello）播完，下面浮出「開始使用」。
 // 點畫面任何地方可以讓按鈕直接出來。看過記在這台裝置（localStorage cse-welcome）。
+// 什麼時候播：開放後前兩天（到 12-23 08:00，beta.js welcomeForAll）每台裝置第一次打開都播；
+// 之後只有新帳號同意條款、建立帳號那一刻播（auth state.justCreated），不管這台裝置看過沒。
 // 開放時間（BETA.OPEN_AT）前不出現；預覽網址加 ?welcome=1 直接看。
 // 關掉之後才輪到新手教學（TourGuide 會等 welcomeOpen 變 false，第一頁選語言和外觀）。
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { isOpen } from '@/constants/beta'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { isOpen, welcomeForAll } from '@/constants/beta'
+import { useAuth } from '@/stores/auth'
 import { canForce } from '@/utils/mobileApp'
 import { reducedMotion } from '@/utils/motion'
 import { splashDone } from '@/utils/splash'
@@ -52,16 +55,31 @@ function finish() {
   }, reducedMotion() ? 0 : 520)
 }
 
-onMounted(async () => {
-  const force = canForce() && new URLSearchParams(location.search).get('welcome') === '1'
-  if (!force && (seen() || !isOpen())) return
+async function play() {
+  if (open.value) return
+  word.value = 0
+  ready.value = false
+  leaving.value = false
   welcomeOpen.value = true
   open.value = true
   await splashDone()
   if (reducedMotion()) return showButton()
   loop = setInterval(() => (word.value = (word.value + 1) % WORDS.length), 2200)
   reveal = setTimeout(showButton, 3400)
+}
+
+onMounted(() => {
+  const force = canForce() && new URLSearchParams(location.search).get('welcome') === '1'
+  if (force || (welcomeForAll() && !seen())) play()
 })
+// 前兩天以後：建立新帳號（同意條款）的那一刻播
+const { state } = useAuth()
+watch(
+  () => state.justCreated,
+  (t) => {
+    if (t && isOpen() && !welcomeForAll()) play()
+  }
+)
 onBeforeUnmount(() => {
   clearInterval(loop)
   clearTimeout(reveal)

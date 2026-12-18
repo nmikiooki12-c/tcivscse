@@ -1,7 +1,7 @@
 <script setup>
 // 登入、登出的過場（狀態在 src/stores/authFx.js）。
 // 登出：先問「要登出嗎？」，確認後整個畫面淡成「已登出」，換好內容再淡回來。
-// 登入：自己按登入成功後，淡入頭像和「歡迎回來，名字」，一下子就退掉；點一下也能直接關。
+// 登入：自己按登入成功後（已經有帳號的人），淡入頭像和「歡迎回來，名字」，一下子就退掉；點一下也能直接關。
 import { onMounted, watch } from 'vue'
 import { canForce } from '@/utils/mobileApp'
 import AppSheet from '@/components/AppSheet.vue'
@@ -18,7 +18,8 @@ watch(
   ([at, uid]) => {
     if (!at || !uid) return
     state.justSignedIn = 0
-    if (Date.now() - at < 15000) playWelcome()
+    // 新帳號（還要同意條款）不說「歡迎回來」：接著是建立帳號的兩步，之後有「你好」歡迎畫面
+    if (Date.now() - at < 15000 && !state.needsTerms) playWelcome()
   }
 )
 // 被擋下登出了：歡迎畫面馬上收掉，讓說明頁出來
