@@ -1,4 +1,5 @@
 <script setup>
+import { DEPT_SITE } from '@/constants/dept'
 import { computed } from 'vue'
 import LogoMark from '@/components/LogoMark.vue'
 import { useSettings, useSiteContent, isDemo } from '@/stores/content'
@@ -39,7 +40,9 @@ const site = [
         <div class="about">
           <RouterLink to="/" class="foot-logo" aria-label="回首頁"><LogoMark :size="64" /></RouterLink>
           <p class="foot-name">台中高工資訊科科學會</p>
-          <p class="muted-dark">科學會自己做、自己維護的科網。<br />內容有錯或有建議，歡迎到 IG 跟我們說。</p>
+          <!-- 定位聲明：學生自治的網站，不是資訊科或學校的官方網站 -->
+          <p class="muted-dark">科網是台中高工資訊科學生會的網站，屬於學生自治，由學生自行製作與維護，不是資訊科或學校的官方網站。<br />內容有錯或有建議，歡迎到 IG 跟我們說。</p>
+          <p class="foot-official"><a :href="DEPT_SITE" target="_blank" rel="noopener">正式公告以資訊科官網為準 ↗</a></p>
           <p class="muted-dark foot-contact num">資訊科辦公室　{{ departmentHistory.contact.phone }}<br />{{ departmentHistory.contact.address }}</p>
         </div>
 
@@ -65,6 +68,14 @@ const site = [
 </template>
 
 <style scoped>
+.foot-official {
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+.foot-official a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .foot-contact {
   margin-top: 10px;
   font-size: 0.8125rem;

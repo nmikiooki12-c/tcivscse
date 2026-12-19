@@ -1,4 +1,5 @@
 <script setup>
+import { DEPT_SITE } from '@/constants/dept'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import LinkGroups from '@/components/LinkGroups.vue'
@@ -95,6 +96,7 @@ const freshmanSteps = computed(() =>
           </span>
         </li>
       </ul>
+      <p class="source">資料來源：<a :href="DEPT_SITE" target="_blank" rel="noopener">資訊科官網</a></p>
     </section>
 
     <section id="courses" v-reveal class="glass gcard">
@@ -107,6 +109,7 @@ const freshmanSteps = computed(() =>
           </span>
         </li>
       </ol>
+      <p class="source">資料來源：<a :href="DEPT_SITE" target="_blank" rel="noopener">資訊科官網</a></p>
     </section>
 
     <div class="pair">
