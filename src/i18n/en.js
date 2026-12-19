@@ -101,6 +101,9 @@ export const EN = {
   // 頁尾
   台中高工資訊科科學會: 'TCIVS CSE Student Council',
   '科學會自己做、自己維護的科網。': 'Built and run by the student council.',
+  '科網是台中高工資訊科學生會的網站，屬於學生自治，由學生自行製作與維護，不是資訊科或學校的官方網站。':
+    'This is the TCIVS CSE student council website, built and run by students as part of student self-government. It is not an official department or school website.',
+  '正式公告以資訊科官網為準 ↗': 'Official notices: department website ↗',
   '內容有錯或有建議，歡迎到 IG 跟我們說。': 'Found a mistake or have an idea? Tell us on Instagram.',
   網站: 'Site',
   '科學會 Instagram ↗': 'Council Instagram ↗',
