@@ -659,7 +659,7 @@ const listGroups = computed(() => {
   transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out), background-color 180ms;
 }
 .wday.is-today::before {
-  background: rgb(124 58 237 / 0.07);
+  background: rgb(var(--brand-rgb) / 0.07);
   opacity: 1;
   transform: none;
 }
@@ -825,7 +825,7 @@ const listGroups = computed(() => {
   gap: 2px;
 }
 .next-off .tree {
-  fill: var(--xmas-green);
+  fill: var(--xmas-pine);
 }
 .next-off .trunk {
   fill: var(--xmas-trunk);
@@ -834,7 +834,7 @@ const listGroups = computed(() => {
   fill: var(--xmas-gold);
 }
 .next-off .xmas-n {
-  color: var(--xmas-red-ink);
+  color: var(--brand);
 }
 .m-app .next-off {
   display: none;

@@ -6,6 +6,8 @@
 // 之後只有新帳號同意條款、建立帳號那一刻播（auth state.justCreated），不管這台裝置看過沒。
 // 開放時間（BETA.OPEN_AT）前不出現；預覽網址加 ?welcome=1 直接看。
 // 關掉之後才輪到新手教學（TourGuide 會等 welcomeOpen 變 false，第一頁選語言和外觀）。
+// 聖誕節當天（12/25，src/constants/xmas.js）：每台裝置第一次打開播聖誕版，「聖誕快樂」「Merry Christmas」，
+// 松綠到燭光金的字，按鈕「進入科網」，看過記在 cse-welcome-xmas（跟平常的歡迎畫面分開記）。預覽網址 ?xmas=25&welcome=1 看。
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isOpen, welcomeForAll } from '@/constants/beta'
 import { useAuth } from '@/stores/auth'
@@ -13,13 +15,22 @@ import { canForce } from '@/utils/mobileApp'
 import { reducedMotion } from '@/utils/motion'
 import { splashDone } from '@/utils/splash'
 import { welcomeOpen } from '@/composables/useWelcome'
+import { xmasOn, xmasDaysLeft } from '@/constants/xmas'
 
 const KEY = 'cse-welcome'
 const VERSION = '1'
-const WORDS = [
+const HELLO = [
   { text: '你好', lang: 'zh-Hant' },
   { text: 'Hello', lang: 'en' }
 ]
+const MERRY = [
+  { text: '聖誕快樂', lang: 'zh-Hant' },
+  { text: 'Merry Christmas', lang: 'en' }
+]
+const XMAS_KEY = 'cse-welcome-xmas'
+const isXmasDay = () => xmasOn.value && xmasDaysLeft.value === 0
+const xmas = ref(false)
+let WORDS = HELLO
 const open = ref(false)
 const word = ref(0)
 const ready = ref(false) // 「開始使用」出來了沒
@@ -45,7 +56,8 @@ function showButton() {
 }
 function finish() {
   try {
-    localStorage.setItem(KEY, VERSION)
+    if (xmas.value) localStorage.setItem(XMAS_KEY, '2026')
+    else localStorage.setItem(KEY, VERSION)
   } catch {}
   clearInterval(loop)
   leaving.value = true
@@ -55,8 +67,10 @@ function finish() {
   }, reducedMotion() ? 0 : 520)
 }
 
-async function play() {
+async function play(asXmas = false) {
   if (open.value) return
+  xmas.value = asXmas
+  WORDS = asXmas ? MERRY : HELLO
   word.value = 0
   ready.value = false
   leaving.value = false
@@ -70,7 +84,12 @@ async function play() {
 
 onMounted(() => {
   const force = canForce() && new URLSearchParams(location.search).get('welcome') === '1'
-  if (force || (welcomeForAll() && !seen())) play()
+  let xmasSeen = true
+  try {
+    xmasSeen = localStorage.getItem(XMAS_KEY) === '2026'
+  } catch {}
+  if (isXmasDay() && (force || !xmasSeen)) play(true)
+  else if (force || (welcomeForAll() && !seen())) play()
 })
 // 前兩天以後：建立新帳號（同意條款）的那一刻播
 const { state } = useAuth()
@@ -90,10 +109,10 @@ onBeforeUnmount(() => {
   <div
     v-if="open"
     class="welcome"
-    :class="{ 'is-leaving': leaving, 'is-arriving': arriving }"
+    :class="{ 'is-leaving': leaving, 'is-arriving': arriving, 'is-xmas': xmas }"
     role="dialog"
     aria-modal="true"
-    aria-label="歡迎來到科網"
+:aria-label="xmas ? '聖誕快樂' : '歡迎來到科網'"
     @click="showButton"
   >
     <div class="stage" data-no-i18n>
@@ -103,7 +122,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="foot">
       <Transition name="go">
-        <button v-if="ready" ref="btn" type="button" class="btn go" @click.stop="finish">開始使用</button>
+        <button v-if="ready" ref="btn" type="button" class="btn go" @click.stop="finish">{{ xmas ? '進入科網' : '開始使用' }}</button>
       </Transition>
     </div>
   </div>
@@ -152,6 +171,16 @@ onBeforeUnmount(() => {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+/* 聖誕節當天：松綠到燭光金；英文比較長，字小一點 */
+.is-xmas .hello {
+  background-image: linear-gradient(100deg, var(--xmas-pine) 10%, var(--xmas-gold) 55%, var(--xmas-pine) 90%);
+}
+:root[data-theme='dark'] .is-xmas .hello {
+  background-image: linear-gradient(100deg, #9ccdb5 10%, var(--xmas-gold) 55%, #9ccdb5 90%);
+}
+.is-xmas .hello--en {
+  font-size: clamp(3rem, 11vw, 6.5rem);
 }
 .hello--en {
   font-weight: 700;

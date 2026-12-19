@@ -180,7 +180,7 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar' }
   padding: 0 16px;
   border-radius: 22px;
   background: rgb(255 255 255 / 0.85);
-  box-shadow: inset 0 0 0 1.5px rgb(124 58 237 / 0.35);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--brand-rgb) / 0.35);
   color: var(--ink-2);
 }
 :root[data-theme='dark'] .sp-field {
@@ -227,7 +227,7 @@ kbd {
   transition: background-color 0.16s ease;
 }
 .sp-item[aria-selected='true'] {
-  background: rgb(124 58 237 / 0.1);
+  background: rgb(var(--brand-rgb) / 0.1);
 }
 .sp-ico {
   display: grid;

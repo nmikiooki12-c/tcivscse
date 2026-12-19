@@ -5,7 +5,6 @@
 import { formatFullDate } from '@/utils/date'
 import { xmasOn } from '@/constants/xmas'
 import XmasPill from '@/components/xmas/XmasPill.vue'
-import XmasLights from '@/components/xmas/XmasLights.vue'
 
 // 2026-12-17 新版 UI：每頁最上面一條等寬小字，左邊今天、右邊學年度（跟首頁同一條；手機版不顯示）
 const now = new Date()
@@ -23,8 +22,6 @@ defineProps({
   <header class="hero">
     <div class="hero-inner">
       <p class="page-meta num" aria-hidden="true"><span>{{ formatFullDate(now) }}</span><XmasPill v-if="xmasOn" /><span>{{ term }}</span></p>
-      <!-- 聖誕版（12/23–12/25）：日期列下面一條燈串 -->
-      <XmasLights v-if="xmasOn" class="hero-lights" />
       <div v-if="eyebrow || $slots.top || $slots.action" class="hero-top">
         <slot name="top"><p v-if="eyebrow" class="hero-eyebrow">{{ eyebrow }}</p></slot>
         <slot name="action" />

@@ -1,8 +1,10 @@
-// 聖誕版（2026-12-23 00:00 到 12-25 23:59，台灣時間）：雪花、燈串、聖誕帽、冬青、雪蓋、拐杖糖條紋、聖誕倒數，
-// 還有 GIFTS.EXE 消方塊彩蛋（點 logo 上的聖誕帽打開）。設計稿是「資訊科網站 UI」的「聖誕版」頁。
+// 聖誕版（2026-12-23 00:00 到 12-25 23:59，台灣時間）：配色「雪夜松林」、雪（每天第一次打開「雪落定」）、
+// 首頁的聖誕卡片（程式碼聖誕樹）、聖誕帽、冬青、雪蓋，還有 GIFTS.EXE 消方塊彩蛋（點首頁聖誕卡片打開）；
+// 12/25 當天第一次打開播聖誕版的「你好」（WelcomeScreen.vue）。設計稿是「資訊科網站 UI」的「聖誕版」頁。
 // - 時間用校正過的 nowMs()（跟網站伺服器對過），裝置時間不準也會在同一刻換裝、同一刻收起來
 // - 開著網站跨過 12/23 00:00 或 12/26 00:00 也會自己換（每分鐘看一次）
-// - 開著的時候 <html> 加上 class="xmas"，全站的聖誕樣式在 src/styles/xmas.css，都寫在 html.xmas 底下
+// - 開著的時候 <html> 加上 class="xmas"，全站的聖誕樣式在 src/styles/xmas.css，都寫在 html.xmas 底下；
+//   那三天紫色整個換成松綠（覆寫 --brand 這些變數），每一頁都跟著換
 // - 預覽網址（tcivs-cse--…web.app）和本機加 ?xmas=1 先看效果（當作 12/23）；?xmas=24、?xmas=25 看那天；?xmas=0 關掉
 import { computed, ref } from 'vue'
 import { nowMs, syncClock } from './beta'
@@ -30,6 +32,8 @@ function previewDay() {
   }
 }
 const preview = previewDay()
+/** 是不是在預覽（?xmas=）：雪落定每次重新整理都播 */
+export const xmasPreview = !!preview
 
 /** 現在（預覽時是模擬的那天中午） */
 function xmasNow() {

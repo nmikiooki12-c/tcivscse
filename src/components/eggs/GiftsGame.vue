@@ -1,8 +1,9 @@
 <script setup>
 // GIFTS.EXE：聖誕版（12/23–12/25）的消方塊彩蛋，點 logo 上的聖誕帽打開（App.vue）。設計稿「資訊科網站 UI」的 GIFTS.EXE 畫板。
-// 玩法：8×8 格子，下面一次給三個禮物（方塊），選一個再點格子放下；排滿一行或一列就「包好送出」消掉。
+// 玩法：8×8 格子，下面一次給三個禮物（方塊），把禮物拖到格子上放下（也可以先點禮物再點格子）；排滿一行或一列就「包好送出」消掉。
 // 一次消好幾排或連續消，分數翻倍；三個都放不下就結束。每天的禮物順序都一樣（用台灣時間的日期當種子），大家比同一題。
 // 最高分記在這台裝置（localStorage egg-gifts-best，只記當天的）。Esc 關閉；鍵盤 1／2／3 選禮物。
+// 拖曳：手指／滑鼠按住禮物拖動，禮物浮在手指上方一點（不會被手指擋住），格子上預覽放下的位置，放開就放下。
 // 不算進彩蛋收集（只有聖誕節三天玩得到，算進去的話平常永遠集不滿）。
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { xmasDayKey } from '@/constants/xmas'
@@ -193,6 +194,56 @@ const trayView = computed(() =>
 
 const popStyle = computed(() => (pop.value ? { '--x': pop.value.i % 8, '--y': Math.floor(pop.value.i / 8) } : null))
 
+// ---------- 拖曳 ----------
+const drag = ref(null) // { k, x, y, cell, lift }
+let downAt = null
+function cellAt(x, y) {
+  const el = document.elementFromPoint(x, y)?.closest?.('[data-i]')
+  return el ? Number(el.dataset.i) : null
+}
+function onDown(e, k) {
+  if (over.value || !tray.value[k]) return
+  sel.value = k
+  const first = document.querySelector('.grid .cell')
+  downAt = { k, x: e.clientX, y: e.clientY, cell: first ? first.getBoundingClientRect().width : 40, lift: e.pointerType === 'mouse' ? 0 : 56 }
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onCancel)
+}
+function onMove(e) {
+  if (!downAt) return
+  if (!drag.value && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) return
+  e.preventDefault()
+  drag.value = { ...downAt, x: e.clientX, y: e.clientY - downAt.lift }
+  hov.value = cellAt(e.clientX, e.clientY - downAt.lift)
+}
+function stopDrag() {
+  window.removeEventListener('pointermove', onMove)
+  window.removeEventListener('pointerup', onUp)
+  window.removeEventListener('pointercancel', onCancel)
+  downAt = null
+  drag.value = null
+}
+function onUp() {
+  const d = drag.value
+  const target = d ? hov.value : null
+  stopDrag()
+  if (target != null) place(target)
+  if (d) hov.value = null
+}
+function onCancel() {
+  stopDrag()
+  hov.value = null
+}
+const dragView = computed(() => {
+  const d = drag.value
+  const t = d && tray.value[d.k]
+  if (!t) return null
+  const w = Math.max(...t.s.map((q) => q[0])) + 1
+  const h = Math.max(...t.s.map((q) => q[1])) + 1
+  return { cells: t.s, style: { ...giftVars(t.c), '--m': `${d.cell}px`, '--w': w, '--h': h, left: `${d.x}px`, top: `${d.y}px` } }
+})
+
 function onKey(e) {
   if (e.key === 'Escape') emit('close')
   else if (['1', '2', '3'].includes(e.key) && tray.value[Number(e.key) - 1]) sel.value = Number(e.key) - 1
@@ -206,6 +257,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.documentElement.style.overflow = prevOverflow
   window.removeEventListener('keydown', onKey)
+  stopDrag()
   timers.forEach(clearTimeout)
 })
 </script>
@@ -239,6 +291,7 @@ onBeforeUnmount(() => {
               class="cell"
               :class="c.cls"
               :style="c.style"
+              :data-i="i"
               :aria-label="`第 ${Math.floor(i / 8) + 1} 列第 ${(i % 8) + 1} 格`"
               @pointerenter="hov = i"
               @click="place(i)"
@@ -254,7 +307,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
-        <p class="tip">選下面的禮物，再點格子放下</p>
+        <p class="tip">把下面的禮物拖到格子上</p>
         <div class="tray glass" role="radiogroup" aria-label="這一輪的三個禮物">
           <template v-for="(t, k) in trayView" :key="k">
             <span v-if="!t" class="slot"></span>
@@ -263,10 +316,11 @@ onBeforeUnmount(() => {
               type="button"
               role="radio"
               class="slot piece"
-              :class="{ on: k === sel, dim: !t.fits }"
+              :class="{ on: k === sel, dim: !t.fits, lifted: drag && drag.k === k }"
               :aria-checked="k === sel ? 'true' : 'false'"
               aria-label="選這個禮物"
               @click="sel = k"
+              @pointerdown="onDown($event, k)"
             >
               <span class="mini" :style="{ ...t.style, '--w': t.w, '--h': t.h }">
                 <i v-for="(q, j) in t.cells" :key="j" class="gift" :style="{ '--x': q[0], '--y': q[1] }"></i>
@@ -276,10 +330,13 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
+      <div v-if="dragView" class="drag-ghost" :style="dragView.style" aria-hidden="true">
+        <i v-for="(q, j) in dragView.cells" :key="j" class="gift" :style="{ '--x': q[0], '--y': q[1] }"></i>
+      </div>
       <section class="how glass">
         <h2>怎麼玩</h2>
         <ul>
-          <li>下面選一個禮物，再點格子放下</li>
+          <li>把下面的禮物拖到格子上放下</li>
           <li>排滿一行或一列就包好送出</li>
           <li>一次送出好幾份，分數會翻倍</li>
           <li>三個禮物都放不下就結束</li>
@@ -336,7 +393,7 @@ onBeforeUnmount(() => {
   color: var(--ink);
 }
 .egg-tag .today {
-  color: var(--xmas-red-ink);
+  color: var(--brand);
 }
 .egg-close {
   display: inline-flex;
@@ -365,7 +422,7 @@ onBeforeUnmount(() => {
   color: var(--ink);
 }
 .red {
-  color: var(--xmas-red-ink) !important;
+  color: var(--xmas-red) !important;
 }
 
 .egg-body {
@@ -446,8 +503,8 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 0 0 2px var(--b);
 }
 .cell.ghost.bad {
-  background: var(--xmas-red-soft);
-  box-shadow: inset 0 0 0 2px var(--xmas-red-ink);
+  background: color-mix(in srgb, var(--xmas-red) 12%, transparent);
+  box-shadow: inset 0 0 0 2px var(--xmas-red);
 }
 .pop {
   position: absolute;
@@ -543,8 +600,32 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 0 0 2px var(--brand);
   transform: scale(1.06);
 }
+.piece {
+  touch-action: none;
+}
 .piece.dim {
   opacity: 0.3;
+}
+.piece.lifted .mini {
+  opacity: 0.25;
+}
+/* 拖著走的禮物：跟格子一樣大，中心對著手指（觸控時浮在手指上方） */
+.drag-ghost {
+  position: fixed;
+  z-index: 1200;
+  width: calc(var(--w) * var(--m) + (var(--w) - 1) * 4px);
+  height: calc(var(--h) * var(--m) + (var(--h) - 1) * 4px);
+  transform: translate(-50%, -50%) scale(1.04);
+  pointer-events: none;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.22));
+}
+.drag-ghost .gift {
+  position: absolute;
+  left: calc(var(--x) * (var(--m) + 4px));
+  top: calc(var(--y) * (var(--m) + 4px));
+  width: var(--m);
+  height: var(--m);
+  border-radius: calc(var(--m) * 0.22);
 }
 .mini {
   --m: min(22px, calc(76px / max(var(--w), var(--h))));

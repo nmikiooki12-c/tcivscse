@@ -1,5 +1,5 @@
 <script setup>
-// logo 上的聖誕帽。點了打開 GIFTS.EXE（聖誕版的消方塊彩蛋；網頁上不寫出來，終端機 eggs hint 也不提）。
+// logo 上的聖誕帽。點了也能打開 GIFTS.EXE（主要入口是首頁的聖誕卡片）。
 // 放在 logo 連結旁邊、用絕對定位疊上去（按鈕不能放在連結裡面）
 import { openGifts } from '@/constants/xmas'
 </script>
@@ -40,6 +40,25 @@ import { openGifts } from '@/constants/xmas'
 }
 .xmas-hat:active {
   transform: var(--hat-t, none) scale(0.9);
+}
+/* 雪落定的最後：帽子從上面掉到 logo 上，彈一下 */
+:global(.xmas-settle) .xmas-hat {
+  animation: xmas-hat 640ms cubic-bezier(0.34, 1.4, 0.5, 1) 3s both;
+}
+@keyframes xmas-hat {
+  0% {
+    opacity: 0;
+    transform: translate(6px, -26px) rotate(-28deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(0, 2px) var(--hat-t, rotate(0deg));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(.xmas-settle) .xmas-hat {
+    animation: none;
+  }
 }
 .xmas-hat:focus-visible {
   outline: 2px solid var(--brand);

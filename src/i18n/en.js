@@ -28,8 +28,13 @@ export const EN = {
   聖誕快樂: 'Merry Christmas',
   '★ 聖誕快樂': '★ Merry Christmas',
   怎麼玩: 'How to play',
-  '下面選一個禮物，再點格子放下': 'Pick a gift below, then tap a cell to place it',
-  '選下面的禮物，再點格子放下': 'Pick a gift below, then tap a cell',
+  把下面的禮物拖到格子上放下: 'Drag a gift from below onto the grid',
+  把下面的禮物拖到格子上: 'Drag a gift onto the grid',
+  來包禮物: 'Wrap gifts',
+  打開包禮物小遊戲: 'Open the gift-wrapping game',
+  '當天也是行憲紀念日，放假': "It's also Constitution Day, a holiday",
+  '今天行憲紀念日，放假': "Constitution Day today, a holiday",
+  進入科網: 'Enter',
   排滿一行或一列就包好送出: 'Fill a row or column to wrap and send it',
   '一次送出好幾份，分數會翻倍': 'Send several at once to multiply your score',
   三個禮物都放不下就結束: 'Game over when none of the three gifts fit',
@@ -953,7 +958,6 @@ export const EN = {
 
 // 有數字的句子
 export const PATTERNS = [
-  [/^★ 聖誕節還有 (\d+) 天$/, (_, n) => `★ Christmas in ${n} day${n === '1' ? '' : 's'}`],
   [/^・(\d+\/\d+) 今日題目$/, '・Puzzle of $1'],
   [/^12\/25（(.)）(.+)放假$/, (_, w, t) => `Dec 25 (${w}) ${EN[t] ?? t} holiday`],
   [/^(\d+) 則沒讀過$/, '$1 unread'],

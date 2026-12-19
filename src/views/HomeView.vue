@@ -34,10 +34,8 @@ import { OJ_URL } from '@/constants/platforms'
 import { classOfUser } from '@/utils/studentClass'
 import { teacherWeek } from '@/utils/teacherTimetable'
 import { isMobileApp, canForce } from '@/utils/mobileApp'
-import { xmasOn, xmasDaysLeft } from '@/constants/xmas'
-import XmasPill from '@/components/xmas/XmasPill.vue'
-import XmasLights from '@/components/xmas/XmasLights.vue'
-import XmasSnowCap from '@/components/xmas/XmasSnowCap.vue'
+import { xmasOn } from '@/constants/xmas'
+import XmasCard from '@/components/xmas/XmasCard.vue'
 import { useRouter } from 'vue-router'
 
 const { settings, status: settingsStatus } = useSettings()
@@ -339,17 +337,16 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     <header class="masthead">
       <div class="container">
         <div v-if="isMobileApp" class="m-greet">
-          <p class="m-greet-date num">{{ formatFullDate(now) }}<template v-if="xmasOn"> · <template v-if="xmasDaysLeft">聖誕還有 <b class="xmas-n">{{ xmasDaysLeft }}</b> 天</template><b v-else class="xmas-n">聖誕快樂</b></template></p>
+          <p class="m-greet-date num">{{ formatFullDate(now) }}</p>
           <p class="m-greet-hi">{{ greeting }}</p>
         </div>
         <div v-else class="dateline num">
           <span>{{ formatFullDate(now) }}</span>
-          <XmasPill v-if="xmasOn" />
           <span class="desktop-only">{{ schoolTerm }}</span>
           <span class="dateline-clock" aria-hidden="true">{{ clock }}</span>
         </div>
-        <!-- 聖誕版（12/23–12/25）：日期列下面一條燈串（手機版改掛在倒數卡片上） -->
-        <XmasLights v-if="xmasOn && !isMobileApp" class="xmas-dl-lights" />
+        <!-- 聖誕版（12/23–12/25）：最上面一張聖誕倒數卡片（玻璃、程式碼聖誕樹；點了玩 GIFTS.EXE），電腦手機同一個版型 -->
+        <XmasCard v-if="xmasOn" />
 
         <div class="top-grid">
           <!-- 倒數：每個人自己選（預設統測），第一個大字 -->
@@ -360,11 +357,6 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             :data-cursor="hero.date ? '看這天' : undefined"
             @click="onHeroClick"
           >
-            <!-- 聖誕版（12/23–12/25，手機版）：卡片頂端一層雪、一條燈串 -->
-            <template v-if="xmasOn && isMobileApp">
-              <XmasSnowCap />
-              <XmasLights class="cd-lights" :count="9" />
-            </template>
             <div class="cd-head">
               <h1 id="exam-label" class="exam-label">{{ heroLabel }}</h1>
               <button type="button" class="cd-edit" aria-label="調整倒數" title="調整倒數" data-cursor="調整倒數" @click.stop="pickerOpen = true">

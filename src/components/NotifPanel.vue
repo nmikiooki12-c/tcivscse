@@ -246,7 +246,7 @@ function go(n) {
 }
 /* 還沒讀的：淡紫底＋左邊一個紫色小圓點；讀了圓點縮掉、底色退掉 */
 .notif.is-unread {
-  background: rgb(124 58 237 / 0.07);
+  background: rgb(var(--brand-rgb) / 0.07);
 }
 .notif::before {
   content: '';
@@ -301,7 +301,7 @@ function go(n) {
 }
 @media (hover: hover) and (pointer: fine) {
   .notif:hover {
-    background: rgb(124 58 237 / 0.1);
+    background: rgb(var(--brand-rgb) / 0.1);
   }
   .notif:hover .notif-go {
     color: var(--ink);
@@ -325,7 +325,7 @@ function go(n) {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: rgb(124 58 237 / 0.08);
+  background: rgb(var(--brand-rgb) / 0.08);
   color: var(--brand);
 }
 .notif-empty b {

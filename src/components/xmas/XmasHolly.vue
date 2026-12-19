@@ -18,10 +18,10 @@ defineProps({ size: { type: Number, default: 13 } })
   pointer-events: none;
 }
 .leaf {
-  fill: var(--xmas-green);
+  fill: var(--xmas-pine);
 }
 .leaf-2 {
-  fill: var(--xmas-green-2);
+  fill: var(--xmas-sage);
 }
 .berry {
   fill: var(--xmas-red);

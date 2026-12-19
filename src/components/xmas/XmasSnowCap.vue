@@ -30,6 +30,21 @@ defineProps({ small: { type: Boolean, default: false } })
   width: 52px;
   height: 16px;
 }
+/* 雪落定：雪蓋從下往上長出來 */
+:global(.xmas-settle) .xmas-cap {
+  transform-origin: 50% 100%;
+  animation: xmas-cap 520ms var(--ease-out) 1.3s both;
+}
+@keyframes xmas-cap {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(.xmas-settle) .xmas-cap {
+    animation: none;
+  }
+}
 path {
   fill: var(--xmas-snow);
   stroke: var(--xmas-snow-edge);
