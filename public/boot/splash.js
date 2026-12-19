@@ -9,3 +9,34 @@ document.querySelector('#splash .sp-mark').addEventListener('click', function ()
   window.dispatchEvent(new Event('snake-egg'))
 })
 
+
+// 聖誕版（2026-12-23 到 12-25，台灣時間）：載入動畫不畫閃電，改成首頁卡片那棵程式碼聖誕樹
+// 一行一行長出來、最後星星亮起。這時候還沒有伺服器校正過的時間，用裝置時間（只影響載入動畫）。
+// 預覽網址加 ?xmas=1（或同一分頁之前加過）也會看到，和 src/constants/xmas.js 一樣。
+;(function () {
+  var on = false
+  var t = Date.now()
+  if (t >= Date.parse('2026-12-23T00:00:00+08:00') && t < Date.parse('2026-12-26T00:00:00+08:00')) on = true
+  if (/^tcivs-cse--[a-z0-9-]+\.web\.app$/.test(location.hostname)) {
+    try {
+      var q = new URLSearchParams(location.search).get('xmas')
+      if (q === '0') on = false
+      else if (q || sessionStorage.getItem('cse-xmas-preview')) on = true
+    } catch (e) {}
+  }
+  if (!on) return
+  var sp = document.querySelector('#splash .sp')
+  if (!sp) return
+  document.documentElement.classList.add('sp-xmas')
+  var tree = document.createElement('div')
+  tree.className = 'sp-tree'
+  var rows = ['★', '{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gifts;', '||']
+  rows.forEach(function (r, i) {
+    var s = document.createElement('span')
+    s.textContent = r
+    s.className = i === 0 ? 'star' : i === rows.length - 1 ? 'trunk' : 'line'
+    s.style.setProperty('--i', i === 0 ? rows.length : i)
+    tree.appendChild(s)
+  })
+  sp.appendChild(tree)
+})()

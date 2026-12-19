@@ -150,6 +150,52 @@
         animation-duration: 0.3s, 0.15s;
         animation-delay: 0.2s, 0.4s;
       }
+      /* 聖誕版（12/23–12/25，public/boot/splash.js 加 .sp-xmas）：閃電換成程式碼聖誕樹 */
+      .sp-xmas #splash .sp-tile {
+        display: none;
+      }
+      #splash .sp-tree {
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.35;
+        color: #1e4d3a;
+        white-space: pre;
+      }
+      :root[data-theme='dark'] #splash .sp-tree {
+        color: #9ccdb5;
+      }
+      #splash .sp-tree span {
+        animation: sp-grow 0.4s calc(0.12s + var(--i) * 0.1s) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      #splash .sp-tree .star {
+        font-size: 26px;
+        line-height: 1;
+        color: #c8a15a;
+        animation: sp-star 0.5s calc(0.12s + var(--i) * 0.1s) cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      }
+      #splash .sp-tree .trunk {
+        color: #c8a15a;
+      }
+      .sp-quick #splash .sp-tree span {
+        animation-duration: 0.25s;
+        animation-delay: calc(var(--i) * 0.04s);
+      }
+      @keyframes sp-grow {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+      }
+      @keyframes sp-star {
+        from {
+          opacity: 0;
+          transform: scale(0.2) rotate(-40deg);
+        }
+      }
       @keyframes sp-pop {
         from {
           transform: scale(0.4) rotate(-10deg);

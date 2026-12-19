@@ -30,6 +30,7 @@
   --brand: #8b3dff;
   --brand-light: #b48cff; /* 深色底上用的紫（終端機提示字元、游標） */
   --brand-soft: #f3ecff;
+  --brand-rgb: 124 58 237; /* 紫色的淡底（rgb(var(--brand-rgb) / 0.07)），聖誕版換成松綠 */
   --on-brand: #ffffff;
   --logo-ink: #000000; /* 上方導覽列的 logo：純黑（深色模式反白） */
 
@@ -47,6 +48,35 @@
   --activity-soft: #e2f4ed;
   --holiday: #b5600a;
   --holiday-soft: #fdf1de;
+
+  /* 聖誕版（12/23–12/25，src/styles/xmas.css）：只用在裝飾和 GIFTS.EXE，平常不會出現。
+   * 配色「雪夜松林」：松綠、霜白為主，蔓越莓和燭光金只用在小地方（聖誕帽、冬青、星星、緞帶）。
+   * 那三天紫色整個換成松綠（xmas.css 覆寫 --brand 這些變數），所以每一頁都跟著換。 */
+  --xmas-pine: #1e4d3a;
+  --xmas-sage: #3a6b55;
+  --xmas-frost: #eef3f1;
+  --xmas-red: #a63446;
+  --xmas-red-2: #c04a5c;
+  --xmas-gold: #c8a15a;
+  --xmas-trunk: #7a5a3a;
+  --xmas-snow: #ffffff;
+  --xmas-snow-edge: #dce3e0;
+  --xmas-flake: rgb(110 140 128 / 0.34);
+  --xmas-tree-ink: #dcebe3;
+  --xmas-glass: rgb(30 77 58 / 0.84);
+  /* GIFTS.EXE 的六種禮物：盒子／緞帶 */
+  --gift-1: #1e4d3a;
+  --gift-1-r: #c8a15a;
+  --gift-2: #a63446;
+  --gift-2-r: #f3e3c3;
+  --gift-3: #c8a15a;
+  --gift-3-r: #ffffff;
+  --gift-4: #e4ece8;
+  --gift-4-r: #a63446;
+  --gift-5: #1a1a1f;
+  --gift-5-r: #c8a15a;
+  --gift-6: #3a6b55;
+  --gift-6-r: #f3e3c3;
 
   /* 2026-12-17 新版 UI 設計稿的中性色：帶一點點紫的墨色和灰 */
   --ink: #1a1a1f;
@@ -203,6 +233,11 @@
   --lens-ink: #ffffff;
   --knob: rgb(255 255 255 / 0.16);
   --scrim: rgb(0 0 0 / 0.4);
+  --xmas-frost: rgb(111 179 148 / 0.14);
+  --xmas-snow: #eef2f0;
+  --xmas-snow-edge: rgb(255 255 255 / 0.22);
+  --xmas-flake: rgb(255 255 255 / 0.26);
+  --xmas-glass: rgb(30 77 58 / 0.72);
 }
 
 *,

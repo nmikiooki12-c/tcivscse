@@ -18,6 +18,9 @@ import UserAvatar from '@/components/UserAvatar.vue'
 import AccountMenu from '@/components/AccountMenu.vue'
 import NotifPanel from '@/components/NotifPanel.vue'
 import { openSearch } from '@/composables/useSearch'
+import { xmasOn } from '@/constants/xmas'
+import XmasHat from '@/components/xmas/XmasHat.vue'
+import XmasHolly from '@/components/xmas/XmasHolly.vue'
 
 const route = useRoute()
 const { state: authState, isSignedIn, isOfficer, isStaff, teacherName } = useAuth()
@@ -89,7 +92,10 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
     aria-label="側邊導覽"
   >
     <div class="top">
-      <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁"><LogoMark :size="26" /></RouterLink>
+      <span class="brand-wrap">
+        <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁"><LogoMark :size="26" /></RouterLink>
+        <XmasHat v-if="xmasOn" class="hat" />
+      </span>
       <button
         type="button"
         class="toggle glass"
@@ -105,7 +111,9 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
     <button type="button" class="search glass" aria-keyshortcuts="/" aria-label="搜尋" @click="openSearch()">
       <AppIcon name="search" :size="18" />
       <span class="lbl search-text">搜尋</span>
-      <kbd class="lbl">{{ isMac ? '⌘K' : '/' }}</kbd>
+      <kbd v-if="!xmasOn" class="lbl">{{ isMac ? '⌘K' : '/' }}</kbd>
+      <!-- 聖誕版：快捷鍵的位置換成一片雪花 -->
+      <svg v-else class="lbl xmas-key" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2" /></svg>
     </button>
 
     <nav ref="navEl" class="card glass pages" aria-label="主要導覽">
@@ -154,6 +162,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
       >
         <span class="ico-wrap">
           <NavIcon name="bell" :size="20" />
+          <XmasHolly v-if="xmasOn" class="holly" :size="13" />
           <span v-if="unreadCount" :key="unreadCount" class="count num" aria-hidden="true">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
         </span>
         <span class="lbl" aria-hidden="true">通知</span>
@@ -486,6 +495,27 @@ kbd {
 .ico-wrap {
   position: relative;
   display: inline-flex;
+}
+/* 聖誕版（12/23–12/25）：logo 戴聖誕帽、鈴鐺掛冬青、搜尋快捷鍵換成雪花 */
+.brand-wrap {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+.hat {
+  left: 20px;
+  top: 2px;
+}
+.holly {
+  right: -6px;
+  top: -3px;
+}
+.xmas-key {
+  margin-right: 16px;
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 /* 未讀數：右上角紫色小圓，數字變了就彈一下 */
 .count {

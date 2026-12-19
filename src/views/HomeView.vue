@@ -34,6 +34,8 @@ import { OJ_URL } from '@/constants/platforms'
 import { classOfUser } from '@/utils/studentClass'
 import { teacherWeek } from '@/utils/teacherTimetable'
 import { isMobileApp, canForce } from '@/utils/mobileApp'
+import { xmasOn } from '@/constants/xmas'
+import XmasCard from '@/components/xmas/XmasCard.vue'
 import { useRouter } from 'vue-router'
 
 const { settings, status: settingsStatus } = useSettings()
@@ -343,6 +345,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
           <span class="desktop-only">{{ schoolTerm }}</span>
           <span class="dateline-clock" aria-hidden="true">{{ clock }}</span>
         </div>
+        <!-- 聖誕版（12/23–12/25）：最上面一張聖誕倒數卡片（玻璃、程式碼聖誕樹；點了玩 GIFTS.EXE），電腦手機同一個版型 -->
+        <XmasCard v-if="xmasOn" />
 
         <div class="top-grid">
           <!-- 倒數：每個人自己選（預設統測），第一個大字 -->

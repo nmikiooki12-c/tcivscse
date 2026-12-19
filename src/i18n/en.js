@@ -23,6 +23,32 @@ const sy = (y) => `${+y + 1911}–${String(+y + 1912).slice(2)}`
 const exam = (n) => n.trim().replace(/^(?:(\d{4}) )?統測$/, (_, y) => (y ? `the ${y} TVE exam` : 'the TVE exam'))
 
 export const EN = {
+  // 聖誕版（12/23–12/25）和 GIFTS.EXE
+  聖誕帽: 'Santa hat',
+  聖誕快樂: 'Merry Christmas',
+  '★ 聖誕快樂': '★ Merry Christmas',
+  怎麼玩: 'How to play',
+  把下面的禮物拖到格子上放下: 'Drag a gift from below onto the grid',
+  把下面的禮物拖到格子上: 'Drag a gift onto the grid',
+  來包禮物: 'Wrap gifts',
+  打開包禮物小遊戲: 'Open the gift-wrapping game',
+  '當天也是行憲紀念日，放假': "It's also Constitution Day, a holiday",
+  '今天行憲紀念日，放假': "Constitution Day today, a holiday",
+  進入科網: 'Enter',
+  排滿一行或一列就包好送出: 'Fill a row or column to wrap and send it',
+  '一次送出好幾份，分數會翻倍': 'Send several at once to multiply your score',
+  三個禮物都放不下就結束: 'Game over when none of the three gifts fit',
+  '每天的禮物順序都一樣，大家比的是同一題。': 'Everyone gets the same gifts each day.',
+  '12/23–12/25 限定。': 'Dec 23–25 only.',
+  放不下了: 'No room left',
+  你今天幫聖誕老人: 'Today you helped Santa',
+  再玩一次: 'Play again',
+  這一輪的三個禮物: 'Gifts this round',
+  選這個禮物: 'Pick this gift',
+  包好一份禮物: 'Gift wrapped!',
+  '包好一份禮物！': 'Gift wrapped!',
+  '一次包好好幾份！': 'Several wrapped at once!',
+  '也是聖誕節，還有': "It's also Christmas, in",
   // 2026-12-17 新版 UI
   昨天: 'Yesterday',
   更早: 'Earlier',
@@ -932,6 +958,8 @@ export const EN = {
 
 // 有數字的句子
 export const PATTERNS = [
+  [/^・(\d+\/\d+) 今日題目$/, '・Puzzle of $1'],
+  [/^12\/25（(.)）(.+)放假$/, (_, w, t) => `Dec 25 (${w}) ${EN[t] ?? t} holiday`],
   [/^(\d+) 則沒讀過$/, '$1 unread'],
   [/^還沒有(公告|一般|留言)通知$/, (_, k) => `No ${{ 公告: 'news', 一般: 'general', 留言: 'message' }[k]} notifications yet`],
   [/^(\d+\/\d+（.）) (.+)・還有 (\d+) 天$/, (_, d, t, n) => `${md(d)} ${t} · in ${n} day${n === '1' ? '' : 's'}`],

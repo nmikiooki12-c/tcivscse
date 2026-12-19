@@ -7,6 +7,7 @@
 // 2026-12-16 修：堆滿了還能一直玩（球被擠到棋盤外面、一直抖，速度判斷永遠不成立）→ 不看速度，頂端過虛線 1.2 秒就結束，超出棋盤立刻結束。
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { unlock } from '@/eggs'
+import { xmasOn } from '@/constants/xmas'
 
 const props = defineProps({
   officers: { type: Array, default: () => [] },
@@ -17,6 +18,9 @@ const emit = defineEmits(['close'])
 
 const W = 400 // 棋盤寬度（邏輯單位），畫的時候再依實際大小縮放
 const H = 560
+// 地板：聖誕節（12/23–12/25）容器底有一層雪（.egg-snow，高 7%），科幹停在雪面上，不會沉進雪裡
+const SNOW = 28
+const floorY = () => (xmasOn.value ? H - SNOW : H)
 const DANGER = 96 // 虛線的高度：球的頂端停在這條線上面超過 2 秒就結束
 const SHAKE_EVERY = 200 // 每拿 200 分可以搖一次容器（最多存 3 次）
 const MAX_LEVELS = 11
@@ -130,8 +134,8 @@ function physics(dt) {
         b.y = b.r
         if (b.vy < 0) b.vy = 0
       }
-      if (b.y > H - b.r) {
-        b.y = H - b.r
+      if (b.y > floorY() - b.r) {
+        b.y = floorY() - b.r
         if (b.vy > 0) b.vy *= -0.15
         b.vx *= 0.96
       }
@@ -321,7 +325,7 @@ function draw(now) {
     ctx.lineWidth = 1.5
     ctx.beginPath()
     ctx.moveTo(x, DANGER - 6)
-    ctx.lineTo(x, H)
+    ctx.lineTo(x, floorY())
     ctx.stroke()
     ctx.restore()
     drawBall(ctx, x, DANGER - r - 6, current, 1, ready ? 1 : 0.35)
@@ -470,6 +474,10 @@ const pad4 = (n) => String(n).padStart(4, '0')
       </aside>
 
       <div class="egg-board" :class="{ 'is-shaking': shaking }" @animationend="shaking = false">
+        <!-- 聖誕節（12/23–12/25）：容器底是一片雪地，科幹落在雪上 -->
+        <svg v-if="xmasOn" class="egg-snow" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 14C28 6 52 18 84 12S140 4 172 11S232 20 262 10S330 4 356 12S388 16 400 9V40H0Z" />
+        </svg>
         <canvas
           ref="canvas"
           class="egg-canvas"
@@ -727,7 +735,23 @@ const pad4 = (n) => String(n).padStart(4, '0')
   opacity: 0.4;
   cursor: default;
 }
+.egg-snow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 7%;
+  pointer-events: none;
+}
+.egg-snow path {
+  fill: var(--xmas-snow);
+  stroke: var(--xmas-snow-edge);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
 .egg-canvas {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
