@@ -733,7 +733,9 @@ service cloud.firestore {
                   && request.resource.data.perms.size() <= 10
                   && request.resource.data.perms.hasOnly(['announcements', 'events', 'activities', 'officers', 'teachers', 'content', 'sig', 'awards', 'fees', 'reports'])))
           // adminNote：舊版放在這裡的管理員備註，只能拿掉（本人讀得到 users 文件，備註改放 adminNotes/{uid}）
-          && !('adminNote' in request.resource.data)
+          // 沒動到 adminNote 的修改（例如改身分）照常可以，免得還留著舊備註的人改不了身分
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['adminNote'])
+              || !('adminNote' in request.resource.data))
         );
 
       // 清除帳號資料（2026-12-19）：只有管理員、不能刪自己。只刪網站上的資料，學校 Google 帳號還在，

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import {
   doc,
+  deleteField,
   getDoc,
   setDoc,
   updateDoc,
@@ -1463,6 +1464,11 @@ describe('細分科幹權限、操作紀錄、清除帳號、限時封鎖（2026
     await assertFails(updateDoc(ref(dbAs('admin')), { perms: ['control'] }))
     // 備註不能寫在 users（本人讀得到），要放 adminNotes
     await assertFails(updateDoc(ref(dbAs('admin')), { adminNote: '負責行事曆' }))
+    // 還留著舊 adminNote 的人：照樣能改身分，也能把舊欄位刪掉
+    await testEnv.withSecurityRulesDisabled((ctx) => updateDoc(ref(ctx.firestore()), { adminNote: '舊備註' }))
+    await assertSucceeds(updateDoc(ref(dbAs('admin')), { role: 'student' }))
+    await assertFails(updateDoc(ref(dbAs('admin')), { adminNote: '改舊備註' }))
+    await assertSucceeds(updateDoc(ref(dbAs('admin')), { adminNote: deleteField(), role: 'officer' }))
     await assertFails(updateDoc(ref(dbAs('officer')), { perms: ['events', 'fees', 'announcements'] }))
     await assertFails(updateDoc(ref(dbAs('officer')), { adminNote: '我自己寫' }))
     await assertFails(updateDoc(doc(dbAs('admin'), 'users', users.admin.uid), { perms: [] }))
