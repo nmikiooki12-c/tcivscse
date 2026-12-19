@@ -732,8 +732,8 @@ service cloud.firestore {
               || (request.resource.data.perms is list
                   && request.resource.data.perms.size() <= 10
                   && request.resource.data.perms.hasOnly(['announcements', 'events', 'activities', 'officers', 'teachers', 'content', 'sig', 'awards', 'fees', 'reports'])))
-          // adminNote：管理員對這個人的備註（只有自己和管理員讀得到）
-          && validText(request.resource.data.get('adminNote', ''), 300)
+          // adminNote：舊版放在這裡的管理員備註，只能拿掉（本人讀得到 users 文件，備註改放 adminNotes/{uid}）
+          && !('adminNote' in request.resource.data)
         );
 
       // 清除帳號資料（2026-12-19）：只有管理員、不能刪自己。只刪網站上的資料，學校 Google 帳號還在，
@@ -753,6 +753,19 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isAdmin() && request.auth.uid != uid;
       }
+    }
+
+    // ---------- 管理員備註（2026-12-19 資安修正） ----------
+    // 管理員對某個人的備註。不放在 users/{uid}，因為本人讀得到自己的 users 文件；這裡只有管理員讀寫
+    match /adminNotes/{uid} {
+      allow get, list, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['note', 'by', 'at'])
+        && request.resource.data.note is string
+        && request.resource.data.note.size() > 0
+        && request.resource.data.note.size() <= 300
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time;
     }
 
     // ---------- 後台操作紀錄（2026-12-19） ----------

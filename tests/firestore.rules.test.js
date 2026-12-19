@@ -1459,12 +1459,25 @@ describe('細分科幹權限、操作紀錄、清除帳號、限時封鎖（2026
 
   it('只有管理員能改別人的 perms 和備註；科幹不能改自己的 perms；perms 只能是分頁代碼', async () => {
     const ref = (db) => doc(db, 'users', users.officer.uid)
-    await assertSucceeds(updateDoc(ref(dbAs('admin')), { perms: ['events', 'fees'], adminNote: '負責行事曆' }))
+    await assertSucceeds(updateDoc(ref(dbAs('admin')), { perms: ['events', 'fees'] }))
     await assertFails(updateDoc(ref(dbAs('admin')), { perms: ['control'] }))
-    await assertFails(updateDoc(ref(dbAs('admin')), { adminNote: 'x'.repeat(301) }))
+    // 備註不能寫在 users（本人讀得到），要放 adminNotes
+    await assertFails(updateDoc(ref(dbAs('admin')), { adminNote: '負責行事曆' }))
     await assertFails(updateDoc(ref(dbAs('officer')), { perms: ['events', 'fees', 'announcements'] }))
     await assertFails(updateDoc(ref(dbAs('officer')), { adminNote: '我自己寫' }))
     await assertFails(updateDoc(doc(dbAs('admin'), 'users', users.admin.uid), { perms: [] }))
+  })
+
+  it('管理員備註放在 adminNotes：只有管理員讀寫，本人和科幹讀不到', async () => {
+    const note = (o = {}) => ({ note: '負責行事曆', by: users.admin.uid, at: serverTimestamp(), ...o })
+    await assertSucceeds(setDoc(doc(dbAs('admin'), 'adminNotes', users.officer.uid), note()))
+    await assertFails(setDoc(doc(dbAs('admin'), 'adminNotes', users.student.uid), note({ note: 'x'.repeat(301) })))
+    await assertFails(setDoc(doc(dbAs('admin'), 'adminNotes', users.student.uid), note({ by: users.officer.uid })))
+    await assertFails(setDoc(doc(dbAs('officer'), 'adminNotes', users.student.uid), note({ by: users.officer.uid })))
+    await assertFails(getDoc(doc(dbAs('officer'), 'adminNotes', users.officer.uid)))
+    await assertFails(getDocs(collection(dbAs('officer'), 'adminNotes')))
+    await assertSucceeds(getDocs(collection(dbAs('admin'), 'adminNotes')))
+    await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'adminNotes', users.officer.uid)))
   })
 
   it('自己只能把 lastSeen 寫成伺服器時間', async () => {

@@ -254,7 +254,6 @@ function mapUser(snap) {
     displayName: d.displayName ?? '',
     role: d.role ?? 'student',
     perms: Array.isArray(d.perms) ? d.perms : null,
-    adminNote: typeof d.adminNote === 'string' ? d.adminNote : '',
     lastSeen: d.lastSeen?.toDate?.() ?? null
   }
 }
@@ -334,14 +333,31 @@ export function setUserPerms(uid, perms, email = '', text = '') {
   )
 }
 
+// 管理員備註放在 adminNotes/{uid}（只有管理員讀寫）。不放 users，因為本人讀得到自己的 users 文件
 export function setAdminNote(uid, note, email = '') {
   const v = (note || '').trim().slice(0, 300)
-  return logged(updateDoc(doc(db, 'users', uid), { adminNote: v || deleteField() }), 'user.note', email || uid, v)
+  const ref = doc(db, 'adminNotes', uid)
+  const write = v ? setDoc(ref, { note: v, by: useAuth().state.user.uid, at: serverTimestamp() }) : deleteDoc(ref)
+  return logged(write, 'user.note', email || uid, v ? '已更新' : '已刪除')
+}
+
+/** 所有備註：uid → 文字 */
+export async function listAdminNotes() {
+  try {
+    const snap = await getDocs(collection(db, 'adminNotes'))
+    return Object.fromEntries(snap.docs.map((s) => [s.id, s.data().note ?? '']))
+  } catch {
+    return {}
+  }
 }
 
 /** 用戶詳情：完整的 users 文件、帳號狀態、送過幾則回報 */
 export async function getUserDetail(uid) {
-  const [u, a] = await Promise.all([getDoc(doc(db, 'users', uid)), getDoc(doc(db, 'access', uid))])
+  const [u, a, n] = await Promise.all([
+    getDoc(doc(db, 'users', uid)),
+    getDoc(doc(db, 'access', uid)),
+    getDoc(doc(db, 'adminNotes', uid)).catch(() => null)
+  ])
   const count = async (coll) => {
     try {
       return (await getCountFromServer(query(collection(db, coll), where('uid', '==', uid)))).data().count
@@ -361,7 +377,7 @@ export async function getUserDetail(uid) {
     lastSeen: d?.lastSeen?.toDate?.() ?? null,
     createdAt: d?.createdAt?.toDate?.() ?? null,
     perms: Array.isArray(d?.perms) ? d.perms : null,
-    adminNote: typeof d?.adminNote === 'string' ? d.adminNote : '',
+    adminNote: n?.exists() ? n.data().note ?? '' : '',
     access: a.exists() ? { ...a.data(), at: a.data().at?.toDate?.() ?? null, until: a.data().until?.toDate?.() ?? null } : null,
     reports,
     security,
@@ -378,6 +394,7 @@ export async function deleteUserData(uid, email = '') {
   const batch = writeBatch(db)
   eggs.forEach((e) => batch.delete(e.ref))
   batch.delete(doc(db, 'betaBlocked', uid))
+  batch.delete(doc(db, 'adminNotes', uid))
   batch.delete(doc(db, 'users', uid))
   await batch.commit()
   logAction('user.delete', email || uid)

@@ -4,7 +4,7 @@
 import { computed, inject, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '@/firebase'
-import { listAllUsers, listAccess, listViews, readPresence, countOpen, listAdminLogs, logAction, errorMessage, LOG_ACTIONS } from '@/stores/admin'
+import { listAllUsers, listAccess, listAdminNotes, listViews, readPresence, countOpen, listAdminLogs, logAction, errorMessage, LOG_ACTIONS } from '@/stores/admin'
 import { listReports } from '@/stores/reports'
 import { effectiveAccess } from '@/constants/access'
 import { permsText } from '@/constants/perms'
@@ -109,6 +109,7 @@ const EXPORTS = [
     hint: '名字、email、班級、身分、帳號狀態、第一次登入、最後上線',
     async rows() {
       const acc = Object.fromEntries(access.value.map((a) => [a.uid, a]))
+      const notes = await listAdminNotes()
       return {
         rows: users.value,
         columns: [
@@ -121,7 +122,7 @@ const EXPORTS = [
           { label: '封鎖到', get: (u) => (effectiveAccess(acc[u.uid]) === 'banned' ? acc[u.uid].until : '') },
           { label: '第一次登入', key: 'createdAt' },
           { label: '最後上線', key: 'lastSeen' },
-          { label: '管理員備註', key: 'adminNote' }
+          { label: '管理員備註', get: (u) => notes[u.uid] ?? '' }
         ]
       }
     }
