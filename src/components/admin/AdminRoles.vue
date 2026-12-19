@@ -2,7 +2,7 @@
 // 權限頁（只有 admin 看得到；規則也只允許 admin 列出使用者、改別人的 role）
 import { ref, computed, inject, onMounted } from 'vue'
 import { useAuth } from '@/stores/auth'
-import { findUserByEmail, listStaff, setUserRole, errorMessage } from '@/stores/admin'
+import { findUserByEmail, listStaff, listAdminNotes, setUserRole, errorMessage } from '@/stores/admin'
 import { SCHOOL_DOMAIN } from '@/constants/school'
 import { permsText } from '@/constants/perms'
 import AdminUserDetail from './AdminUserDetail.vue'
@@ -41,7 +41,8 @@ const staff = ref([])
 const staffLoading = ref(true)
 async function loadStaff() {
   try {
-    staff.value = await listStaff()
+    const [list, notes] = await Promise.all([listStaff(), listAdminNotes()])
+    staff.value = list.map((u) => ({ ...u, adminNote: notes[u.uid] ?? '' }))
   } catch (err) {
     notify(errorMessage(err))
   } finally {
