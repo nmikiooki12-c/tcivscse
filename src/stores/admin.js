@@ -273,10 +273,26 @@ export async function listStaff() {
 /** 後台「學生名單」：所有登入過的人（規則只允許 admin 列出） */
 export async function listAllUsers() {
   const snap = await getDocs(collection(db, 'users'))
+  moveLegacyNotes(snap.docs).catch(() => {})
   return snap.docs.map((s) => {
     const d = s.data()
     return { ...mapUser(s), photo: d.photo ?? '', googlePhoto: typeof d.googlePhoto === 'string' ? d.googlePhoto : '', classCode: d.classCode ?? '', teacher: typeof d.teacher === 'string' ? d.teacher : '', createdAt: d.createdAt?.toDate?.() ?? null }
   })
+}
+
+// v0.82.0 上線那段時間，備註寫在 users/{uid}.adminNote（本人讀得到）。管理員打開學生名單時搬到 adminNotes、把舊欄位刪掉
+async function moveLegacyNotes(docs) {
+  const me = useAuth().state.user?.uid
+  const legacy = docs.filter((s) => s.id !== me && typeof s.data().adminNote === 'string').slice(0, 200)
+  if (!legacy.length) return
+  const notes = await listAdminNotes()
+  const batch = writeBatch(db)
+  for (const s of legacy) {
+    const note = s.data().adminNote.trim().slice(0, 300)
+    if (note && !notes[s.id]) batch.set(doc(db, 'adminNotes', s.id), { note, by: me, at: serverTimestamp() })
+    batch.update(s.ref, { adminNote: deleteField() })
+  }
+  await batch.commit()
 }
 
 /** 內測被擋的帳號（betaBlocked，被擋的人登入時記的，只有 admin 讀得到） */
@@ -447,7 +463,8 @@ export async function listViews() {
 /** 即時人數：最近 3 分鐘有回報的分頁；順便清掉一天前的舊資料 */
 export async function readPresence() {
   const since = Timestamp.fromMillis(Date.now() - 3 * 60000)
-  const snap = await getDocs(query(collection(db, 'presence'), where('at', '>=', since)))
+  // 最多讀 1000 份：presence 訪客也能寫，避免有人灌大量假資料時後台一次讀爆
+  const snap = await getDocs(query(collection(db, 'presence'), where('at', '>=', since), limit(1000)))
   const live = snap.docs.map((s) => s.data())
   cleanPresence().catch(() => {})
   return { total: live.length, signedIn: live.filter((d) => d.u).length }
