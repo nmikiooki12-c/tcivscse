@@ -15,7 +15,7 @@ const toDate = (t) => (t instanceof Date ? t : t && typeof t.toDate === 'functio
  */
 export function betaBlock(email, data, access = '') {
   if (!BETA.CSE_ONLY) return false
-  if (access === 'allowed') return false
+  if (access === 'allowed' || access === 'teacher') return false
   const role = data?.role
   if (role === 'officer' || role === 'admin') return false
   // 老師／職員格式的帳號（不是 u＋數字開頭）不受名單凍結影響，之後才註冊的老師也能用；選了「不是老師」的擋

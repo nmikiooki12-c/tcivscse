@@ -61,7 +61,7 @@ async function load() {
         role: 'student',
         createdAt: null,
         ...describe(t),
-        block: BETA.CSE_ONLY && accessOf(t.uid) !== 'allowed' ? t.reason || 'other' : false,
+        block: BETA.CSE_ONLY && !['allowed', 'teacher'].includes(accessOf(t.uid)) ? t.reason || 'other' : false,
         reason: t.reason,
         triedAt: t.at,
         noAccount: true
@@ -91,6 +91,7 @@ const working = ref('')
 async function change(p, next) {
   const name = p.displayName || p.email
   if (next === 'banned' && !confirm(`封鎖 ${name}（${p.email}）？\n封鎖後他會馬上被登出，不能再登入，直到你解封。`)) return
+  if (next === 'teacher' && !confirm(`認證 ${name}（${p.email}）是資訊科老師？\n認證後他看得到科費收支。`)) return
   working.value = p.uid
   try {
     if (next) await setAccess(p.uid, p.email, next)
@@ -103,9 +104,11 @@ async function change(p, next) {
     // 內測被擋的狀態跟著重算（允許使用 = 不受內測限制）
     people.value = people.value.map((x) => (x.uid === p.uid ? { ...x, block: betaBlock(x.email, x, next || '') } : x))
     blockedOnly.value = blockedOnly.value.map((x) =>
-      x.uid === p.uid ? { ...x, block: BETA.CSE_ONLY && next !== 'allowed' ? x.reason || 'other' : false } : x
+      x.uid === p.uid ? { ...x, block: BETA.CSE_ONLY && !['allowed', 'teacher'].includes(next) ? x.reason || 'other' : false } : x
     )
-    notify(next === 'banned' ? `已封鎖 ${name}` : next === 'allowed' ? `已允許 ${name} 使用` : `已恢復 ${name} 的一般狀態`)
+    notify(
+      next === 'banned' ? `已封鎖 ${name}` : next === 'allowed' ? `已允許 ${name} 使用` : next === 'teacher' ? `已認證 ${name} 是資訊科老師` : `已恢復 ${name} 的一般狀態`
+    )
   } catch (err) {
     notify(errorMessage(err))
   } finally {
@@ -186,6 +189,7 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
             <span>{{ p.email }}</span>
             <span v-if="stateOf(p) === 'banned'" class="state">已封鎖</span>
             <span v-else-if="stateOf(p) === 'allowed'" class="state">已允許使用</span>
+            <span v-else-if="stateOf(p) === 'teacher'" class="state">已認證老師</span>
             <span v-if="p.block && stateOf(p) !== 'banned'">{{ BLOCK_REASON[p.block] }}<template v-if="p.triedAt">・{{ fmt(p.triedAt) }} 試過登入</template></span>
           </p>
         </div>
@@ -196,7 +200,12 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
             <button type="button" class="btn btn--sm btn--plain" :disabled="working === p.uid" @click="change(p, '')">解封</button>
           </template>
           <template v-else>
-            <button v-if="p.block" type="button" class="btn btn--sm btn--ghost" :disabled="working === p.uid" @click="change(p, 'allowed')">允許使用</button>
+            <!-- 老師格式的帳號：管理員認證過才看得到科費（老師自己選名字不算數） -->
+            <template v-if="isStaffEmail(p.email)">
+              <button v-if="stateOf(p) === 'teacher'" type="button" class="btn btn--sm btn--plain" :disabled="working === p.uid" @click="change(p, '')">取消認證</button>
+              <button v-else type="button" class="btn btn--sm btn--ghost" :disabled="working === p.uid" @click="change(p, 'teacher')">認證老師</button>
+            </template>
+            <button v-if="p.block && stateOf(p) !== 'teacher'" type="button" class="btn btn--sm btn--ghost" :disabled="working === p.uid" @click="change(p, 'allowed')">允許使用</button>
             <button v-else-if="stateOf(p) === 'allowed'" type="button" class="btn btn--sm btn--plain" :disabled="working === p.uid" @click="change(p, '')">取消允許</button>
             <button type="button" class="btn btn--sm btn--plain" :disabled="working === p.uid" @click="change(p, 'banned')">封鎖</button>
           </template>
