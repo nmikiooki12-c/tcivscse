@@ -17,10 +17,9 @@ defineProps({ small: { type: Boolean, default: false } })
   border-radius: inherit;
   pointer-events: none;
   background: var(--xmas-snow);
-  /* 一格 120×30：上面整片白，下緣是不規則的雪堆，橫向重複 */
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30'%3E%3Cpath d='M0 0H120V15C114 13 110 21 102 19C95 17 92 12 84 13C76 14 73 24 64 22C57 20 54 13 46 14C38 15 35 20 27 19C19 18 16 12 9 13C5 14 2 16 0 15Z'/%3E%3C/svg%3E") 0 0 / 120px 30px repeat-x;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30'%3E%3Cpath d='M0 0H120V15C114 13 110 21 102 19C95 17 92 12 84 13C76 14 73 24 64 22C57 20 54 13 46 14C38 15 35 20 27 19C19 18 16 12 9 13C5 14 2 16 0 15Z'/%3E%3C/svg%3E") 0 0 / 120px 30px repeat-x;
-  filter: drop-shadow(0 1px 0 var(--xmas-snow-edge));
+  /* 一格 120×40（下面留空，避免重複時接縫出現細線）：上面整片白，下緣是不規則的雪堆，橫向重複 */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40'%3E%3Cpath d='M0 0H120V15C114 13 110 21 102 19C95 17 92 12 84 13C76 14 73 24 64 22C57 20 54 13 46 14C38 15 35 20 27 19C19 18 16 12 9 13C5 14 2 16 0 15Z'/%3E%3C/svg%3E") 0 0 / 120px 40px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 40'%3E%3Cpath d='M0 0H120V15C114 13 110 21 102 19C95 17 92 12 84 13C76 14 73 24 64 22C57 20 54 13 46 14C38 15 35 20 27 19C19 18 16 12 9 13C5 14 2 16 0 15Z'/%3E%3C/svg%3E") 0 0 / 120px 40px repeat-x;
 }
 /* 手機首頁圓鈕：圓的上面三分之一蓋雪；按鈕有 1px 邊框，往外蓋住 */
 .xmas-cap.small {

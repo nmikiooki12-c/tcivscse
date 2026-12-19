@@ -36,7 +36,7 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
   align-items: end;
   gap: 12px;
   margin-top: 22px;
-  padding: 22px 22px 20px;
+  padding: 30px 22px 20px;
   border-radius: 30px;
   color: #fff;
   background: var(--xmas-glass);
