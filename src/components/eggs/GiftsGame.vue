@@ -598,7 +598,6 @@ onBeforeUnmount(() => {
 .piece.on {
   background: var(--lens);
   box-shadow: inset 0 0 0 2px var(--brand);
-  transform: scale(1.06);
 }
 .piece {
   touch-action: none;
@@ -733,8 +732,11 @@ onBeforeUnmount(() => {
     border: 0;
     background: none;
     box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
-  .score::before {
+  .score::before,
+  .score::after {
     display: none;
   }
   .big {
