@@ -8,6 +8,7 @@ import { computed, effectScope, ref, watch } from 'vue'
 import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore'
 import { db, isFirebaseReady } from '@/firebase'
 import { useAuth } from './auth'
+import { logAction, logged } from './admin'
 
 const scope = effectScope(true)
 const data = ref([])
@@ -116,13 +117,16 @@ export async function saveFee(id, form) {
   const fields = feeFields(form)
   if (id) {
     await setDoc(doc(db, 'fees', id), fields)
+    logAction('fee.save', fields.title, `${fields.amount} 元`)
     return id
   }
-  return (await addDoc(collection(db, 'fees'), fields)).id
+  const newId = (await addDoc(collection(db, 'fees'), fields)).id
+  logAction('fee.save', fields.title, `新增・${fields.amount} 元`)
+  return newId
 }
 
-export function removeFee(id) {
-  return deleteDoc(doc(db, 'fees', id))
+export function removeFee(id, title = '') {
+  return logged(deleteDoc(doc(db, 'fees', id)), 'fee.delete', title || id)
 }
 
 /**
@@ -135,5 +139,6 @@ export async function importLedger(term, ledger, replaceIds = []) {
   const all = [{ title: '上期結餘', kind: 'opening', amount: ledger.opening }, ...ledger.rows]
   all.forEach((r, i) => batch.set(doc(collection(db, 'fees')), feeFields({ ...r, term, seq: i })))
   await batch.commit()
+  logAction('fee.import', `${term} 學年度`, `${all.length} 筆`)
   return all.length
 }

@@ -7,6 +7,7 @@ import { computed, inject, ref } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { errorMessage } from '@/stores/admin'
 import { sealBackup, openBackup } from '@/utils/backupFormat'
+import { logAction } from '@/stores/admin'
 import { collectBackup, backupSize, diffBackup, restoreItem, COLLECTION_LABELS } from '@/utils/backup'
 import { markBackedUp } from '@/utils/backupReminder'
 
@@ -128,7 +129,10 @@ async function restore() {
     }
   }
   const okCount = list.length - failed.length
-  if (okCount) notify(`已還原 ${okCount} 筆`)
+  if (okCount) {
+    notify(`已還原 ${okCount} 筆`)
+    logAction('backup.restore', `${backupDate.value} 的備份`, `還原 ${okCount} 筆`)
+  }
   if (failed.length) restoreError.value = `有 ${failed.length} 筆沒有還原成功：${failed.join('、')}`
   try {
     items.value = await diffBackup(backup.value, state.user?.uid)

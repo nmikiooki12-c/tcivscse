@@ -118,7 +118,7 @@ async function remove() {
   if (!confirm(`確定要刪除「${form.title}」嗎？刪除後無法復原。`)) return
   busy.value = true
   try {
-    await deleteEvent(editingId.value)
+    await deleteEvent(editingId.value, form.title)
     notify('已從行事曆刪除')
     open.value = false
   } catch (err) {

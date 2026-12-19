@@ -61,7 +61,7 @@ async function remove() {
   if (!confirm(`確定要刪除「${form.name}」嗎？刪除後無法復原。（退休、離校的老師可以改勾「已退休／離校」，資料會留著）`)) return
   busy.value = true
   try {
-    await deleteTeacher(editingId.value)
+    await deleteTeacher(editingId.value, form.name)
     notify('老師資料已刪除')
     open.value = false
   } catch (err) {

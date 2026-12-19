@@ -8,6 +8,7 @@ import { initAuth } from './stores/auth'
 import { hideSplash } from './utils/splash'
 import { initEggs } from './eggs'
 import { initXmas } from './constants/xmas'
+import { initTraffic } from './utils/traffic'
 import './styles/base.css'
 import './styles/fonts.css'
 import './styles/mobile-app.css'
@@ -20,6 +21,7 @@ initMobileApp()
 initAuth()
 initEggs()
 initXmas()
+initTraffic()
 initI18n()
 const app = createApp(App).use(router).use(motion)
 router.isReady().then(() => {

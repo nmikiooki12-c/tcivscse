@@ -92,7 +92,7 @@ async function send() {
 async function remove(n) {
   if (!confirm(`刪掉「${n.title}」？大家的鈴鐺裡也會不見。`)) return
   try {
-    await deleteNotification(n.id)
+    await deleteNotification(n.id, n.title)
     sent.value = sent.value.filter((x) => x.id !== n.id)
     notify('刪掉了')
   } catch (err) {
