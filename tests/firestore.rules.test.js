@@ -1439,3 +1439,96 @@ describe('想對科學會說的話（councilMessages）', () => {
     await assertFails(setDoc(doc(dbAs('student'), 'councilMessageOwners', 'm2'), { uid: 'student1' }))
   })
 })
+
+describe('細分科幹權限、操作紀錄、清除帳號、限時封鎖（2026-12-19）', () => {
+  const ev = () => ({ title: '活動', type: 'activity', start: now() })
+  const setPerms = (perms) =>
+    testEnv.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'users', users.officer.uid), { perms }))
+
+  it('沒有 perms 的科幹照舊全部都能改；有 perms 的只能改清單裡的分頁', async () => {
+    await assertSucceeds(setDoc(doc(dbAs('officer'), 'events', 'e2'), ev()))
+    await setPerms(['announcements'])
+    await assertFails(setDoc(doc(dbAs('officer'), 'events', 'e3'), ev()))
+    await assertFails(deleteDoc(doc(dbAs('officer'), 'events', 'e1')))
+    await assertSucceeds(setDoc(doc(dbAs('officer'), 'announcements', 'a2'), announcement()))
+    await setPerms([])
+    await assertFails(setDoc(doc(dbAs('officer'), 'announcements', 'a3'), announcement()))
+    // 管理員不受 perms 影響
+    await assertSucceeds(setDoc(doc(dbAs('admin'), 'events', 'e4'), ev()))
+  })
+
+  it('只有管理員能改別人的 perms 和備註；科幹不能改自己的 perms；perms 只能是分頁代碼', async () => {
+    const ref = (db) => doc(db, 'users', users.officer.uid)
+    await assertSucceeds(updateDoc(ref(dbAs('admin')), { perms: ['events', 'fees'], adminNote: '負責行事曆' }))
+    await assertFails(updateDoc(ref(dbAs('admin')), { perms: ['control'] }))
+    await assertFails(updateDoc(ref(dbAs('admin')), { adminNote: 'x'.repeat(301) }))
+    await assertFails(updateDoc(ref(dbAs('officer')), { perms: ['events', 'fees', 'announcements'] }))
+    await assertFails(updateDoc(ref(dbAs('officer')), { adminNote: '我自己寫' }))
+    await assertFails(updateDoc(doc(dbAs('admin'), 'users', users.admin.uid), { perms: [] }))
+  })
+
+  it('自己只能把 lastSeen 寫成伺服器時間', async () => {
+    const ref = doc(dbAs('student'), 'users', users.student.uid)
+    await assertSucceeds(updateDoc(ref, { lastSeen: serverTimestamp() }))
+    await assertFails(updateDoc(ref, { lastSeen: Timestamp.fromMillis(Date.now() - 60000) }))
+  })
+
+  it('只有管理員能清除別人的帳號資料（含彩蛋紀錄），不能刪自己', async () => {
+    await testEnv.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'users', users.student.uid, 'eggs', 'snake'), { at: now() }))
+    await assertFails(deleteDoc(doc(dbAs('officer'), 'users', users.student.uid)))
+    await assertFails(deleteDoc(doc(dbAs('student'), 'users', users.student.uid)))
+    await assertFails(deleteDoc(doc(dbAs('admin'), 'users', users.admin.uid)))
+    await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'users', users.student.uid, 'eggs', 'snake')))
+    await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'users', users.student.uid)))
+  })
+
+  it('操作紀錄：科幹以上用自己的名字記，只有管理員讀得到，不能改不能刪', async () => {
+    const log = (key, o = {}) => ({ by: users[key].uid, email: users[key].token.email, action: 'event.save', target: '段考', at: serverTimestamp(), ...o })
+    await assertSucceeds(setDoc(doc(dbAs('officer'), 'adminLogs', 'l1'), log('officer')))
+    await assertFails(setDoc(doc(dbAs('student'), 'adminLogs', 'l2'), log('student')))
+    await assertFails(setDoc(doc(dbAs('officer'), 'adminLogs', 'l3'), log('officer', { by: users.admin.uid })))
+    await assertFails(setDoc(doc(dbAs('officer'), 'adminLogs', 'l4'), log('officer', { at: Timestamp.fromMillis(Date.now() - 60000) })))
+    await assertFails(getDocs(collection(dbAs('officer'), 'adminLogs')))
+    await assertSucceeds(getDocs(collection(dbAs('admin'), 'adminLogs')))
+    await assertFails(updateDoc(doc(dbAs('admin'), 'adminLogs', 'l1'), { target: '改掉' }))
+    await assertFails(deleteDoc(doc(dbAs('admin'), 'adminLogs', 'l1')))
+  })
+
+  it('限時封鎖：until 要在未來、只能配 banned；到期後自動當成一般狀態', async () => {
+    const acc = (o) => ({ state: 'banned', email: users.student.token.email, note: '', by: users.admin.uid, at: serverTimestamp(), ...o })
+    const ref = doc(dbAs('admin'), 'access', users.student.uid)
+    await assertSucceeds(setDoc(ref, acc({ until: Timestamp.fromMillis(Date.now() + 86400000) })))
+    await assertFails(setDoc(ref, acc({ until: Timestamp.fromMillis(Date.now() - 1000) })))
+    await assertFails(setDoc(ref, acc({ state: 'allowed', until: Timestamp.fromMillis(Date.now() + 86400000) })))
+    // 封鎖中：讀不到校內公告
+    await assertFails(getDoc(doc(dbAs('student'), 'announcements', 'school1')))
+    // 到期了：照一般規則
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'access', users.student.uid), { state: 'banned', email: users.student.token.email, by: users.admin.uid, at: now(), until: Timestamp.fromMillis(Date.now() - 1000) })
+    )
+    await assertSucceeds(getDoc(doc(dbAs('student'), 'announcements', 'school1')))
+  })
+
+  it('瀏覽次數：訪客只能替今天加 1，只有管理員讀得到', async () => {
+    const t = new Date(Date.now() + 8 * 3600000)
+    const today = `${t.getUTCFullYear()}${String(t.getUTCMonth() + 1).padStart(2, '0')}${String(t.getUTCDate()).padStart(2, '0')}`
+    await assertSucceeds(setDoc(doc(guestDb(), 'views', today), { n: 1 }))
+    await assertSucceeds(updateDoc(doc(guestDb(), 'views', today), { n: 2 }))
+    await assertFails(updateDoc(doc(guestDb(), 'views', today), { n: 100 }))
+    await assertFails(setDoc(doc(guestDb(), 'views', '20200101'), { n: 1 }))
+    await assertFails(getDoc(doc(guestDb(), 'views', today)))
+    await assertFails(getDocs(collection(dbAs('officer'), 'views')))
+    await assertSucceeds(getDocs(collection(dbAs('admin'), 'views')))
+  })
+
+  it('即時人數：只能寫伺服器時間和正確的登入狀態，太頻繁被擋，只有管理員能列出', async () => {
+    const sid = 'abcdefgh12345678'
+    await assertSucceeds(setDoc(doc(guestDb(), 'presence', sid), { at: serverTimestamp(), u: false }))
+    await assertFails(setDoc(doc(guestDb(), 'presence', 'x2bcdefgh1234567'), { at: serverTimestamp(), u: true }))
+    await assertFails(setDoc(doc(dbAs('student'), 'presence', 'x3bcdefgh1234567'), { at: Timestamp.fromMillis(Date.now() - 60000), u: true }))
+    await assertFails(setDoc(doc(guestDb(), 'presence', sid), { at: serverTimestamp(), u: false }))
+    await assertFails(getDocs(collection(dbAs('officer'), 'presence')))
+    await assertSucceeds(getDocs(collection(dbAs('admin'), 'presence')))
+    await assertSucceeds(deleteDoc(doc(guestDb(), 'presence', sid)))
+  })
+})

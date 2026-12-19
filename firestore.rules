@@ -53,8 +53,15 @@ service cloud.firestore {
       return /databases/$(database)/documents/access/$(request.auth.uid);
     }
 
+    // 限時封鎖（2026-12-19）：banned 可以帶 until（到期時間），過了 until 就自動當成一般狀態
     function myAccess() {
-      return exists(myAccessPath()) ? get(myAccessPath()).data.get('state', '') : '';
+      return exists(myAccessPath()) ? accessState(get(myAccessPath()).data) : '';
+    }
+
+    function accessState(d) {
+      return d.get('state', '') == 'banned' && d.get('until', null) != null && request.time >= d.until
+        ? ''
+        : d.get('state', '');
     }
 
     function notBanned() {
@@ -103,6 +110,19 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSchool() && myRole() == 'admin';
+    }
+
+    // 細分科幹權限（2026-12-19）：users/{uid}.perms 是這位科幹能改的後台分頁清單；
+    // 沒有 perms 欄位 = 全部都能改（舊的科幹照舊）。管理員一律全部。分頁代碼跟 src/constants/perms.js 一樣
+    function can(section) {
+      return isOfficer()
+        && (myRole() == 'admin'
+            || !('perms' in get(myUserPath()).data)
+            || section in get(myUserPath()).data.perms);
+    }
+
+    function contentPerm(docId) {
+      return docId == 'sig' ? 'sig' : (docId == 'awards' ? 'awards' : 'content');
     }
 
     // ---------- 資料格式 ----------
@@ -293,44 +313,44 @@ service cloud.firestore {
     // 列表查詢時，訪客一定要加 where('audience', '==', 'public')，否則整個查詢會被拒絕。
     match /announcements/{id} {
       allow read: if resource.data.audience == 'public' || isSchool();
-      allow create: if isOfficer()
+      allow create: if can('announcements')
         && validAnnouncement(request.resource.data)
         && request.resource.data.authorUid == request.auth.uid;
-      allow update: if isOfficer()
+      allow update: if can('announcements')
         && validAnnouncement(request.resource.data)
         && request.resource.data.authorUid == resource.data.authorUid
         && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isOfficer();
+      allow delete: if can('announcements');
 
       // 內文圖片：看得到這則公告的人才看得到圖
       match /images/{imageId} {
         allow read: if get(/databases/$(database)/documents/announcements/$(id)).data.audience == 'public' || isSchool();
-        allow create, update: if isOfficer()
+        allow create, update: if can('announcements')
           && imageId.matches('^[A-Za-z0-9]{8,32}$')
           && exists(/databases/$(database)/documents/announcements/$(id))
           && imageId in get(/databases/$(database)/documents/announcements/$(id)).data.get('images', [])
           && validImageDoc(request.resource.data);
-        allow delete: if isOfficer();
+        allow delete: if can('announcements');
       }
     }
 
     // ---------- 行事曆、科幹、老師、網站內容、網站設定：大家都能看，科幹以上能改 ----------
     match /events/{id} {
       allow read: if true;
-      allow create, update: if isOfficer() && validEvent(request.resource.data);
-      allow delete: if isOfficer();
+      allow create, update: if can('events') && validEvent(request.resource.data);
+      allow delete: if can('events');
     }
 
     match /officers/{id} {
       allow read: if true;
-      allow create, update: if isOfficer() && validOfficer(request.resource.data);
-      allow delete: if isOfficer();
+      allow create, update: if can('officers') && validOfficer(request.resource.data);
+      allow delete: if can('officers');
     }
 
     match /activities/{id} {
       allow read: if true;
-      allow create, update: if isOfficer() && validActivity(request.resource.data);
-      allow delete: if isOfficer();
+      allow create, update: if can('activities') && validActivity(request.resource.data);
+      allow delete: if can('activities');
 
       // 影片的一段：只有 data 一個欄位，是二進位資料（bytes），最多 950,000 bytes。
       // 只能寫進這筆活動紀錄登記過的影片（video.key 或上傳中的 uploadKey），每支最多 20 段（編號 0–19），
@@ -342,17 +362,17 @@ service cloud.firestore {
       // 活動照片：大家都能看；只能寫進這筆活動紀錄 photos 清單裡登記過的 id
       match /photos/{photoId} {
         allow read: if true;
-        allow create, update: if isOfficer()
+        allow create, update: if can('activities')
           && photoId.matches('^[A-Za-z0-9]{8,32}$')
           && exists(/databases/$(database)/documents/activities/$(id))
           && photoId in get(/databases/$(database)/documents/activities/$(id)).data.get('photos', [])
           && validImageDoc(request.resource.data);
-        allow delete: if isOfficer();
+        allow delete: if can('activities');
       }
 
       match /videoChunks/{chunkId} {
         allow read: if true;
-        allow create, update: if isOfficer()
+        allow create, update: if can('activities')
           && chunkId.matches('^[A-Za-z0-9]{8,32}_[0-9]{1,2}$')
           && int(chunkId.split('_')[1]) < 20
           && exists(/databases/$(database)/documents/activities/$(id))
@@ -360,23 +380,23 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['data'])
           && request.resource.data.data is bytes
           && request.resource.data.data.size() <= 950000;
-        allow delete: if isOfficer();
+        allow delete: if can('activities');
       }
     }
 
     match /teachers/{id} {
       allow read: if true;
-      allow create, update: if isOfficer() && validTeacher(request.resource.data);
-      allow delete: if isOfficer();
+      allow create, update: if can('teachers') && validTeacher(request.resource.data);
+      allow delete: if can('teachers');
     }
 
     match /content/{docId} {
       allow read: if true;
-      allow create, update: if contentSection(docId) && isOfficer()
+      allow create, update: if contentSection(docId) && can(contentPerm(docId))
         && ((docId == 'awards' && validAwards(request.resource.data))
           || (docId != 'awards' && validContent(request.resource.data)));
       // 刪掉就會回到程式裡的預設內容（後台的「恢復預設」）
-      allow delete: if contentSection(docId) && isOfficer();
+      allow delete: if contentSection(docId) && can(contentPerm(docId));
     }
 
     // 網站開關（後台「網站開關」，只有管理員）：維護模式、關掉某些頁面、想對科學會說的話暫停收件
@@ -397,7 +417,7 @@ service cloud.firestore {
 
     match /settings/{docId} {
       allow read: if true;
-      allow create, update: if (docId == 'site' && isOfficer() && validSettings(request.resource.data))
+      allow create, update: if (docId == 'site' && can('events') && validSettings(request.resource.data))
         || (docId == 'control' && isAdmin() && validControl(request.resource.data));
       allow delete: if false;
     }
@@ -424,8 +444,8 @@ service cloud.firestore {
 
     match /fees/{id} {
       allow read: if isCseMember();
-      allow create, update: if isOfficer() && validFee(request.resource.data);
-      allow delete: if isOfficer();
+      allow create, update: if can('fees') && validFee(request.resource.data);
+      allow delete: if can('fees');
     }
 
     // ---------- 問題回報（內部測試用，網站上方的「回報問題」） ----------
@@ -464,14 +484,14 @@ service cloud.firestore {
         && reportGapOk(request.auth.uid)
         && getAfter(/databases/$(database)/documents/reportLimits/$(request.auth.uid)).data.reportId == reportId
         && getAfter(/databases/$(database)/documents/reportLimits/$(request.auth.uid)).data.lastAt == request.time;
-      allow read: if isOfficer();
-      allow update: if isOfficer()
+      allow read: if can('reports');
+      allow update: if can('reports')
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['open', 'done'];
       allow delete: if isAdmin();
 
       match /shots/{shotId} {
-        allow read: if isOfficer();
+        allow read: if can('reports');
         allow create: if isSchool()
           && shotId.matches('^[A-Za-z0-9]{8,32}$')
           && exists(/databases/$(database)/documents/reports/$(reportId))
@@ -584,8 +604,14 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create, update: if isAdmin()
         && request.auth.uid != uid
-        && request.resource.data.keys().hasOnly(['state', 'email', 'note', 'by', 'at'])
+        && request.resource.data.keys().hasOnly(['state', 'email', 'note', 'by', 'at', 'until'])
         && request.resource.data.state in ['banned', 'allowed', 'teacher']
+        // until：限時封鎖的到期時間，只有 banned 能帶，而且要在未來、一年以內
+        && (!('until' in request.resource.data)
+            || (request.resource.data.state == 'banned'
+                && request.resource.data.until is timestamp
+                && request.resource.data.until > request.time
+                && request.resource.data.until < request.time + duration.value(366, 'd')))
         && request.resource.data.email is string && request.resource.data.email.size() <= 200
         && validText(request.resource.data.get('note', ''), 200)
         && request.resource.data.by == request.auth.uid
@@ -665,7 +691,10 @@ service cloud.firestore {
       allow update: if (
           isSchool()
           && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher', 'notifReadAt', 'notifRead', 'tourDone', 'termsVersion', 'termsAt', 'googlePhoto'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photo', 'classCode', 'prefs', 'teacher', 'notifReadAt', 'notifRead', 'tourDone', 'termsVersion', 'termsAt', 'googlePhoto', 'lastSeen'])
+          // 最後上線（後台用戶詳情、數據用）：只能寫伺服器時間
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastSeen'])
+              || request.resource.data.lastSeen == request.time)
           // 條款更新後重新同意：版本只能是現在的版本（跟 src/constants/terms.js 一樣），時間是伺服器時間
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['termsVersion', 'termsAt'])
               || (resource.data.get('termsVersion', '') != '2026-12-21'
@@ -696,11 +725,20 @@ service cloud.firestore {
         ) || (
           isAdmin()
           && request.auth.uid != uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'perms', 'adminNote'])
           && request.resource.data.role in ['student', 'officer', 'admin']
+          // perms：細分科幹權限（見上面 can()），只能是後台分頁代碼
+          && (!('perms' in request.resource.data)
+              || (request.resource.data.perms is list
+                  && request.resource.data.perms.size() <= 10
+                  && request.resource.data.perms.hasOnly(['announcements', 'events', 'activities', 'officers', 'teachers', 'content', 'sig', 'awards', 'fees', 'reports'])))
+          // adminNote：管理員對這個人的備註（只有自己和管理員讀得到）
+          && validText(request.resource.data.get('adminNote', ''), 300)
         );
 
-      allow delete: if false;
+      // 清除帳號資料（2026-12-19）：只有管理員、不能刪自己。只刪網站上的資料，學校 Google 帳號還在，
+      // 他之後再登入會重新同意條款、變回 student
+      allow delete: if isAdmin() && request.auth.uid != uid;
 
       // 彩蛋解鎖紀錄：users/{uid}/eggs/{彩蛋 id}，at = 解鎖時間（伺服器時間）。2026-12-14 起改成依帳號記，
       // 一個彩蛋一份文件、只能新增，不能改、不能刪（避免改時間或刷紀錄）。
@@ -712,8 +750,58 @@ service cloud.firestore {
           && eggId in ['snake', 'merge', 'konami', 'console', 'breakout', 'secret', 'sudo', 'matrix', 'teapot', 'night', 'standee', 'lin']
           && request.resource.data.keys().hasOnly(['at'])
           && request.resource.data.at == request.time;
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isAdmin() && request.auth.uid != uid;
       }
+    }
+
+    // ---------- 後台操作紀錄（2026-12-19） ----------
+    // 科幹以上在後台新增、修改、刪除、改權限、封鎖時，網站順便記一筆。只能用自己的名字、伺服器時間記；
+    // 只有管理員讀得到；寫了就不能改、不能刪。紀錄是網頁寫的，略過網頁直接改資料庫的不會留下，只能當參考
+    match /adminLogs/{id} {
+      allow create: if isOfficer()
+        && request.resource.data.keys().hasOnly(['by', 'email', 'action', 'target', 'detail', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.action is string && request.resource.data.action.matches('^[a-z][a-zA-Z.]{0,39}$')
+        && validText(request.resource.data.get('target', ''), 200)
+        && validText(request.resource.data.get('detail', ''), 500)
+        && request.resource.data.at == request.time;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // ---------- 瀏覽次數（2026-12-19） ----------
+    // views/{yyyymmdd}（台灣時間的日期）：n = 那天打開網站幾次（同一個分頁換頁不重複算）。
+    // 訪客也能記，所以只准「今天這份 +1」，不能改成別的數字；只有管理員讀得到
+    function todayKey() {
+      let t = request.time + duration.value(8, 'h');
+      return t.year() * 10000 + t.month() * 100 + t.day();
+    }
+    match /views/{day} {
+      allow create: if day.matches('^[0-9]{8}$') && int(day) == todayKey()
+        && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if day.matches('^[0-9]{8}$') && int(day) == todayKey()
+        && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+      allow read: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ---------- 即時人數（2026-12-19） ----------
+    // presence/{sid}：sid 是每個分頁自己亂數產生的；開著網站時每 2 分鐘寫一次伺服器時間（at），
+    // u = 有沒有登入。不記是誰。後台算最近幾分鐘有寫的有幾份；過期的由管理員打開數據頁時清掉
+    match /presence/{sid} {
+      allow create: if sid.matches('^[A-Za-z0-9]{16,32}$')
+        && request.resource.data.keys().hasOnly(['at', 'u'])
+        && request.resource.data.at == request.time
+        && request.resource.data.u == (request.auth != null);
+      allow update: if sid.matches('^[A-Za-z0-9]{16,32}$')
+        && request.resource.data.keys().hasOnly(['at', 'u'])
+        && request.resource.data.at == request.time
+        && request.resource.data.u == (request.auth != null)
+        && resource.data.at + duration.value(60, 's') <= request.time;
+      allow delete: if sid.matches('^[A-Za-z0-9]{16,32}$');
+      allow list: if isAdmin();
     }
   }
 }
