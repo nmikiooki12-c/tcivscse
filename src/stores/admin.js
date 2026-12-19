@@ -210,7 +210,7 @@ export async function listAccess() {
   })
 }
 
-/** state：'banned' 封鎖（不管什麼身分都不能用）或 'allowed' 允許（不受內測限制） */
+/** state：'banned' 封鎖（不管什麼身分都不能用）、'allowed' 允許（不受內測限制）或 'teacher' 認證過的資訊科老師 */
 export function setAccess(uid, email, state, note = '') {
   return setDoc(doc(db, 'access', uid), {
     state,

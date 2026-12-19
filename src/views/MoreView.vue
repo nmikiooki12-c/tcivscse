@@ -42,7 +42,17 @@ const totalCourses = curriculum.reduce((n, y) => n + y.courses.length, 0)
 // 步驟的連結：預設內容是 action: { label, to|href }，後台存的是 linkLabel、link（/開頭是站內頁面）
 const freshmanSteps = computed(() =>
   content.value.freshman.steps.map((s) => {
-    if (s.action) return s
+    // action 是預設內容（CONTENT_DEFAULTS）用的；Firestore 存的資料也可能帶 action，一樣要過網址檢查，
+    // 不然科幹從 console 寫進 javascript: 網址就能在別人（包括管理員）點的時候執行。
+    if (s.action) {
+      const a = s.action
+      if (a.to) {
+        const to = safeInternalPath(a.to)
+        return { ...s, action: to ? { label: String(a.label || ''), to } : null }
+      }
+      const href = a.href ? safeUrl(a.href) : null
+      return { ...s, action: href ? { label: String(a.label || ''), href } : null }
+    }
     if (!s.link || !s.linkLabel) return { ...s, action: null }
     if (s.link.startsWith('/')) {
       const to = safeInternalPath(s.link)

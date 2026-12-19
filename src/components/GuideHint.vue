@@ -9,7 +9,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
-import { classOfUser } from '@/utils/studentClass'
+import { classOfUser, isCseStudentEmail } from '@/utils/studentClass'
 import { isMobileApp } from '@/utils/mobileApp'
 import { welcomeOpen, tourOpen } from '@/composables/useWelcome'
 import { OJ_URL } from '@/constants/platforms'
@@ -44,7 +44,7 @@ const HINTS = [
     id: 'pick-class',
     path: '/',
     who: 'member',
-    when: () => !isStaff.value && !classOfUser(state.user.email, state.classCode),
+    when: () => isCseStudentEmail(state.user.email) && !classOfUser(state.user.email, state.classCode),
     text: '看不出你是哪一班。到「我的帳號」選好班級，首頁就會有你們班的課表。',
     act: '選班級',
     to: '/login'

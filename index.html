@@ -6,24 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <!-- 黑底／白底：在任何東西畫出來之前就決定，避免先白再黑閃一下。
          自己選過（右上角的太陽／月亮）就用選的，沒選過就跟著系統設定。之後的切換在 src/stores/theme.js -->
-    <script>
-      ;(function () {
-        var saved = null
-        try {
-          saved = localStorage.getItem('theme')
-        } catch (e) {}
-        // PR 預覽網址可以加 ?theme=dark／?theme=light 直接看黑底／白底（不記下來；正式站沒有）
-        var q = /^tcivs-cse--[a-z0-9-]+\.web\.app$/.test(location.hostname) && new URLSearchParams(location.search).get('theme')
-        if (q === 'dark' || q === 'light') saved = q
-        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#121214' : '#ffffff')
-        // 「我的帳號」裡打開的「減少動態效果」（src/utils/motion.js）
-        try {
-          if (localStorage.getItem('cse-motion') === 'reduce') document.documentElement.dataset.motion = 'reduce'
-        } catch (e) {}
-      })()
-    </script>
+    <script src="/boot/theme.js"></script>
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="台中高工資訊科的科網，由資訊科學會維護：統測倒數、行事曆、公告、科學會、競賽成績和解題系統，一站看完。" />
     <!-- 分享到 LINE、IG、FB 時的預覽。公告的單篇頁面會在部署時換成那篇的標題和圖片（scripts/make-share-pages.mjs），
@@ -68,14 +51,7 @@
       }
     </script>
     <!-- PR 預覽網址（tcivs-cse--xxx.web.app）不給搜尋引擎收錄，免得跟正式站搶 -->
-    <script>
-      if (/^tcivs-cse--[a-z0-9-]+\.web\.app$/.test(location.hostname)) {
-        var m = document.createElement('meta')
-        m.name = 'robots'
-        m.content = 'noindex'
-        document.head.appendChild(m)
-      }
-    </script>
+    <script src="/boot/noindex.js"></script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <!-- 字型（皆為 SIL OFL 免費授權）：中文台北黑體放在 public/fonts（見 src/styles/fonts.css）；
@@ -206,22 +182,7 @@
     </style>
   </head>
   <body>
-    <script>
-      document.documentElement.classList.add('is-loading')
-      // 等待頁到點開放後重新整理進來：不播載入動畫，直接接歡迎畫面（src/components/BetaGate.vue）
-      try {
-        if (sessionStorage.getItem('cse-opening')) {
-          sessionStorage.removeItem('cse-opening')
-          document.documentElement.classList.add('sp-skip')
-        }
-      } catch (e) {}
-      // 今天已經看過完整的載入動畫就跑快速版（src/utils/splash.js 記日期）
-      try {
-        if (localStorage.getItem('cse-splash-day') === new Date().toDateString()) {
-          document.documentElement.classList.add('sp-quick')
-        }
-      } catch (e) {}
-    </script>
+    <script src="/boot/loading.js"></script>
     <div id="splash" aria-hidden="true">
       <div class="sp">
         <div class="sp-tile">
@@ -229,17 +190,7 @@
         </div>
       </div>
     </div>
-    <script>
-      // 記下載入動畫真正開始的時間：src/utils/splash.js 等整段動畫跑完才收起來
-      window.__splashStart = performance.now()
-      // （載入時點 logo 會發生一點事。src/App.vue）
-      document.querySelector('#splash .sp-mark').addEventListener('click', function () {
-        if (window.__snakeEgg) return
-        window.__snakeEgg = true
-        this.classList.add('sp-poke')
-        window.dispatchEvent(new Event('snake-egg'))
-      })
-    </script>
+    <script src="/boot/splash.js"></script>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

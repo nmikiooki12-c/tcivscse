@@ -9,7 +9,7 @@ import { useAuth } from '@/stores/auth'
 import { formatDate, schoolYear } from '@/utils/date'
 
 const { fees, terms, status } = useFees()
-const { isOfficer } = useAuth()
+const { isOfficer, isStaff } = useAuth()
 
 // 學年度：預設最新一年；沒有資料時顯示今年
 const term = ref('')
@@ -76,6 +76,7 @@ const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
 
       <section v-else-if="status === 'other'" class="glass gcard">
         <p class="notice">科費收支只有資訊科的同學和老師看得到。</p>
+        <p v-if="isStaff" class="notice">老師帳號要先請科學會管理員在後台認證，才看得到。</p>
       </section>
 
       <p v-else-if="status === 'loading'" class="empty">讀取中…</p>
