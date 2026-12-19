@@ -48,7 +48,7 @@ service cloud.firestore {
     }
 
     // 管理員在後台設的帳號狀態（access/{uid}.state）：'banned' 封鎖（不管什麼身分都不能用，正式開放後也有效）、
-    // 'allowed' 允許（不受內測限制）；沒有文件 = ''，照一般規則。見 src/constants/access.js
+    // 'allowed' 允許（不受內測限制）、'teacher' 管理員認證過的資訊科老師（也不受內測限制）；沒有文件 = ''，照一般規則。見 src/constants/access.js
     function myAccessPath() {
       return /databases/$(database)/documents/access/$(request.auth.uid);
     }
@@ -67,7 +67,7 @@ service cloud.firestore {
       return isSchoolAccount()
         && notBanned()
         && (!cseOnly()
-            || myAccess() == 'allowed'
+            || myAccess() in ['allowed', 'teacher']
             || myRole() in ['officer', 'admin']
             || (isStaff() && exists(myUserPath()) && myTeacherChoice() != 'none')
             || (isCseStudent() && joinedBeforeFreeze()));
@@ -91,14 +91,14 @@ service cloud.firestore {
       return isSchool() && myRole() in ['officer', 'admin'];
     }
 
-    // 資訊科的人（2026-12-15）：資訊科學生帳號、科幹和管理員、選了是哪位老師的老師帳號
-    // （名單只有資訊科老師和在資訊科班級上課的老師）。管理員「允許使用」的其他科帳號不算。
-    // 正式開放（cseOnly 改成 false）之後也一樣，用在科費收支。跟 src/stores/auth.js 的 isCseMember 一樣
+    // 資訊科的人（2026-12-15）：資訊科學生帳號、科幹和管理員、管理員認證過的老師帳號（access/{uid}.state == 'teacher'）。
+    // 老師自己在 users/{uid}.teacher 選的名字不算數：任何老師／職員格式的帳號都能自己選（2026-12-19 資安修正）。
+    // 管理員「允許使用」的其他科帳號不算。正式開放之後也一樣，用在科費收支。跟 src/stores/auth.js 的 isCseMember 一樣
     function isCseMember() {
       return isSchool()
         && (isCseStudent()
             || myRole() in ['officer', 'admin']
-            || (isStaff() && !(myTeacherChoice() in ['', 'none'])));
+            || (isStaff() && myAccess() == 'teacher'));
     }
 
     function isAdmin() {
@@ -431,6 +431,22 @@ service cloud.firestore {
     // ---------- 問題回報（內部測試用，網站上方的「回報問題」） ----------
     // 校內帳號才能送，只能用自己的名字送；內容 2000 字以內。科幹以上看得到、能標成「已處理」，admin 能刪。
     // 截圖最多 3 張：id 先登記在 shots，再一張一份文件寫到 reports/{id}/shots/{shotId}（只有送出的人能寫，寫了不能改）。
+    // 頻率限制：同一批寫入 reportLimits/{uid}（lastAt＝伺服器時間、reportId＝這一則），同一個帳號 1 分鐘一則。
+    function reportGapOk(uid) {
+      return !exists(/databases/$(database)/documents/reportLimits/$(uid))
+        || get(/databases/$(database)/documents/reportLimits/$(uid)).data.lastAt + duration.value(1, 'm') <= request.time;
+    }
+    match /reportLimits/{uid} {
+      allow get: if isSchoolAccount() && request.auth.uid == uid;
+      allow create, update: if isSchoolAccount()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastAt', 'reportId'])
+        && request.resource.data.lastAt == request.time
+        && request.resource.data.reportId is string
+        && reportGapOk(uid)
+        && existsAfter(/databases/$(database)/documents/reports/$(request.resource.data.reportId))
+        && !exists(/databases/$(database)/documents/reports/$(request.resource.data.reportId));
+    }
     match /reports/{reportId} {
       allow create: if isSchool()
         && request.resource.data.keys().hasOnly(['uid', 'email', 'kind', 'text', 'page', 'device', 'status', 'createdAt', 'shots'])
@@ -444,7 +460,10 @@ service cloud.firestore {
         && validText(request.resource.data.page, 300)
         && validText(request.resource.data.device, 300)
         && request.resource.data.status == 'open'
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && reportGapOk(request.auth.uid)
+        && getAfter(/databases/$(database)/documents/reportLimits/$(request.auth.uid)).data.reportId == reportId
+        && getAfter(/databases/$(database)/documents/reportLimits/$(request.auth.uid)).data.lastAt == request.time;
       allow read: if isOfficer();
       allow update: if isOfficer()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
@@ -502,8 +521,13 @@ service cloud.firestore {
         && notBanned()
         && messagesOpen()
         && request.resource.data.keys().hasOnly(['uid', 'name', 'anon', 'text', 'status', 'createdAt'])
-        && request.resource.data.uid == request.auth.uid
         && request.resource.data.anon is bool
+        // 具名：uid 是自己。不具名：訊息裡不放 uid（科幹讀得到訊息，放了就等於不是不具名），
+        // 改存在只有管理員讀得到的 councilMessageOwners/{msgId}（同一批寫入），管理員防濫用時查得到
+        && (request.resource.data.anon
+            ? (!('uid' in request.resource.data)
+               && getAfter(/databases/$(database)/documents/councilMessageOwners/$(msgId)).data.uid == request.auth.uid)
+            : request.resource.data.get('uid', '') == request.auth.uid)
         && validText(request.resource.data.name, 40)
         && (!request.resource.data.anon || request.resource.data.name == '')
         && validText(request.resource.data.text, 1000)
@@ -518,6 +542,16 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['open', 'done'];
       allow delete: if isAdmin();
+    }
+    match /councilMessageOwners/{msgId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isSchoolAccount()
+        && notBanned()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/councilMessages/$(msgId))
+        && !exists(/databases/$(database)/documents/councilMessages/$(msgId))
+        && getAfter(/databases/$(database)/documents/councilMessages/$(msgId)).data.anon == true;
     }
     match /councilMessageLimits/{uid} {
       allow get: if isSchoolAccount() && request.auth.uid == uid;
@@ -543,7 +577,7 @@ service cloud.firestore {
     }
 
     // ---------- 帳號封鎖／允許（後台學生名單，只有 admin 能改） ----------
-    // state：'banned' 封鎖、'allowed' 允許（不受內測限制）。刪掉文件 = 回到一般狀態（解封）。
+    // state：'banned' 封鎖、'allowed' 允許（不受內測限制）、'teacher' 認證過的資訊科老師。刪掉文件 = 回到一般狀態（解封）。
     // 自己讀得到自己的（網站要知道自己被封鎖才能顯示說明頁）；不能封鎖自己，避免把最後一位管理員關在外面
     match /access/{uid} {
       allow get: if (isSchoolAccount() && request.auth.uid == uid) || isAdmin();
@@ -551,7 +585,7 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && request.auth.uid != uid
         && request.resource.data.keys().hasOnly(['state', 'email', 'note', 'by', 'at'])
-        && request.resource.data.state in ['banned', 'allowed']
+        && request.resource.data.state in ['banned', 'allowed', 'teacher']
         && request.resource.data.email is string && request.resource.data.email.size() <= 200
         && validText(request.resource.data.get('note', ''), 200)
         && request.resource.data.by == request.auth.uid
@@ -651,7 +685,10 @@ service cloud.firestore {
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['tourDone'])
               || (request.resource.data.tourDone is int && request.resource.data.tourDone >= 1 && request.resource.data.tourDone <= 100))
           // 班級代碼 = 學校課表網站的代碼（C305＋年級＋01 甲／02 乙），跟 src/utils/studentClass.js 的 CLASS_CHOICES 一樣
-          && request.resource.data.get('classCode', '') in ['', 'C305101', 'C305102', 'C305201', 'C305202', 'C305301', 'C305302']
+          // 只有資訊科學生帳號能選班（留級、轉班時用）；其他科學生只能清空，免得收到資訊科班級的通知。只在有改 classCode 時檢查
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['classCode'])
+              || request.resource.data.get('classCode', '') == ''
+              || (isCseStudent() && request.resource.data.classCode in ['C305101', 'C305102', 'C305201', 'C305202', 'C305301', 'C305302']))
           // 我是哪位老師：只有老師格式的帳號能改；名字 1–20 字，'none' = 不是老師。只影響首頁和我的帳號顯示哪份課表
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['teacher'])
               || (isStaff() && request.resource.data.teacher is string

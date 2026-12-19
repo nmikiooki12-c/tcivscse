@@ -282,14 +282,21 @@ describe('學生', () => {
   })
 
   it('我的帳號：可以一起改名字和班級，班級只能選資訊科六個班或空白', async () => {
-    const db = dbAs('student')
-    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { displayName: '小明', classCode: 'C305201' }))
+    const db = dbAs('pupil')
+    await assertSucceeds(updateDoc(doc(db, 'users', 'pupil1'), { displayName: '小明', classCode: 'C305201' }))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'pupil1'), { classCode: '' }))
+    await assertFails(updateDoc(doc(db, 'users', 'pupil1'), { classCode: 'C305999' }))
+    await assertFails(updateDoc(doc(db, 'users', 'pupil1'), { classCode: 'C30521' }))
+    await assertFails(updateDoc(doc(db, 'users', 'pupil1'), { displayName: '' }))
+    await assertFails(updateDoc(doc(db, 'users', 'pupil1'), { classCode: 'C305101', role: 'officer' }))
+    await assertFails(updateDoc(doc(db, 'users', 'pupil1'), { email: 'other@tcivs.tc.edu.tw' }))
+  })
+
+  it('不是資訊科學生的帳號不能選資訊科的班（不然收得到那班的通知），只能清空；改別的欄位不受影響', async () => {
+    const db = dbAs('student') // student1@ 是老師格式的帳號
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C305201' }))
     await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { classCode: '' }))
-    await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C305999' }))
-    await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C30521' }))
-    await assertFails(updateDoc(doc(db, 'users', 'student1'), { displayName: '' }))
-    await assertFails(updateDoc(doc(db, 'users', 'student1'), { classCode: 'C305101', role: 'officer' }))
-    await assertFails(updateDoc(doc(db, 'users', 'student1'), { email: 'other@tcivs.tc.edu.tw' }))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { displayName: '小明' }))
   })
 
   it('我的帳號：可以存首頁倒數和要收起來的區塊，格式不對就不行', async () => {
@@ -666,37 +673,54 @@ describe('問題回報', () => {
     createdAt: serverTimestamp(),
     ...overrides
   })
+  // 網站送出的方式：回報和頻率限制（reportLimits/{uid}）同一批寫入
+  function send(who, id = 'r1', overrides = {}, limitOverrides = {}) {
+    const db = dbAs(who)
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'reports', id), report(who, overrides))
+    batch.set(doc(db, 'reportLimits', users[who].uid), { lastAt: serverTimestamp(), reportId: id, ...limitOverrides })
+    return batch.commit()
+  }
 
   it('校內學生可以送出自己的回報', async () => {
-    await assertSucceeds(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student')))
+    await assertSucceeds(send('student'))
+  })
+
+  it('頻率限制：沒有一起寫限制、限制指到別則、1 分鐘內再送一則都被擋', async () => {
+    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student')))
+    await assertFails(send('student', 'r1', {}, { reportId: 'other' }))
+    await assertSucceeds(send('student', 'r1'))
+    await assertFails(send('student', 'r2'))
+    // 也不能只改限制文件把時間往回調
+    await assertFails(setDoc(doc(dbAs('student'), 'reportLimits', users.student.uid), { lastAt: serverTimestamp(), reportId: 'r1' }))
   })
 
   it('訪客、校外帳號、冒用別人名字、多餘欄位、太長、空白都被擋', async () => {
     await assertFails(setDoc(doc(guestDb(), 'reports', 'r1'), report('student')))
-    await assertFails(setDoc(doc(dbAs('outsider'), 'reports', 'r1'), report('outsider')))
-    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { uid: 'officer1' })))
-    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { email: 'officer1@tcivs.tc.edu.tw' })))
-    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { extra: 1 })))
-    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { text: 'x'.repeat(2001) })))
-    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { text: '' })))
-    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student', { status: 'done' })))
+    await assertFails(send('outsider'))
+    await assertFails(send('student', 'r1', { uid: 'officer1' }))
+    await assertFails(send('student', 'r1', { email: 'officer1@tcivs.tc.edu.tw' }))
+    await assertFails(send('student', 'r1', { extra: 1 }))
+    await assertFails(send('student', 'r1', { text: 'x'.repeat(2001) }))
+    await assertFails(send('student', 'r1', { text: '' }))
+    await assertFails(send('student', 'r1', { status: 'done' }))
   })
 
   it('截圖：送出的人能上傳登記過的截圖；別人、沒登記、超過 3 張都被擋；只有科幹看得到', async () => {
     const shot = { data: 'data:image/jpeg;base64,' + 'A'.repeat(1000) }
     const sid = 'shotaaaaaa1'
-    await assertSucceeds(setDoc(doc(dbAs('student'), 'reports', 'r2'), report('student', { shots: [sid] })))
+    await assertSucceeds(send('student', 'r2', { shots: [sid] }))
     await assertSucceeds(setDoc(doc(dbAs('student'), 'reports', 'r2', 'shots', sid), shot))
     await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r2', 'shots', 'notlisted12'), shot))
     await assertFails(setDoc(doc(dbAs('officer'), 'reports', 'r2', 'shots', sid), shot))
     await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r2', 'shots', sid), { data: 'data:image/png;base64,AAAA' }))
     await assertFails(getDoc(doc(dbAs('student'), 'reports', 'r2', 'shots', sid)))
     await assertSucceeds(getDoc(doc(dbAs('officer'), 'reports', 'r2', 'shots', sid)))
-    await assertFails(setDoc(doc(dbAs('student'), 'reports', 'r3'), report('student', { shots: ['a1234567', 'b1234567', 'c1234567', 'd1234567'] })))
+    await assertFails(send('pupil', 'r3', { shots: ['a1234567', 'b1234567', 'c1234567', 'd1234567'] }))
   })
 
   it('學生看不到回報；科幹看得到、能標成已處理但不能改內容；只有 admin 能刪', async () => {
-    await assertSucceeds(setDoc(doc(dbAs('student'), 'reports', 'r1'), report('student')))
+    await assertSucceeds(send('student'))
     await assertFails(getDoc(doc(dbAs('student'), 'reports', 'r1')))
     await assertSucceeds(getDoc(doc(dbAs('officer'), 'reports', 'r1')))
     await assertSucceeds(updateDoc(doc(dbAs('officer'), 'reports', 'r1'), { status: 'done' }))
@@ -721,11 +745,12 @@ describe('科費收支', () => {
     ...overrides
   })
 
-  it('只有資訊科的人看得到：資訊科學生、科幹、管理員、選了老師的老師帳號；訪客、校外帳號看不到', async () => {
+  it('只有資訊科的人看得到：資訊科學生、科幹、管理員、管理員認證過的老師帳號；訪客、校外帳號看不到', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore()
       await setDoc(doc(db, 'fees', 'f1'), fee('officer1', { updatedAt: now() }))
       await setDoc(doc(db, 'users', users.teacher.uid), { email: users.teacher.token.email, displayName: 'teacher', role: 'student', teacher: '林老師', createdAt: joinedEarly() })
+      await setDoc(doc(db, 'access', users.teacher.uid), { state: 'teacher', email: users.teacher.token.email, by: users.admin.uid, at: now() })
     })
     await assertSucceeds(getDocs(collection(dbAs('pupil'), 'fees')))
     await assertSucceeds(getDocs(collection(dbAs('officer'), 'fees')))
@@ -747,6 +772,18 @@ describe('科費收支', () => {
     await assertFails(getDocs(collection(dbAs('teacher'), 'fees')))
     // student1@ 是老師格式的帳號，還沒選是哪位老師
     await assertFails(getDocs(collection(dbAs('student'), 'fees')))
+  })
+
+  it('老師格式的帳號自己選了老師名字但管理員沒認證：看不到（誰都能自己選名字）', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'fees', 'f1'), fee('officer1', { updatedAt: now() }))
+      await setDoc(doc(db, 'users', users.teacher.uid), { email: users.teacher.token.email, displayName: 'teacher', role: 'student', teacher: '林老師', createdAt: joinedEarly() })
+    })
+    await assertFails(getDocs(collection(dbAs('teacher'), 'fees')))
+    // 自己把名字改掉也一樣
+    await assertSucceeds(updateDoc(doc(dbAs('teacher'), 'users', users.teacher.uid), { teacher: '陳老師' }))
+    await assertFails(getDocs(collection(dbAs('teacher'), 'fees')))
   })
 
   it('科幹可以新增、修改、刪除；學生不行', async () => {
@@ -1177,6 +1214,9 @@ describe('帳號封鎖／允許（access）', () => {
   it('只有管理員能封鎖、允許、解封別人；科幹、學生、校外帳號都不行', async () => {
     await assertSucceeds(setDoc(doc(dbAs('admin'), 'access', users.student.uid), acc('student', 'banned')))
     await assertSucceeds(setDoc(doc(dbAs('admin'), 'access', users.otherPupil.uid), acc('otherPupil', 'allowed')))
+    await assertSucceeds(setDoc(doc(dbAs('admin'), 'access', users.teacher.uid), acc('teacher', 'teacher')))
+    await assertFails(setDoc(doc(dbAs('officer'), 'access', users.teacher.uid), acc('teacher', 'teacher', { by: users.officer.uid })))
+    await assertFails(setDoc(doc(dbAs('teacher'), 'access', users.teacher.uid), acc('teacher', 'teacher', { by: users.teacher.uid })))
     await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'access', users.student.uid)))
     await assertFails(setDoc(doc(dbAs('officer'), 'access', users.student.uid), acc('student', 'banned', { by: users.officer.uid })))
     await assertFails(setDoc(doc(dbAs('student'), 'access', users.student.uid), acc('student', 'allowed', { by: users.student.uid })))
@@ -1360,5 +1400,42 @@ describe('不要頭像', () => {
     await assertSucceeds(updateDoc(me, { photo: 'none' }))
     await assertSucceeds(updateDoc(me, { photo: '' }))
     await assertFails(updateDoc(me, { photo: 'https://evil.example/a.jpg' }))
+  })
+})
+
+describe('想對科學會說的話（councilMessages）', () => {
+  const msg = (overrides = {}) => ({ name: 'pupil', anon: false, text: '想要多辦程式競賽', status: 'open', createdAt: serverTimestamp(), ...overrides })
+  // 網站送出的方式：留言、頻率限制（不具名時再加 councilMessageOwners）同一批寫入
+  function send(key, id, { anon = false, withUid, owner = users[key].uid, ownerDoc = anon, ...overrides } = {}) {
+    const db = dbAs(key)
+    const batch = writeBatch(db)
+    const uid = withUid ?? !anon
+    batch.set(doc(db, 'councilMessages', id), msg({ anon, name: anon ? '' : 'pupil', ...(uid ? { uid: users[key].uid } : {}), ...overrides }))
+    if (ownerDoc) batch.set(doc(db, 'councilMessageOwners', id), { uid: owner })
+    batch.set(doc(db, 'councilMessageLimits', users[key].uid), { lastAt: serverTimestamp(), msgId: id })
+    return batch.commit()
+  }
+
+  it('具名留言：uid 一定是自己', async () => {
+    await assertSucceeds(send('pupil', 'm1'))
+    await assertFails(send('student', 'm2', { uid: 'pupil1' }))
+  })
+
+  it('不具名留言：訊息裡不能有 uid，擁有者只存在管理員才讀得到的 councilMessageOwners', async () => {
+    await assertFails(send('pupil', 'm1', { anon: true, withUid: true }))
+    await assertFails(send('pupil', 'm1', { anon: true, ownerDoc: false }))
+    await assertFails(send('pupil', 'm1', { anon: true, owner: 'student1' }))
+    await assertSucceeds(send('pupil', 'm1', { anon: true }))
+    await assertSucceeds(getDoc(doc(dbAs('officer'), 'councilMessages', 'm1')))
+    await assertFails(getDoc(doc(dbAs('officer'), 'councilMessageOwners', 'm1')))
+    await assertFails(getDocs(collection(dbAs('officer'), 'councilMessageOwners')))
+    await assertFails(getDoc(doc(dbAs('pupil'), 'councilMessageOwners', 'm1')))
+    await assertSucceeds(getDoc(doc(dbAs('admin'), 'councilMessageOwners', 'm1')))
+  })
+
+  it('具名留言不能另外寫 councilMessageOwners；也不能替已經存在的留言補寫', async () => {
+    await assertFails(send('pupil', 'm1', { ownerDoc: true }))
+    await assertSucceeds(send('pupil', 'm2', { anon: true }))
+    await assertFails(setDoc(doc(dbAs('student'), 'councilMessageOwners', 'm2'), { uid: 'student1' }))
   })
 })

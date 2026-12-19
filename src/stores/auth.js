@@ -30,7 +30,7 @@ const state = reactive({
   createdAt: null, // 帳號建立時間：沒按過已讀的人，從這之前一週開始算未讀
   tourDone: 0, // 看完的新手教學版本（users/{uid}.tourDone），比 TOUR_VERSION 小就要看，見 src/components/TourGuide.vue
   prefs: null, // 自己的設定（users/{uid}.prefs：首頁倒數、首頁要顯示哪些區塊），見 src/stores/prefs.js
-  access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'banned' 會被登出
+  access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'teacher' 認證過的資訊科老師（也不受內測限制）；'banned' 會被登出
   blocked: readBlocked(), // 被擋下來的帳號：{ reason: 'banned' | 'other' | 'late', email }，App.vue 顯示說明頁
   ready: false, // 第一次確認登入狀態完成
   justCreated: 0, // 這次建立新帳號（同意條款）的時間：開放兩天後，歡迎畫面只在這時候播（WelcomeScreen.vue）
@@ -428,13 +428,14 @@ export function useAuth() {
     isStaff: computed(() => !!state.user && isStaffEmail(state.user.email)),
     /** 選好了是哪位老師（'none' 和空的都不算） */
     teacherName: computed(() => (state.user && isStaffEmail(state.user.email) && state.teacher && state.teacher !== 'none' ? state.teacher : '')),
-    /** 資訊科的人：資訊科學生、科幹以上、選了是哪位老師的老師帳號（跟 firestore.rules 的 isCseMember 一樣，用在科費收支） */
+    /** 資訊科的人：資訊科學生、科幹以上、管理員認證過的老師帳號（access 是 'teacher'）。
+     *  跟 firestore.rules 的 isCseMember 一樣，用在科費收支。老師自己選名字不算數（誰都能選）。 */
     isCseMember: computed(
       () =>
         !!state.user &&
         (isCseStudentEmail(state.user.email) ||
           hasRole('officer') ||
-          (isStaffEmail(state.user.email) && !!state.teacher && state.teacher !== 'none'))
+          (isStaffEmail(state.user.email) && state.access === 'teacher'))
     ),
     isOfficer: computed(() => hasRole('officer')),
     isAdmin: computed(() => hasRole('admin'))
