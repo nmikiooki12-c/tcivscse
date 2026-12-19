@@ -34,3 +34,6 @@ html.xmas .m-progress-bar > span::after {
 html.xmas .wday.is-today::before {
   background: repeating-linear-gradient(-45deg, var(--brand) 0 6px, var(--brand-light) 6px 12px);
 }
+
+/* 聖誕裝飾（帽子、雪）不撐出橫向捲軸 */
+html.xmas body { overflow-x: clip; }

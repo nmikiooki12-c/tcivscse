@@ -176,10 +176,11 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
     font-size: 0.875rem;
   }
   .xc-tree {
-    font-size: 0.8125rem;
+    font-size: 0.9375rem;
+    padding-right: 12px;
   }
   .star {
-    font-size: 1.25rem;
+    font-size: 1.5rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
