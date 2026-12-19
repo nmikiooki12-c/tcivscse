@@ -18,6 +18,9 @@ const emit = defineEmits(['close'])
 
 const W = 400 // 棋盤寬度（邏輯單位），畫的時候再依實際大小縮放
 const H = 560
+// 地板：聖誕節（12/23–12/25）容器底有一層雪（.egg-snow，高 7%），科幹停在雪面上，不會沉進雪裡
+const SNOW = 28
+const floorY = () => (xmasOn.value ? H - SNOW : H)
 const DANGER = 96 // 虛線的高度：球的頂端停在這條線上面超過 2 秒就結束
 const SHAKE_EVERY = 200 // 每拿 200 分可以搖一次容器（最多存 3 次）
 const MAX_LEVELS = 11
@@ -131,8 +134,8 @@ function physics(dt) {
         b.y = b.r
         if (b.vy < 0) b.vy = 0
       }
-      if (b.y > H - b.r) {
-        b.y = H - b.r
+      if (b.y > floorY() - b.r) {
+        b.y = floorY() - b.r
         if (b.vy > 0) b.vy *= -0.15
         b.vx *= 0.96
       }
@@ -322,7 +325,7 @@ function draw(now) {
     ctx.lineWidth = 1.5
     ctx.beginPath()
     ctx.moveTo(x, DANGER - 6)
-    ctx.lineTo(x, H)
+    ctx.lineTo(x, floorY())
     ctx.stroke()
     ctx.restore()
     drawBall(ctx, x, DANGER - r - 6, current, 1, ready ? 1 : 0.35)
