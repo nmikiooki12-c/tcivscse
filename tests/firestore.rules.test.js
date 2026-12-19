@@ -1470,7 +1470,7 @@ describe('細分科幹權限、操作紀錄、清除帳號、限時封鎖（2026
   it('自己只能把 lastSeen 寫成伺服器時間', async () => {
     const ref = doc(dbAs('student'), 'users', users.student.uid)
     await assertSucceeds(updateDoc(ref, { lastSeen: serverTimestamp() }))
-    await assertFails(updateDoc(ref, { lastSeen: now() }))
+    await assertFails(updateDoc(ref, { lastSeen: Timestamp.fromMillis(Date.now() - 60000) }))
   })
 
   it('只有管理員能清除別人的帳號資料（含彩蛋紀錄），不能刪自己', async () => {
@@ -1487,7 +1487,7 @@ describe('細分科幹權限、操作紀錄、清除帳號、限時封鎖（2026
     await assertSucceeds(setDoc(doc(dbAs('officer'), 'adminLogs', 'l1'), log('officer')))
     await assertFails(setDoc(doc(dbAs('student'), 'adminLogs', 'l2'), log('student')))
     await assertFails(setDoc(doc(dbAs('officer'), 'adminLogs', 'l3'), log('officer', { by: users.admin.uid })))
-    await assertFails(setDoc(doc(dbAs('officer'), 'adminLogs', 'l4'), log('officer', { at: now() })))
+    await assertFails(setDoc(doc(dbAs('officer'), 'adminLogs', 'l4'), log('officer', { at: Timestamp.fromMillis(Date.now() - 60000) })))
     await assertFails(getDocs(collection(dbAs('officer'), 'adminLogs')))
     await assertSucceeds(getDocs(collection(dbAs('admin'), 'adminLogs')))
     await assertFails(updateDoc(doc(dbAs('admin'), 'adminLogs', 'l1'), { target: '改掉' }))
@@ -1525,7 +1525,7 @@ describe('細分科幹權限、操作紀錄、清除帳號、限時封鎖（2026
     const sid = 'abcdefgh12345678'
     await assertSucceeds(setDoc(doc(guestDb(), 'presence', sid), { at: serverTimestamp(), u: false }))
     await assertFails(setDoc(doc(guestDb(), 'presence', 'x2bcdefgh1234567'), { at: serverTimestamp(), u: true }))
-    await assertFails(setDoc(doc(dbAs('student'), 'presence', 'x3bcdefgh1234567'), { at: now(), u: true }))
+    await assertFails(setDoc(doc(dbAs('student'), 'presence', 'x3bcdefgh1234567'), { at: Timestamp.fromMillis(Date.now() - 60000), u: true }))
     await assertFails(setDoc(doc(guestDb(), 'presence', sid), { at: serverTimestamp(), u: false }))
     await assertFails(getDocs(collection(dbAs('officer'), 'presence')))
     await assertSucceeds(getDocs(collection(dbAs('admin'), 'presence')))
