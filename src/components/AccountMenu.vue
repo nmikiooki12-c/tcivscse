@@ -13,12 +13,16 @@ import UserAvatar from '@/components/UserAvatar.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { installMode, startInstall } from '@/utils/install'
 import { isMobileApp } from '@/utils/mobileApp'
+import { useSettings } from '@/stores/content'
+import { currentVersion } from '@/utils/changelog'
+import { SOURCE_URL } from '@/constants/source'
 
 const props = defineProps({ open: Boolean, side: Boolean }) // side：從電腦版側邊欄打開，貼著側邊欄滑出來
 const emit = defineEmits(['close'])
 
 const route = useRoute()
 const { state, isAvailable, isSignedIn, isOfficer, isStaff, teacherName } = useAuth()
+const { settings } = useSettings()
 
 const ROLE_NAME = { student: '學生', officer: '科幹', admin: '管理員' }
 // 第二行：班級座號（老師寫「○○○老師」）；身分（科幹、管理員）另外用紫色小標籤
@@ -165,6 +169,20 @@ function logout() {
               </RouterLink>
             </li>
           </ul>
+
+          <!-- 手機 App 版沒有大頁尾：原本只在頁尾的入口放這裡，像 App 的「關於」 -->
+          <template v-if="isMobileApp">
+            <p class="group-title">關於科網</p>
+            <ul class="about-list" aria-label="關於科網">
+              <li><RouterLink to="/security#feedback" class="about-item">功能回報<span class="about-desc">壞掉的地方、建議</span></RouterLink></li>
+              <li><RouterLink to="/security" class="about-item">資安回報<span class="about-desc">發現漏洞</span></RouterLink></li>
+              <li><RouterLink to="/terms" class="about-item">使用條款</RouterLink></li>
+              <li><RouterLink to="/changelog" class="about-item">版本日誌<span class="about-desc num">{{ currentVersion }}</span></RouterLink></li>
+              <li v-if="settings.igUrl"><a :href="settings.igUrl" target="_blank" rel="noopener" class="about-item">科學會 Instagram<span class="about-desc">↗</span></a></li>
+              <li><a :href="SOURCE_URL" target="_blank" rel="noopener" class="about-item">原始碼<span class="about-desc">↗</span></a></li>
+            </ul>
+            <p class="about-note">資訊科學生會網站，屬於學生自治，由學生自行製作與維護，不是資訊科或學校的官方網站。</p>
+          </template>
 
           <div class="foot">
             <button v-if="canAdd" type="button" class="foot-btn" @click="install">{{ isMobileApp ? '加到主畫面・像 App 一樣一點就開' : '安裝科網・像 App 一樣從桌面打開' }}</button>
@@ -358,6 +376,36 @@ function logout() {
 }
 .item[aria-current='page'] .item-label {
   color: var(--brand);
+}
+.about-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px;
+}
+.about-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.about-list li:last-child .about-item {
+  border-bottom: 0;
+}
+.about-desc {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.about-note {
+  margin: 6px 6px 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-3);
 }
 .foot {
   display: flex;

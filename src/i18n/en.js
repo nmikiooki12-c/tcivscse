@@ -104,6 +104,11 @@ export const EN = {
   '科網是台中高工資訊科學生會的網站，屬於學生自治，由學生自行製作與維護，不是資訊科或學校的官方網站。':
     'This is the TCIVS CSE student council website, built and run by students as part of student self-government. It is not an official department or school website.',
   '正式公告以資訊科官網為準 ↗': 'Official notices: department website ↗',
+  '資訊科學生會網站・學生自治，非官方網站': 'CSE student council site · student-run, not official',
+  '關於科網': 'About this site',
+  '壞掉的地方、建議': 'Bugs and ideas',
+  '發現漏洞': 'Found a vulnerability',
+  '資訊科學生會網站，屬於學生自治，由學生自行製作與維護，不是資訊科或學校的官方網站。': 'This is the CSE student council website, built and run by students. It is not an official department or school website.',
   '內容有錯或有建議，歡迎到 IG 跟我們說。': 'Found a mistake or have an idea? Tell us on Instagram.',
   網站: 'Site',
   '科學會 Instagram ↗': 'Council Instagram ↗',
