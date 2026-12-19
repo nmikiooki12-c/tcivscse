@@ -1,0 +1,41 @@
+/* 聖誕版（2026-12-23 到 12-25，src/constants/xmas.js 在 <html> 加 class="xmas"）。
+ * 設計稿「資訊科網站 UI」的「聖誕版」比「一般版」多的東西，元件裡放不下的都寫在這裡；平常完全不會套用。
+ * 雪花、燈串、聖誕帽、冬青、雪蓋是 src/components/xmas/ 的元件。顏色只用 base.css 的 --xmas-* 變數。 */
+
+/* 頁首日期列：中間多一顆「聖誕節還有 N 天」，下面的空白換成燈串 */
+html.xmas .page-meta {
+  margin-bottom: 0;
+}
+html.xmas .hero-lights {
+  margin-bottom: 6px;
+}
+html.xmas .xmas-dl-lights {
+  margin-top: 2px;
+  margin-bottom: -18px;
+}
+
+/* 手機首頁：日期後面的聖誕倒數數字用紅色；倒數卡片頂端有雪、燈串 */
+html.xmas .m-greet-date .xmas-n {
+  color: var(--xmas-red-ink);
+}
+html.xmas.m-app .countdown {
+  position: relative;
+  padding-top: 40px;
+}
+html.xmas .cd-lights {
+  position: absolute;
+  left: 19px;
+  right: 19px;
+  top: 12px;
+}
+
+/* 拐杖糖條紋：學期進度、首頁「這週」的今天那條 */
+html.xmas .m-progress-bar > span {
+  background: repeating-linear-gradient(-45deg, var(--brand) 0 7px, var(--xmas-stripe) 7px 14px);
+}
+html.xmas .m-progress-bar > span::after {
+  display: none;
+}
+html.xmas .wday.is-today::before {
+  background: repeating-linear-gradient(-45deg, var(--brand) 0 6px, var(--xmas-stripe) 6px 12px);
+}

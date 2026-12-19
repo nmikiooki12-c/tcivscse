@@ -8,6 +8,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import LogoMark from '@/components/LogoMark.vue'
+import { xmasOn } from '@/constants/xmas'
+import XmasSnowCap from '@/components/xmas/XmasSnowCap.vue'
 
 const route = useRoute()
 
@@ -96,6 +98,7 @@ onBeforeUnmount(() => {
     </div>
     <RouterLink to="/" class="home glass" :class="{ 'is-here': isHome }" aria-label="首頁" :aria-current="isHome ? 'page' : undefined">
       <LogoMark :size="28" />
+      <XmasSnowCap v-if="xmasOn" small />
     </RouterLink>
   </nav>
 </template>

@@ -9,6 +9,7 @@ import EventPinSheet from '@/components/EventPinSheet.vue'
 import { useEvents } from '@/stores/content'
 import { EVENT_TYPES, EVENT_TYPE_KEYS } from '@/constants/types'
 import { WEEKDAYS, startOfDay, isSameDay, eventCoversDay, formatFullDate, eventCountdown } from '@/utils/date'
+import { xmasOn } from '@/constants/xmas'
 
 const { events, status } = useEvents()
 
@@ -102,7 +103,10 @@ const nextHoliday = computed(() => {
   const e = events.value.filter((x) => x.type === 'holiday' && startOfDay(x.start) > today).sort((a, b) => a.start - b.start)[0]
   if (!e) return null
   const d = startOfDay(e.start)
-  return { text: `${d.getMonth() + 1}/${d.getDate()}（${WEEKDAYS[d.getDay()]}） ${e.title}・還有 ${Math.round((d - today) / DAY_MS)} 天` }
+  const n = Math.round((d - today) / DAY_MS)
+  // 聖誕版（12/23–12/24）：下一個放假剛好是 12/25，改成「也是聖誕節」，旁邊一棵小聖誕樹
+  if (xmasOn.value && d.getMonth() === 11 && d.getDate() === 25) return { xmas: true, label: `12/25（${WEEKDAYS[d.getDay()]}）${e.title}放假`, n }
+  return { text: `${d.getMonth() + 1}/${d.getDate()}（${WEEKDAYS[d.getDay()]}） ${e.title}・還有 ${n} 天` }
 })
 
 // 本月摘要：先講結論
@@ -277,7 +281,18 @@ const listGroups = computed(() => {
           <EventList v-if="selectedEvents.length" :key="selected.getTime()" :events="selectedEvents" pinnable @pick="pick" />
           <p v-else :key="`empty-${selected.getTime()}`" class="empty">這天沒有事項</p>
         </Transition>
-        <div v-if="nextHoliday" class="next-off">
+        <div v-if="nextHoliday?.xmas" class="next-off is-xmas">
+          <svg width="28" height="32" viewBox="0 0 12 14" aria-hidden="true">
+            <path d="M6 0l3 4H7.5L10 8H8l3 4H1l3-4H2l2.5-4H3z" class="tree" />
+            <rect x="5" y="12" width="2" height="2" class="trunk" />
+            <circle cx="6" cy="1" r="1.2" class="star" />
+          </svg>
+          <div>
+            <span>{{ nextHoliday.label }}</span>
+            <b>也是聖誕節，還有 <span class="num xmas-n">{{ nextHoliday.n }}</span> 天</b>
+          </div>
+        </div>
+        <div v-else-if="nextHoliday" class="next-off">
           <span>下一個放假</span>
           <b>{{ nextHoliday.text }}</b>
         </div>
@@ -799,6 +814,27 @@ const listGroups = computed(() => {
 .next-off b {
   font-size: 0.9375rem;
   color: var(--ink);
+}
+.next-off.is-xmas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.next-off.is-xmas > div {
+  display: grid;
+  gap: 2px;
+}
+.next-off .tree {
+  fill: var(--xmas-green);
+}
+.next-off .trunk {
+  fill: var(--xmas-trunk);
+}
+.next-off .star {
+  fill: var(--xmas-gold);
+}
+.next-off .xmas-n {
+  color: var(--xmas-red-ink);
 }
 .m-app .next-off {
   display: none;

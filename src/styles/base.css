@@ -48,6 +48,35 @@
   --holiday: #b5600a;
   --holiday-soft: #fdf1de;
 
+  /* 聖誕版（12/23–12/25，src/styles/xmas.css）：只用在裝飾和 GIFTS.EXE，平常不會出現 */
+  --xmas-red: #e5484d;
+  --xmas-red-2: #f0626a;
+  --xmas-red-ink: #d7373f;
+  --xmas-red-soft: #fdecec;
+  --xmas-green: #2f9e6e;
+  --xmas-green-2: #3fbf85;
+  --xmas-gold: #e0a526;
+  --xmas-trunk: #8a5a2b;
+  --xmas-snow: #ffffff;
+  --xmas-snow-edge: #e2e0e8;
+  --xmas-wire: #c9c7d1;
+  --xmas-flake: rgb(150 140 200 / 0.32);
+  --xmas-stripe: #e3d5ff;
+  --xmas-bulb-4: #8b5cf6;
+  /* GIFTS.EXE 的六種禮物：盒子／緞帶 */
+  --gift-1: #e5484d;
+  --gift-1-r: #ffe7a3;
+  --gift-2: #2f9e6e;
+  --gift-2-r: #ffffff;
+  --gift-3: #7c3aed;
+  --gift-3-r: #fcd34d;
+  --gift-4: #2c7be5;
+  --gift-4-r: #ffffff;
+  --gift-5: #e0a526;
+  --gift-5-r: #e5484d;
+  --gift-6: #d9467a;
+  --gift-6-r: #ffffff;
+
   /* 2026-12-17 新版 UI 設計稿的中性色：帶一點點紫的墨色和灰 */
   --ink: #1a1a1f;
   --ink-2: #55545c;
@@ -203,6 +232,13 @@
   --lens-ink: #ffffff;
   --knob: rgb(255 255 255 / 0.16);
   --scrim: rgb(0 0 0 / 0.4);
+  --xmas-red-ink: #ff7a7f;
+  --xmas-red-soft: rgb(229 72 77 / 0.16);
+  --xmas-snow: #f2f0f8;
+  --xmas-snow-edge: rgb(255 255 255 / 0.22);
+  --xmas-wire: #4a4952;
+  --xmas-flake: rgb(255 255 255 / 0.28);
+  --xmas-stripe: #4b3a73;
 }
 
 *,

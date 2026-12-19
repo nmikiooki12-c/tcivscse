@@ -13,6 +13,9 @@ import NotifPanel from '@/components/NotifPanel.vue'
 import { useNotifications } from '@/stores/notifications'
 import { OJ_URL } from '@/constants/platforms'
 import { openSearch } from '@/composables/useSearch'
+import { xmasOn } from '@/constants/xmas'
+import XmasHat from '@/components/xmas/XmasHat.vue'
+import XmasHolly from '@/components/xmas/XmasHolly.vue'
 
 const route = useRoute()
 const { state: authState, isSignedIn, isOfficer } = useAuth()
@@ -72,9 +75,12 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 <template>
   <header class="site-header" :class="{ 'is-scrolled': scrolled, 'is-home': route.path === '/' }">
     <div class="inner">
-      <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁" data-cursor="首頁">
-        <span class="mark"><LogoMark :size="34" /></span>
-      </RouterLink>
+      <span class="brand-wrap">
+        <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁" data-cursor="首頁">
+          <span class="mark"><LogoMark :size="34" /></span>
+        </RouterLink>
+        <XmasHat v-if="xmasOn" class="hat" />
+      </span>
 
       <nav class="links desktop-only" aria-label="主要導覽">
         <RouterLink
@@ -114,6 +120,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
           <path class="bell-body" d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
           <path class="bell-clapper" d="M10 20.5a2 2 0 0 0 4 0" />
         </svg>
+        <XmasHolly v-if="xmasOn" class="holly" :size="13" />
         <Transition name="badge">
           <span v-if="unreadCount" :key="unreadCount > 9 ? '9+' : unreadCount" class="bell-count num">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
         </Transition>
@@ -200,10 +207,25 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   }
 }
 
+.brand-wrap {
+  position: relative;
+  display: flex;
+  margin-right: auto;
+}
 .brand {
   display: flex;
   align-items: center;
-  margin-right: auto;
+}
+/* 聖誕版（12/23–12/25）：logo 戴聖誕帽、鈴鐺掛冬青 */
+.hat {
+  left: 6px;
+  top: -2px;
+  --hat-t: rotate(-10deg);
+  transform: var(--hat-t);
+}
+.holly {
+  right: 6px;
+  top: 6px;
 }
 /* logo：去背，直接放圖形。淺色模式純黑，深色模式反白（不然會看不見） */
 .mark {
