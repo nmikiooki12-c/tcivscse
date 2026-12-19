@@ -20,19 +20,24 @@ import AdminSig from '@/components/admin/AdminSig.vue'
 import AdminAwards from '@/components/admin/AdminAwards.vue'
 import AdminFees from '@/components/admin/AdminFees.vue'
 import AdminNotifs from '@/components/admin/AdminNotifs.vue'
+import AdminStats from '@/components/admin/AdminStats.vue'
+import AdminLogs from '@/components/admin/AdminLogs.vue'
+import { permsText } from '@/constants/perms'
 import { lastBackup, daysSinceBackup, REMIND_DAYS } from '@/utils/backupReminder'
 
 // 路由守衛（router/index.js）先擋一次；真正的限制在 firestore.rules
 const route = useRoute()
 const router = useRouter()
-const { state, isAdmin, isOfficer } = useAuth()
+const { state, isAdmin, isOfficer, canEdit } = useAuth()
 
 // 在後台時登出或被降級，就離開後台
 watch(isOfficer, (ok) => {
   if (!ok) router.replace({ name: 'login', query: { next: '/admin' } })
 })
 
+// 科幹只看得到管理員開給他的分頁（細分科幹權限，src/constants/perms.js）；管理員全部
 const tabs = computed(() => [
+  ...[
   { key: 'announcements', label: '公告', component: AdminAnnouncements },
   { key: 'events', label: '行事曆', component: AdminEvents },
   { key: 'activities', label: '活動紀錄', component: AdminActivities },
@@ -42,9 +47,12 @@ const tabs = computed(() => [
   { key: 'sig', label: '共學社群', component: AdminSig },
   { key: 'awards', label: '競賽成績', component: AdminAwards },
   { key: 'fees', label: '科費收支', component: AdminFees },
-  { key: 'reports', label: '問題回報', component: AdminReports },
+  { key: 'reports', label: '問題回報', component: AdminReports }
+  ].filter((t) => (state.perms, canEdit(t.key))),
   ...(isAdmin.value
     ? [
+        { key: 'stats', label: '數據', component: AdminStats },
+        { key: 'logs', label: '操作紀錄', component: AdminLogs },
         { key: 'notifs', label: '通知', component: AdminNotifs },
         { key: 'security', label: '資安回報', component: AdminSecurity },
         { key: 'students', label: '學生名單', component: AdminStudents },
@@ -56,7 +64,7 @@ const tabs = computed(() => [
 ])
 // 分頁記在網址（?tab=events），重新整理後還在同一頁
 // 電腦版左邊的分組選單
-const GROUP_OF = { reports: '回報', security: '回報', notifs: '回報', students: '管理', control: '管理', roles: '管理', backup: '管理' }
+const GROUP_OF = { stats: '數據', logs: '數據', reports: '回報', security: '回報', notifs: '回報', students: '管理', control: '管理', roles: '管理', backup: '管理' }
 const groups = computed(() => {
   const out = []
   for (const t of tabs.value) {
@@ -67,7 +75,7 @@ const groups = computed(() => {
   }
   return out
 })
-const tab = computed(() => tabs.value.find((t) => t.key === route.query.tab) ?? tabs.value[0])
+const tab = computed(() => tabs.value.find((t) => t.key === route.query.tab) ?? tabs.value[0] ?? null)
 function select(key) {
   router.replace({ query: { ...route.query, tab: key } })
 }
@@ -85,14 +93,14 @@ const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[sta
 
 // 管理員：太久沒備份就提醒（記在這台裝置，見 src/utils/backupReminder.js）
 const backupDays = computed(() => (lastBackup.value, daysSinceBackup()))
-const remindBackup = computed(() => isAdmin.value && tab.value.key !== 'backup' && (backupDays.value === null || backupDays.value >= REMIND_DAYS))
+const remindBackup = computed(() => isAdmin.value && tab.value?.key !== 'backup' && (backupDays.value === null || backupDays.value >= REMIND_DAYS))
 </script>
 
 <template>
   <main class="page">
     <PageHero title="後台">
       <p class="hero-lead">
-        你是<strong>{{ roleLabel }}</strong>，可以編輯公告、行事曆、活動紀錄、科幹、老師、網站內容、共學社群、競賽成績和科費收支<template v-if="isAdmin">，也可以設定其他人的權限</template>。
+        你是<strong>{{ roleLabel }}</strong>，<template v-if="isAdmin">可以編輯所有內容、看數據和操作紀錄，也可以管理用戶和權限</template><template v-else>可以編輯：{{ permsText(state.perms) }}</template>。
         存檔後網站會馬上更新。
       </p>
       <p class="admin-who glass">
@@ -114,7 +122,7 @@ const remindBackup = computed(() => isAdmin.value && tab.value.key !== 'backup' 
             :key="t.key"
             type="button"
             class="nav-item"
-            :aria-current="tab.key === t.key ? 'page' : undefined"
+            :aria-current="tab?.key === t.key ? 'page' : undefined"
             @click="select(t.key)"
           >{{ t.label }}</button>
         </template>
@@ -125,13 +133,16 @@ const remindBackup = computed(() => isAdmin.value && tab.value.key !== 'backup' 
           v-for="t in tabs"
           :key="t.key"
           role="tab"
-          :aria-selected="tab.key === t.key"
+          :aria-selected="tab?.key === t.key"
           @click="select(t.key)"
         >
           {{ t.label }}
         </button>
       </div>
-      <section class="glass gcard admin-body">
+      <section v-if="!tab" class="glass gcard admin-body">
+        <p class="empty">管理員還沒開放任何分頁給你。有需要請找管理員。</p>
+      </section>
+      <section v-else class="glass gcard admin-body">
         <div class="gcard-head"><h2 class="gcard-title">{{ tab.label }}</h2></div>
         <KeepAlive>
           <Transition name="swap" mode="out-in"><component :is="tab.component" :key="tab.key" /></Transition>

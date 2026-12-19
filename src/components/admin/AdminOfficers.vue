@@ -101,7 +101,7 @@ async function remove() {
   if (!confirm(`確定要刪除「${form.name}」嗎？刪除後無法復原。`)) return
   busy.value = true
   try {
-    await deleteOfficer(editingId.value)
+    await deleteOfficer(editingId.value, form.name)
     notify('科幹資料已刪除')
     open.value = false
   } catch (err) {

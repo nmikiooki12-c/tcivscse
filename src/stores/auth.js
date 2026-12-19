@@ -14,7 +14,7 @@ import { isStaffEmail, isCseStudentEmail } from '@/utils/studentClass'
 import { betaBlock } from '@/utils/betaAccess'
 import { BETA, launchSim } from '@/constants/beta'
 import { TERMS_VERSION } from '@/constants/terms'
-import { ACCESS_CONTACT } from '@/constants/access'
+import { ACCESS_CONTACT, effectiveAccess } from '@/constants/access'
 
 // 這裡的檢查只影響畫面，真正的權限一律由 firestore.rules 決定。
 const state = reactive({
@@ -28,6 +28,7 @@ const state = reactive({
   notifReadAt: null, // 通知「全部已讀」的時間（users/{uid}.notifReadAt）；這之前的都算讀過
   notifRead: [], // 之後一則一則讀過的通知 id（'n:通知 id'、'a:公告 id'），見 src/stores/notifications.js
   createdAt: null, // 帳號建立時間：沒按過已讀的人，從這之前一週開始算未讀
+  perms: null, // 細分科幹權限（users/{uid}.perms）：null = 全部分頁
   tourDone: 0, // 看完的新手教學版本（users/{uid}.tourDone），比 TOUR_VERSION 小就要看，見 src/components/TourGuide.vue
   prefs: null, // 自己的設定（users/{uid}.prefs：首頁倒數、首頁要顯示哪些區塊），見 src/stores/prefs.js
   access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'teacher' 認證過的資訊科老師（也不受內測限制）；'banned' 會被登出
@@ -75,7 +76,7 @@ export const clearBlocked = () => setBlocked(null)
 async function readAccess(uid) {
   try {
     const snap = await getDoc(doc(db, 'access', uid))
-    return snap.exists() ? snap.data().state ?? '' : ''
+    return snap.exists() ? effectiveAccess(snap.data()) : ''
   } catch {
     return ''
   }
@@ -105,7 +106,7 @@ function watchAccess(uid, email) {
   unsubscribeAccess = onSnapshot(
     doc(db, 'access', uid),
     (snap) => {
-      state.access = snap.exists() ? snap.data().state ?? '' : ''
+      state.access = snap.exists() ? effectiveAccess(snap.data()) : ''
       if (state.access === 'banned') kickOut({ uid, email }, 'banned')
     },
     () => {}
@@ -115,6 +116,7 @@ function watchAccess(uid, email) {
 let resolveReady
 const readyPromise = new Promise((resolve) => (resolveReady = resolve))
 let unsubscribeUserDoc = null
+let lastSeenWritten = false
 
 function markReady() {
   if (!state.ready) {
@@ -193,6 +195,14 @@ function watchRole(uid) {
         state.notifRead = Array.isArray(d.notifRead) ? d.notifRead.filter((x) => typeof x === 'string') : []
         state.createdAt = d.createdAt?.toDate?.() ?? null
         state.tourDone = Number.isInteger(d.tourDone) ? d.tourDone : 0
+        // 細分科幹權限：null = 全部分頁（見 src/constants/perms.js）
+        state.perms = Array.isArray(d.perms) ? d.perms.filter((x) => typeof x === 'string') : null
+        // 最後上線：超過 6 小時才更新一次，後台用戶詳情和數據用
+        const seen = d.lastSeen?.toDate?.()
+        if (snap.exists() && !lastSeenWritten && (!seen || Date.now() - seen.getTime() > 6 * 3600000)) {
+          lastSeenWritten = true
+          updateDoc(doc(db, 'users', uid), { lastSeen: serverTimestamp() }).catch(() => {})
+        }
         // Google 頭貼網址記在自己的 users 文件（後台的人員清單才看得到大家的頭貼）；變了才寫
         const gp = state.user?.googlePhoto
         if (snap.exists() && gp && gp.length <= 600 && /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(gp) && d.googlePhoto !== gp) {
@@ -346,7 +356,7 @@ export async function signIn() {
 
 export async function signOut() {
   if (isSimUser()) {
-    Object.assign(state, { user: null, role: null, needsTerms: false, createdAt: null, tourDone: 0, error: '' })
+    Object.assign(state, { user: null, role: null, perms: null, needsTerms: false, createdAt: null, tourDone: 0, error: '' })
     return
   }
   if (!isFirebaseReady) return
@@ -438,6 +448,8 @@ export function useAuth() {
           (isStaffEmail(state.user.email) && state.access === 'teacher'))
     ),
     isOfficer: computed(() => hasRole('officer')),
+    /** 能不能改某個後台分頁（細分科幹權限）。真正的限制在 firestore.rules 的 can() */
+    canEdit: (key) => hasRole('admin') || (hasRole('officer') && (state.perms === null || state.perms.includes(key))),
     isAdmin: computed(() => hasRole('admin'))
   }
 }

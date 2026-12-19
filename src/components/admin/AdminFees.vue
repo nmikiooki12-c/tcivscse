@@ -117,7 +117,7 @@ async function remove() {
   if (!confirm(`確定要刪除「${form.title}」這一筆嗎？刪除後無法復原。`)) return
   busy.value = true
   try {
-    await removeFee(editing.value.id)
+    await removeFee(editing.value.id, form.title)
     notify('已刪除這一筆')
     open.value = false
   } catch (err) {

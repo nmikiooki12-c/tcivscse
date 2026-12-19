@@ -3,6 +3,7 @@
 import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
 import { db } from '@/firebase'
 import { useAuth } from './auth'
+import { logAction, logged } from './admin'
 import { compressPhoto, deleteImage, newImageId, saveImage } from '@/utils/imageDocs'
 
 export const MAX_SHOTS = 3
@@ -53,8 +54,9 @@ export async function listReports() {
   return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt?.toDate?.() ?? null }))
 }
 
-export const setReportStatus = (id, status) => updateDoc(doc(db, 'reports', id), { status })
+export const setReportStatus = (id, status) => logged(updateDoc(doc(db, 'reports', id), { status }), 'report.status', id, status === 'done' ? '已處理' : '未處理')
 export async function deleteReport(r) {
   await Promise.all((r.shots || []).map((id) => deleteImage('reports', r.id, 'shots', id)))
   await deleteDoc(doc(db, 'reports', r.id))
+  logAction('report.delete', (r.text || '').slice(0, 40))
 }

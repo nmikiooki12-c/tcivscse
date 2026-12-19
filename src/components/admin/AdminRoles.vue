@@ -4,13 +4,15 @@ import { ref, computed, inject, onMounted } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { findUserByEmail, listStaff, setUserRole, errorMessage } from '@/stores/admin'
 import { SCHOOL_DOMAIN } from '@/constants/school'
+import { permsText } from '@/constants/perms'
+import AdminUserDetail from './AdminUserDetail.vue'
 
 const notify = inject('notify')
 const { state } = useAuth()
 
 const ROLES = [
   { value: 'student', label: '學生', hint: '可以看校內公告' },
-  { value: 'officer', label: '科幹', hint: '可以進後台編輯公告、行事曆、科幹資料' },
+  { value: 'officer', label: '科幹', hint: '可以進後台編輯內容；管理員可以限制每位科幹能改哪些分頁' },
   { value: 'admin', label: '管理員', hint: '科幹的權限，加上設定其他人的權限' }
 ]
 const roleLabel = (r) => ROLES.find((x) => x.value === r)?.label ?? r
@@ -52,13 +54,21 @@ onMounted(loadStaff)
 const admins = computed(() => staff.value.filter((u) => u.role === 'admin'))
 
 const saving = ref('')
+// 用戶詳情：分頁權限、備註、封鎖都在這裡改
+const detailOf = ref(null)
+function onChanged(patch) {
+  const { uid, access: _a, ...rest } = patch
+  staff.value = staff.value.map((u) => (u.uid === uid ? { ...u, ...rest } : u))
+  if (detailOf.value?.uid === uid) detailOf.value = { ...detailOf.value, ...rest }
+  if (rest.role) loadStaff()
+}
 async function changeRole(user, role) {
   if (role === user.role) return
   const ok = confirm(`把 ${user.displayName || user.email} 從「${roleLabel(user.role)}」改成「${roleLabel(role)}」？`)
   if (!ok) return
   saving.value = user.uid
   try {
-    await setUserRole(user.uid, role)
+    await setUserRole(user.uid, role, user.email)
     user.role = role
     notify(`已把 ${user.displayName || user.email} 改成${roleLabel(role)}`)
     await loadStaff()
@@ -126,9 +136,14 @@ async function changeRole(user, role) {
       <li v-for="u in staff" :key="u.uid" class="admin-item">
         <div class="admin-main">
           <p class="admin-title">{{ u.displayName }}<span v-if="u.uid === state.user?.uid" class="you">你</span></p>
-          <p class="admin-meta">{{ u.email }}</p>
+          <p class="admin-meta">
+            <span>{{ u.email }}</span>
+            <span v-if="u.role === 'officer'" class="perms">可改：{{ permsText(u.perms) }}</span>
+            <span v-if="u.adminNote">備註：{{ u.adminNote }}</span>
+          </p>
         </div>
         <span class="tag">{{ roleLabel(u.role) }}</span>
+        <button v-if="u.uid !== state.user?.uid" type="button" class="btn btn--ghost btn--sm" @click="detailOf = u">{{ u.role === 'officer' ? '分頁權限' : '詳細' }}</button>
         <button
           v-if="u.uid !== state.user?.uid"
           class="btn btn--plain btn--sm"
@@ -139,6 +154,7 @@ async function changeRole(user, role) {
         </button>
       </li>
     </ul>
+    <AdminUserDetail :open="!!detailOf" :person="detailOf" @close="detailOf = null" @changed="onChanged" @deleted="detailOf = null; loadStaff()" />
   </section>
 </template>
 
@@ -202,6 +218,9 @@ async function changeRole(user, role) {
 .admin-count {
   margin: 4px 0 12px;
   font-size: 0.875rem;
+}
+.perms {
+  color: var(--ink-2);
 }
 .you {
   margin-left: 8px;

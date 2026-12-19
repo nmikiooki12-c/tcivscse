@@ -139,7 +139,7 @@ async function remove() {
   try {
     await deleteVideo(editingId.value, oldVideo.value)
     for (const old of originalIds.value) await deleteImage('activities', editingId.value, 'photos', old).catch(console.error)
-    await deleteActivity(editingId.value)
+    await deleteActivity(editingId.value, form.title)
     notify('已刪除活動紀錄')
     open.value = false
   } catch (err) {
