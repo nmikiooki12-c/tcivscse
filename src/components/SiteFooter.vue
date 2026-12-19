@@ -7,6 +7,7 @@ import { safeUrl } from '@/utils/safeUrl'
 import { departmentHistory } from '@/constants/about'
 import { currentVersion } from '@/utils/changelog'
 import { SOURCE_URL } from '@/constants/source'
+import { isMobileApp } from '@/utils/mobileApp'
 
 const { settings } = useSettings()
 const { content } = useSiteContent()
@@ -34,7 +35,11 @@ const site = [
 </script>
 
 <template>
-  <footer class="site-footer dark">
+  <!-- 手機 App 版：不放大頁尾（版本日誌、條款、回報、原始碼、IG 在頭像選單的「關於科網」），只留一行定位聲明 -->
+  <footer v-if="isMobileApp" class="app-foot">
+    <RouterLink to="/terms" class="app-foot-line">資訊科學生會網站・學生自治，非官方網站<span class="num">・{{ currentVersion }}</span></RouterLink>
+  </footer>
+  <footer v-else class="site-footer dark">
     <div class="inner">
       <div class="top">
         <div class="about">
@@ -68,6 +73,14 @@ const site = [
 </template>
 
 <style scoped>
+.app-foot {
+  padding: 20px var(--gutter) calc(20px + var(--nav-space));
+  text-align: center;
+}
+.app-foot-line {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
 .foot-official {
   margin-top: 8px;
   font-size: 0.875rem;
