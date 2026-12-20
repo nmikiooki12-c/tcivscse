@@ -56,6 +56,7 @@ const mainPages = [
 ]
 
 const panel = ref(null)
+const tab = ref('dept') // 手機版選單的切換：'dept' 資訊科／'about' 關於科網
 const { onPointerDown: dragStart } = useSheetDrag(panel, () => emit('close'))
 // 新手教學：關掉選單、打開教學（src/components/TourGuide.vue 聽這個事件）
 function openTour() {
@@ -78,6 +79,7 @@ watch(
     document.documentElement.classList.toggle('menu-open', open)
     if (open) {
       window.addEventListener('keydown', onKey)
+      tab.value = 'dept'
       await nextTick()
       panel.value?.querySelector('a, button')?.focus({ preventScroll: true })
     } else {
@@ -157,8 +159,13 @@ function logout() {
           </ul>
 
           <!-- 資訊科：兩欄 -->
-          <p class="group-title">資訊科</p>
-          <ul class="grid" aria-label="資訊科">
+          <!-- 手機版：上面一個切換，「資訊科」和「關於科網」一次只顯示一邊，選單高度不變 -->
+          <div v-if="isMobileApp" class="segmented menu-tabs" role="tablist" aria-label="選單內容">
+            <button type="button" role="tab" :aria-selected="tab === 'dept'" @click="tab = 'dept'">資訊科</button>
+            <button type="button" role="tab" :aria-selected="tab === 'about'" @click="tab = 'about'">關於科網</button>
+          </div>
+          <p v-else class="group-title">資訊科</p>
+          <ul v-show="!isMobileApp || tab === 'dept'" class="grid" aria-label="資訊科">
             <li v-for="p in pages" :key="p.to">
               <RouterLink :to="p.to" class="item">
                 <AppIcon :name="p.icon" :size="20" class="item-ico" />
@@ -171,8 +178,7 @@ function logout() {
           </ul>
 
           <!-- 手機 App 版沒有大頁尾：原本只在頁尾的入口放這裡，像 App 的「關於」 -->
-          <template v-if="isMobileApp">
-            <p class="group-title">關於科網</p>
+          <template v-if="isMobileApp && tab === 'about'">
             <ul class="about-list" aria-label="關於科網">
               <li><RouterLink to="/security#feedback" class="about-item">功能回報<span class="about-desc">壞掉的地方、建議</span></RouterLink></li>
               <li><RouterLink to="/security" class="about-item">資安回報<span class="about-desc">發現漏洞</span></RouterLink></li>
@@ -489,6 +495,25 @@ function logout() {
   padding: 10px 14px 14px;
   border-radius: 34px;
   transform-origin: 50% 100%;
+}
+.m-app .menu {
+  max-height: calc(100svh - env(safe-area-inset-top) - 24px);
+}
+.menu-tabs {
+  display: flex;
+  margin: 14px 0 8px;
+  box-shadow: none;
+}
+.menu-tabs button {
+  flex: 1;
+}
+.menu-tabs button[aria-selected='true'] {
+  background: var(--solid-bg, var(--ink));
+  color: var(--solid-ink, var(--bg));
+  font-weight: 700;
+}
+.m-app .about-list {
+  min-height: 232px;
 }
 .m-app .grab {
   display: block;
