@@ -56,26 +56,7 @@ const mainPages = [
 ]
 
 const panel = ref(null)
-// 手機版：選單高度跟加「關於科網」之前一樣（剛好到「關於科網」，再露出一點點），其他往下捲。
-// 底部淡出＋露出半列，讓人知道下面還有東西；捲到底就不淡出
-const aboutEl = ref(null)
-const hasMore = ref(false)
-function onScroll() {
-  const el = panel.value
-  if (!el) return
-  hasMore.value = el.scrollHeight - el.scrollTop - el.clientHeight > 4
-}
-function fitMenu() {
-  const el = panel.value
-  if (!el) return
-  if (!isMobileApp.value || !aboutEl.value) {
-    el.style.maxHeight = ''
-    return onScroll()
-  }
-  // 到「關於科網」再多露出 40px（標題和第一列的上半），不超過螢幕（扣掉狀態列）
-  el.style.maxHeight = `min(${aboutEl.value.offsetTop + 40}px, calc(100svh - env(safe-area-inset-top) - 24px))`
-  requestAnimationFrame(onScroll)
-}
+const tab = ref('dept') // 手機版選單的切換：'dept' 資訊科／'about' 關於科網
 const { onPointerDown: dragStart } = useSheetDrag(panel, () => emit('close'))
 // 新手教學：關掉選單、打開教學（src/components/TourGuide.vue 聽這個事件）
 function openTour() {
@@ -98,13 +79,11 @@ watch(
     document.documentElement.classList.toggle('menu-open', open)
     if (open) {
       window.addEventListener('keydown', onKey)
+      tab.value = 'dept'
       await nextTick()
-      fitMenu()
-      window.addEventListener('resize', fitMenu)
       panel.value?.querySelector('a, button')?.focus({ preventScroll: true })
     } else {
       window.removeEventListener('keydown', onKey)
-      window.removeEventListener('resize', fitMenu)
     }
   }
 )
@@ -112,7 +91,6 @@ watch(
 watch(() => route.fullPath, () => props.open && emit('close'))
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
-  window.removeEventListener('resize', fitMenu)
   document.documentElement.classList.remove('menu-open')
 })
 
@@ -126,9 +104,7 @@ function logout() {
   <Teleport to="body">
     <Transition name="menu">
       <div v-if="open" class="menu-layer" :class="{ 'from-side': side }" @click.self="emit('close')">
-        <nav ref="panel" class="menu" :class="{ 'has-more': hasMore }" role="dialog" aria-modal="true" aria-label="帳號和其他頁面" @scroll.passive="onScroll">
-          <!-- 手機版：拉把、頭像和「我的帳號」「後台」固定在上面，下面的內容在選單裡捲動 -->
-          <div class="menu-head">
+        <nav ref="panel" class="menu" role="dialog" aria-modal="true" aria-label="帳號和其他頁面">
           <span class="grab" aria-hidden="true" @pointerdown="dragStart"></span>
           <!-- 自己 -->
           <div class="me" @pointerdown="dragStart">
@@ -171,7 +147,6 @@ function logout() {
               <span class="card-desc">編輯網站內容</span>
             </RouterLink>
           </div>
-          </div>
 
           <!-- 視窗很窄（電腦、不是手機版）時，上面的導覽列收起來，主要頁面放這裡 -->
           <p class="group-title narrow-only">網站</p>
@@ -184,8 +159,13 @@ function logout() {
           </ul>
 
           <!-- 資訊科：兩欄 -->
-          <p class="group-title">資訊科</p>
-          <ul class="grid" aria-label="資訊科">
+          <!-- 手機版：上面一個切換，「資訊科」和「關於科網」一次只顯示一邊，選單高度不變 -->
+          <div v-if="isMobileApp" class="segmented menu-tabs" role="tablist" aria-label="選單內容">
+            <button type="button" role="tab" :aria-selected="tab === 'dept'" @click="tab = 'dept'">資訊科</button>
+            <button type="button" role="tab" :aria-selected="tab === 'about'" @click="tab = 'about'">關於科網</button>
+          </div>
+          <p v-else class="group-title">資訊科</p>
+          <ul v-show="!isMobileApp || tab === 'dept'" class="grid" aria-label="資訊科">
             <li v-for="p in pages" :key="p.to">
               <RouterLink :to="p.to" class="item">
                 <AppIcon :name="p.icon" :size="20" class="item-ico" />
@@ -197,14 +177,8 @@ function logout() {
             </li>
           </ul>
 
-          <div class="foot">
-            <button v-if="canAdd" type="button" class="foot-btn" @click="install">{{ isMobileApp ? '加到主畫面・像 App 一樣一點就開' : '安裝科網・像 App 一樣從桌面打開' }}</button>
-            <button type="button" class="foot-btn" @click="openTour">新手教學・再看一次怎麼用</button>
-            <button v-if="isSignedIn" type="button" class="foot-btn foot-btn--out" @click="logout">登出</button>
-          </div>
           <!-- 手機 App 版沒有大頁尾：原本只在頁尾的入口放這裡，像 App 的「關於」 -->
-          <div v-if="isMobileApp" ref="aboutEl" class="about">
-            <p class="group-title">關於科網</p>
+          <template v-if="isMobileApp && tab === 'about'">
             <ul class="about-list" aria-label="關於科網">
               <li><RouterLink to="/security#feedback" class="about-item">功能回報<span class="about-desc">壞掉的地方、建議</span></RouterLink></li>
               <li><RouterLink to="/security" class="about-item">資安回報<span class="about-desc">發現漏洞</span></RouterLink></li>
@@ -214,8 +188,13 @@ function logout() {
               <li><a :href="SOURCE_URL" target="_blank" rel="noopener" class="about-item">原始碼<span class="about-desc">↗</span></a></li>
             </ul>
             <p class="about-note">資訊科學生會網站，屬於學生自治，由學生自行製作與維護，不是資訊科或學校的官方網站。</p>
-          </div>
+          </template>
 
+          <div class="foot">
+            <button v-if="canAdd" type="button" class="foot-btn" @click="install">{{ isMobileApp ? '加到主畫面・像 App 一樣一點就開' : '安裝科網・像 App 一樣從桌面打開' }}</button>
+            <button type="button" class="foot-btn" @click="openTour">新手教學・再看一次怎麼用</button>
+            <button v-if="isSignedIn" type="button" class="foot-btn foot-btn--out" @click="logout">登出</button>
+          </div>
         </nav>
       </div>
     </Transition>
@@ -517,23 +496,24 @@ function logout() {
   border-radius: 34px;
   transform-origin: 50% 100%;
 }
-.m-app .menu-head {
-  position: sticky;
-  top: -10px;
-  z-index: 2;
-  margin: -10px -14px 0;
-  padding: 10px 14px 6px;
-  border-radius: 34px 34px 0 0;
-  background: var(--glass-bg-strong);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
+.m-app .menu {
+  max-height: calc(100svh - env(safe-area-inset-top) - 24px);
 }
-.m-app .menu.has-more {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
+.menu-tabs {
+  display: flex;
+  margin: 14px 0 8px;
+  box-shadow: none;
 }
-.m-app .about {
-  padding-bottom: 6px;
+.menu-tabs button {
+  flex: 1;
+}
+.menu-tabs button[aria-selected='true'] {
+  background: var(--solid-bg, var(--ink));
+  color: var(--solid-ink, var(--bg));
+  font-weight: 700;
+}
+.m-app .about-list {
+  min-height: 232px;
 }
 .m-app .grab {
   display: block;
