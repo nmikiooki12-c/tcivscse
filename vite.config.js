@@ -28,8 +28,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        // 行事曆訂閱檔、sitemap.xml、robots.txt 要直接拿到檔案，不能被換成網站首頁
-        navigateFallbackDenylist: [/\.(ics|xml|txt)$/],
+        // 行事曆訂閱檔、sitemap.xml、robots.txt、內測更新日誌 PDF（/docs/）要直接拿到檔案，不能被換成網站首頁
+        navigateFallbackDenylist: [/\.(ics|xml|txt|pdf)$/, /^\/docs\//],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp}'],
         // 照片（科幹、團體照、歷屆幹介）不預先下載，看到才下載、下載過就存起來，第一次安裝才不會一次抓好幾 MB
         globIgnores: ['images/**'],
