@@ -5,7 +5,7 @@
 // （public/docs/beta-changelog.pdf，LaTeX 原始檔 docs/beta-changelog/，npm run beta-pdf 重做）。
 import { computed, ref } from 'vue'
 import PageHero from '@/components/PageHero.vue'
-import { releases, currentVersion } from '@/utils/changelog'
+import { publicReleases as releases, currentVersion } from '@/utils/changelog'
 import { SOURCE_URL } from '@/constants/source'
 import AppIcon from '@/components/AppIcon.vue'
 import { isOpen } from '@/constants/beta'

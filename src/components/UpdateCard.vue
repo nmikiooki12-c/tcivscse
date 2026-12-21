@@ -7,7 +7,7 @@
 import { welcomeOpen } from '@/composables/useWelcome'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { releases, currentVersion } from '@/utils/changelog'
+import { publicReleases as releases, currentVersion } from '@/utils/changelog'
 import { splashDone } from '@/utils/splash'
 import { canForce } from '@/utils/mobileApp'
 import AppIcon from '@/components/AppIcon.vue'
