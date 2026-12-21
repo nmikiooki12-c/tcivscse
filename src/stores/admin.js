@@ -384,7 +384,9 @@ export async function getUserDetail(uid) {
   const [reports, security, eggs] = await Promise.all([
     count('reports'),
     count('securityReports'),
-    getDocs(collection(db, 'users', uid, 'eggs')).then((s) => s.size).catch(() => null)
+    getDocs(collection(db, 'users', uid, 'eggs'))
+      .then((s) => Object.fromEntries(s.docs.map((d) => [d.id, d.data().at?.toDate?.() ?? null])))
+      .catch(() => null)
   ])
   const d = u.exists() ? u.data() : null
   return {

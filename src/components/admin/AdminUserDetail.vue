@@ -10,6 +10,7 @@ import { getUserDetail, setUserRole, setUserPerms, setAdminNote, setAccess, clea
 import { PERMS, PERM_KEYS, permsText } from '@/constants/perms'
 import { BAN_LENGTHS, effectiveAccess } from '@/constants/access'
 import { isStaffEmail } from '@/utils/studentClass'
+import { EGGS } from '@/eggs'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -57,6 +58,15 @@ watch(
   },
   { immediate: true }
 )
+
+// 彩蛋進度：EGGS 的順序，解鎖的排前面
+const eggList = computed(() => {
+  const got = detail.value?.eggs
+  if (!got) return []
+  return EGGS.map((e) => ({ ...e, at: got[e.id] ?? null, done: e.id in got })).sort((a, b) => b.done - a.done)
+})
+const eggCount = computed(() => eggList.value.filter((e) => e.done).length)
+const fmtDay = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()}` : '')
 
 const pad = (n) => String(n).padStart(2, '0')
 const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '—')
@@ -168,6 +178,19 @@ async function wipe() {
           <div><dt>功能回報</dt><dd class="num">{{ detail.reports ?? '—' }} 則</dd></div>
           <div><dt>資安回報</dt><dd class="num">{{ detail.security ?? '—' }} 則</dd></div>
         </dl>
+
+        <!-- 彩蛋進度：一眼看出解了幾個，下面列出每一個 -->
+        <section v-if="eggList.length" class="block eggs">
+          <h3 class="block-title">彩蛋進度<span class="egg-count num">{{ eggCount }} / {{ EGGS.length }}</span></h3>
+          <span class="egg-bar" aria-hidden="true"><span :style="{ width: `${(eggCount / EGGS.length) * 100}%` }" /></span>
+          <ul class="egg-list">
+            <li v-for="e in eggList" :key="e.id" :class="{ done: e.done }">
+              <span class="egg-name">{{ e.name }}</span>
+              <span class="egg-at num">{{ e.done ? fmtDay(e.at) || '已解鎖' : '還沒' }}</span>
+            </li>
+          </ul>
+        </section>
+        <p v-else-if="detail.eggs === null" class="muted small">讀不到彩蛋紀錄。</p>
         <p v-if="person.noAccount" class="muted small">這個人還沒有帳號資料（沒同意條款或被內測擋下），只能改帳號狀態。</p>
         <p v-if="isSelf" class="muted small">這是你自己：不能改自己的身分、狀態，也不能清除自己。</p>
 
@@ -299,6 +322,51 @@ async function wipe() {
 }
 .block textarea {
   width: 100%;
+}
+.eggs {
+  justify-items: stretch;
+}
+.egg-count {
+  margin-left: 8px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.egg-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.egg-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+.egg-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.egg-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+.egg-list li.done {
+  color: var(--ink);
+  font-weight: 700;
+}
+.egg-at {
+  font-weight: 400;
+  color: var(--ink-3);
 }
 .danger {
   border-top-color: var(--line-strong);

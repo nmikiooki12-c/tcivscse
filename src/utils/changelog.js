@@ -71,7 +71,10 @@ export function parseChangelog(text = raw) {
         n = 0
         title = '最早的版本'
       }
-      cur = { date, version, n, title, items: [] }
+      // 標題開頭寫「[後台]」的版本只給後台的改動：版本號照升，但版本日誌和更新小卡不列出來
+      const hidden = title.startsWith('[後台]')
+      if (hidden) title = title.slice(4).trim()
+      cur = { date, version, n, title, hidden, items: [] }
       releases.push(cur)
       continue
     }
@@ -96,5 +99,7 @@ const openDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).fo
 const simOpen = !!launchSim() && isOpen()
 const notYet = (r) => (simOpen ? r.date > '2026-12-21' : r.date > today) || (!isOpen() && r.date >= openDay)
 export const releases = parseChangelog().filter((r) => !notYet(r))
-/** 目前的版本號（最上面那一段） */
+/** 給大家看的版本（不含標題寫「[後台]」的） */
+export const publicReleases = releases.filter((r) => !r.hidden)
+/** 目前的版本號（最上面那一段，含後台的版本） */
 export const currentVersion = releases[0]?.version ?? ''
