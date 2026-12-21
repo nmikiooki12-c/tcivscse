@@ -179,9 +179,9 @@ describe('第一次登入建立 users 文件', () => {
     )
   })
 
-  // 內測名單凍結期間（firestore.rules 的 cseOnly()）學生的新帳號建不了；正式開放時改回 assertSucceeds
-  it('內測名單凍結期間，學生的新帳號不能建立自己的文件', async () => {
-    await assertFails(
+  // 2026-12-21 08:00 正式開放後（firestore.rules 的 cseOnly() 變 false），學生的新帳號可以建立自己的文件
+  it('正式開放後，學生的新帳號可以建立自己的文件', async () => {
+    await assertSucceeds(
       setDoc(doc(dbAs('csePupil'), 'users', 'csepupil1'), {
         email: 'u310705@tcivs.tc.edu.tw',
         displayName: '新同學',
@@ -987,7 +987,8 @@ describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
   })
 })
 
-describe('內測只開放資訊科（cseOnly）', () => {
+// 2026-12-21 08:00 正式開放：cseOnly() 自動變 false，內測期間的限制都不再適用（改成測開放後的行為）
+describe('正式開放後（內測限制結束）', () => {
   const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp(), termsVersion: '2026-12-21', termsAt: serverTimestamp() })
 
   it('名單凍結前登入過的資訊科學生可以看校內公告、記彩蛋', async () => {
@@ -999,40 +1000,29 @@ describe('內測只開放資訊科（cseOnly）', () => {
     await assertSucceeds(setDoc(doc(db, 'users', 'csepupil1', 'eggs', 'snake'), { at: serverTimestamp() }))
   })
 
-  it('名單凍結後才第一次登入的資訊科學生：建不了帳號、看不到校內內容', async () => {
+  it('新的資訊科學生：可以建帳號、看校內內容、記彩蛋', async () => {
     const db = dbAs('csePupil')
-    await assertFails(setDoc(doc(db, 'users', 'csepupil1'), newUser('csePupil')))
-    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
-    // 就算文件存在，建立時間在凍結之後也不算
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'users', 'csepupil1'), { email: users.csePupil.token.email, displayName: 'x', role: 'student', createdAt: Timestamp.fromDate(new Date('2026-12-14T19:00:00+08:00')) })
-    })
-    await assertSucceeds(getDoc(doc(db, 'users', 'csepupil1')))
-    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
-    await assertFails(setDoc(doc(db, 'users', 'csepupil1', 'eggs', 'snake'), { at: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'csepupil1'), newUser('csePupil')))
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
+    await assertSucceeds(setDoc(doc(db, 'users', 'csepupil1', 'eggs', 'snake'), { at: serverTimestamp() }))
   })
 
-  it('其他科學生：建不了 users 文件、看不到校內公告和科費、不能送回報和記彩蛋', async () => {
+  it('其他科學生：可以建帳號、看校內公告，但看不到科費（只給資訊科）', async () => {
     const db = dbAs('otherPupil')
-    await assertFails(setDoc(doc(db, 'users', 'otherpupil1'), newUser('otherPupil')))
-    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
+    await assertSucceeds(setDoc(doc(db, 'users', 'otherpupil1'), newUser('otherPupil')))
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
     await assertFails(getDocs(collection(db, 'fees')))
-    await assertFails(setDoc(doc(db, 'reports', 'r1'), {
-      uid: 'otherpupil1', email: users.otherPupil.token.email, kind: 'bug', text: 'x', page: '/', device: 'x', status: 'open', createdAt: serverTimestamp()
-    }))
-    await assertFails(setDoc(doc(db, 'users', 'otherpupil1', 'eggs', 'snake'), { at: serverTimestamp() }))
-    // 公開公告本來就公開
     await assertSucceeds(getDoc(doc(db, 'announcements', 'public1')))
   })
 
-  it('以前登入過的其他科學生：讀得到自己的文件（網站才知道要登出），但不能改、也看不到校內內容', async () => {
+  it('以前登入過的其他科學生：可以改自己的名字、看校內內容，但讀不到別人的文件', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'users', 'otherpupil1'), { email: users.otherPupil.token.email, displayName: 'x', role: 'student', createdAt: joinedEarly() })
     })
     const db = dbAs('otherPupil')
     await assertSucceeds(getDoc(doc(db, 'users', 'otherpupil1')))
-    await assertFails(updateDoc(doc(db, 'users', 'otherpupil1'), { displayName: '新名字' }))
-    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'otherpupil1'), { displayName: '新名字' }))
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
     await assertFails(getDoc(doc(db, 'users', 'student1')))
   })
 
@@ -1045,7 +1035,7 @@ describe('內測只開放資訊科（cseOnly）', () => {
     await assertSucceeds(setDoc(doc(db, 'announcements', 'x'), announcement({ authorUid: 'otherpupil1' })))
   })
 
-  it('老師格式的帳號：凍結前登入過、還沒選或選了老師可以用，選「不是老師」就擋', async () => {
+  it('老師格式的帳號：選了老師或「不是老師」都可以用', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'users', 'teacher1'), { email: users.teacher.token.email, displayName: 't', role: 'student', createdAt: joinedEarly() })
     })
@@ -1056,7 +1046,7 @@ describe('內測只開放資訊科（cseOnly）', () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await updateDoc(doc(ctx.firestore(), 'users', 'teacher1'), { teacher: 'none' })
     })
-    await assertFails(getDoc(doc(db, 'announcements', 'school1')))
+    await assertSucceeds(getDoc(doc(db, 'announcements', 'school1')))
     await assertSucceeds(getDoc(doc(db, 'users', 'teacher1')))
   })
 
@@ -1119,8 +1109,9 @@ describe('使用條款（新帳號要同意才建得了）', () => {
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsAt: serverTimestamp() }))
   })
 
-  it('還沒建帳號（沒同意條款）的老師帳號看不到校內內容', async () => {
-    await assertFails(getDoc(doc(dbAs('newbie'), 'announcements', 'school1')))
+  it('正式開放後，學校帳號看得到校內公告；校外帳號看不到', async () => {
+    await assertSucceeds(getDoc(doc(dbAs('newbie'), 'announcements', 'school1')))
+    await assertFails(getDoc(doc(dbAs('outsider'), 'announcements', 'school1')))
   })
 })
 
@@ -1285,7 +1276,7 @@ describe('帳號封鎖／允許（access）', () => {
     await assertSucceeds(getDoc(doc(dbAs('student'), 'announcements', 'school1')))
   })
 
-  it('內測期間：管理員允許的其他科學生可以建立帳號、讀校內公告；沒允許的不行', async () => {
+  it('正式開放後：其他科學生不用允許也能建帳號、讀校內公告；被封鎖就不行', async () => {
     const newUser = (key) => ({
       email: users[key].token.email,
       displayName: '化工同學',
@@ -1294,11 +1285,10 @@ describe('帳號封鎖／允許（access）', () => {
       termsVersion: '2026-12-21',
       termsAt: serverTimestamp()
     })
-    await assertFails(setDoc(doc(dbAs('otherPupil'), 'users', users.otherPupil.uid), newUser('otherPupil')))
-    await assertFails(getDoc(doc(dbAs('otherPupil'), 'announcements', 'school1')))
-    await seedAccess('otherPupil', 'allowed')
     await assertSucceeds(setDoc(doc(dbAs('otherPupil'), 'users', users.otherPupil.uid), newUser('otherPupil')))
     await assertSucceeds(getDoc(doc(dbAs('otherPupil'), 'announcements', 'school1')))
+    await seedAccess('otherPupil', 'banned')
+    await assertFails(getDoc(doc(dbAs('otherPupil'), 'announcements', 'school1')))
   })
 
   it('允許不會多給權限：被允許的學生還是不能寫公告', async () => {
