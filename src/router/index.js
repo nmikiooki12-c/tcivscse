@@ -115,6 +115,8 @@ if (supportsViewTransition) {
 router.beforeResolve((to, from) => {
   // 第一次載入、只換 query（例如後台切分頁）都不做換頁動畫
   if (!supportsViewTransition || !from.matched.length || to.path === from.path) return
+  // 科幹換人：頁面自己有照片滑進來的動畫，不用整頁圓形擴散
+  if (to.name === 'officer' && from.name === 'officer') return
   const root = document.documentElement
   const fresh = lastPointer && Date.now() - lastPointer.t < 1500
   root.style.setProperty('--vt-x', fresh ? `${lastPointer.x}px` : '50%')
