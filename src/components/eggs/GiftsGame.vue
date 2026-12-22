@@ -349,7 +349,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .egg {
-  --cell: min(64px, calc((100vw - 2 * var(--gutter) - 24px - 28px) / 8));
+  /* 格子大小跟著畫面寬度算（手機）；電腦版三欄時扣掉左右兩欄，並且不超過畫面高度，任何尺寸都不會撐出去 */
+  --cell: max(26px, min(64px, calc((100vw - 2 * var(--gutter) - 24px - 28px - 16px) / 8)));
   position: fixed;
   inset: 0;
   z-index: 1100;
@@ -426,6 +427,8 @@ onBeforeUnmount(() => {
 }
 
 .egg-body {
+  --cell: max(30px, min(64px, calc((100vw - 2 * var(--gutter) - 440px - 72px - 52px - 16px) / 8), calc((100dvh - 320px) / 8)));
+  /* 高度：上方標題 + 格子外框 + 下方三個禮物（130px），整個遊戲在一個畫面內不用捲 */
   display: grid;
   grid-template-columns: minmax(220px, 270px) auto minmax(220px, 280px);
   gap: 36px;
@@ -720,6 +723,7 @@ onBeforeUnmount(() => {
 /* 手機和窄螢幕：分數一行、格子置中、三個禮物放在最下面；怎麼玩收起來（格子下面一行提示） */
 @media (max-width: 1023.98px) {
   .egg-body {
+    --cell: max(28px, min(64px, calc((100vw - 2 * var(--gutter) - 24px - 28px - 16px) / 8), calc((100dvh - 390px) / 8)));
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
     margin-top: 16px;

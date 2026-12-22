@@ -72,7 +72,8 @@ export function parseChangelog(text = raw) {
         title = '最早的版本'
       }
       // 標題開頭寫「[後台]」的版本只給後台的改動：版本號照升，但版本日誌和更新小卡不列出來
-      const hidden = title.startsWith('[後台]')
+      // 「[節慶]」同樣不列出來：聖誕這種只放幾天的裝飾，不算長久的更新
+      const hidden = title.startsWith('[後台]') || title.startsWith('[節慶]')
       if (hidden) title = title.slice(4).trim()
       cur = { date, version, n, title, hidden, items: [] }
       releases.push(cur)

@@ -11,6 +11,7 @@ import { reducedMotion } from '@/utils/motion'
 import { splashDone } from '@/utils/splash'
 
 const KEY = 'cse-xmas-settle'
+const SETTLE_OFF = true
 const rnd = (i, n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1
 const drift = Array.from({ length: 14 }, (_, i) => {
   const s = 3 + Math.round(rnd(i, 1) * 3)
@@ -39,6 +40,8 @@ const settling = ref(false)
 let timer = 0
 
 onMounted(async () => {
+  // 2026-12-22：使用者覺得載入後的「雪落定」進場太突兀，先關掉，進場和平常一樣（只留背景飄雪）
+  if (SETTLE_OFF) return
   let seen = ''
   try {
     seen = localStorage.getItem(KEY) || ''
