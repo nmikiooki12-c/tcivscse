@@ -18,8 +18,8 @@ const tone = computed(() => categoryTone(props.item.category))
     <span class="entry-meta num">
       <span v-if="item.pinned" class="flag"><AppIcon name="pin" :size="13" />置頂</span>
       <span class="tag" :class="tone && `tag--${tone}`">{{ item.category }}</span>
-      <span>{{ formatDate(item.createdAt) }}</span>
       <span v-if="item.audience === 'school'" class="flag"><AppIcon name="lock" :size="12" />校內</span>
+      <span class="entry-date">{{ formatDate(item.createdAt) }}</span>
     </span>
     <span class="entry-title">{{ item.title }}</span>
     <span class="entry-sub">{{ excerpt(item.body, 70) }}</span>

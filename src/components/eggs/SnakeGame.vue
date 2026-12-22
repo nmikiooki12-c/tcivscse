@@ -18,6 +18,8 @@ const best = ref(Number(localStorage.getItem(BEST_KEY) || 0))
 const state = ref('ready') // ready | playing | paused | over
 const bump = ref(false)
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const touch = window.matchMedia('(pointer: coarse)').matches // 手機：說明寫「滑動」，不寫鍵盤
+const hit = ref(false) // 撞到時棋盤震一下
 
 let snake = []
 let prev = []
@@ -29,6 +31,8 @@ let acc = 0
 let last = 0
 let frame = 0
 let eatenAt = -1e9
+let eatenPos = null // 剛吃掉的位置：畫一圈往外散的波紋
+let diedAt = -1e9
 let colors = {}
 
 function reset() {
@@ -77,6 +81,7 @@ function tick() {
   if (eats) {
     score.value++
     eatenAt = performance.now()
+    eatenPos = { ...food }
     bump.value = false
     requestAnimationFrame(() => (bump.value = true))
     step = Math.max(62, 130 - score.value * 3)
@@ -87,6 +92,11 @@ function tick() {
 
 function gameOver() {
   state.value = 'over'
+  diedAt = performance.now()
+  if (!reduced) {
+    hit.value = false
+    requestAnimationFrame(() => (hit.value = true))
+  }
   if (score.value > best.value) {
     best.value = score.value
     try {
@@ -107,7 +117,7 @@ function primary() {
 function readColors() {
   const cs = getComputedStyle(document.documentElement)
   const v = (n) => cs.getPropertyValue(n).trim()
-  colors = { ink: v('--ink'), ink3: v('--ink-3'), line: v('--line-strong'), brand: v('--brand'), bg: v('--bg') }
+  colors = { ink: v('--ink'), ink3: v('--ink-3'), line: v('--line-strong'), brand: v('--brand'), bg: v('--bg'), bad: v('--exam') }
 }
 
 function resize() {
@@ -146,6 +156,18 @@ function draw(t) {
   ctx.arc((food.x + 0.5) * cell, (food.y + 0.5) * cell, cell * 0.32 * easeOut(grow) * breathe, 0, Math.PI * 2)
   ctx.fill()
 
+  // 吃到的地方：一圈細線往外散開、變淡（0.45 秒）
+  if (eatenPos && !reduced && age < 0.45) {
+    const p = age / 0.45
+    ctx.strokeStyle = colors.brand
+    ctx.globalAlpha = 1 - p
+    ctx.lineWidth = Math.max(1, cell * 0.08)
+    ctx.beginPath()
+    ctx.arc((eatenPos.x + 0.5) * cell, (eatenPos.y + 0.5) * cell, cell * (0.4 + easeOut(p) * 0.9), 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.globalAlpha = 1
+  }
+
   // 蛇：兩個 tick 之間做位移補間，看起來是滑過去的
   const k = reduced || state.value !== 'playing' ? 1 : easeInOut(Math.min(1, t))
   const pad = cell * 0.1
@@ -153,7 +175,9 @@ function draw(t) {
     const p = prev[i] ?? s
     return { x: p.x + (s.x - p.x) * k, y: p.y + (s.y - p.y) * k }
   })
-  // 身體：相鄰兩節之間補一塊，連成一條
+  // 身體：相鄰兩節之間補一塊，連成一條；撞到之後整條慢慢變淡
+  const dead = state.value === 'over' ? Math.min(1, (performance.now() - diedAt) / 600) : 0
+  ctx.globalAlpha = 1 - dead * 0.6
   ctx.fillStyle = colors.ink
   for (let i = pos.length - 1; i >= 1; i--) {
     const a = pos[i]
@@ -164,9 +188,9 @@ function draw(t) {
     const y1 = (Math.max(a.y, b.y) + 1) * cell - pad
     roundRect(ctx, x0, y0, x1 - x0, y1 - y0, cell * 0.18)
   }
-  // 頭：紫色，前面一條小縫當眼睛，朝著前進方向
+  // 頭：紫色，前面一條小縫當眼睛，朝著前進方向（撞到變紅）
   const h = pos[0]
-  ctx.fillStyle = colors.brand
+  ctx.fillStyle = state.value === 'over' ? colors.bad || colors.brand : colors.brand
   roundRect(ctx, h.x * cell + pad * 0.6, h.y * cell + pad * 0.6, cell - pad * 1.2, cell - pad * 1.2, cell * 0.22)
   ctx.fillStyle = colors.bg
   const cx = (h.x + 0.5) * cell
@@ -178,6 +202,7 @@ function draw(t) {
     ctx.arc(cx + dir.x * cell * 0.16 + ex * s, cy + dir.y * cell * 0.16 + ey * s, cell * 0.075, 0, Math.PI * 2)
     ctx.fill()
   }
+  ctx.globalAlpha = 1
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -285,6 +310,8 @@ const pad3 = (n) => String(n).padStart(3, '0')
       <div
         ref="board"
         class="egg-board"
+        :class="{ 'is-hit': hit }"
+        @animationend="hit = false"
         @touchstart.passive="onTouchStart"
         @click="onBoardClick"
       >
@@ -293,15 +320,16 @@ const pad3 = (n) => String(n).padStart(3, '0')
           <div v-if="state !== 'playing'" class="egg-msg">
             <template v-if="state === 'ready'">
               <strong>貪吃蛇</strong>
-              <span>按「開始」或方向鍵<br />空白鍵 開始／暫停</span>
+              <span v-if="touch">在棋盤上滑動轉彎<br />或用下面的方向鍵</span>
+              <span v-else>按「開始」或方向鍵<br />空白鍵 開始／暫停</span>
             </template>
             <template v-else-if="state === 'paused'">
               <strong>暫停</strong>
-              <span>按空白鍵或點一下繼續</span>
+              <span>{{ touch ? '點一下棋盤繼續' : '按空白鍵或點一下繼續' }}</span>
             </template>
             <template v-else>
               <strong>GAME OVER</strong>
-              <span class="num">{{ score }} 分{{ score && score >= best ? '・新紀錄' : '' }}</span>
+              <span class="num">{{ score }} 分・{{ score && score >= best ? '新紀錄' : `最高 ${best} 分` }}</span>
               <button class="btn" @click.stop="primary">再玩一次</button>
             </template>
           </div>
@@ -462,8 +490,20 @@ const pad3 = (n) => String(n).padStart(3, '0')
   width: min(86vw, calc(100dvh - 380px), 600px);
   min-width: 260px;
   aspect-ratio: 1;
-  border: 1px solid var(--line-strong);
+  overflow: hidden;
+  border: 1px solid var(--glass-border, var(--line-strong));
+  border-radius: 24px;
+  background: var(--glass-bg-strong, var(--surface));
+  box-shadow: var(--glass-shadow, none);
   touch-action: none;
+}
+.egg-board.is-hit {
+  animation: board-hit 380ms var(--ease-out);
+}
+@keyframes board-hit {
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-2px); }
 }
 @media (min-width: 900px) {
   .egg-board {
@@ -502,7 +542,7 @@ const pad3 = (n) => String(n).padStart(3, '0')
 }
 .dpad {
   display: grid;
-  grid-template: repeat(3, 40px) / repeat(3, 40px);
+  grid-template: repeat(3, 48px) / repeat(3, 48px);
   gap: 4px;
 }
 .dpad button {
@@ -510,9 +550,12 @@ const pad3 = (n) => String(n).padStart(3, '0')
   border-radius: 14px;
   background: var(--surface);
   color: var(--ink-2);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out);
+  transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+.dpad button:active {
+  background: var(--surface-2, var(--line));
 }
 .go:active,
 .dpad button:active {
@@ -568,6 +611,7 @@ const pad3 = (n) => String(n).padStart(3, '0')
 }
 @media (prefers-reduced-motion: reduce) {
   .egg,
+  .egg-board.is-hit,
   .big.bump {
     animation: none;
   }

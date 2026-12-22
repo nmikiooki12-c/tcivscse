@@ -671,6 +671,10 @@ button {
     padding: 22px 0;
   }
   /* 左欄：類型、日期各一行（多一層 .entries，才蓋得過後面的一般規則） */
+  /* 日期永遠自己一行，置頂、分類多一個標籤也不會把日期擠到不同位置 */
+  .entry-meta > .entry-date {
+    flex-basis: 100%;
+  }
   .entries .entry-meta {
     flex-direction: column;
     align-items: flex-start;
@@ -2116,7 +2120,7 @@ input.switch:focus-visible {
 }
 .egg > ol.egg-chain {
   margin-top: 14px;
-  justify-content: center;
+  justify-content: safe center;
 }
 .egg > footer.egg-foot {
   margin-top: 14px;
