@@ -1,10 +1,14 @@
 <script setup>
 // 彩蛋：載入畫面時點 logo，開出貪吃蛇（index.html 記下點擊，App.vue 打開這個元件）。
 // 樣子跟著網站：黑白為主，蛇頭是紫色（＝「目前所在」），食物是 logo 底下那顆圓點；字型、線條、深淺模式都沿用 base.css。
+// 畫面是 3D 的（src/eggs/three/snake3d.js，打開遊戲才下載 three.js）；這裡管規則、操作、分數。裝置跑不動 WebGL 就用下面的平面版。
+// 每吃 5 顆會出現一顆加分水晶（+3 分），6 秒內沒吃到就不見。
 // 操作：方向鍵／WASD、手機在棋盤上滑；空白鍵暫停；Esc 關閉。最高分記在 localStorage。
-import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
 import { unlock } from '@/eggs'
 import { buzz, tapFeel } from '@/utils/haptics'
+import { reducedMotion } from '@/utils/motion'
+import { xmasOn } from '@/constants/xmas'
 
 const emit = defineEmits(['close'])
 
@@ -12,14 +16,17 @@ const COLS = 21
 const ROWS = 21
 const BEST_KEY = 'egg-snake-best'
 
-const canvas = ref(null)
+const canvas = ref(null) // 平面版（備用）
+const canvas3d = ref(null)
+const mode = ref('loading') // loading | 3d | 2d
 const board = ref(null)
 const score = ref(0)
 const best = ref(Number(localStorage.getItem(BEST_KEY) || 0))
 const state = ref('ready') // ready | playing | paused | over
 const bump = ref(false)
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const reduced = reducedMotion()
 const touch = window.matchMedia('(pointer: coarse)').matches // 手機：說明寫「滑動」，不寫鍵盤
+const record = ref(false) // 這局破紀錄
 const hit = ref(false) // 撞到時棋盤震一下
 
 let snake = []
@@ -27,10 +34,15 @@ let prev = []
 let dir = { x: 1, y: 0 }
 let queue = [] // 一個 tick 內連按兩個方向也不會吃掉
 let food = { x: 0, y: 0 }
+let bonus = null // 加分水晶 { x, y, until }
+const BONUS_MS = 6000
+let pausedAt = 0
+let stage = null
 let step = 130
 let acc = 0
 let last = 0
 let frame = 0
+let eaten = 0 // 吃了幾顆（決定速度；水晶加的分不算）
 let eatenAt = -1e9
 let eatenPos = null // 剛吃掉的位置：畫一圈往外散的波紋
 let diedAt = -1e9
@@ -49,19 +61,27 @@ function reset() {
   step = 130
   acc = 0
   score.value = 0
+  bonus = null
+  eaten = 0
+  record.value = false
+  eatenAt = -1e9
+  stage?.restore()
   placeFood()
 }
 
-function placeFood() {
+function freeCell(...avoid) {
   const free = []
   for (let y = 0; y < ROWS; y++)
-    for (let x = 0; x < COLS; x++) if (!snake.some((s) => s.x === x && s.y === y)) free.push({ x, y })
-  food = free[Math.floor(Math.random() * free.length)]
+    for (let x = 0; x < COLS; x++) if (![...snake, ...avoid].some((s) => s && s.x === x && s.y === y)) free.push({ x, y })
+  return free[Math.floor(Math.random() * free.length)]
+}
+function placeFood() {
+  food = freeCell(bonus)
 }
 
 function turn(x, y) {
   if (state.value === 'over') return
-  if (state.value !== 'playing') state.value = 'playing'
+  if (state.value !== 'playing') resume()
   const lastDir = queue.length ? queue[queue.length - 1] : dir
   if (lastDir.x === -x && lastDir.y === -y) return // 不能直接回頭
   if (lastDir.x === x && lastDir.y === y) return
@@ -74,22 +94,39 @@ function tick() {
   prev = snake.map((s) => ({ ...s }))
   const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y }
   const eats = head.x === food.x && head.y === food.y
+  const gem = bonus && head.x === bonus.x && head.y === bonus.y
   const body = eats ? snake : snake.slice(0, -1)
   if (head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS || body.some((s) => s.x === head.x && s.y === head.y)) {
     gameOver()
     return
   }
   snake = [head, ...body]
+  if (gem) {
+    score.value += 3
+    eatenAt = performance.now()
+    eatenPos = { x: bonus.x, y: bonus.y }
+    stage?.burstBig(bonus)
+    bonus = null
+    buzz('good')
+    bump.value = false
+    requestAnimationFrame(() => (bump.value = true))
+  }
   if (eats) {
     score.value++
+    eaten++
     eatenAt = performance.now()
     eatenPos = { ...food }
+    stage?.burst(food)
     buzz('tap')
     bump.value = false
     requestAnimationFrame(() => (bump.value = true))
-    step = Math.max(62, 130 - score.value * 3)
+    step = Math.max(66, 130 - eaten * 2.6)
     if (snake.length === COLS * ROWS) return gameOver()
     placeFood()
+    if (eaten % 5 === 0) {
+      const c = freeCell(food)
+      if (c) bonus = { ...c, until: performance.now() + BONUS_MS }
+    }
   }
 }
 
@@ -97,11 +134,13 @@ function gameOver() {
   state.value = 'over'
   diedAt = performance.now()
   buzz('bad')
-  if (!reduced) {
+  stage?.shatter()
+  if (!reduced && mode.value === '2d') {
     hit.value = false
     requestAnimationFrame(() => (hit.value = true))
   }
   if (score.value > best.value) {
+    record.value = true
     best.value = score.value
     try {
       localStorage.setItem(BEST_KEY, String(best.value))
@@ -109,18 +148,33 @@ function gameOver() {
   }
 }
 
+function pause() {
+  if (state.value !== 'playing') return
+  state.value = 'paused'
+  pausedAt = performance.now()
+}
+function resume() {
+  // 暫停的時間不算進水晶的倒數
+  if (state.value === 'paused' && bonus) bonus.until += performance.now() - pausedAt
+  state.value = 'playing'
+}
 function primary() {
   if (state.value === 'over') {
     reset()
     state.value = 'playing'
-  } else if (state.value === 'playing') state.value = 'paused'
-  else state.value = 'playing'
+  } else if (state.value === 'playing') pause()
+  else resume()
+}
+// 切到別的 App 或分頁：自動暫停
+function onHide() {
+  if (document.hidden) pause()
 }
 
 // ---------- 畫面 ----------
 function readColors() {
   const cs = getComputedStyle(document.documentElement)
   const v = (n) => cs.getPropertyValue(n).trim()
+  stage?.setColors()
   colors = { ink: v('--ink'), ink3: v('--ink-3'), line: v('--line-strong'), brand: v('--brand'), bg: v('--bg'), bad: v('--exam') }
 }
 
@@ -159,6 +213,22 @@ function draw(t) {
   ctx.beginPath()
   ctx.arc((food.x + 0.5) * cell, (food.y + 0.5) * cell, cell * 0.32 * easeOut(grow) * breathe, 0, Math.PI * 2)
   ctx.fill()
+
+  if (bonus) {
+    const left = Math.max(0, bonusLeft())
+    const bx = (bonus.x + 0.5) * cell
+    const by = (bonus.y + 0.5) * cell
+    ctx.fillStyle = ctx.strokeStyle = colors.brand
+    ctx.save()
+    ctx.translate(bx, by)
+    ctx.rotate(Math.PI / 4)
+    roundRect(ctx, -cell * 0.24, -cell * 0.24, cell * 0.48, cell * 0.48, cell * 0.08)
+    ctx.restore()
+    ctx.lineWidth = Math.max(1, cell * 0.08)
+    ctx.beginPath()
+    ctx.arc(bx, by, cell * 0.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left)
+    ctx.stroke()
+  }
 
   // 吃到的地方：一圈細線往外散開、變淡（0.45 秒）
   if (eatenPos && !reduced && age < 0.45) {
@@ -217,6 +287,8 @@ function roundRect(ctx, x, y, w, h, r) {
 const easeOut = (t) => 1 - Math.pow(1 - t, 3)
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
 
+const bonusLeft = () => (bonus.until - (state.value === 'paused' ? pausedAt : performance.now())) / BONUS_MS
+
 function loop(now) {
   const dt = Math.min(100, now - (last || now))
   last = now
@@ -227,7 +299,20 @@ function loop(now) {
       tick()
     }
   }
-  draw(acc / step)
+  if (bonus && state.value === 'playing' && now > bonus.until) bonus = null
+  if (mode.value === '3d') {
+    stage.render({
+      now,
+      state: state.value,
+      snake,
+      prev,
+      k: Math.min(1, acc / step),
+      food,
+      eatenAt,
+      dir,
+      bonus: bonus && { x: bonus.x, y: bonus.y, left: Math.max(0, bonusLeft()) }
+    })
+  } else if (mode.value === '2d') draw(acc / step)
   frame = requestAnimationFrame(loop)
 }
 
@@ -272,6 +357,22 @@ function onBoardClick() {
 
 let prevOverflow = ''
 let mo = null
+let gone = false
+async function start3d() {
+  try {
+    const { createSnake3D } = await import('@/eggs/three/snake3d')
+    if (gone) return
+    stage = createSnake3D(canvas3d.value, { reduced, xmas: xmasOn.value })
+    mode.value = '3d'
+  } catch (e) {
+    // 沒有 WebGL、或下載失敗：用平面版，一樣能玩
+    console.warn('3D 畫面開不起來，改用平面版', e)
+    if (gone) return
+    mode.value = '2d'
+    await nextTick()
+    resize()
+  }
+}
 onMounted(() => {
   unlock('snake')
   reset()
@@ -280,6 +381,8 @@ onMounted(() => {
   document.documentElement.style.overflow = 'hidden'
   window.addEventListener('keydown', onKey)
   window.addEventListener('resize', resize)
+  document.addEventListener('visibilitychange', onHide)
+  start3d()
   board.value.addEventListener('touchmove', onTouchMove, { passive: false })
   // 遊戲中切換黑底／白底，顏色跟著換
   mo = new MutationObserver(readColors)
@@ -287,7 +390,10 @@ onMounted(() => {
   frame = requestAnimationFrame(loop)
 })
 onBeforeUnmount(() => {
+  gone = true
   cancelAnimationFrame(frame)
+  stage?.dispose()
+  document.removeEventListener('visibilitychange', onHide)
   document.documentElement.style.overflow = prevOverflow
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('resize', resize)
@@ -314,26 +420,28 @@ const pad3 = (n) => String(n).padStart(3, '0')
       <div
         ref="board"
         class="egg-board"
-        :class="{ 'is-hit': hit }"
+        :class="{ 'is-hit': hit, flat: mode === '2d' }"
         @animationend="hit = false"
         @touchstart.passive="onTouchStart"
         @click="onBoardClick"
       >
-        <canvas ref="canvas" class="egg-canvas"></canvas>
-        <Transition name="fade">
-          <div v-if="state !== 'playing'" class="egg-msg">
+        <canvas v-if="mode === '2d'" ref="canvas" class="egg-canvas"></canvas>
+        <canvas v-else ref="canvas3d" class="egg-canvas" :class="{ 'is-on': mode === '3d' }"></canvas>
+        <Transition name="card">
+          <div v-if="state !== 'playing' && mode !== 'loading'" :key="state" class="egg-msg" :class="`is-${state}`">
             <template v-if="state === 'ready'">
               <strong>貪吃蛇</strong>
-              <span v-if="touch">在棋盤上滑動轉彎<br />或用下面的方向鍵</span>
-              <span v-else>按「開始」或方向鍵<br />空白鍵 開始／暫停</span>
+              <span>{{ touch ? '在棋盤上滑動轉彎' : '按方向鍵出發，空白鍵暫停' }}</span>
+              <button class="btn" @click.stop="primary">開始</button>
             </template>
             <template v-else-if="state === 'paused'">
               <strong>暫停</strong>
               <span>{{ touch ? '點一下棋盤繼續' : '按空白鍵或點一下繼續' }}</span>
             </template>
             <template v-else>
-              <strong>GAME OVER</strong>
-              <span class="num">{{ score }} 分<template v-if="score && score >= best">・新紀錄</template><template v-else-if="best">・最高 {{ best }} 分</template></span>
+              <strong>{{ record ? '新紀錄' : '撞到了' }}</strong>
+              <span class="final num">{{ score }}<small>分</small></span>
+              <span v-if="!record && best" class="num">最高 {{ best }} 分</span>
               <button class="btn" @click.stop="primary">再玩一次</button>
             </template>
           </div>
@@ -345,7 +453,8 @@ const pad3 = (n) => String(n).padStart(3, '0')
           <span class="label">怎麼玩</span>
           <ul>
             <li>方向鍵或 WASD 移動</li>
-            <li>吃到點會變長、加分</li>
+            <li>吃到圓點會變長、加 1 分</li>
+            <li>水晶加 3 分，圈圈縮完就不見</li>
             <li>撞到牆或自己就結束</li>
             <li>空白鍵 暫停</li>
           </ul>
@@ -491,15 +600,23 @@ const pad3 = (n) => String(n).padStart(3, '0')
 }
 .egg-board {
   position: relative;
+  width: min(100vw, calc((100dvh - 372px) * 1.04));
+  min-width: 280px;
+  aspect-ratio: 1.04;
+  justify-self: center;
+  margin-inline: calc(var(--gutter) * -1);
+  touch-action: none;
+}
+/* 平面版（沒有 WebGL）：一塊圓角玻璃板 */
+.egg-board.flat {
   width: min(86vw, calc(100dvh - 380px), 600px);
-  min-width: 260px;
   aspect-ratio: 1;
+  margin-inline: 0;
   overflow: hidden;
   border: 1px solid var(--glass-border, var(--line-strong));
   border-radius: 24px;
   background: var(--glass-bg-strong, var(--surface));
   box-shadow: var(--glass-shadow, none);
-  touch-action: none;
 }
 .egg-board.is-hit {
   animation: board-hit 380ms var(--ease-out);
@@ -511,6 +628,11 @@ const pad3 = (n) => String(n).padStart(3, '0')
 }
 @media (min-width: 900px) {
   .egg-board {
+    width: min(calc(100vw - 2 * var(--gutter) - 500px), calc((100dvh - 130px) * 1.12), 980px);
+    aspect-ratio: 1.12;
+    margin-inline: 0;
+  }
+  .egg-board.flat {
     width: min(48vw, calc(100dvh - 200px), 600px);
   }
 }
@@ -582,35 +704,76 @@ const pad3 = (n) => String(n).padStart(3, '0')
   display: block;
   width: 100%;
   height: 100%;
+  opacity: 0;
+  transition: opacity var(--dur-3) var(--ease-out);
 }
+.egg-canvas.is-on,
+.flat .egg-canvas {
+  opacity: 1;
+}
+/* 說明和結果：浮在棋盤上的一塊玻璃，棋盤還看得到 */
 .egg-msg {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  bottom: 7%;
   display: grid;
-  place-content: center;
   justify-items: center;
-  gap: 8px;
-  padding: 20px;
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  gap: 4px;
+  min-width: min(260px, 72vw);
+  padding: 20px 24px 22px;
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
   text-align: center;
+  transform: translateX(-50%);
+}
+.egg-msg.is-over,
+.egg-msg.is-paused {
+  bottom: auto;
+  top: 50%;
+  transform: translate(-50%, -50%);
 }
 .egg-msg strong {
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-size: 1.375rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 .egg-msg span {
   color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.egg-msg .final {
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--ink);
+}
+.final small {
+  margin-left: 6px;
+  font-size: 1rem;
+  letter-spacing: 0;
 }
 .egg-msg .btn {
   margin-top: 12px;
 }
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity var(--dur-1);
+.card-enter-active {
+  transition: opacity var(--dur-2) var(--ease-out), scale var(--dur-2) var(--ease-out);
 }
-.fade-enter-from,
-.fade-leave-to {
+.card-enter-active.is-over {
+  transition-delay: 650ms; /* 先看完蛇散開 */
+}
+.card-leave-active {
+  transition: opacity 0.14s var(--ease-out);
+}
+.card-enter-from {
+  opacity: 0;
+  scale: 0.95;
+}
+.card-leave-to {
   opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
