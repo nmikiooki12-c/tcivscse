@@ -9,7 +9,7 @@
 // 2026-12-16 修：堆滿了還能一直玩（球被擠到棋盤外面、一直抖，速度判斷永遠不成立）→ 不看速度，頂端過虛線 1.2 秒就結束，超出棋盤立刻結束。
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { unlock } from '@/eggs'
-import { buzz } from '@/utils/haptics'
+import { buzz, tapFeel } from '@/utils/haptics'
 import { xmasOn } from '@/constants/xmas'
 
 const props = defineProps({
@@ -105,6 +105,7 @@ function drop() {
   if (over.value || !levels.value.length) return
   const now = performance.now()
   if (now < canDropAt) return
+  tapFeel()
   const r = levels.value[current].r
   balls.push({ id: id++, x: clamp(aimX, r, W - r), y: DANGER - r - 6, vx: 0, vy: 0, level: current, r, born: now, scale: 1 })
   current = nextLevel.value

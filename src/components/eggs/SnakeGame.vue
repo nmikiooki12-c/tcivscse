@@ -4,7 +4,7 @@
 // 操作：方向鍵／WASD、手機在棋盤上滑；空白鍵暫停；Esc 關閉。最高分記在 localStorage。
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { unlock } from '@/eggs'
-import { buzz } from '@/utils/haptics'
+import { buzz, tapFeel } from '@/utils/haptics'
 
 const emit = defineEmits(['close'])
 
@@ -66,6 +66,7 @@ function turn(x, y) {
   if (lastDir.x === -x && lastDir.y === -y) return // 不能直接回頭
   if (lastDir.x === x && lastDir.y === y) return
   if (queue.length < 3) queue.push({ x, y })
+  tapFeel()
 }
 
 function tick() {

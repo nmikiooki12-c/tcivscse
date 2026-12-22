@@ -4,7 +4,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import PageHero from '@/components/PageHero.vue'
 import { unlock } from '@/eggs'
-import { buzz } from '@/utils/haptics'
+import { buzz, tapFeel } from '@/utils/haptics'
 
 // 5×7 點陣字
 const GLYPH = {
@@ -79,6 +79,7 @@ function resetBall() {
 
 function launch() {
   if (cleared.value || !ball?.stuck) return
+  tapFeel()
   const speed = Math.max(320, size * 11)
   const a = (-Math.PI / 2) + (Math.random() - 0.5) * 0.8
   ball.vx = Math.cos(a) * speed

@@ -53,3 +53,12 @@ export function buzz(kind = 'tap') {
     }
   } catch {}
 }
+
+// iPhone 只在「手指按下去的那一刻」（點擊、放開的事件裡）才給觸感，遊戲迴圈裡發生的事（吃到點）不會有反應。
+// 所以按方向鍵、放下一顆球、放下禮物這種「你自己按的」動作，另外叫這個：iPhone 輕點一下；Android 不震（太頻繁）。
+export function tapFeel() {
+  if (typeof navigator === 'undefined' || reducedMotion() || navigator.vibrate || !isIOS) return
+  try {
+    iosTick()
+  } catch {}
+}
