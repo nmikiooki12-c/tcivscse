@@ -4,6 +4,7 @@
 // 操作：方向鍵／WASD、手機在棋盤上滑；空白鍵暫停；Esc 關閉。最高分記在 localStorage。
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { unlock } from '@/eggs'
+import { buzz } from '@/utils/haptics'
 
 const emit = defineEmits(['close'])
 
@@ -82,6 +83,7 @@ function tick() {
     score.value++
     eatenAt = performance.now()
     eatenPos = { ...food }
+    buzz('tap')
     bump.value = false
     requestAnimationFrame(() => (bump.value = true))
     step = Math.max(62, 130 - score.value * 3)
@@ -93,6 +95,7 @@ function tick() {
 function gameOver() {
   state.value = 'over'
   diedAt = performance.now()
+  buzz('bad')
   if (!reduced) {
     hit.value = false
     requestAnimationFrame(() => (hit.value = true))

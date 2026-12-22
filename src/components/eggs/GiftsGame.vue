@@ -6,6 +6,7 @@
 // 拖曳：手指／滑鼠按住禮物拖動，禮物浮在手指上方一點（不會被手指擋住），格子上預覽放下的位置，放開就放下。
 // 不算進彩蛋收集（只有聖誕節三天玩得到，算進去的話平常永遠集不滿）。
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { buzz } from '@/utils/haptics'
 import { xmasDayKey } from '@/constants/xmas'
 
 const emit = defineEmits(['close'])
@@ -138,6 +139,7 @@ function place(i) {
     } catch {}
   }
   fx.value = lines >= 2 || combo.value >= 2 ? 'combo' : lines ? 'line' : ''
+  buzz(fx.value === 'combo' ? 'big' : lines ? 'good' : 'tap')
   fxKey.value++
   pop.value = { t: `+${gain}`, i: a, k: fxKey.value }
   later(() => {
@@ -146,6 +148,7 @@ function place(i) {
     grid.value = g2
     clearing.value = new Set()
     over.value = !anyFit(g2, tray.value)
+    if (over.value) buzz('bad')
   }, lines ? 380 : 0)
   const k = fxKey.value
   later(() => {
