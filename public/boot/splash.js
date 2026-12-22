@@ -2,12 +2,13 @@
 // 記下載入動畫真正開始的時間：src/utils/splash.js 等整段動畫跑完才收起來
 window.__splashStart = performance.now()
 // （載入時點 logo 會發生一點事。src/App.vue）
-document.querySelector('#splash .sp-mark').addEventListener('click', function () {
+function pokeSplash() {
   if (window.__snakeEgg) return
   window.__snakeEgg = true
   this.classList.add('sp-poke')
   window.dispatchEvent(new Event('snake-egg'))
-})
+}
+document.querySelector('#splash .sp-mark').addEventListener('click', pokeSplash)
 
 
 // 聖誕版（2026-12-23 到 12-25，台灣時間）：載入動畫不畫閃電，改成首頁卡片那棵程式碼聖誕樹
@@ -38,6 +39,8 @@ document.querySelector('#splash .sp-mark').addEventListener('click', function ()
     s.style.setProperty('--i', i === 0 ? rows.length : i)
     tree.appendChild(s)
   })
+  // 聖誕版看不到 logo，點聖誕樹跟平常點 logo 一樣
+  tree.addEventListener('click', pokeSplash)
   sp.appendChild(tree)
   // 背景輕輕下雪：位置、大小、速度每片不同（固定的數列，不用亂數，每次看起來一樣）
   var snow = document.createElement('div')
