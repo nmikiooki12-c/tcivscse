@@ -6,9 +6,14 @@ import PageHero from '@/components/PageHero.vue'
 import FarmRack from '@/components/play/FarmRack.vue'
 import GameNav from '@/components/play/GameNav.vue'
 import PixelArt from '@/components/play/PixelArt.vue'
-import { BOOK, ODDS, found, foundOdd } from '@/play/farm'
+import { BOOK, CROPS, HYBRIDS, MOUSE, ODDS, found } from '@/play/farm'
 import { farm } from '@/play/farmStore'
 
+const GROUPS = [
+  { name: '作物', list: CROPS },
+  { name: '怪作物', list: ODDS },
+  { name: '合併出來的', list: [...HYBRIDS, MOUSE] }
+]
 const route = useRoute()
 const have = computed(() => found(farm))
 const picked = ref('')
@@ -42,21 +47,25 @@ const entry = computed(() => BOOK.find((b) => b.id === picked.value && farm.book
             <p class="best-note">可以換的東西：沒有</p>
             <dl class="stats">
               <div><dt>抓到的蟲</dt><dd class="num">{{ farm.bugs }}</dd></div>
-              <div><dt>怪作物</dt><dd class="num">{{ foundOdd(farm) }}/{{ ODDS.length }}</dd></div>
+              <div><dt>摸了貓</dt><dd class="num">{{ farm.pets }}</dd></div>
+              <div><dt>圖鑑</dt><dd class="num">{{ have }}/{{ BOOK.length }}</dd></div>
             </dl>
           </section>
 
           <section class="glass gcard" aria-labelledby="farm-book">
             <h2 id="farm-book" class="gcard-title">圖鑑</h2>
             <p class="book-note num">{{ have === BOOK.length ? '全部收齊了，沒有獎品' : `還有 ${BOOK.length - have} 種沒收過` }}</p>
-            <ul class="book">
-              <li v-for="b in BOOK" :key="b.id">
-                <button type="button" class="leaf" :class="{ 'is-new': !farm.book[b.id] }" :disabled="!farm.book[b.id]" :aria-pressed="picked === b.id" :aria-label="farm.book[b.id] ? b.name : '還沒收過'" @click="picked = b.id">
-                  <PixelArt v-if="farm.book[b.id]" :name="b.id" />
-                  <span v-else aria-hidden="true">?</span>
-                </button>
-              </li>
-            </ul>
+            <template v-for="g in GROUPS" :key="g.name">
+              <h3 class="book-group">{{ g.name }}</h3>
+              <ul class="book">
+                <li v-for="b in g.list" :key="b.id">
+                  <button type="button" class="leaf" :class="{ 'is-new': !farm.book[b.id] }" :disabled="!farm.book[b.id]" :aria-pressed="picked === b.id" :aria-label="farm.book[b.id] ? b.name : '還沒收過'" @click="picked = b.id">
+                    <PixelArt v-if="farm.book[b.id]" :name="b.id" />
+                    <span v-else aria-hidden="true">?</span>
+                  </button>
+                </li>
+              </ul>
+            </template>
             <div class="book-text" role="status">
               <template v-if="entry">
                 <b>{{ entry.name }}</b>
@@ -134,7 +143,7 @@ const entry = computed(() => BOOK.find((b) => b.id === picked.value && farm.book
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   margin: 18px 0 0;
   padding-top: 14px;
   border-top: 1px solid var(--line-strong);
@@ -150,20 +159,26 @@ const entry = computed(() => BOOK.find((b) => b.id === picked.value && farm.book
 }
 .book {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin: 14px 0 0;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
+}
+.book-group {
+  margin: 14px 0 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-2);
 }
 .leaf {
   display: grid;
   place-items: center;
   width: 100%;
   aspect-ratio: 1;
-  padding: 14%;
+  padding: 10%;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--farm-cabinet);
   color: var(--farm-ink-2);
   font: inherit;
