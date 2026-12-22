@@ -55,13 +55,15 @@ const gate = computed(() => {
 // 彩蛋：載入畫面時點 logo（index.html 記在 window.__snakeEgg，並送出 snake-egg 事件）→ 貪吃蛇。
 // Vue 還沒載入完就點的話，掛載時看旗子；載入完之後點，聽事件。遊戲只有觸發時才下載。
 const SnakeGame = defineAsyncComponent(() => import('./components/eggs/SnakeGame.vue'))
-const snake = ref(!!window.__snakeEgg)
+// 預覽網址加 ?game=snake／gifts 直接打開遊戲（正式站沒有）
+const previewGame = canForce() ? new URLSearchParams(location.search).get('game') : null
+const snake = ref(!!window.__snakeEgg || previewGame === 'snake')
 const openSnake = () => (snake.value = true)
 window.addEventListener('snake-egg', openSnake)
 onBeforeUnmount(() => window.removeEventListener('snake-egg', openSnake))
 // 聖誕版（12/23–12/25）的 GIFTS.EXE：點 logo 上的聖誕帽打開（src/constants/xmas.js 的 openGifts）
 const GiftsGame = defineAsyncComponent(() => import('./components/eggs/GiftsGame.vue'))
-const gifts = ref(false)
+const gifts = ref(previewGame === 'gifts')
 const openGiftsGame = () => (gifts.value = xmasOn.value)
 window.addEventListener('gifts-egg', openGiftsGame)
 onBeforeUnmount(() => window.removeEventListener('gifts-egg', openGiftsGame))
