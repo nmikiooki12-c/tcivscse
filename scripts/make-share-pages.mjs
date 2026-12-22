@@ -15,6 +15,8 @@
 //   （後台的活動紀錄，加上行事曆裡科學會自己的活動；都是公開資料）
 // - 行事曆、公告、科學會這些公開頁面也各做一份 dist/{path}.html，換成那頁的標題和描述（src/constants/seo.js），
 //   搜尋結果才不會每頁都一樣
+// - 每一頁再放一份 <noscript> 文字版（標題、內文、各頁連結）：Bing、AI 搜尋這類不一定跑 JavaScript 的爬蟲才看得到內容、
+//   才找得到其他頁。一般人看不到；只放公開、頁面上本來就有的文字
 // - 最後做 dist/sitemap.xml（公開頁面＋公開公告＋活動紀錄），給 Google Search Console 用；讀不到 Firestore 也會做出公開頁面的部分
 // - 出錯只會少了預覽，不會讓部署失敗
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -22,7 +24,8 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { firebaseConfig } from '../src/firebase-config.js'
 import { SITE_NEWS } from '../src/constants/site-news.js'
-import { PAGES, SITE, SITE_NAME } from '../src/constants/seo.js'
+import { DEFAULT_DESC, HOME_TITLE, PAGES, SITE, SITE_NAME, fullTitle } from '../src/constants/seo.js'
+import { curriculum, departmentHistory } from '../src/constants/about.js'
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url))
 // 設了 FIRESTORE_EMULATOR_HOST 就改讀本機的 Firestore Emulator（測試用）
@@ -106,6 +109,22 @@ async function firstImage(id, imageId, parent = 'announcements', sub = 'images')
   return m ? Buffer.from(m[1], 'base64') : null
 }
 
+// <noscript> 文字版。paragraphs 是一段一段的字，links 是 [路徑, 文字]；最後一定附上各公開頁面的連結
+const SITE_LINKS = PAGES.filter((p) => p.index).map((p) => [p.path, p.search ?? p.title ?? SITE_NAME])
+const TEXT_MARK = '<!-- text -->'
+function withText(html, { title, paragraphs = [], links = [] }) {
+  const list = (items) => `<ul>${items.map(([path, text]) => `<li><a href="${escape(path)}">${escape(text)}</a></li>`).join('')}</ul>`
+  const text = [
+    '<style>#splash{display:none}</style>', // 沒有 JavaScript 就沒有人收掉載入畫面，會一直蓋著
+    `<h1>${escape(title)}</h1>`,
+    ...paragraphs.map((p) => p.trim()).filter(Boolean).map((p) => `<p>${escape(p)}</p>`),
+    links.length ? list(links) : '',
+    `<nav>${list(SITE_LINKS)}</nav>`
+  ].join('')
+  return html.replace(TEXT_MARK, () => `<noscript>${text}</noscript>`)
+}
+const bodyLines = (body = '') => body.replace(/\[圖\d+\]/g, '\n').split('\n')
+
 function sharePage(template, { id, title, body, image, path = `/news/${id}`, fallback = '台中高工資訊科的公告' }) {
   const url = `${SITE}${path}`
   const desc = summary(body) || fallback
@@ -119,15 +138,16 @@ function sharePage(template, { id, title, body, image, path = `/news/${id}`, fal
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<link rel="canonical" href="${url}" />`
   ].join('\n    ')
-  return template
+  return withText(template, { title, paragraphs: bodyLines(body) })
     .replace(/<!-- share:start -->[\s\S]*?<!-- share:end -->/, () => `<!-- share:start -->\n    ${tags}\n    <!-- share:end -->`)
-    .replace(/<title>[^<]*<\/title>/, () => `<title>${escape(title)}｜台中高工資訊科</title>`)
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${escape(fullTitle(title))}</title>`)
     .replace(/<meta name="description" content="[^"]*" \/>/, () => `<meta name="description" content="${escape(desc)}" />`)
 }
 
 async function main() {
   const template = readFileSync(`${DIST}index.html`, 'utf8')
   if (!template.includes('<!-- share:start -->')) throw new Error('dist/index.html 裡找不到 share:start 記號（index.html 被改過？）')
+  if (!template.includes(TEXT_MARK)) console.warn('dist/index.html 裡找不到 text 記號，這次不放文字版')
 
   let list = SITE_NEWS.filter((a) => a.audience === 'public').map((a) => ({ id: a.id, title: a.title, body: a.body, images: [] }))
   try {
@@ -163,23 +183,35 @@ async function main() {
   const sitemap = PAGES.filter((p) => p.index).map((p) => p.path)
   sitemap.push(...list.filter((a) => SAFE_ID.test(a.id) && a.title).map((a) => `/news/${a.id}`))
 
+  let activities = []
   try {
-    sitemap.push(...(await activityPages(template)))
+    activities = await activityPages(template)
+    sitemap.push(...activities.map(([path]) => path))
   } catch (err) {
     console.warn(`活動紀錄的分享預覽沒做成：${err.message}`)
   }
 
-  staticPages(template)
+  staticPages(template, {
+    '/news': { links: list.filter((a) => SAFE_ID.test(a.id) && a.title).map((a) => [`/news/${a.id}`, a.title]) },
+    '/council': { links: activities },
+    '/more': { paragraphs: aboutText() }
+  })
   writeSitemap(sitemap)
 }
 
-// 公開頁面：標題、描述、canonical 先寫進 HTML
-function staticPages(template) {
+// 「關於資訊科」的文字版：課程、科史（簡介、證照、老師在後台改得到，程式裡的可能是舊的，不放在這裡）
+function aboutText() {
+  return [...curriculum.map((y) => `${y.year}課程：${y.courses.join('、')}`), departmentHistory.summary]
+}
+
+// 公開頁面：標題、描述、canonical、文字版先寫進 HTML。extra 是某些頁面文字版另外要放的內容
+function staticPages(template, extra = {}) {
+  writeFileSync(`${DIST}index.html`, withText(template, { title: HOME_TITLE, paragraphs: [DEFAULT_DESC] }))
   let made = 0
   for (const p of PAGES) {
     if (!p.index || p.path === '/' || !p.title) continue
     const url = `${SITE}${p.path}`
-    const title = `${p.title}｜${SITE_NAME}`
+    const title = fullTitle(p.search ?? p.title)
     const tags = [
       `<meta property="og:type" content="website" />`,
       `<meta property="og:site_name" content="${SITE_NAME}" />`,
@@ -193,7 +225,7 @@ function staticPages(template) {
       `<meta name="twitter:card" content="summary_large_image" />`,
       `<link rel="canonical" href="${url}" />`
     ].join('\n    ')
-    const html = template
+    const html = withText(template, { title, paragraphs: [p.desc, ...(extra[p.path]?.paragraphs ?? [])], links: extra[p.path]?.links })
       .replace(/<!-- share:start -->[\s\S]*?<!-- share:end -->/, () => `<!-- share:start -->\n    ${tags}\n    <!-- share:end -->`)
       .replace(/<title>[^<]*<\/title>/, () => `<title>${escape(title)}</title>`)
       .replace(/<meta name="description" content="[^"]*" \/>/, () => `<meta name="description" content="${escape(p.desc)}" />`)
@@ -248,7 +280,7 @@ async function activityPages(template) {
         fallback: '台中高工資訊科科學會的活動紀錄'
       })
     )
-    paths.push(`/council/activities/${a.id}`)
+    paths.push([`/council/activities/${a.id}`, a.title])
     made++
   }
   console.log(`分享預覽：做了 ${made} 場活動（${withImage} 場有封面）`)
