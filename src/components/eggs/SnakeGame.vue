@@ -332,7 +332,7 @@ const pad3 = (n) => String(n).padStart(3, '0')
             </template>
             <template v-else>
               <strong>GAME OVER</strong>
-              <span class="num">{{ score }} 分・{{ score && score >= best ? '新紀錄' : `最高 ${best} 分` }}</span>
+              <span class="num">{{ score }} 分<template v-if="score && score >= best">・新紀錄</template><template v-else-if="best">・最高 {{ best }} 分</template></span>
               <button class="btn" @click.stop="primary">再玩一次</button>
             </template>
           </div>
