@@ -83,7 +83,8 @@ function closeSnake() {
     <!-- 支援 View Transitions 時由瀏覽器做換頁動畫，這裡就不用 Vue 的動畫 -->
     <Transition name="page" mode="out-in" :css="!supportsViewTransition">
       <ClosedPage v-if="isClosed(route.path)" :key="'closed' + route.path" />
-      <component :is="Component" v-else :key="route.path" />
+      <!-- 科幹個人頁換人時沿用同一個頁面（不重新掛載），畫面才不會因為整頁換掉而跳回最上面 -->
+      <component :is="Component" v-else :key="route.name === 'officer' ? 'officer' : route.path" />
     </Transition>
   </RouterView>
   <SiteFooter />

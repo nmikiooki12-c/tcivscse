@@ -45,8 +45,14 @@ watch(
   () => props.id,
   () =>
     nextTick(() => {
-      const el = rosterEl.value?.querySelector('[aria-current="page"]')
-      el?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      // 只左右捲名單本身，不用 scrollIntoView（它會連整頁一起上下捲）
+      const list = rosterEl.value
+      const el = list?.querySelector('[aria-current="page"]')
+      if (!list || !el || list.scrollWidth <= list.clientWidth) return
+      const box = list.getBoundingClientRect()
+      const item = el.getBoundingClientRect()
+      const left = list.scrollLeft + item.left - box.left - (box.width - item.width) / 2
+      list.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     }),
   { immediate: true }
 )
