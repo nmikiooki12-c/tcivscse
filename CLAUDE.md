@@ -64,6 +64,9 @@
 - **安裝提示**（2026-12-18 起）：還沒安裝成 App（不是從主畫面／App 打開）時，底部一直有一條玻璃提示（`src/components/InstallBar.vue`，手機在底部控制列上面、電腦在右下角；不能關）。瀏覽器給了安裝視窗就直接叫出來，iPhone／Android 手動／Mac Safari 在提示裡展開步驟（`src/utils/install.js` 的 `installMode`、`INSTALL_STEPS`）；裝不了的瀏覽器不顯示。頭像選單也有「加到主畫面」
 - **小提示**（`src/components/GuideHint.vue`）：新手教學以外，在用得到的時候浮出一句（例如搜尋快捷鍵、訂閱行事曆；不放沒登入的註冊提醒）；手機上一次開啟最多一則、6 秒自己收起、有安裝提示時不出現，每則在這台裝置只出現一次（localStorage `cse-hints`）。新增提示加在元件裡的 `HINTS`
 - **手機 App 版頁尾**（2026-12-20）：`m-app` 時不放大頁尾，只留一行定位聲明（`SiteFooter.vue`）；版本日誌、使用條款、功能／資安回報、原始碼、IG 在頭像選單的「關於科網」（`AccountMenu.vue`）
+- **立體遊戲**（2026-12-23）：共用舞台 `src/eggs/three/stage3d.js`，貪吃蛇 `snake3d.js`、404 `bricks3d.js`；打開才下載，沒有 WebGL 就退回平面版。科幹合成的球面光影由 `OfficerMerge.vue` 的 `DEPTH` 開關
+- **課表桌布**：`src/utils/timetableWallpaper.js` 畫圖、`WallpaperSheet.vue` 選顏色，入口在 `/login?tab=timetable`；預覽網址加 `?wall=課表代碼` 不用登入就能看
+- **照片放大轉場**：列表的 `data-morph` 和個人頁的 `data-morph-to` 是同一張照片，換頁時由 `src/router/index.js` 接起來
 - **原始碼**：repo 是公開的，版本日誌和頁尾有「原始碼」連結，網址在 `src/constants/source.js`；版本日誌最上面寫著網站是誰做的
 - **內部測試**（`src/constants/beta.js`，2026-12-14 08:00 到 12-16 16:00）：開始前和結束後一般人只看到「等待中」／「已結束」頁，管理員不受影響（上面一條「管理員模式」）；測試期間一定要登入，最上面一條「目前正在進行內部測試」＋「回報問題」（存在 `reports/{id}`：uid, email, kind（bug/idea/other）, text, page, device, status（open/done）, createdAt, shots（截圖 id 清單，最多 3 張，圖在 `reports/{id}/shots/{shotId}`，只有 data 欄位）；學生只能送、科幹看得到、admin 能刪），後台「問題回報」分頁看。內測結束後改從 `/security` 最下面的「功能回報」（`src/components/FeedbackForm.vue`，頁尾「資安回報」下面有連結）送到同一個 `reports`。本機 `npm run dev` 不受影響，網址加 `?beta=before／during／after` 看效果。內測只開放資訊科（`CSE_ONLY` ＋ `firestore.rules` 的 `cseOnly()`：資訊科甲乙班學生、老師帳號（選「不是老師」的除外）、科幹、管理員；其他人登入後登出、規則也擋）；名單在 `MEMBERS_UNTIL`（2026-12-14 18:40，規則 `betaMembersUntil()`）凍結，之後才第一次登入的學生帳號先不能用（老師帳號不受影響），被擋時顯示 `CONTACT` 聯絡信箱。正式開放時把 `ENABLED`、`CSE_ONLY` 改成 false，`cseOnly()` 改成 `return false;`。測試清單在 `內測/`
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）
