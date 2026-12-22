@@ -1532,7 +1532,7 @@ describe('共學筆記（notes）', () => {
       await assertFails(setDoc(doc(dbAs('csePupil'), 'noteReports', 'r9'), report('csePupil'))) // 任意 id
       await assertFails(setDoc(doc(dbAs('pupil'), 'noteReports', rid('csePupil')), report('pupil'))) // 用別人的 id
       await assertFails(setDoc(doc(dbAs('pupil'), 'noteReports', rid('pupil', 'nope')), report('pupil', { noteId: 'nope' }))) // 不存在
-      await assertFails(setDoc(doc(dbAs('pupil'), 'noteReports', rid('pupil', 'a/b')), report('pupil', { noteId: 'a/b' })))
+      await assertFails(setDoc(doc(dbAs('pupil'), 'noteReports', rid('pupil', 'a-b')), report('pupil', { noteId: 'a-b' })))
       await assertFails(setDoc(doc(dbAs('pupil'), 'noteReports', rid('pupil')), report('pupil', { extra: 1 })))
     })
 
