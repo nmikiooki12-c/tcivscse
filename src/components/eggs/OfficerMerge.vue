@@ -705,7 +705,11 @@ const pad4 = (n) => String(n).padStart(4, '0')
   max-width: calc(100vw - var(--gutter) * 2);
   border: 1px solid var(--line-strong);
   border-top: 0;
+  /* 像一個開口朝上的玻璃罐：底部圓角、淡淡的底色，跟分數卡同一套 */
+  border-radius: 0 0 22px 22px;
+  overflow: hidden;
   background: linear-gradient(var(--surface-2), var(--surface-2)) bottom / 100% 0 no-repeat;
+  background-color: color-mix(in srgb, var(--surface) 55%, transparent);
 }
 @media (max-width: 899.98px) {
   /* 手機：分數卡在上、容器吃掉剩下的高度，不會撐出去蓋到標題或下面的合成路線 */
