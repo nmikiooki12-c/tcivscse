@@ -47,6 +47,16 @@ watch(
   }
 )
 const activeIndex = computed(() => (pendingIndex.value >= 0 ? pendingIndex.value : routeIndex.value))
+// 鏡片換位置時像一滴水：滑動中被拉長、壓扁一點，停下來再彈回圓（液態玻璃的「流動感」）
+const moving = ref(false)
+let moveTimer = 0
+watch(activeIndex, (now, before) => {
+  if (now < 0 || before < 0 || now === before) return
+  moving.value = false
+  requestAnimationFrame(() => (moving.value = true))
+  clearTimeout(moveTimer)
+  moveTimer = setTimeout(() => (moving.value = false), 520)
+})
 
 // 往下捲縮起來、往上捲展開。沒有目前分頁（首頁、後台…）就不縮，不然會縮成一顆空的圓
 const collapsed = ref(false)
@@ -65,6 +75,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   clearTimeout(pendingTimer)
+  clearTimeout(moveTimer)
 })
 </script>
 
@@ -73,7 +84,7 @@ onBeforeUnmount(() => {
     <div class="pill glass">
       <span
         class="lens"
-        :class="{ 'is-on': activeIndex >= 0 }"
+        :class="{ 'is-on': activeIndex >= 0, 'is-moving': moving }"
         aria-hidden="true"
         :style="{ '--i': collapsed ? 0 : Math.max(activeIndex, 0) }"
       ></span>
@@ -158,6 +169,17 @@ onBeforeUnmount(() => {
 .lens.is-on {
   opacity: 1;
 }
+.lens.is-moving {
+  animation: lens-flow 480ms var(--ease-out);
+}
+@keyframes lens-flow {
+  35% {
+    scale: 1.28 0.88;
+  }
+  70% {
+    scale: 0.96 1.04;
+  }
+}
 .is-collapsed .lens {
   width: 48px;
 }
@@ -241,6 +263,9 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lens.is-moving {
+    animation: none;
+  }
   .pill,
   .lens,
   .tab,

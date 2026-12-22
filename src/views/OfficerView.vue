@@ -320,6 +320,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   overflow: hidden;
   border-radius: 0 0 32px 32px;
   pointer-events: none;
+  z-index: 1; /* 照片蓋過玻璃上緣那條亮邊，頭才像真的站出來 */
 }
 .stage-cut,
 .stage-photo {
