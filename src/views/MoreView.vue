@@ -15,6 +15,7 @@ const { isOfficer } = useAuth()
 // 連結、新生專區、科系簡介：後台「網站內容」分頁改，沒改過就是預設內容
 const { content } = useSiteContent()
 const { teachers, retired, usingDefault } = useTeachers()
+const headTeacher = computed(() => teachers.value.find((t) => t.title === '科主任')?.name ?? '')
 
 // 彩蛋（3D 模型只有觸發時才下載）
 const StandeeViewer = defineAsyncComponent(() => import('@/components/eggs/StandeeViewer.vue'))
@@ -101,6 +102,8 @@ const freshmanSteps = computed(() =>
 
     <section id="courses" v-reveal class="glass gcard">
       <div class="gcard-head"><h2 class="gcard-title">三年的專業課程</h2><span class="gcard-note num">{{ totalCourses }} 門</span></div>
+      <!-- 紫色和白色的課差在哪：一行說明，不然只看得到顏色不一樣 -->
+      <p class="cur-key"><span class="cur-course lab">實習課</span><span class="cur-course">學科</span>實習課在實驗室動手做，學科在教室上</p>
       <ol class="curriculum">
         <li v-for="y in curriculum" :key="y.year">
           <span class="cur-year">{{ y.year }}<span class="num">{{ y.courses.length }} 門</span></span>
@@ -149,7 +152,9 @@ const freshmanSteps = computed(() =>
     <section id="teachers" v-reveal class="glass gcard">
       <div class="gcard-head">
         <h2 class="gcard-title">教師團隊</h2>
-        <span class="gcard-note num">{{ teachers.length }} 位・科主任{{ teachers.find((t) => t.title === '科主任')?.name ?? '—' }}老師</span>
+        <!-- 讀取中（還沒有老師）不顯示「0 位・科主任—老師」這種半成品，讀到才出現 -->
+        <span v-if="teachers.length" class="gcard-note num">{{ teachers.length }} 位<template v-if="headTeacher">・科主任{{ headTeacher }}老師</template></span>
+        <span v-else class="gcard-note">讀取中…</span>
       </div>
       <ul class="teachers">
         <li v-for="t in teachers" :key="t.id" class="teacher" @click="teacherTap(t)">
@@ -254,30 +259,28 @@ const freshmanSteps = computed(() =>
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
+/* 四個重點：卡片裡不再包四張灰卡（框中框），改成細線分隔的清單；icon 不放色塊底，直接是紫色線條 */
 .intro .topics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 0 32px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .intro .topics li {
-  border: 0;
   display: flex;
-  gap: 12px;
-  padding: 14px;
-  border-radius: 20px;
-  background: var(--surface-2);
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
 }
 .topic-icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 14px;
-  background: var(--brand-soft);
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
   color: var(--brand);
 }
 .pair {
@@ -503,6 +506,19 @@ const freshmanSteps = computed(() =>
   border-color: transparent;
   background: var(--brand-soft);
   color: var(--brand);
+}
+.cur-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: -4px 0 18px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.cur-key .cur-course {
+  padding: 2px 9px;
+  font-size: 0.75rem;
 }
 @media (max-width: 719.98px) {
   .curriculum {
