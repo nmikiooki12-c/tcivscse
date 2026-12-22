@@ -51,6 +51,16 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
       </section>
       </div>
 
+      <!-- 共學筆記：資訊科同學互相分享筆記（站內功能，已上線） -->
+      <section id="notes" v-reveal class="live">
+        <span class="state-kicker">可以用了</span>
+        <h2 class="live-title">共學筆記</h2>
+        <p class="live-lead">資訊科的同學互相分享筆記：貼一個好用的連結，或自己寫一篇。只有資訊科的同學和老師看得到。</p>
+        <div class="live-actions">
+          <RouterLink to="/sig/notes" class="btn live-go" data-cursor="看筆記">看共學筆記<span aria-hidden="true">→</span></RouterLink>
+        </div>
+      </section>
+
       <!-- 還在做的：縮成小小一列 -->
       <ul v-if="soonModules.length" v-reveal class="soon-list" aria-label="即將推出">
         <li v-for="m in soonModules" :id="m.id" :key="m.id" class="soon-item">

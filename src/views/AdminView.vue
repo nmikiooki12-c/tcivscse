@@ -14,6 +14,7 @@ import AdminContent from '@/components/admin/AdminContent.vue'
 import AdminBackup from '@/components/admin/AdminBackup.vue'
 import AdminControl from '@/components/admin/AdminControl.vue'
 import AdminReports from '@/components/admin/AdminReports.vue'
+import AdminNotes from '@/components/admin/AdminNotes.vue'
 import AdminSecurity from '@/components/admin/AdminSecurity.vue'
 import AdminStudents from '@/components/admin/AdminStudents.vue'
 import AdminSig from '@/components/admin/AdminSig.vue'
@@ -47,7 +48,8 @@ const tabs = computed(() => [
   { key: 'sig', label: '共學社群', component: AdminSig },
   { key: 'awards', label: '競賽成績', component: AdminAwards },
   { key: 'fees', label: '科費收支', component: AdminFees },
-  { key: 'reports', label: '問題回報', component: AdminReports }
+  { key: 'reports', label: '問題回報', component: AdminReports },
+  { key: 'notes', label: '共學筆記', component: AdminNotes }
   ].filter((t) => (state.perms, canEdit(t.key))),
   ...(isAdmin.value
     ? [
