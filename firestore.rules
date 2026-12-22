@@ -679,7 +679,7 @@ service cloud.firestore {
       allow create: if (isSchool() || (cseOnly() && isStaff() && notBanned()))
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt', 'termsVersion', 'termsAt'])
-        && request.resource.data.termsVersion == '2026-12-21'
+        && request.resource.data.termsVersion == '2026-12-22'
         && request.resource.data.termsAt == request.time
         && request.resource.data.role == 'student'
         && request.resource.data.email == request.auth.token.email
@@ -697,8 +697,8 @@ service cloud.firestore {
               || request.resource.data.lastSeen == request.time)
           // 條款更新後重新同意：版本只能是現在的版本（跟 src/constants/terms.js 一樣），時間是伺服器時間
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['termsVersion', 'termsAt'])
-              || (resource.data.get('termsVersion', '') != '2026-12-21'
-                  && request.resource.data.termsVersion == '2026-12-21' && request.resource.data.termsAt == request.time))
+              || (resource.data.get('termsVersion', '') != '2026-12-22'
+                  && request.resource.data.termsVersion == '2026-12-22' && request.resource.data.termsAt == request.time))
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
           // Google 帳號的大頭貼網址（登入時自己記一份，讓管理員在後台看得到大家的頭貼）：只能是 Google 的 https 網址
@@ -800,6 +800,98 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
       allow read: if isAdmin();
       allow delete: if false;
+    }
+
+    // ---------- 疊大樓的班級排行（2026-12-22，/play） ----------
+    // towerPlayers/{uid}：這個人今天最高的一局（day 今天、cls 班級、floors 層數、taps 每次點擊的時間、v 遊戲版本、at）。
+    //   一個人只有一份，隔天再玩就蓋掉；只有本人和管理員讀得到。自己按「算進班上」才會寫。
+    // towerBoard/{yyyymmdd}：{ 班級代碼: { floors 總層數, people 人數 } }，大家都能看，沒有任何人名。
+    // 兩份一定要同一批寫入：班級總和剛好加上「這次比今天之前多疊的層數」，不能只改總和、也不能改別班。
+    // 每人最多算 100 層（跟 src/play/board.js 的 MAX_FLOORS 一樣）。規則沒辦法重玩一次，所以點擊紀錄也存起來，
+    // 後台「數據」會用 src/play/tower.js 的 replay 重算，對不上的管理員可以移除。
+    function towerClasses() {
+      return ['C305101', 'C305102', 'C305201', 'C305202', 'C305301', 'C305302'];
+    }
+    function towerPlayerPath() {
+      return /databases/$(database)/documents/towerPlayers/$(request.auth.uid);
+    }
+    function towerBoardPath() {
+      return /databases/$(database)/documents/towerBoard/$(string(todayKey()));
+    }
+    // 帳號是不是這一班：入學年那一碼 = 學年度 − 109 − 年級（見 src/utils/studentClass.js），06 甲、07 乙
+    function towerEntryIs(digit, section) {
+      return request.auth.token.email.lower().matches('^u' + string(digit % 10) + '10' + section + '[0-9]{2}@.*');
+    }
+    function towerClassByEmail(cls) {
+      let t = request.time + duration.value(8, 'h');
+      let y = t.year() - 1911 - (t.month() < 8 ? 1 : 0) - 109;
+      return (cls == 'C305101' && towerEntryIs(y - 1, '6'))
+        || (cls == 'C305102' && towerEntryIs(y - 1, '7'))
+        || (cls == 'C305201' && towerEntryIs(y - 2, '6'))
+        || (cls == 'C305202' && towerEntryIs(y - 2, '7'))
+        || (cls == 'C305301' && towerEntryIs(y - 3, '6'))
+        || (cls == 'C305302' && towerEntryIs(y - 3, '7'));
+    }
+    // 自己在「我的帳號」選過班級的（留級、轉班）照選的，沒選就從帳號看，跟 classOfUser 一樣
+    function towerMyClass(cls) {
+      let picked = get(myUserPath()).data.get('classCode', '');
+      return isCseStudent() && (picked == '' ? towerClassByEmail(cls) : cls == picked);
+    }
+    // 這次寫入之前，我今天已經算進班上的層數（今天還沒上傳就是 0）
+    function towerBefore() {
+      return exists(towerPlayerPath()) && get(towerPlayerPath()).data.day == todayKey()
+        ? get(towerPlayerPath()).data.floors
+        : 0;
+    }
+    function towerBoardFloors(cls) {
+      return exists(towerBoardPath()) && cls in get(towerBoardPath()).data
+        ? get(towerBoardPath()).data[cls].floors
+        : 0;
+    }
+    // 一局結束時點擊數 = 層數 + 1（最後一下沒放到）；算滿 100 層的只留前 100 下
+    function validTowerPlayer(d) {
+      return d.keys().hasOnly(['day', 'cls', 'floors', 'taps', 'v', 'at'])
+        && d.day == todayKey()
+        && d.cls in towerClasses()
+        && d.floors is int && d.floors >= 1 && d.floors <= 100
+        && d.taps is string && d.taps.size() <= 1000 && d.taps.matches('^[0-9]+(,[0-9]+)*$')
+        && d.taps.split(',').size() == (d.floors == 100 ? 100 : d.floors + 1)
+        && d.v is int
+        && d.at == request.time;
+    }
+    match /towerPlayers/{uid} {
+      allow get: if isSchoolAccount() && request.auth.uid == uid;
+      allow get, list, delete: if isAdmin();
+      allow create, update: if isSchool()
+        && request.auth.uid == uid
+        && validTowerPlayer(request.resource.data)
+        && request.resource.data.floors > towerBefore()
+        // 同一天不能換班：今天第一次上傳看帳號是哪一班，之後要跟第一次一樣
+        && (towerBefore() == 0
+            ? towerMyClass(request.resource.data.cls)
+            : request.resource.data.cls == get(towerPlayerPath()).data.cls)
+        && getAfter(towerBoardPath()).data[request.resource.data.cls].floors
+            == towerBoardFloors(request.resource.data.cls) + request.resource.data.floors - towerBefore();
+    }
+
+    // prev、next：這一天的排行改之前和之後
+    function towerBoardMove(prev, next) {
+      let me = getAfter(towerPlayerPath()).data;
+      let before = towerBefore();
+      let was = prev.get(me.cls, { 'floors': 0, 'people': 0 });
+      return me.day == todayKey()
+        && me.floors > before
+        && next.diff(prev).affectedKeys().hasOnly([me.cls])
+        && next[me.cls].keys().hasOnly(['floors', 'people'])
+        && next[me.cls].floors == was.floors + me.floors - before
+        && next[me.cls].people == was.people + (before == 0 ? 1 : 0);
+    }
+    match /towerBoard/{day} {
+      allow get: if true;
+      allow create: if isSchool() && day == string(todayKey()) && towerBoardMove({}, request.resource.data);
+      allow update: if isSchool() && day == string(todayKey()) && towerBoardMove(resource.data, request.resource.data);
+      // 管理員移除對不上的紀錄時，把那個人的層數扣掉
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(towerClasses());
     }
 
     // ---------- 即時人數（2026-12-19） ----------

@@ -38,6 +38,7 @@ const main = computed(() => [
 ])
 const dept = [
   { to: '/awards', label: '競賽成績', icon: 'trophy' },
+  { to: '/play', label: '疊大樓', icon: 'tower' },
   { to: '/fees', label: '科費收支', icon: 'coins' },
   { to: '/more', label: '關於資訊科', icon: 'book' },
   { to: '/message', label: '想對科學會說的話', icon: 'message' }

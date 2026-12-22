@@ -39,6 +39,7 @@ const roleBadge = computed(() =>
 // 以前「更多」頁的目錄
 const pages = [
   { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽', icon: 'trophy' },
+  { to: '/play', label: '疊大樓', desc: '每天一棟，看誰疊得高', icon: 'tower' },
   { to: '/fees', label: '科費收支', desc: '收了多少、花在哪', icon: 'coins' },
   { to: '/message', label: '想對科學會說的話', desc: '建議、想辦的事', icon: 'message' },
   { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、證照', icon: 'book' },

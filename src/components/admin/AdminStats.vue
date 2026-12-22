@@ -4,11 +4,12 @@
 import { computed, inject, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '@/firebase'
-import { listAllUsers, listAccess, listAdminNotes, listViews, readPresence, countOpen, listAdminLogs, logAction, errorMessage, LOG_ACTIONS } from '@/stores/admin'
+import { listAllUsers, listAccess, listAdminNotes, listViews, readPresence, countOpen, listAdminLogs, listTowerPlayers, removeTowerPlayer, logAction, errorMessage, LOG_ACTIONS } from '@/stores/admin'
 import { listReports } from '@/stores/reports'
 import { effectiveAccess } from '@/constants/access'
 import { permsText } from '@/constants/perms'
-import { classOfUser, isStaffEmail } from '@/utils/studentClass'
+import { CLASS_CHOICES, classOfUser, isStaffEmail } from '@/utils/studentClass'
+import { VERSION, replay } from '@/play/tower'
 import { toCsv, downloadCsv, todayStamp } from '@/utils/csv'
 
 const notify = inject('notify')
@@ -43,7 +44,8 @@ async function load() {
       countOpen('reports'),
       countOpen('securityReports'),
       countOpen('councilMessages'),
-      loadLive()
+      loadLive(),
+      loadTower()
     ])
     views.value = v
     users.value = u
@@ -80,6 +82,39 @@ const last14 = computed(() => {
 })
 const maxDay = computed(() => Math.max(1, ...last14.value.map((d) => d.n)))
 const avg7 = computed(() => Math.round(last14.value.slice(7).reduce((s, d) => s + d.n, 0) / 7))
+
+// 疊大樓的班級排行：用點擊紀錄重算一次，層數對不上的列出來（規則沒辦法重玩一局，只能在這裡查）
+const tower = ref(null)
+const removing = ref('')
+async function loadTower() {
+  try {
+    tower.value = await listTowerPlayers(Number(today))
+  } catch {
+    tower.value = null
+  }
+}
+const towerKey = `d:${today.slice(0, 4)}-${today.slice(4, 6)}-${today.slice(6)}`
+const badTower = computed(() =>
+  (tower.value ?? [])
+    .filter((p) => p.v !== VERSION || replay(towerKey, p.taps.split(',').map(Number))?.floors !== p.floors)
+    .map((p) => {
+      const u = users.value.find((x) => x.uid === p.uid)
+      return { ...p, name: u?.displayName || p.uid, email: u?.email ?? '', className: CLASS_CHOICES.find((c) => c.code === p.cls)?.name ?? p.cls }
+    })
+)
+async function removeTower(p) {
+  if (!confirm(`移除 ${p.name} 今天的 ${p.floors} 層，並從${p.className}扣掉？`)) return
+  removing.value = p.uid
+  try {
+    await removeTowerPlayer(p, p.email || p.name)
+    notify(`已移除 ${p.name} 的紀錄`)
+    await loadTower()
+  } catch (err) {
+    notify(errorMessage(err))
+  } finally {
+    removing.value = ''
+  }
+}
 
 const week = Date.now() - 7 * DAY
 const activeWeek = computed(() => users.value.filter((u) => u.lastSeen && u.lastSeen.getTime() >= week).length)
@@ -260,6 +295,22 @@ async function exportCsv(x) {
       <li><span>資安回報</span><b class="num">{{ open.securityReports ? `${open.securityReports.open} 則未處理／共 ${open.securityReports.all}` : '—' }}</b></li>
       <li><span>想對科學會說的話</span><b class="num">{{ open.councilMessages ? `${open.councilMessages.open} 則未處理／共 ${open.councilMessages.all}` : '—' }}</b></li>
     </ul>
+
+    <h3 class="section-title">疊大樓</h3>
+    <ul class="stat-list">
+      <li><span>今天上傳到班級排行</span><b class="num">{{ tower ? `${tower.length} 人` : '—' }}</b></li>
+      <li><span>點擊紀錄對不上</span><b class="num">{{ tower ? `${badTower.length} 人` : '—' }}</b></li>
+    </ul>
+    <ul v-if="badTower.length" class="admin-list">
+      <li v-for="p in badTower" :key="p.uid" class="admin-item">
+        <div class="admin-main">
+          <p class="admin-title">{{ p.name }}</p>
+          <p class="admin-meta num">{{ p.className }}・{{ p.floors }} 層・{{ p.email }}</p>
+        </div>
+        <button type="button" class="btn btn--sm btn--ghost" :disabled="!!removing" @click="removeTower(p)">{{ removing === p.uid ? '移除中…' : '移除' }}</button>
+      </li>
+    </ul>
+    <p class="muted foot">用每次點擊的時間重算層數，跟上傳的不一樣就列在上面，移除會從班級總和扣掉。寫程式代打的查不出來，所以每人最多只算 100 層。</p>
 
     <h3 class="section-title">匯出 CSV</h3>
     <p class="muted foot">用 Excel 或 Google 試算表打開。名單和回報有個資，下載後請小心保管；每次匯出都會記在操作紀錄。</p>

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import {
   doc,
@@ -15,6 +15,7 @@ import {
   serverTimestamp,
   Timestamp,
   Bytes,
+  increment,
   writeBatch
 } from 'firebase/firestore'
 
@@ -118,7 +119,7 @@ describe('校外帳號被擋', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-22',
         termsAt: serverTimestamp()
       })
     )
@@ -173,7 +174,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: '新同學',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-22',
         termsAt: serverTimestamp()
       })
     )
@@ -187,7 +188,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: '新同學',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-22',
         termsAt: serverTimestamp()
       })
     )
@@ -202,7 +203,7 @@ describe('第一次登入建立 users 文件', () => {
           displayName: '新同學',
           role,
           createdAt: serverTimestamp(),
-          termsVersion: '2026-12-21',
+          termsVersion: '2026-12-22',
           termsAt: serverTimestamp()
         })
       )
@@ -216,7 +217,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-22',
         termsAt: serverTimestamp()
       })
     )
@@ -828,7 +829,7 @@ describe('不是用 Google 登入的帳號被擋', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-22',
         termsAt: serverTimestamp()
       })
     )
@@ -989,7 +990,7 @@ describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
 
 // 2026-12-21 08:00 正式開放：cseOnly() 自動變 false，內測期間的限制都不再適用（改成測開放後的行為）
 describe('正式開放後（內測限制結束）', () => {
-  const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp(), termsVersion: '2026-12-21', termsAt: serverTimestamp() })
+  const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp(), termsVersion: '2026-12-22', termsAt: serverTimestamp() })
 
   it('名單凍結前登入過的資訊科學生可以看校內公告、記彩蛋', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -1088,13 +1089,13 @@ describe('使用條款（新帳號要同意才建得了）', () => {
     const db = dbAs('newbie')
     await assertFails(setDoc(doc(db, 'users', 'newbie1'), base))
     await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2020-01-01', termsAt: serverTimestamp() }))
-    await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-21', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
-    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-21', termsAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-22', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-22', termsAt: serverTimestamp() }))
   })
 
   it('同意的紀錄不能自己改', async () => {
     const db = dbAs('newbie')
-    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-21', termsAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-22', termsAt: serverTimestamp() }))
     await assertFails(updateDoc(doc(db, 'users', 'newbie1'), { termsAt: serverTimestamp() }))
   })
 
@@ -1104,8 +1105,8 @@ describe('使用條款（新帳號要同意才建得了）', () => {
     })
     const db = dbAs('student')
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2020-01-01', termsAt: serverTimestamp() }))
-    await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-21', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
-    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-21', termsAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-22', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-22', termsAt: serverTimestamp() }))
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsAt: serverTimestamp() }))
   })
 
@@ -1263,7 +1264,7 @@ describe('帳號封鎖／允許（access）', () => {
         displayName: '林老師',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-22',
         termsAt: serverTimestamp()
       })
     )
@@ -1282,7 +1283,7 @@ describe('帳號封鎖／允許（access）', () => {
       displayName: '化工同學',
       role: 'student',
       createdAt: serverTimestamp(),
-      termsVersion: '2026-12-21',
+      termsVersion: '2026-12-22',
       termsAt: serverTimestamp()
     })
     await assertSucceeds(setDoc(doc(dbAs('otherPupil'), 'users', users.otherPupil.uid), newUser('otherPupil')))
@@ -1539,5 +1540,134 @@ describe('細分科幹權限、操作紀錄、清除帳號、限時封鎖（2026
     await assertFails(getDocs(collection(dbAs('officer'), 'presence')))
     await assertSucceeds(getDocs(collection(dbAs('admin'), 'presence')))
     await assertSucceeds(deleteDoc(doc(guestDb(), 'presence', sid)))
+  })
+})
+
+describe('疊大樓的班級排行（towerPlayers、towerBoard）', () => {
+  const t = new Date(Date.now() + 8 * 3600e3)
+  const day = t.getUTCFullYear() * 10000 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate()
+  const year = t.getUTCFullYear() - 1911 - (t.getUTCMonth() < 7 ? 1 : 0)
+  // 帳號照現在的學年度產生，明年跑測試也不會壞
+  const pupilOf = (grade, section, seat = '12') => ({
+    uid: `tower${grade}${section}${seat}`,
+    email: `u${(year - 109 - grade) % 10}10${section}${seat}@tcivs.tc.edu.tw`
+  })
+  const A = pupilOf(2, 6)
+  const A2 = pupilOf(2, 6, '13')
+  const B = pupilOf(1, 7)
+  const dbOf = (p) => testEnv.authenticatedContext(p.uid, school(p.email)).firestore()
+  const taps = (n) => Array(n).fill(60).join(',')
+  const player = (cls, floors, over = {}) => ({ day, cls, floors, taps: taps(floors === 100 ? 100 : floors + 1), v: 1, at: serverTimestamp(), ...over })
+
+  /** 跟 src/play/board.js 一樣：自己的紀錄和班級總和同一批寫 */
+  function send(db, uid, data, { floors = data.floors, people = 1, cls = data.cls, boardDay = day } = {}) {
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'towerPlayers', uid), data)
+    batch.set(doc(db, 'towerBoard', String(boardDay)), { [cls]: { floors: increment(floors), people: increment(people) } }, { merge: true })
+    return batch.commit()
+  }
+  const seed = (fn) => testEnv.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()))
+
+  beforeEach(() =>
+    seed(async (db) => {
+      for (const p of [A, A2, B]) await setDoc(doc(db, 'users', p.uid), { email: p.email, displayName: 'x', role: 'student', createdAt: joinedEarly() })
+    })
+  )
+
+  it('學生能把自己今天最高的一局算進自己班，訪客看得到總和', async () => {
+    await assertSucceeds(send(dbOf(A), A.uid, player('C305201', 30)))
+    await assertSucceeds(send(dbOf(A2), A2.uid, player('C305201', 12)))
+    await assertSucceeds(send(dbOf(B), B.uid, player('C305102', 100)))
+    const snap = await assertSucceeds(getDoc(doc(guestDb(), 'towerBoard', String(day))))
+    expect(snap.data()).toEqual({ C305201: { floors: 42, people: 2 }, C305102: { floors: 100, people: 1 } })
+  })
+
+  it('疊得更高只加多出來的層數，人數不變', async () => {
+    const db = dbOf(A)
+    await assertSucceeds(send(db, A.uid, player('C305201', 30)))
+    await assertFails(send(db, A.uid, player('C305201', 45), { floors: 45, people: 0 }))
+    await assertFails(send(db, A.uid, player('C305201', 45), { floors: 15, people: 1 }))
+    await assertFails(send(db, A.uid, player('C305201', 20), { floors: -10, people: 0 }))
+    await assertSucceeds(send(db, A.uid, player('C305201', 45), { floors: 15, people: 0 }))
+  })
+
+  it('隔天重新算：昨天的紀錄被蓋掉，人數再加一', async () => {
+    await seed((db) => setDoc(doc(db, 'towerPlayers', A.uid), { ...player('C305201', 80), day: day - 1, at: now() }))
+    await assertSucceeds(send(dbOf(A), A.uid, player('C305201', 10)))
+  })
+
+  it('不能多報、不能幫別班加、不能寫別天', async () => {
+    const db = dbOf(A)
+    await assertFails(send(db, A.uid, player('C305201', 30), { floors: 90 }))
+    await assertFails(send(db, A.uid, player('C305201', 30), { people: 5 }))
+    await assertFails(send(db, A.uid, player('C305101', 30)))
+    await assertFails(send(db, A.uid, player('C305201', 30), { cls: 'C305101' }))
+    await assertFails(send(db, A.uid, player('C305999', 30)))
+    await assertFails(send(db, A.uid, player('C305201', 30), { boardDay: day - 1 }))
+    await assertFails(send(db, A.uid, player('C305201', 30, { day: day - 1 }), { boardDay: day - 1 }))
+    await assertFails(send(db, B.uid, player('C305102', 30)))
+  })
+
+  it('兩份一定要一起寫，總和不能直接改或刪', async () => {
+    const db = dbOf(A)
+    const ref = doc(db, 'towerBoard', String(day))
+    await assertFails(setDoc(doc(db, 'towerPlayers', A.uid), player('C305201', 30)))
+    await assertFails(setDoc(ref, { C305201: { floors: 30, people: 1 } }))
+    await assertSucceeds(send(db, A.uid, player('C305201', 30)))
+    await assertFails(setDoc(ref, { C305201: { floors: 9999, people: 1 } }))
+    await assertFails(updateDoc(ref, { 'C305201.floors': increment(1) }))
+    await assertFails(deleteDoc(ref))
+    await assertFails(deleteDoc(doc(db, 'towerPlayers', A.uid)))
+    // 順便動到別班也不行
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'towerPlayers', A.uid), player('C305201', 31))
+    batch.set(ref, { C305201: { floors: increment(1), people: increment(0) }, C305101: { floors: 5, people: 1 } }, { merge: true })
+    await assertFails(batch.commit())
+  })
+
+  it('格式不對的紀錄不收', async () => {
+    const db = dbOf(A)
+    await assertFails(send(db, A.uid, player('C305201', 101, { taps: taps(100) })))
+    await assertFails(send(db, A.uid, player('C305201', 0)))
+    await assertFails(send(db, A.uid, player('C305201', 30, { taps: taps(30) })))
+    await assertFails(send(db, A.uid, player('C305201', 30, { taps: 'x'.repeat(31) })))
+    await assertFails(send(db, A.uid, player('C305201', 30, { name: '小明' })))
+    await assertFails(send(db, A.uid, player('C305201', 30, { at: now() })))
+  })
+
+  it('自己選過班級的照選的，同一天不能換班', async () => {
+    await seed((db) => updateDoc(doc(db, 'users', A.uid), { classCode: 'C305101' }))
+    const db = dbOf(A)
+    await assertFails(send(db, A.uid, player('C305201', 30)))
+    await assertSucceeds(send(db, A.uid, player('C305101', 30)))
+    await seed((admin) => updateDoc(doc(admin, 'users', A.uid), { classCode: 'C305302' }))
+    await assertFails(send(db, A.uid, player('C305302', 40), { floors: 10, people: 0 }))
+    await assertSucceeds(send(db, A.uid, player('C305101', 40), { floors: 10, people: 0 }))
+  })
+
+  it('其他科、老師、校外、訪客、被封鎖的都不能上榜', async () => {
+    await seed(async (db) => {
+      for (const key of ['otherPupil', 'teacher']) await setDoc(doc(db, 'users', users[key].uid), { email: users[key].token.email, displayName: key, role: 'student', createdAt: joinedEarly() })
+      await setDoc(doc(db, 'access', A.uid), { state: 'banned', email: A.email, note: '', by: 'admin1', at: now() })
+    })
+    for (const key of ['otherPupil', 'teacher', 'outsider']) await assertFails(send(dbAs(key), users[key].uid, player('C305201', 30)))
+    await assertFails(send(guestDb(), 'guest', player('C305201', 30)))
+    await assertFails(send(dbOf(A), A.uid, player('C305201', 30)))
+  })
+
+  it('個人紀錄只有本人和管理員讀得到，管理員能移除並扣掉層數', async () => {
+    await assertSucceeds(send(dbOf(A), A.uid, player('C305201', 30)))
+    await assertSucceeds(getDoc(doc(dbOf(A), 'towerPlayers', A.uid)))
+    for (const db of [dbOf(A2), dbAs('officer'), guestDb()]) {
+      await assertFails(getDoc(doc(db, 'towerPlayers', A.uid)))
+      await assertFails(getDocs(collection(db, 'towerPlayers')))
+    }
+    const admin = dbAs('admin')
+    await assertSucceeds(getDocs(query(collection(admin, 'towerPlayers'), where('day', '==', day))))
+    const batch = writeBatch(admin)
+    batch.delete(doc(admin, 'towerPlayers', A.uid))
+    batch.update(doc(admin, 'towerBoard', String(day)), { 'C305201.floors': increment(-30), 'C305201.people': increment(-1) })
+    await assertSucceeds(batch.commit())
+    await assertFails(updateDoc(doc(dbAs('officer'), 'towerBoard', String(day)), { 'C305201.floors': 1 }))
   })
 })

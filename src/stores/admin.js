@@ -9,6 +9,7 @@ import {
   getCountFromServer,
   getDoc,
   getDocs,
+  increment,
   limit,
   orderBy,
   query,
@@ -83,6 +84,7 @@ export const LOG_ACTIONS = {
   'user.delete': '清除帳號資料',
   'access.set': '封鎖／允許',
   'access.clear': '恢復一般狀態',
+  'tower.remove': '移除疊大樓紀錄',
   'data.export': '匯出資料',
   'backup.restore': '從備份還原'
 }
@@ -404,7 +406,7 @@ export async function getUserDetail(uid) {
 }
 
 /**
- * 清除帳號資料：彩蛋紀錄、帳號狀態、內測被擋紀錄、users 文件。學校 Google 帳號不受影響，
+ * 清除帳號資料：彩蛋紀錄、疊大樓紀錄、帳號狀態、內測被擋紀錄、users 文件。學校 Google 帳號不受影響，
  * 他之後再登入會重新同意條款、變回學生。回報、留言不會一起刪。
  */
 export async function deleteUserData(uid, email = '') {
@@ -413,9 +415,26 @@ export async function deleteUserData(uid, email = '') {
   eggs.forEach((e) => batch.delete(e.ref))
   batch.delete(doc(db, 'betaBlocked', uid))
   batch.delete(doc(db, 'adminNotes', uid))
+  batch.delete(doc(db, 'towerPlayers', uid))
   batch.delete(doc(db, 'users', uid))
   await batch.commit()
   logAction('user.delete', email || uid)
+}
+
+// ---------- 疊大樓的班級排行 ----------
+/** 某一天（20261222）上傳到班級排行的紀錄，層數高的在前面 */
+export async function listTowerPlayers(day) {
+  const snap = await getDocs(query(collection(db, 'towerPlayers'), where('day', '==', day)))
+  return snap.docs.map((d) => ({ uid: d.id, ...d.data() })).sort((a, b) => b.floors - a.floors)
+}
+
+/** 移除一筆紀錄，並從那一班的總和扣掉（那個人之後可以再疊、再上傳） */
+export async function removeTowerPlayer(p, name = '') {
+  const batch = writeBatch(db)
+  batch.delete(doc(db, 'towerPlayers', p.uid))
+  batch.update(doc(db, 'towerBoard', String(p.day)), { [`${p.cls}.floors`]: increment(-p.floors), [`${p.cls}.people`]: increment(-1) })
+  await batch.commit()
+  logAction('tower.remove', name || p.uid, `${p.floors} 層`)
 }
 
 // ---------- 批次操作（學生名單勾選多人） ----------
