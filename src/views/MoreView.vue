@@ -39,7 +39,6 @@ function jump(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
   history.replaceState(history.state, '', '#' + id)
 }
-const TOPIC_ICONS = ['code', 'shield', 'oj', 'book']
 
 const departmentIntro = computed(() => content.value.intro)
 const totalCourses = curriculum.reduce((n, y) => n + y.courses.length, 0)
@@ -91,12 +90,9 @@ const freshmanSteps = computed(() =>
       <p class="intro-eyebrow">{{ departmentHistory.founded }}成立</p>
       <h2 class="intro-title">{{ departmentIntro.lead }}</h2>
       <ul class="topics">
-        <li v-for="(t, i) in departmentIntro.topics" :key="t.title">
-          <span class="topic-icon"><AppIcon :name="TOPIC_ICONS[i % TOPIC_ICONS.length]" :size="20" /></span>
-          <span>
-            <p class="topic-title">{{ t.title }}</p>
-            <p class="topic-desc">{{ t.desc }}</p>
-          </span>
+        <li v-for="t in departmentIntro.topics" :key="t.title">
+          <p class="topic-title">{{ t.title }}</p>
+          <p class="topic-desc">{{ t.desc }}</p>
         </li>
       </ul>
       <p class="source">資料來源：<a :href="DEPT_SITE" target="_blank" rel="noopener">資訊科官網</a></p>
@@ -271,19 +267,8 @@ const freshmanSteps = computed(() =>
   list-style: none;
 }
 .intro .topics li {
-  display: flex;
-  gap: 14px;
   padding: 16px 0;
   border-top: 1px solid var(--line);
-}
-.topic-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-top: 1px;
-  color: var(--brand);
 }
 .pair {
   display: grid;

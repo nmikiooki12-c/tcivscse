@@ -1,4 +1,6 @@
 <script setup>
+import NavIcon from '@/components/NavIcon.vue'
+import { ICONS } from '@/constants/icons'
 // 網站上方的導覽列。
 //   左邊：logo；最右邊：頭像（點了打開選單：我的帳號、後台、資訊科的其他頁面，取代以前的「更多」）
 //   中間（電腦）：文字連結；觸控手機的分頁在底部導覽列
@@ -97,7 +99,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
       <!-- 搜尋（電腦版；1100px 以上在側邊欄） -->
       <button type="button" class="bell-btn search-btn desktop-only" aria-label="搜尋" aria-keyshortcuts="/" data-cursor="搜尋" @click="openSearch()">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0M20 20l-4-4" /></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path :d="ICONS.search" /></svg>
       </button>
 
       <!-- 解題系統（另一組做的外部網站，跟科網同一個帳號），從哪一頁都能直接去 -->
@@ -117,8 +119,8 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         @click="notifOpen = true"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-          <path class="bell-body" d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
-          <path class="bell-clapper" d="M10 20.5a2 2 0 0 0 4 0" />
+          <path class="bell-body" :d="ICONS.bell" />
+          <circle class="bell-clapper ico-dot" cx="12" cy="20.2" r="1.7" />
         </svg>
         <XmasHolly v-if="xmasOn" class="holly" :size="13" />
         <Transition name="badge">
@@ -150,7 +152,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
     <Transition name="ntoast">
       <div v-if="toast" class="ntoast glass" role="status">
         <span class="ntoast-ico" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" /></svg>
+          <NavIcon name="bell" :size="18" />
         </span>
         <span class="ntoast-text">
           <span class="ntoast-kicker">新通知・剛剛</span>

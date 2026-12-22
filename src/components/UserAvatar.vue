@@ -24,8 +24,8 @@ watch(src, () => (broken.value = false))
   <span class="avatar" :style="{ '--s': `${size}px` }" aria-hidden="true">
     <img v-if="src && !broken" :src="src" alt="" referrerpolicy="no-referrer" @error="broken = true" />
     <svg v-else width="60%" height="60%" viewBox="0 0 24 24" class="guest">
-      <circle cx="12" cy="8" r="3.6" />
-      <path d="M5 20a7 7 0 0 1 14 0" />
+      <circle class="ico-dot" cx="12" cy="7.6" r="3.4" />
+      <path d="M5 20c0-3.9 3-6.4 7-6.4s7 2.5 7 6.4" />
     </svg>
   </span>
 </template>
@@ -54,5 +54,8 @@ watch(src, () => (broken.value = false))
   stroke: var(--ink-2);
   stroke-width: 1.75;
   stroke-linecap: round;
+}
+.guest .ico-dot {
+  fill: var(--ink-2);
 }
 </style>

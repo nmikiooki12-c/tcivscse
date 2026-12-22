@@ -104,7 +104,7 @@ function download() {
 
     <p v-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
     <p v-else-if="loading" class="empty">載入中…</p>
-    <p v-else-if="!shown.length" class="empty">{{ show === 'open' ? '沒有未處理的回報 🎉' : '沒有回報' }}</p>
+    <p v-else-if="!shown.length" class="empty">{{ show === 'open' ? '沒有未處理的回報' : '沒有回報' }}</p>
     <ul v-else class="admin-list">
       <li v-for="r in shown" :key="r.id" class="admin-item" :class="{ 'is-done': r.status === 'done' }">
         <div class="admin-main">

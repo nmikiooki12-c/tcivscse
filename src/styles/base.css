@@ -1400,6 +1400,25 @@ body::after {
     stroke-dashoffset: 1;
   }
 }
+/* icon 的那顆點：線畫完才落下 */
+.ico-dot {
+  fill: currentColor;
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.app-icon .ico-dot {
+  animation: icon-dot 260ms cubic-bezier(0.34, 1.5, 0.64, 1) 320ms backwards;
+}
+.is-loading .app-icon .ico-dot {
+  animation-play-state: paused;
+}
+@keyframes icon-dot {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.4);
+  }
+}
 @media (hover: hover) {
   a:hover .app-icon path,
   button:hover .app-icon path {

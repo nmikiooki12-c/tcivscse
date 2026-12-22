@@ -23,16 +23,16 @@ const input = ref(null)
 const PAGES = [
   { label: '首頁', to: '/', icon: 'home', hint: '統測倒數、今天、這週' },
   { label: '行事曆', to: '/calendar', icon: 'calendar', hint: '考試、活動、放假' },
-  { label: '公告', to: '/news', icon: 'megaphone', hint: '' },
+  { label: '公告', to: '/news', icon: 'news', hint: '' },
   { label: '科學會', to: '/council', icon: 'users', hint: '科幹、活動紀錄' },
-  { label: '共學社群', to: '/sig', icon: 'code', hint: '程式、讀書' },
+  { label: '共學社群', to: '/sig', icon: 'sig', hint: '程式、讀書' },
   { label: '競賽成績', to: '/awards', icon: 'trophy', hint: '工科賽、技能競賽、科展' },
   { label: '科費收支', to: '/fees', icon: 'coins', hint: '收了多少、花在哪' },
-  { label: '關於資訊科', to: '/more', icon: 'cap', hint: '科系簡介、新生、老師、連結' },
+  { label: '關於資訊科', to: '/more', icon: 'chip', hint: '科系簡介、新生、老師、連結' },
   { label: '想對科學會說的話', to: '/message', icon: 'message', hint: '建議、想辦的事' },
   { label: '我的帳號', to: '/login', icon: 'user', hint: '頭像、班級、設定、語言' },
   { label: '版本日誌', to: '/changelog', icon: 'list', hint: '網站更新了什麼' },
-  { label: '使用條款', to: '/terms', icon: 'shield', hint: '' }
+  { label: '使用條款', to: '/terms', icon: 'page', hint: '' }
 ]
 // 不用換頁就能做的事
 const actions = computed(() => [
@@ -121,7 +121,7 @@ watch(searchOpen, (v) => {
   }
 })
 // 新版 UI：每一筆前面一個小方塊 icon，看得出是頁面、公告還是行事曆；頁面用它在導覽列的那個 icon
-const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar', 科幹: 'users', 老師: 'cap', 活動紀錄: 'sparkle', 動作: 'settings' }
+const KIND_ICON = { 頁面: 'page', 公告: 'news', 行事曆: 'calendar', 科幹: 'users', 老師: 'cap', 活動紀錄: 'photo', 動作: 'settings' }
 </script>
 
 <template>
@@ -158,7 +158,7 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar', 
             @click="go(r)"
           >
             <img v-if="r.photo" :src="r.photo" alt="" class="sp-face" />
-            <span v-else class="sp-ico"><AppIcon :name="r.icon || KIND_ICON[r.kind] || 'grid'" :size="18" /></span>
+            <span v-else class="sp-ico"><AppIcon :name="r.icon || KIND_ICON[r.kind] || 'page'" :size="22" /></span>
             <span class="sp-text">
               <span class="sp-label">{{ r.label }}</span>
               <span class="sp-sub">{{ r.kind }}<template v-if="r.hint">・<span class="num">{{ r.hint }}</span></template></span>
@@ -275,19 +275,14 @@ kbd {
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
-  background: rgb(0 0 0 / 0.05);
   color: var(--ink-2);
   transition: background-color 0.16s ease, color 0.16s ease;
 }
-:root[data-theme='dark'] .sp-ico {
-  background: rgb(255 255 255 / 0.08);
-}
 .sp-item[aria-selected='true'] .sp-ico {
-  background: var(--brand);
-  color: #fff;
+  color: var(--brand);
 }
-.sp-ico :deep(.app-icon path) {
+.sp-ico :deep(.app-icon path),
+.sp-ico :deep(.app-icon .ico-dot) {
   animation: none !important;
   stroke-dashoffset: 0 !important;
 }

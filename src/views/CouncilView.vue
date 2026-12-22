@@ -211,7 +211,7 @@ function noteSwipe() {
                   </span>
                   <span class="entry-title">{{ a.title }}</span>
                   <span v-if="a.note" class="entry-sub record-note">{{ a.note }}</span>
-                  <span class="entry-aside"><span class="entry-go" aria-hidden="true">→</span></span>
+                  
                 </RouterLink>
                 <RouterLink
                   v-if="a.photo"

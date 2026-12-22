@@ -7,6 +7,7 @@
 // 電腦（有滑鼠）不顯示，用側邊欄。
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import NavIcon from '@/components/NavIcon.vue'
 import LogoMark from '@/components/LogoMark.vue'
 import { xmasOn } from '@/constants/xmas'
 import XmasSnowCap from '@/components/xmas/XmasSnowCap.vue'
@@ -99,12 +100,7 @@ onBeforeUnmount(() => {
         :tabindex="collapsed && i !== activeIndex ? -1 : undefined"
         @click="press(i, $event)"
       >
-        <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-          <path v-if="tab.key === 'calendar'" d="M3.5 7a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM3.5 10h17M8 3v4M16 3v4" />
-          <path v-else-if="tab.key === 'news'" d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5" />
-          <path v-else-if="tab.key === 'council'" d="M12.5 8a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5a6.5 6.5 0 0 1 3 5.5" />
-          <path v-else d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
-        </svg>
+        <NavIcon class="ico" :name="tab.key" />
       </RouterLink>
     </div>
     <RouterLink to="/" class="home glass" :class="{ 'is-here': isHome }" aria-label="首頁" :aria-current="isHome ? 'page' : undefined">
@@ -217,13 +213,6 @@ onBeforeUnmount(() => {
 .ico {
   overflow: visible;
   transition: transform 0.2s var(--ease-out);
-}
-.ico path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .tab[aria-current='page'] .ico {
   animation: ico-pop 0.32s var(--ease-out);

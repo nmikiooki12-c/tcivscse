@@ -54,11 +54,37 @@ const chart = computed(() => {
 // 錢花在哪：同一個用途加起來，取支出最多的 6 個
 const spend = computed(() => {
   const m = new Map()
-  for (const f of list.value) if (f.kind === 'expense') m.set(f.title, (m.get(f.title) ?? 0) + f.amount)
-  const top = [...m].sort((a, b) => b[1] - a[1]).slice(0, 6)
-  const max = top[0]?.[1] || 1
-  return top.map(([title, amount]) => ({ title, amount, w: Math.max(4, (amount / max) * 100) }))
+  for (const f of list.value) {
+    if (f.kind !== 'expense') continue
+    const x = m.get(f.title) ?? { title: f.title, amount: 0, times: 0 }
+    x.amount += f.amount
+    x.times++
+    m.set(f.title, x)
+  }
+  const top = [...m.values()].sort((a, b) => b.amount - a.amount).slice(0, 6)
+  const max = top[0]?.amount || 1
+  return top.map(({ title, amount, times }) => ({ title, amount, times, w: Math.max(4, (amount / max) * 100) }))
 })
+// 滑鼠移到線上：那一筆是什麼、多少、之後剩多少（格子從左到右各管一個點）
+const pointTip = (i) => {
+  const f = rows.value[i]
+  const sign = f.kind === 'opening' ? '' : f.kind === 'income' ? '+' : '−'
+  return {
+    title: f.kind === 'opening' ? '上期結餘' : f.title,
+    rows: [...(f.kind === 'opening' ? [] : [[kindLabel[f.kind], `${sign}${formatMoney(f.amount)}`]]), ['之後剩', signedMoney(f.running)]],
+    note: f.date ? fullDate(f.date) : ''
+  }
+}
+const hover = ref(-1)
+const cols = computed(() => {
+  const p = chart.value?.pts ?? []
+  return p.map((q, i) => {
+    const l = i ? (p[i - 1][0] + q[0]) / 2 : 0
+    const r = i < p.length - 1 ? (q[0] + p[i + 1][0]) / 2 : W
+    return { left: `${(l / W) * 100}%`, width: `${((r - l) / W) * 100}%` }
+  })
+})
+const spendTip = (b) => ({ title: b.title, rows: [['支出', formatMoney(b.amount)], ['占全部支出', `${Math.round((b.amount / (totals.value.expense || 1)) * 100)}%`]], note: b.times > 1 ? `分 ${b.times} 次花的` : '' })
 const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
 </script>
 
@@ -103,13 +129,8 @@ const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
             <figcaption class="trend-title desktop-only">結餘的變化</figcaption>
             <div class="trend-plot">
             <svg :viewBox="`0 0 ${W} ${H}`" class="trend-svg" role="img" :aria-label="`結餘從 ${signedMoney(chart.first)} 變成 ${signedMoney(chart.last)}`">
-              <defs>
-                <linearGradient id="fee-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="var(--brand)" stop-opacity="0.22" />
-                  <stop offset="1" stop-color="var(--brand)" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <path :d="chart.area" fill="url(#fee-fill)" />
+              <path :d="chart.area" fill="var(--brand)" fill-opacity="0.07" />
+              <line v-if="hover >= 0" :x1="chart.pts[hover]?.[0]" :x2="chart.pts[hover]?.[0]" y1="0" :y2="H" class="guide" />
               <path :d="chart.line" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
               <circle
                 v-for="(p, i) in chart.pts"
@@ -117,9 +138,25 @@ const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
                 :cx="p[0]"
                 :cy="p[1]"
                 :r="i === 0 || i === chart.pts.length - 1 ? 6 : 5"
-                :class="i === 0 || i === chart.pts.length - 1 ? 'pt-end' : 'pt'"
+                :class="[i === 0 || i === chart.pts.length - 1 ? 'pt-end' : 'pt', { 'is-hot': i === hover }]"
               />
             </svg>
+            <div class="hits" @pointerleave="hover = -1">
+              <span
+                v-for="(c, i) in cols"
+                :key="i"
+                v-tip="pointTip(i)"
+                class="hit"
+                tabindex="0"
+                role="img"
+                :aria-label="`${pointTip(i).title}，之後剩 ${signedMoney(rows[i].running)}`"
+                :style="c"
+                @pointerenter="hover = i"
+                @focus="hover = i"
+                @blur="hover = -1"
+                @click="hover = i"
+              ></span>
+            </div>
             <span class="trend-tag start num" :style="{ top: `${(chart.pts[0][1] / H) * 100}%` }">{{ signedMoney(chart.first) }}</span>
             <span class="trend-tag end num" :style="{ top: `${(chart.pts.at(-1)[1] / H) * 100}%` }">{{ signedMoney(chart.last) }}</span>
             </div>
@@ -164,7 +201,7 @@ const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
               <span class="gcard-note">支出最多的 {{ spend.length }} 筆</span>
             </div>
             <ul class="bars">
-              <li v-for="b in spend" :key="b.title">
+              <li v-for="b in spend" :key="b.title" v-tip="spendTip(b)">
                 <span class="bar-title">{{ b.title }}</span>
                 <span class="bar-track" aria-hidden="true"><span :style="{ width: `${b.w}%` }"></span></span>
                 <span class="bar-amount num">{{ formatMoney(b.amount) }}</span>
@@ -268,6 +305,37 @@ const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
 }
 .pt-end {
   fill: var(--brand);
+}
+.guide {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.pt,
+.pt-end {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 140ms var(--ease-out);
+}
+.is-hot {
+  fill: var(--brand);
+  transform: scale(1.5);
+}
+.hits {
+  position: absolute;
+  inset: -12px 0;
+}
+.hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  outline: none;
+}
+.bars li {
+  transition: opacity 0.16s ease;
+}
+.bars:has(.is-tipped) li:not(.is-tipped) {
+  opacity: 0.45;
 }
 .trend-plot {
   position: relative;

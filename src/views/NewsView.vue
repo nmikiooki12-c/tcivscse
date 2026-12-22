@@ -53,7 +53,7 @@ function showDept() {
         <a :href="n.url" target="_blank" rel="noopener" class="entry" data-cursor="官網 ↗">
           <span class="entry-meta num">{{ n.date.replaceAll('-', '/') }}</span>
           <span class="entry-title">{{ n.title }}</span>
-          <span class="entry-aside"><AppIcon name="external" :size="16" class="entry-go" /></span>
+          <span class="entry-aside"><AppIcon name="chevron-right" :size="18" class="entry-go" /></span>
         </a>
       </li>
     </TransitionGroup>
@@ -75,7 +75,7 @@ function showDept() {
           <a :href="n.url" target="_blank" rel="noopener" class="entry" data-cursor="官網 ↗">
             <span class="entry-meta num">{{ n.date.replaceAll('-', '/') }}</span>
             <span class="entry-title">{{ n.title }}</span>
-            <span class="entry-aside"><AppIcon name="external" :size="16" class="entry-go" /></span>
+            <span class="entry-aside"><AppIcon name="chevron-right" :size="18" class="entry-go" /></span>
           </a>
         </li>
       </ul>

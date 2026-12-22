@@ -5,7 +5,7 @@
 // （近期事項和行事曆裡都看得到）。手機版還是用 ScrollRail（釘住捲動的那條）。
 import { computed } from 'vue'
 import { EVENT_TYPES } from '@/constants/types'
-import { daysUntil, startOfDay, eventCountdown } from '@/utils/date'
+import { formatRange, daysUntil, startOfDay, eventCountdown } from '@/utils/date'
 
 const props = defineProps({
   events: { type: Array, required: true },
@@ -39,7 +39,7 @@ const pills = computed(() => {
       ends[row] = x + w
       const d = new Date(today)
       d.setDate(today.getDate() + idx)
-      return { id: e.id, idx, row, title: e.title, tone: EVENT_TYPES[e.type].tone, day: ymd(d) }
+      return { id: e.id, idx, row, title: e.title, tip: { title: e.title, rows: [['日期', formatRange(e.start, e.end)], ['類型', EVENT_TYPES[e.type].label]], note: idx ? `還有 ${idx} 天` : '就是今天' }, tone: EVENT_TYPES[e.type].tone, day: ymd(d) }
     })
     .filter(Boolean)
 })
@@ -50,7 +50,6 @@ const pills = computed(() => {
     <div class="container">
       <div class="tl-head">
         <div>
-          <p class="kicker">時間軸</p>
           <h2 id="tl-title" class="tl-title">往後 {{ days }} 天</h2>
         </div>
         <RouterLink to="/calendar" class="section-link">完整行事曆</RouterLink>
@@ -68,7 +67,7 @@ const pills = computed(() => {
             <span class="tl-now" aria-hidden="true"></span>
             <ol class="tl-pills">
               <li v-for="p in pills" :key="p.id" class="tl-pill" :class="`tone-${p.tone}`" :style="{ '--i': p.idx, '--row': p.row }">
-                <RouterLink :to="{ path: '/calendar', query: { d: p.day } }" class="tl-link" data-cursor="看這天">
+                <RouterLink :to="{ path: '/calendar', query: { d: p.day } }" v-tip="p.tip" class="tl-link">
                   <span class="dot" :class="`dot--${p.tone}`"></span><span class="tl-name">{{ p.title }}</span>
                 </RouterLink>
               </li>

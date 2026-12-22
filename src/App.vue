@@ -10,6 +10,7 @@ import SelectionToolbar from './components/SelectionToolbar.vue'
 import EggToast from './components/eggs/EggToast.vue'
 import InstallBar from './components/InstallBar.vue'
 import GuideHint from './components/GuideHint.vue'
+import ChartTip from './components/ChartTip.vue'
 import TeacherAsk from './components/TeacherAsk.vue'
 import TermsAsk from './components/TermsAsk.vue'
 import SimSignIn from './components/SimSignIn.vue'
@@ -98,6 +99,7 @@ function closeSnake() {
   <SearchPalette />
   <InstallBar />
   <GuideHint />
+  <ChartTip />
   <TermsAsk />
   <SimSignIn />
   <AuthTransition />

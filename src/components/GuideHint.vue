@@ -120,7 +120,7 @@ function act() {
 <template>
   <Transition name="gh">
     <aside v-if="hint" :key="hint.id" class="guide-hint glass" :class="{ 'is-desk': !isMobileApp }" role="status">
-      <AppIcon name="bulb" :size="18" class="ico" />
+      <AppIcon name="tip" :size="18" class="ico" />
       <p class="text">{{ hint.text }}</p>
       <div class="acts">
         <button v-if="hint.act" type="button" class="act" @click="act">{{ hint.act }}</button>

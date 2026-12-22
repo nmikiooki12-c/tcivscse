@@ -86,8 +86,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
   >
     <div ref="stage" class="stage">
       <div class="container head">
-        <p class="kicker">時間軸</p>
-        <h2 id="rail-title" class="display">往後 <em>{{ days }} 天</em></h2>
+        <h2 id="rail-title" class="display">往後 {{ days }} 天</h2>
         <p class="hint" aria-hidden="true">往下捲，時間往後走 →</p>
       </div>
 
