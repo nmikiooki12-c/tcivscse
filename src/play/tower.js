@@ -16,7 +16,7 @@ export const RULES = [
   { id: 'calm', name: '標準工法', desc: '沒有特別的狀況，適合破紀錄。' },
   { id: 'gust', name: '強風', desc: '樓板到兩邊會慢下來，經過中間那一下最快。', motion: 'sine', speed: 0.8 },
   { id: 'narrow', name: '窄基地', desc: '地只有七成大，第一層就要準。', size: 72, speed: 0.92 },
-  { id: 'rush', name: '趕工', desc: '越高越快，但是連續兩次完美，樓板就會長回來。', ramp: 1.6, growFrom: 2, grow: 12 },
+  { id: 'rush', name: '趕工', desc: '加速比平常更快，但是連續兩次完美，樓板就會長回來。', ramp: 1.6, growFrom: 2, grow: 12 },
   { id: 'shift', name: '輪班', desc: '一層快、一層慢，節奏要自己抓。', alt: 0.24 }
 ].map((r) => ({ size: BASE, speed: 1, ramp: 1, motion: 'linear', growFrom: 3, grow: 8, alt: 0, ...r }))
 
@@ -88,7 +88,8 @@ function spawn(g) {
   const top = g.slabs[n]
   const jitter = 1 + (g.rng() - 0.5) * 0.16
   const side = g.rng() < 0.5 ? -1 : 1
-  const pace = 150 + 120 * rule.ramp * (1 - Math.exp(-n / 45))
+  // 一開始慢慢來，每多一層就再快一點，不會到頂：0 層 90、20 層 150、40 層 210、80 層 330
+  const pace = 90 + 3 * rule.ramp * n
   const alt = 1 + (n % 2 ? rule.alt : -rule.alt)
   g.cur = { axis: n % 2 ? 'z' : 'x', side, v: pace * rule.speed * jitter * alt, t: 0, w: top.w, d: top.d }
 }

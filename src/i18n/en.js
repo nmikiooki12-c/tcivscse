@@ -36,7 +36,7 @@ export const EN = {
   窄基地: 'Narrow lot',
   '地只有七成大，第一層就要準。': 'The lot is 30% smaller, so aim well from floor one.',
   趕工: 'Rush job',
-  '越高越快，但是連續兩次完美，樓板就會長回來。': 'Speeds up as you climb, but two perfects in a row grow the floor back.',
+  '加速比平常更快，但是連續兩次完美，樓板就會長回來。': 'Speeds up faster than usual, but two perfects in a row grow the floor back.',
   輪班: 'Shift work',
   '一層快、一層慢，節奏要自己抓。': 'One fast, one slow. Find the rhythm.',
   今天的樓: "Today's tower",
