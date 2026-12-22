@@ -254,7 +254,7 @@ function noteSwipe() {
 
       </Transition>
     </div>
-    <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" :preview-win="previewWin" @close="merging = false" />
+    <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" :loading="officersStatus === 'loading'" :preview-win="previewWin" @close="merging = false" />
   </main>
 </template>
 

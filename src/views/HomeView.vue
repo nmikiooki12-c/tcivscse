@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import AppIcon from '@/components/AppIcon.vue'
 import { safeUrl } from '@/utils/safeUrl'
 import { EVENT_TYPES, categoryTone } from '@/constants/types'
-import { bellStatus } from '@/constants/schedule'
+import { BELL, bellStatus } from '@/constants/schedule'
 import {
   daysUntil,
   formatDate,
@@ -214,6 +214,22 @@ const lessonState = (l) => {
   if (bell.value.state === 'after') return 'past'
   return ''
 }
+
+// 還沒登入時（不知道是哪一班）：電腦版畫一條「今天的節次」，長短照真正的時間，看得出今天走到哪裡
+const minutesOf = (t) => {
+  const [h, m] = t.split(':').map(Number)
+  return h * 60 + m
+}
+const dayTrack = computed(() => {
+  if (isMobileApp.value || myLessons.value || ['weekend', 'holiday'].includes(bell.value.state)) return null
+  const list = content.value.bell.items.length ? content.value.bell.items : BELL
+  const t = now.value.getHours() * 60 + now.value.getMinutes()
+  return list.map((s) => {
+    const a = minutesOf(s.start)
+    const b = minutesOf(s.end)
+    return { key: s.start, no: periodNo(s), name: periodNo(s) || s.label, len: b - a, done: Math.min(1, Math.max(0, (t - a) / (b - a))), now: t >= a && t < b }
+  })
+})
 
 const bellText = computed(() => {
   const b = bell.value
@@ -455,6 +471,12 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               </ol>
             </div>
             <RouterLink v-if="myLessons" :to="{ path: '/login', hash: '#tt-title' }" class="section-link tt-link" data-cursor="我的課表">看整週課表</RouterLink>
+            <ol v-if="dayTrack" class="day-track num" aria-hidden="true">
+              <li v-for="s in dayTrack" :key="s.key" :class="{ 'is-now': s.now, 'is-break': !s.no }" :style="{ flexGrow: s.len }">
+                <span class="day-track-bar"><span :style="{ transform: `scaleX(${s.done})` }"></span></span>
+                <span class="day-track-no">{{ s.name }}</span>
+              </li>
+            </ol>
             <ul v-if="todayEvents.length" class="today-list">
               <li v-for="e in todayEvents" :key="e.id" :class="{ 'in-chips': chipTitles.has(e.title) }">
                 <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>
@@ -2396,6 +2418,56 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .periods-bar li.is-next {
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--brand) 35%, transparent) 0 3px, transparent 3px 6px);
+}
+/* 今天的節次：每一節長短照真正的時間，走過的填滿，現在這節的數字放大變色 */
+.day-track {
+  display: flex;
+  gap: 5px;
+  margin: 20px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.day-track li {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+.day-track-bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--line);
+}
+.day-track-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--brand) 45%, var(--surface));
+  transform-origin: left;
+  transition: transform 600ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.day-track .is-now .day-track-bar span {
+  background: var(--brand);
+}
+.day-track-no {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.day-track .is-now .day-track-no {
+  font-weight: 800;
+  color: var(--ink);
+}
+/* 午餐、午休：矮一點，跟上課的分得開 */
+.day-track .is-break .day-track-bar {
+  height: 4px;
+  margin: 2px 0;
+}
+.day-track .is-break .day-track-no {
+  font-size: 0.6875rem;
 }
 .tomorrow {
   margin-top: 18px;

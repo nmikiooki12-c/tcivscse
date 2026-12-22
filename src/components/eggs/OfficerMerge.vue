@@ -15,6 +15,7 @@ import { xmasOn } from '@/constants/xmas'
 const props = defineProps({
   officers: { type: Array, default: () => [] },
   term: { type: String, default: '' },
+  loading: { type: Boolean, default: false }, // 科幹資料還在讀
   previewWin: { type: Boolean, default: false } // 預覽用：直接顯示合出林居利的畫面
 })
 const emit = defineEmits(['close'])
@@ -124,7 +125,8 @@ function drop() {
   if (now < canDropAt) return
   tapFeel()
   const r = levels.value[current].r
-  balls.push({ id: id++, x: clamp(aimX, r, W - r), y: DANGER - r - 6, vx: 0, vy: 0, level: current, r, born: now, scale: 1, sq: 0, sv: 0, tilt: 0, tv: 0 })
+  // 偏一點點：放在同一個位置時才會自然往旁邊倒，不會疊成一根柱子
+  balls.push({ id: id++, x: clamp(aimX + (Math.random() - 0.5) * 1.6, r, W - r), y: DANGER - r - 6, vx: 0, vy: 0, level: current, r, born: now, scale: 1, sq: 0, sv: 0, tilt: 0, tv: 0 })
   current = nextLevel.value
   nextLevel.value = randomDrop()
   canDropAt = now + 550
@@ -681,7 +683,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
             <button class="btn" @click="restart">再玩一次</button>
           </div>
         </Transition>
-        <p v-if="!levels.length" class="egg-msg"><span>科幹資料還沒建立</span></p>
+        <p v-if="!levels.length" class="egg-msg"><span>{{ loading ? '載入中…' : '科幹資料還沒建立' }}</span></p>
       </div>
     </div>
 

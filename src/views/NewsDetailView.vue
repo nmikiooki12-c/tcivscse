@@ -129,12 +129,6 @@ function back() {
         </template>
       </div>
     </article>
-    <nav v-if="ready && around.length" class="around" aria-label="前後的公告">
-      <RouterLink v-for="a in around" :key="a.side" :to="`/news/${a.item.id}`" class="near" :class="a.side" data-cursor="閱讀">
-        <span class="near-label"><AppIcon :name="a.side === 'newer' ? 'chevron-left' : 'chevron-right'" :size="15" /><span>{{ a.label }}</span></span>
-        <span class="near-title">{{ a.item.title }}</span>
-      </RouterLink>
-    </nav>
 
     <div v-else-if="locked" class="empty">
       <AppIcon name="lock" :size="32" />
@@ -150,6 +144,13 @@ function back() {
     <div v-else class="empty">
       <p>找不到這則公告，可能已經被刪除。</p>
     </div>
+
+    <nav v-if="ready && around.length" class="around" aria-label="前後的公告">
+      <RouterLink v-for="a in around" :key="a.side" :to="`/news/${a.item.id}`" class="near" :class="a.side" data-cursor="閱讀">
+        <span class="near-label"><AppIcon :name="a.side === 'newer' ? 'chevron-left' : 'chevron-right'" :size="15" /><span>{{ a.label }}</span></span>
+        <span class="near-title">{{ a.item.title }}</span>
+      </RouterLink>
+    </nav>
     </div>
   </main>
 </template>

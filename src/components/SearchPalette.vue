@@ -21,18 +21,18 @@ const active = ref(0)
 const input = ref(null)
 
 const PAGES = [
-  { label: '首頁', to: '/', hint: '統測倒數、今天、這週' },
-  { label: '行事曆', to: '/calendar', hint: '考試、活動、放假' },
-  { label: '公告', to: '/news', hint: '' },
-  { label: '科學會', to: '/council', hint: '科幹、活動紀錄' },
-  { label: '共學社群', to: '/sig', hint: '程式、讀書' },
-  { label: '競賽成績', to: '/awards', hint: '工科賽、技能競賽、科展' },
-  { label: '科費收支', to: '/fees', hint: '收了多少、花在哪' },
-  { label: '關於資訊科', to: '/more', hint: '科系簡介、新生、老師、連結' },
-  { label: '想對科學會說的話', to: '/message', hint: '建議、想辦的事' },
-  { label: '我的帳號', to: '/login', hint: '頭像、班級、設定、語言' },
-  { label: '版本日誌', to: '/changelog', hint: '網站更新了什麼' },
-  { label: '使用條款', to: '/terms', hint: '' }
+  { label: '首頁', to: '/', icon: 'home', hint: '統測倒數、今天、這週' },
+  { label: '行事曆', to: '/calendar', icon: 'calendar', hint: '考試、活動、放假' },
+  { label: '公告', to: '/news', icon: 'megaphone', hint: '' },
+  { label: '科學會', to: '/council', icon: 'users', hint: '科幹、活動紀錄' },
+  { label: '共學社群', to: '/sig', icon: 'code', hint: '程式、讀書' },
+  { label: '競賽成績', to: '/awards', icon: 'trophy', hint: '工科賽、技能競賽、科展' },
+  { label: '科費收支', to: '/fees', icon: 'coins', hint: '收了多少、花在哪' },
+  { label: '關於資訊科', to: '/more', icon: 'cap', hint: '科系簡介、新生、老師、連結' },
+  { label: '想對科學會說的話', to: '/message', icon: 'message', hint: '建議、想辦的事' },
+  { label: '我的帳號', to: '/login', icon: 'user', hint: '頭像、班級、設定、語言' },
+  { label: '版本日誌', to: '/changelog', icon: 'list', hint: '網站更新了什麼' },
+  { label: '使用條款', to: '/terms', icon: 'shield', hint: '' }
 ]
 // 不用換頁就能做的事
 const actions = computed(() => [
@@ -120,7 +120,7 @@ watch(searchOpen, (v) => {
     nextTick(() => input.value?.focus())
   }
 })
-// 新版 UI：每一筆前面一個小方塊 icon，看得出是頁面、公告還是行事曆
+// 新版 UI：每一筆前面一個小方塊 icon，看得出是頁面、公告還是行事曆；頁面用它在導覽列的那個 icon
 const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar', 科幹: 'users', 老師: 'cap', 活動紀錄: 'sparkle', 動作: 'settings' }
 </script>
 
@@ -158,7 +158,7 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar', 
             @click="go(r)"
           >
             <img v-if="r.photo" :src="r.photo" alt="" class="sp-face" />
-            <span v-else class="sp-ico"><AppIcon :name="KIND_ICON[r.kind] || 'grid'" :size="18" /></span>
+            <span v-else class="sp-ico"><AppIcon :name="r.icon || KIND_ICON[r.kind] || 'grid'" :size="18" /></span>
             <span class="sp-text">
               <span class="sp-label">{{ r.label }}</span>
               <span class="sp-sub">{{ r.kind }}<template v-if="r.hint">・<span class="num">{{ r.hint }}</span></template></span>
