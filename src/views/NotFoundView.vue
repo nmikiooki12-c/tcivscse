@@ -4,6 +4,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import PageHero from '@/components/PageHero.vue'
 import { unlock } from '@/eggs'
+import { buzz, tapFeel } from '@/utils/haptics'
 
 // 5×7 點陣字
 const GLYPH = {
@@ -41,6 +42,13 @@ function buildBricks() {
   })
 }
 
+// 敲完之後可以再來一次
+function replay() {
+  buildBricks()
+  cleared.value = false
+  resetBall()
+}
+
 function readColors() {
   const cs = getComputedStyle(document.documentElement)
   const v = (n) => cs.getPropertyValue(n).trim()
@@ -71,6 +79,7 @@ function resetBall() {
 
 function launch() {
   if (cleared.value || !ball?.stuck) return
+  tapFeel()
   const speed = Math.max(320, size * 11)
   const a = (-Math.PI / 2) + (Math.random() - 0.5) * 0.8
   ball.vx = Math.cos(a) * speed
@@ -112,12 +121,14 @@ function step(dt) {
     if (dx * dx + dy * dy > ball.r * ball.r) continue
     b.alive = false
     b.hit = performance.now()
+    buzz('tap')
     if (Math.abs(dx) > Math.abs(dy)) ball.vx = dx > 0 ? Math.abs(ball.vx) : -Math.abs(ball.vx)
     else ball.vy = dy > 0 ? Math.abs(ball.vy) : -Math.abs(ball.vy)
     if (!bricks.some((x) => x.alive)) {
       cleared.value = true
       ball.stuck = true
       unlock('breakout')
+      buzz('big')
     }
     break
   }
@@ -216,7 +227,10 @@ onBeforeUnmount(() => {
           @pointermove="onMove"
           @pointerdown="(onMove($event), launch())"
         ></canvas>
-        <p v-if="cleared" class="bricks-done">404 不見了。這樣就不算迷路了吧？</p>
+        <div v-if="cleared" class="bricks-done">
+          <p>404 不見了。這樣就不算迷路了吧？</p>
+          <button type="button" class="btn btn--plain" @click="replay">再敲一次</button>
+        </div>
       </div>
       <RouterLink to="/" class="btn">回首頁</RouterLink>
     </div>
@@ -239,7 +253,9 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
   margin: 0;
   font-size: clamp(1.125rem, 2.4vw, 1.5rem);
   font-weight: 800;

@@ -167,17 +167,14 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* 不再多包一層白卡：面板本身就是卡片，圖和文字直接放在上面（少一層框） */
 .tour {
   display: grid;
   gap: 6px;
-  padding: 10px 10px 16px;
-  border-radius: 28px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
 }
 .tour-title,
 .tour-text {
-  padding: 0 8px;
+  padding: 0 4px;
 }
 .tour-title {
   margin: 10px 0 0;

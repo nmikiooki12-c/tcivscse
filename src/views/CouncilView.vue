@@ -84,7 +84,7 @@ function onWheel(e) {
 const swipes = []
 // 預覽網址加 ?merge=win 直接看合出林居利的畫面（正式站沒有）
 const previewWin = canForce() && route.query.merge === 'win'
-const merging = ref(previewWin)
+const merging = ref(previewWin || (canForce() && route.query.merge === '1')) // ?merge=1 直接開遊戲（預覽）
 function noteSwipe() {
   const t = performance.now()
   swipes.push(t)

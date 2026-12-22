@@ -75,6 +75,8 @@ const router = createRouter({
     if (saved) return saved
     // 同一頁只換分頁（?tab=，例如科學會、後台），不要跳回最上面
     if (to.path === from.path && !to.hash) return false
+    // 科幹個人頁換人（上一位、下一位、點名單）：畫面停在原本的位置，不要跳回最上面
+    if (to.name === 'officer' && from.name === 'officer') return false
     // 例如首頁的「作息時間 →」連到 /more#bell：捲到那一段，留出上方導覽列的高度
     if (to.hash) return new Promise((r) => setTimeout(() => r({ el: to.hash, top: 96 }), 120))
     return { top: 0 }
@@ -113,6 +115,8 @@ if (supportsViewTransition) {
 router.beforeResolve((to, from) => {
   // 第一次載入、只換 query（例如後台切分頁）都不做換頁動畫
   if (!supportsViewTransition || !from.matched.length || to.path === from.path) return
+  // 科幹換人：頁面自己有照片滑進來的動畫，不用整頁圓形擴散
+  if (to.name === 'officer' && from.name === 'officer') return
   const root = document.documentElement
   const fresh = lastPointer && Date.now() - lastPointer.t < 1500
   root.style.setProperty('--vt-x', fresh ? `${lastPointer.x}px` : '50%')
