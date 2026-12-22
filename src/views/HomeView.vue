@@ -227,7 +227,7 @@ const dayTrack = computed(() => {
   return list.map((s) => {
     const a = minutesOf(s.start)
     const b = minutesOf(s.end)
-    return { key: s.start, no: periodNo(s), name: periodNo(s) || s.label, len: b - a, done: Math.min(1, Math.max(0, (t - a) / (b - a))), now: t >= a && t < b }
+    return { key: s.start, no: periodNo(s), name: periodNo(s) || (b - a >= 30 ? s.label : ''), len: b - a, done: Math.min(1, Math.max(0, (t - a) / (b - a))), now: t >= a && t < b }
   })
 })
 
@@ -2454,6 +2454,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   display: block;
   margin-top: 8px;
   font-size: 0.8125rem;
+  line-height: 1.3125rem;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -2468,6 +2469,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .day-track .is-break .day-track-no {
   font-size: 0.6875rem;
+  line-height: 1.3125rem;
 }
 .tomorrow {
   margin-top: 18px;
