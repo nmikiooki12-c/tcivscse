@@ -95,6 +95,18 @@
   --farm-gold: #dcae4a;
   --farm-tan: #bd6b43;
   --farm-tan-2: #8c4a2c;
+  /* 水溝釣魚（/play/fish）：水溝的場景，天色照現在幾點換；釣到的東西用上面 --farm-* 那組 */
+  --ditch-sky: #a9d0e2;
+  --ditch-sky-dusk: #e6a883;
+  --ditch-sky-night: #1b2040;
+  --ditch-wall: #a9a69c;
+  --ditch-wall-2: #85827a;
+  --ditch-bank: #c6c2b7;
+  --ditch-bank-2: #a5a196;
+  --ditch-water: #4f857d;
+  --ditch-water-2: #3c6b67;
+  --ditch-water-3: #86b8ab;
+  --ditch-mud: #6b5b46;
 
   /* 2026-12-17 新版 UI 設計稿的中性色：帶一點點紫的墨色和灰 */
   --ink: #1a1a1f;

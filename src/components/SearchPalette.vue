@@ -25,6 +25,7 @@ const PAGES = [
   { label: '競賽成績', to: '/awards', hint: '工科賽、技能競賽、科展' },
   { label: '疊大樓', to: '/play', hint: '小遊戲，每天一棟' },
   { label: '資訊科農場', to: '/play/farm', hint: '小遊戲，在機房種田' },
+  { label: '水溝釣魚', to: '/play/fish', hint: '小遊戲，通常釣不到魚' },
   { label: '科費收支', to: '/fees', hint: '收了多少、花在哪' },
   { label: '關於資訊科', to: '/more', hint: '科系簡介、新生、老師、連結' },
   { label: '想對科學會說的話', to: '/message', hint: '建議、想辦的事' },

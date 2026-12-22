@@ -40,6 +40,8 @@ import { dailyKey, ruleOf } from '@/play/tower'
 import { nowMs } from '@/constants/beta'
 import { summary } from '@/play/farm'
 import { farm } from '@/play/farmStore'
+import { bites } from '@/play/fish'
+import { fish } from '@/play/fishStore'
 import { useRouter } from 'vue-router'
 
 // 疊大樓（/play）：今天是哪一種工法
@@ -55,8 +57,9 @@ const { officers: team, term } = useOfficers()
 const now = ref(new Date())
 let timer
 onMounted(() => (timer = setInterval(() => (now.value = new Date()), 20000)))
-// 農場（/play/farm）：現在有幾格可以收，跟著上面的 now 每 20 秒重算
+// 農場（/play/farm）現在有幾格可以收、水溝（/play/fish）有沒有東西上鉤，跟著上面的 now 每 20 秒重算
 const farmReady = computed(() => now.value && summary(farm, nowMs()).ready)
+const fishReady = computed(() => now.value && bites(fish, nowMs()))
 onBeforeUnmount(() => clearInterval(timer))
 
 const today = computed(() => startOfDay(now.value))
@@ -572,6 +575,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
         <div class="sig-actions">
           <RouterLink to="/play" class="btn" data-cursor="疊大樓">開始疊</RouterLink>
           <RouterLink to="/play/farm" class="btn btn--plain" data-cursor="種田">{{ farmReady ? `農場有 ${farmReady} 格可以收` : '去農場種田' }}</RouterLink>
+          <RouterLink to="/play/fish" class="btn btn--plain" data-cursor="釣魚">{{ fishReady ? '水溝有東西上鉤' : '去水溝釣魚' }}</RouterLink>
         </div>
       </div>
     </section>

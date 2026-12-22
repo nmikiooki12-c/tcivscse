@@ -1,11 +1,12 @@
 <script setup>
-// 兩個小遊戲之間切換（/play、/play/farm 標題下面）
+// 小遊戲之間切換（/play、/play/farm、/play/fish 標題下面）
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const GAMES = [
   { to: '/play', label: '疊大樓' },
-  { to: '/play/farm', label: '資訊科農場' }
+  { to: '/play/farm', label: '資訊科農場' },
+  { to: '/play/fish', label: '水溝釣魚' }
 ]
 </script>
 

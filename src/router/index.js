@@ -30,6 +30,7 @@ const routes = [
   { path: '/awards', name: 'awards', component: () => import('@/views/AwardsView.vue'), meta: { title: '競賽成績' } },
   { path: '/play', name: 'play', component: () => import('@/views/PlayView.vue'), meta: { title: '疊大樓' } },
   { path: '/play/farm', name: 'farm', component: () => import('@/views/FarmView.vue'), meta: { title: '資訊科農場' } },
+  { path: '/play/fish', name: 'fish', component: () => import('@/views/FishView.vue'), meta: { title: '水溝釣魚' } },
   { path: '/fees', name: 'fees', component: () => import('@/views/FeesView.vue'), meta: { title: '科費收支' } },
   { path: '/more', name: 'more', component: () => import('@/views/MoreView.vue'), meta: { title: '關於資訊科' } },
   // 科幹登入：網站上沒有入口（一般同學不用登入），打開 /admin 沒權限時會被帶來這裡

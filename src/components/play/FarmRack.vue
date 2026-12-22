@@ -10,6 +10,7 @@ import { playSound, wakeSound } from '@/play/sound'
 import { nowMs } from '@/constants/beta'
 import { SITE } from '@/constants/seo'
 import { reducedMotion } from '@/utils/motion'
+import '@/styles/play.css'
 
 const now = ref(nowMs())
 const note = ref('') // 剛剛發生的事
@@ -253,14 +254,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="farm" aria-label="資訊科農場">
-    <header class="fm-top">
-      <div class="fm-say">
-        <h2 class="fm-head num">{{ headline }}</h2>
-        <p class="fm-note num" role="status">{{ hint }}</p>
+  <section class="gm" aria-label="資訊科農場">
+    <header class="gm-top">
+      <div class="gm-say">
+        <h2 class="gm-head num">{{ headline }}</h2>
+        <p class="gm-note num" role="status">{{ hint }}</p>
       </div>
-      <button v-if="action" type="button" class="btn btn--plain btn--sm fm-act" @click="action.run">{{ action.label }}</button>
-      <button type="button" class="glass-btn glass fm-sound" :aria-label="records.sound ? '關掉聲音' : '打開聲音'" :aria-pressed="records.sound" @click="toggleSound">
+      <button v-if="action" type="button" class="btn btn--plain btn--sm gm-act" @click="action.run">{{ action.label }}</button>
+      <button type="button" class="glass-btn glass gm-sound" :aria-label="records.sound ? '關掉聲音' : '打開聲音'" :aria-pressed="records.sound" @click="toggleSound">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
           <path v-if="records.sound" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
@@ -339,51 +340,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.farm {
-  padding: 20px;
-  border-radius: 28px;
-  background: var(--surface-2);
-  user-select: none;
-  -webkit-user-select: none;
-}
-.fm-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-}
-.fm-say {
-  flex: 1;
-  min-width: 0;
-}
-.fm-head {
-  margin: 0;
-  font-size: clamp(1.25rem, 4.6vw, 1.75rem);
-  line-height: 1.25;
-}
-.fm-note {
-  margin: 2px 0 0;
-  color: var(--ink-2);
-}
-.fm-act {
-  flex: none;
-  min-height: 44px;
-}
-.fm-sound {
-  display: grid;
-  flex: none;
-  place-items: center;
-  border: 0;
-  background: var(--glass-bg-strong);
-}
-.fm-sound svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 /* 機櫃：暗的箱子，每一排上面一條植物燈 */
 .rack {
   position: relative;
@@ -393,18 +349,6 @@ onBeforeUnmount(() => {
   padding: 12px;
   border-radius: 18px;
   background: var(--farm-cabinet);
-}
-.room {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 10px;
-  margin: 0;
-  padding: 2px 2px 0;
-  color: var(--farm-ink-2);
-  font-size: 0.875rem;
-}
-.room b {
-  color: var(--farm-ink);
 }
 
 /* 機房貓：沿著機櫃上緣走過去，點一下會停下來 */
@@ -725,134 +669,16 @@ onBeforeUnmount(() => {
   text-underline-offset: 3px;
 }
 
-/* 第一次種出怪作物 */
-.reveal {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 6px;
-  padding: 20px;
-  border-radius: 18px;
-  background: var(--farm-cabinet);
-  color: var(--farm-ink);
-  text-align: center;
-  animation: fm-in var(--dur-3) var(--ease-out);
-}
-@keyframes fm-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-}
-.reveal h3,
-.reveal p {
-  margin: 0;
-}
-.reveal h3 {
-  font-size: clamp(1.375rem, 5.4vw, 2rem);
-  text-wrap: balance;
-}
-.rv-art {
-  width: clamp(112px, 34vw, 176px);
-  margin-bottom: 10px;
-  transform-origin: 50% 100%;
-}
-.rv-kicker,
-.rv-desc {
-  color: var(--farm-ink-2);
-}
-.rv-desc {
-  max-width: 24em;
-  text-wrap: balance;
-}
-.rv-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 14px;
-}
-.farm .reveal .rv-actions .btn {
-  min-height: 48px;
-  box-shadow: none;
-}
-.farm .reveal .rv-actions .btn.rv-go {
-  background: var(--farm-ink);
-  color: var(--farm-cabinet);
-}
-.farm .reveal .rv-actions .btn.rv-share {
-  background: var(--farm-tray-2);
-  color: var(--farm-ink);
-}
-
-/* 種子 */
-.seeds {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 16px;
-}
-.seed {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  column-gap: 10px;
-  align-items: center;
-  min-height: 60px;
-  padding: 8px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.seed[aria-checked='true'] {
-  box-shadow: inset 0 0 0 2px var(--brand);
-}
 .sd-art {
   grid-row: span 2;
   padding: 5px;
   border-radius: 9px;
   background: var(--farm-cabinet);
 }
-.seed b,
-.seed .num {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.seed b {
-  align-self: end;
-  font-size: 0.9375rem;
-  line-height: 1.3;
-}
-.seed .num {
-  align-self: start;
-  font-size: 0.8125rem;
-  color: var(--ink-2);
-}
-.seed .num.is-fast {
-  color: var(--ink);
-  font-weight: 700;
-}
-.seed:disabled {
-  background: none;
-}
-.seed:disabled b {
-  color: var(--ink-3);
-}
 .seed:disabled .sd-art svg {
   filter: brightness(0) invert(0.32);
 }
 @media (max-width: 520px) {
-  .farm {
-    padding: 16px 12px 12px;
-    border-radius: 22px;
-  }
   .rack {
     padding: 8px;
   }
@@ -861,12 +687,6 @@ onBeforeUnmount(() => {
   }
   .tray {
     padding: 7px 7px 9px;
-  }
-  .seed {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    padding: 8px 4px;
-    text-align: center;
   }
   .sd-art {
     grid-row: auto;
@@ -880,8 +700,7 @@ onBeforeUnmount(() => {
   .rv-art.is-bloom,
   .bug,
   .cat-walk,
-  .cat > .px,
-  .reveal {
+  .cat > .px {
     animation: none;
   }
   .pop {
