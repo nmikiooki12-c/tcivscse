@@ -139,7 +139,7 @@ export function initI18n() {
 // 預覽網址加 ?i18n=crawl：自動逛過每一頁，把還沒翻的字收集到右下角
 export function crawlI18n(router) {
   if (debugMode !== 'crawl') return
-  const pages = ['/calendar', '/news', '/news/site-115-craft', '/council', '/message', '/sig', '/awards', '/play', '/fees', '/more', '/security', '/changelog', '/terms', '/login', '/nope', '/']
+  const pages = ['/calendar', '/news', '/news/site-115-craft', '/council', '/message', '/sig', '/awards', '/play', '/play/farm', '/play/fish', '/fees', '/more', '/security', '/changelog', '/terms', '/login', '/nope', '/']
   let i = 0
   const next = () => {
     if (i >= pages.length) return

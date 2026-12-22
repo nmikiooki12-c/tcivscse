@@ -55,6 +55,7 @@ async function readDay(day) {
   return snap.exists() ? snap.data() : {}
 }
 
+let loadedAt = 0
 export async function loadBoard() {
   const day = dayKey(nowMs())
   try {
@@ -67,6 +68,7 @@ export async function loadBoard() {
     if (board.day !== day) board.mine = 0 // 換日了，重新算
     board.day = day
     board.status = 'ready'
+    loadedAt = nowMs()
   } catch (err) {
     console.error(err)
     board.status = 'error'
@@ -127,6 +129,11 @@ export async function syncBoard(game = null) {
   const fresh = game && game.key === `d:${dayKey(nowMs())}` ? { floors: floorsOf(game), taps: [...game.taps] } : null
   const best = [fresh, local].filter((g) => g?.floors).sort((a, b) => b.floors - a.floors)[0] ?? { floors: 0, taps: [] }
   const { uid } = auth.user
+  // 沒有比今天算進班上的高：不用讀也不用寫，排行一分鐘內看過的也不重讀（免費額度每天 5 萬次讀取）
+  if (board.day === dayKey(nowMs()) && board.mine && Math.min(best.floors, MAX_FLOORS) <= board.mine) {
+    if (nowMs() - loadedAt > 60000) await loadBoard()
+    return 0
+  }
   board.sending = true
   board.failed = false
   try {

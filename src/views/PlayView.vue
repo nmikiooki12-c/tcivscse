@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import PageHero from '@/components/PageHero.vue'
 import TowerGame from '@/components/play/TowerGame.vue'
 import ClassBoard from '@/components/play/ClassBoard.vue'
+import GameNav from '@/components/play/GameNav.vue'
 import { SKINS, records, rollDay, saveRecords } from '@/play/records'
 import { dayKey, lastMilestone } from '@/play/tower'
 import { nowMs } from '@/constants/beta'
@@ -27,6 +28,7 @@ function pick(s) {
   <main class="page">
     <PageHero title="疊大樓">
       <p class="hero-lead">點一下放下樓板，對得越準就蓋得越高。每天換一棟新的，大家疊的都是同一棟。</p>
+      <GameNav />
     </PageHero>
 
     <div class="sheet">

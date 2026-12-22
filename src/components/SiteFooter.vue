@@ -24,6 +24,8 @@ const site = [
   { to: '/sig', label: '共學社群' },
   { to: '/awards', label: '競賽成績' },
   { to: '/play', label: '疊大樓' },
+  { to: '/play/farm', label: '資訊科農場' },
+  { to: '/play/fish', label: '水溝釣魚' },
   { to: '/fees', label: '科費收支' },
   { to: '/message', label: '想對科學會說的話' },
   { to: '/more', label: '關於資訊科' },

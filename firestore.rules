@@ -895,7 +895,7 @@ service cloud.firestore {
     }
 
     // ---------- 即時人數（2026-12-19） ----------
-    // presence/{sid}：sid 是每個分頁自己亂數產生的；開著網站時每 2 分鐘寫一次伺服器時間（at），
+    // presence/{sid}：sid 是每個分頁自己亂數產生的；開著網站時每 5 分鐘寫一次伺服器時間（at），
     // u = 有沒有登入。不記是誰。後台算最近幾分鐘有寫的有幾份；過期的由管理員打開數據頁時清掉
     match /presence/{sid} {
       allow create: if sid.matches('^[A-Za-z0-9]{16,32}$')

@@ -1,0 +1,247 @@
+/* 小遊戲共用的樣式（農場 FarmRack.vue、水溝釣魚 FishPond.vue 和它們的頁面）：
+   .gm 是遊戲那一塊，.gm-page 是整頁。元件用 import 載入，打開遊戲頁才會下載。 */
+
+.gm {
+  padding: 20px;
+  border-radius: 28px;
+  background: var(--surface-2);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gm-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+}
+.gm-say {
+  flex: 1;
+  min-width: 0;
+}
+.gm-head {
+  margin: 0;
+  font-size: clamp(1.25rem, 4.6vw, 1.75rem);
+  line-height: 1.25;
+}
+.gm-note {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+}
+.gm-act {
+  flex: none;
+  min-height: 44px;
+}
+.gm-sound {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border: 0;
+  background: var(--glass-bg-strong);
+}
+.gm-sound svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 今天的狀況：機櫃、水溝最上面那一行 */
+.gm .room {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin: 0;
+  padding: 2px 2px 0;
+  color: var(--farm-ink-2);
+  font-size: 0.875rem;
+}
+.gm .room b {
+  color: var(--farm-ink);
+}
+
+/* 蓋在遊戲上面的介紹：第一次拿到、要做選擇的時候 */
+.gm .reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--farm-cabinet);
+  color: var(--farm-ink);
+  text-align: center;
+  animation: gm-in var(--dur-3) var(--ease-out);
+}
+@keyframes gm-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.gm .reveal h3,
+.gm .reveal p {
+  margin: 0;
+}
+.gm .reveal h3 {
+  font-size: clamp(1.375rem, 5.4vw, 2rem);
+  text-wrap: balance;
+}
+.gm .rv-art {
+  width: clamp(112px, 34vw, 176px);
+  margin-bottom: 10px;
+  transform-origin: 50% 100%;
+}
+.gm .rv-kicker,
+.gm .rv-desc {
+  color: var(--farm-ink-2);
+}
+.gm .rv-desc {
+  max-width: 24em;
+  text-wrap: balance;
+}
+.gm .rv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.gm .reveal .rv-actions .btn {
+  min-height: 48px;
+  box-shadow: none;
+}
+.gm .reveal .rv-actions .btn.rv-go {
+  background: var(--farm-ink);
+  color: var(--farm-cabinet);
+}
+.gm .reveal .rv-actions .btn.rv-share {
+  background: var(--farm-tray-2);
+  color: var(--farm-ink);
+}
+
+/* 選種子、選要丟哪裡 */
+.gm .seeds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.gm .seed {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  min-height: 60px;
+  padding: 8px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.gm .seed[aria-checked='true'] {
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.gm .seed b,
+.gm .seed .num {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gm .seed b {
+  align-self: end;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+.gm .seed .num {
+  align-self: start;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.gm .seed .num.is-fast {
+  color: var(--ink);
+  font-weight: 700;
+}
+.gm .seed:disabled {
+  background: none;
+}
+.gm .seed:disabled b {
+  color: var(--ink-3);
+}
+@media (max-width: 520px) {
+  .gm {
+    padding: 16px 12px 12px;
+    border-radius: 22px;
+  }
+  .gm .seed {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 8px 4px;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm .reveal {
+    animation: none;
+  }
+}
+
+/* 頁面：左邊遊戲、右邊紀錄和圖鑑（手機在下面） */
+.gm-page .play-grid {
+  display: grid;
+  gap: 16px;
+}
+.gm-page .play-grid > * {
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .gm-page .play-grid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+}
+.gm-page .best {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 10px 0 0;
+  line-height: 1;
+}
+.gm-page .best b {
+  font-size: 4rem;
+  letter-spacing: -0.04em;
+}
+.gm-page .best span {
+  font-weight: 700;
+}
+.gm-page .best-note,
+.gm-page .foot-note {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.gm-page .foot-note {
+  margin-top: 16px;
+}
+.gm-page .stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-strong);
+}
+.gm-page .stats dt {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.gm-page .stats dd {
+  margin: 2px 0 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+}

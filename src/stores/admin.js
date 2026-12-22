@@ -483,7 +483,7 @@ export async function listViews() {
 
 /** 即時人數：最近 3 分鐘有回報的分頁；順便清掉一天前的舊資料 */
 export async function readPresence() {
-  const since = Timestamp.fromMillis(Date.now() - 3 * 60000)
+  const since = Timestamp.fromMillis(Date.now() - 6 * 60000)
   // 最多讀 1000 份：presence 訪客也能寫，避免有人灌大量假資料時後台一次讀爆
   const snap = await getDocs(query(collection(db, 'presence'), where('at', '>=', since), limit(1000)))
   const live = snap.docs.map((s) => s.data())

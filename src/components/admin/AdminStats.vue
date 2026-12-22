@@ -278,7 +278,7 @@ async function exportCsv(x) {
         <span class="bar-day num">{{ d.today ? '今天' : d.label }}</span>
       </div>
     </div>
-    <p class="muted foot">同一個分頁換頁、重新整理只算一次；訪客也算。即時人數是最近 3 分鐘有開著網站的分頁，每 30 秒更新。本機和預覽網址不記。</p>
+    <p class="muted foot">同一個分頁換頁、重新整理只算一次；訪客也算。即時人數是最近 6 分鐘有開著網站的分頁，每 30 秒更新。本機和預覽網址不記。</p>
 
     <h3 class="section-title">用戶</h3>
     <ul class="stat-list">
