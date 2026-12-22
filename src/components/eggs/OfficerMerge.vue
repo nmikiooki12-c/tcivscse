@@ -851,18 +851,18 @@ const pad4 = (n) => String(n).padStart(4, '0')
   .egg-chain {
     flex-wrap: nowrap;
     justify-content: safe center;
-    gap: 4px;
+    gap: 3px;
     overflow-x: auto;
     scrollbar-width: none;
   }
   .egg-chain li {
-    gap: 4px;
+    gap: 3px;
   }
   .egg-chain li + li::before {
-    width: 3px;
+    width: 2px;
   }
-  .chain-ball {
-    --s: calc(12px + var(--i) * 2.1px);
+  .egg-chain .chain-ball {
+    --s: calc(min(11px, 2.2vw) + var(--i) * min(1.8px, 0.36vw)); /* 窄手機跟著縮，一行排得下 */
   }
 }
 .chain-ball {
