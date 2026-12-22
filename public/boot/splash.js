@@ -39,4 +39,16 @@ document.querySelector('#splash .sp-mark').addEventListener('click', function ()
     tree.appendChild(s)
   })
   sp.appendChild(tree)
+  // 背景輕輕下雪：位置、大小、速度每片不同（固定的數列，不用亂數，每次看起來一樣）
+  var snow = document.createElement('div')
+  snow.className = 'sp-snow'
+  for (var k = 0; k < 22; k++) {
+    var f = document.createElement('i')
+    f.style.left = ((k * 37) % 100) + '%'
+    f.style.setProperty('--s', 3 + ((k * 7) % 5) + 'px')
+    f.style.setProperty('--d', 2.6 + ((k * 13) % 10) / 5 + 's')
+    f.style.setProperty('--w', -0.2 - ((k * 11) % 10) / 4 + 's')
+    snow.appendChild(f)
+  }
+  sp.parentNode.insertBefore(snow, sp)
 })()

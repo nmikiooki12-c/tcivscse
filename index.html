@@ -184,6 +184,31 @@
         animation-duration: 0.25s;
         animation-delay: calc(var(--i) * 0.04s);
       }
+      #splash .sp-snow {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      #splash .sp-snow i {
+        position: absolute;
+        top: -12px;
+        width: var(--s);
+        height: var(--s);
+        border-radius: 50%;
+        background: #1e4d3a;
+        opacity: 0.18;
+        animation: sp-fall var(--d) linear var(--w) infinite;
+      }
+      :root[data-theme='dark'] #splash .sp-snow i {
+        background: #fff;
+        opacity: 0.35;
+      }
+      @keyframes sp-fall {
+        to {
+          transform: translate(18px, 105vh);
+        }
+      }
       @keyframes sp-grow {
         from {
           opacity: 0;
@@ -223,6 +248,9 @@
           animation-duration: 0.01ms !important;
           animation-delay: 0s !important;
           transition-duration: 0.01ms !important;
+        }
+        #splash .sp-snow {
+          display: none;
         }
       }
     </style>
