@@ -2120,7 +2120,7 @@ input.switch:focus-visible {
 }
 .egg > ol.egg-chain {
   margin-top: 14px;
-  justify-content: safe center;
+  justify-content: center;
 }
 .egg > footer.egg-foot {
   margin-top: 14px;

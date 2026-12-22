@@ -528,12 +528,12 @@ const pad4 = (n) => String(n).padStart(4, '0')
     <!-- 合成路線：由小到大，已經合成過的變成實心 -->
     <ol class="egg-chain" aria-label="合成順序">
       <li v-for="(l, i) in levels" :key="i" :class="{ got: i <= topReached }" :title="`${l.position} ${l.name}`">
-        <span class="chain-ball" :style="{ '--i': i }">
+        <span class="chain-ball" :style="{ '--s': `${14 + i * 3}px` }">
           <img v-if="l.photo" :src="l.photo" alt="" />
         </span>
       </li>
       <li v-if="levels.length" :class="{ got: won }" :title="won ? '林居利' : '？'">
-        <span class="chain-ball last" :style="{ '--i': levels.length }">
+        <span class="chain-ball last" :style="{ '--s': `${14 + levels.length * 3}px` }">
           <img v-if="won" src="/eggs/lin.jpg" alt="" />
           <span v-else>?</span>
         </span>
@@ -705,11 +705,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
   max-width: calc(100vw - var(--gutter) * 2);
   border: 1px solid var(--line-strong);
   border-top: 0;
-  /* 像一個開口朝上的玻璃罐：底部圓角、淡淡的底色，跟分數卡同一套 */
-  border-radius: 0 0 22px 22px;
-  overflow: hidden;
   background: linear-gradient(var(--surface-2), var(--surface-2)) bottom / 100% 0 no-repeat;
-  background-color: color-mix(in srgb, var(--surface) 55%, transparent);
 }
 @media (max-width: 899.98px) {
   /* 手機：分數卡在上、容器吃掉剩下的高度，不會撐出去蓋到標題或下面的合成路線 */
@@ -851,29 +847,8 @@ const pad4 = (n) => String(n).padStart(4, '0')
   height: 1px;
   background: var(--line-strong);
 }
-@media (max-width: 899.98px) {
-  .egg-chain {
-    flex-wrap: nowrap;
-    justify-content: safe center;
-    gap: 3px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .egg-chain li {
-    gap: 3px;
-  }
-  .egg-chain li + li::before {
-    width: 2px;
-  }
-  .egg-chain .chain-ball {
-    --s: calc(min(11px, 2.2vw) + var(--i) * min(1.8px, 0.36vw)); /* 窄手機跟著縮，一行排得下 */
-  }
-}
 .chain-ball {
-  /* 一位比一位大；手機上縮小一點、拿掉連接線，整條排成一行不換行 */
-  --s: calc(14px + var(--i) * 3px);
   display: block;
-  flex: none;
   width: var(--s);
   height: var(--s);
   overflow: hidden;
