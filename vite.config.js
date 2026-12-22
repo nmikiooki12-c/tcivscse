@@ -8,7 +8,8 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png', 'images/**/*'],
+      // 不要把 images 加進來：includeAssets 會蓋過下面的 globIgnores，每台新裝置會多下載快 5 MB
+      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         name: '台中高工資訊科',
         short_name: '中工資訊',
