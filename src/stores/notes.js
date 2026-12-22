@@ -5,7 +5,6 @@
 // 發表時同一批寫入 noteLimits/{uid}（lastAt、noteId），規則用它限制同一個帳號 30 秒一則。
 import { computed, effectScope, ref, watch } from 'vue'
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
@@ -16,6 +15,7 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   writeBatch
 } from 'firebase/firestore'
@@ -180,7 +180,8 @@ export function deleteNote(id) {
 /** 檢舉一則筆記 */
 export async function reportNote(noteId, { reason, detail }) {
   const { state } = useAuth()
-  await addDoc(collection(db, 'noteReports'), {
+  // id 固定「筆記id_自己uid」：同一則只能檢舉一次（規則也這樣限制）
+  await setDoc(doc(db, 'noteReports', `${noteId}_${state.user.uid}`), {
     uid: state.user.uid,
     email: state.user.email,
     noteId,

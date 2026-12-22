@@ -40,6 +40,25 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run share-pages
+      # Firebase 的預覽網址有數量上限，滿了就開不了新的：先刪掉已經關閉（合併或放棄）的 PR 留下的預覽網址
+      - name: 清掉已關閉 PR 的預覽網址
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TCIVS_CSE }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          open=" $(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number --jq '.[].number' | tr '\n' ' ') "
+          npx -y firebase-tools@latest hosting:channel:list --project tcivs-cse --json \
+            | jq -r '.result.channels[]?.name' | sed 's#.*/channels/##' \
+            | while read -r ch; do
+                n=$(echo "$ch" | sed -n 's/^pr\([0-9]*\)-.*/\1/p')
+                if [ -n "$n" ] && [[ "$open" != *" $n "* ]]; then
+                  echo "刪掉 $ch"
+                  npx -y firebase-tools@latest hosting:channel:delete "$ch" --project tcivs-cse --force || true
+                fi
+              done
+          rm -f "$RUNNER_TEMP/sa.json"
       - uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0（鎖定版本，升級時換成新版的 commit）
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

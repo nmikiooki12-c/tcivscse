@@ -5,9 +5,11 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
+import FeedbackForm from '@/components/FeedbackForm.vue'
 import { SECURITY, SECURITY_RULES } from '@/constants/security'
 import { useAuth, signIn } from '@/stores/auth'
 import { myLastSecurityReport, sendSecurityReport } from '@/stores/securityReports'
+import { reducedMotion } from '@/utils/motion'
 
 const route = useRoute()
 const { state, isSignedIn } = useAuth()
@@ -32,6 +34,14 @@ const waitMinutes = () => {
   if (!lastAt.value) return 0
   const ms = lastAt.value.getTime() + SECURITY.GAP_MINUTES * 60000 - Date.now()
   return ms > 0 ? Math.ceil(ms / 60000) : 0
+}
+
+// 「功能回報」連結：捲到最下面那張卡片（留出上方的空間）
+function toFeedback() {
+  const el = document.getElementById('feedback')
+  if (!el) return
+  window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96, behavior: reducedMotion() ? 'auto' : 'smooth' })
+  history.replaceState(history.state, '', '#feedback')
 }
 
 async function submit() {
@@ -68,16 +78,16 @@ async function submit() {
     </PageHero>
 
     <div class="sheet">
-      <section class="section" aria-labelledby="sec-rules">
-        <div class="section-head"><h2 id="sec-rules" class="section-title">回報前請先看</h2></div>
+      <section class="glass gcard" aria-labelledby="sec-rules">
+        <div class="gcard-head"><h2 id="sec-rules" class="gcard-title">回報前請先看</h2></div>
         <ol class="rules">
           <li v-for="(r, i) in SECURITY_RULES" :key="i">{{ r }}</li>
         </ol>
-        <p class="notice">一般的錯字、跑版或建議，不用走這裡，在網站上的「回報問題」或跟科學會說就好。</p>
+        <p class="notice">一般的錯字、跑版或建議，不用走這裡，用最下面的<a href="#feedback" class="jump" @click.prevent="toFeedback">功能回報</a>或跟科學會說就好。</p>
       </section>
 
-      <section class="section" aria-labelledby="sec-form">
-        <div class="section-head"><h2 id="sec-form" class="section-title">回報</h2></div>
+      <section class="glass gcard" aria-labelledby="sec-form">
+        <div class="gcard-head"><h2 id="sec-form" class="gcard-title">回報</h2></div>
 
         <template v-if="!isSignedIn">
           <p class="lead">用學校帳號登入，就可以直接在這裡送出，只有網站管理員看得到。</p>
@@ -109,6 +119,15 @@ async function submit() {
           <p class="muted alt">也可以寄信到 <a :href="`mailto:${SECURITY.CONTACT}`" class="num">{{ SECURITY.CONTACT }}</a>。</p>
         </form>
       </section>
+
+      <!-- 功能回報：放在資安回報下面（壞掉的地方、建議），送到後台「問題回報」 -->
+      <section id="feedback" class="glass gcard" aria-labelledby="sec-feedback">
+        <div class="gcard-head">
+          <h2 id="sec-feedback" class="gcard-title">功能回報</h2>
+          <span class="gcard-note">壞掉的地方、想要的功能</span>
+        </div>
+        <FeedbackForm />
+      </section>
     </div>
   </main>
 </template>
@@ -129,6 +148,7 @@ async function submit() {
   margin-top: 16px;
   font-size: 0.875rem;
 }
+.jump,
 .alt a {
   text-decoration: underline;
   text-underline-offset: 3px;

@@ -6,33 +6,52 @@
     <meta name="theme-color" content="#ffffff" />
     <!-- 黑底／白底：在任何東西畫出來之前就決定，避免先白再黑閃一下。
          自己選過（右上角的太陽／月亮）就用選的，沒選過就跟著系統設定。之後的切換在 src/stores/theme.js -->
-    <script>
-      ;(function () {
-        var saved = null
-        try {
-          saved = localStorage.getItem('theme')
-        } catch (e) {}
-        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#121214' : '#ffffff')
-        // 「我的帳號」裡打開的「減少動態效果」（src/utils/motion.js）
-        try {
-          if (localStorage.getItem('cse-motion') === 'reduce') document.documentElement.dataset.motion = 'reduce'
-        } catch (e) {}
-      })()
-    </script>
+    <script src="/boot/theme.js"></script>
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="台中高工資訊科科網：統測倒數、行事曆、公告、科學會" />
+    <meta name="description" content="台中高工資訊科的科網，由資訊科學會維護：統測倒數、行事曆、公告、科學會、競賽成績和解題系統，一站看完。" />
     <!-- 分享到 LINE、IG、FB 時的預覽。公告的單篇頁面會在部署時換成那篇的標題和圖片（scripts/make-share-pages.mjs），
          下面兩行記號不要刪 -->
     <!-- share:start -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="台中高工資訊科" />
     <meta property="og:title" content="台中高工資訊科" />
-    <meta property="og:description" content="台中高工資訊科科網：統測倒數、行事曆、公告、科學會" />
+    <meta property="og:description" content="台中高工資訊科的科網，由資訊科學會維護：統測倒數、行事曆、公告、科學會、競賽成績和解題系統，一站看完。" />
+    <meta property="og:url" content="https://tcivs-cse.web.app/" />
     <meta property="og:image" content="https://tcivs-cse.web.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="zh_TW" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://tcivs-cse.web.app/" />
     <!-- share:end -->
+    <!-- 搜尋引擎：網站名稱和科學會（Google 搜尋結果上方顯示的網站名稱看這裡）。網址、名稱改了要跟 src/constants/seo.js 一起改 -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://tcivs-cse.web.app/#website",
+            "url": "https://tcivs-cse.web.app/",
+            "name": "台中高工資訊科",
+            "alternateName": ["臺中高工資訊科", "台中高工資訊科科網", "中工資訊", "資訊科科網", "TCIVS CSE"],
+            "inLanguage": "zh-Hant-TW",
+            "publisher": { "@id": "https://tcivs-cse.web.app/#org" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://tcivs-cse.web.app/#org",
+            "name": "台中高工資訊科學會",
+            "url": "https://tcivs-cse.web.app/",
+            "logo": "https://tcivs-cse.web.app/icons/icon-512.png",
+            "sameAs": ["https://www.instagram.com/tcivs_cse/"],
+            "parentOrganization": { "@type": "EducationalOrganization", "name": "臺中市立臺中工業高級中等學校", "alternateName": ["臺中高工", "台中高工", "中工"], "url": "https://tcivs.tc.edu.tw/" }
+          }
+        ]
+      }
+    </script>
+    <!-- PR 預覽網址（tcivs-cse--xxx.web.app）不給搜尋引擎收錄，免得跟正式站搶 -->
+    <script src="/boot/noindex.js"></script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <!-- 字型（皆為 SIL OFL 免費授權）：中文台北黑體放在 public/fonts（見 src/styles/fonts.css）；
@@ -43,7 +62,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap"
     />
-    <title>台中高工資訊科</title>
+    <title>台中高工資訊科｜科網：統測倒數、行事曆、公告</title>
     <!-- 載入畫面：寫在這裡，JS 還沒下載完就會出現。src/utils/splash.js 負責收起來。
          2026-12-15 重新設計（App 風格，不顯示百分比），跟著黑底／白底：
            黑色圓角方塊彈出來 → 裡面的 logo 沿著形狀畫一圈再填滿 → 下面「台中高工資訊科」逐字浮上來
@@ -69,6 +88,9 @@
       :root[data-theme='dark'] #splash {
         --sp-bg: #121214;
         --sp-fg: #ececee;
+      }
+      .sp-skip #splash {
+        display: none;
       }
       #splash.done {
         clip-path: circle(0% at 50% 46%);
@@ -128,6 +150,81 @@
         animation-duration: 0.3s, 0.15s;
         animation-delay: 0.2s, 0.4s;
       }
+      /* 聖誕版（12/23–12/25，public/boot/splash.js 加 .sp-xmas）：閃電換成程式碼聖誕樹 */
+      .sp-xmas #splash .sp-tile {
+        display: none;
+      }
+      #splash .sp-tree {
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.35;
+        color: #1e4d3a;
+        white-space: pre;
+        cursor: pointer;
+      }
+      #splash .sp-tree.sp-poke {
+        animation: sp-poke 0.45s cubic-bezier(0.3, 1.25, 0.5, 1);
+      }
+      :root[data-theme='dark'] #splash .sp-tree {
+        color: #9ccdb5;
+      }
+      #splash .sp-tree span {
+        animation: sp-grow 0.4s calc(0.12s + var(--i) * 0.1s) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      #splash .sp-tree .star {
+        font-size: 26px;
+        line-height: 1;
+        color: #c8a15a;
+        animation: sp-star 0.5s calc(0.12s + var(--i) * 0.1s) cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      }
+      #splash .sp-tree .trunk {
+        color: #c8a15a;
+      }
+      .sp-quick #splash .sp-tree span {
+        animation-duration: 0.25s;
+        animation-delay: calc(var(--i) * 0.04s);
+      }
+      #splash .sp-snow {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      #splash .sp-snow i {
+        position: absolute;
+        top: -12px;
+        width: var(--s);
+        height: var(--s);
+        border-radius: 50%;
+        background: #1e4d3a;
+        opacity: 0.18;
+        animation: sp-fall var(--d) linear var(--w) infinite;
+      }
+      :root[data-theme='dark'] #splash .sp-snow i {
+        background: #fff;
+        opacity: 0.35;
+      }
+      @keyframes sp-fall {
+        to {
+          transform: translate(18px, 105vh);
+        }
+      }
+      @keyframes sp-grow {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+      }
+      @keyframes sp-star {
+        from {
+          opacity: 0;
+          transform: scale(0.2) rotate(-40deg);
+        }
+      }
       @keyframes sp-pop {
         from {
           transform: scale(0.4) rotate(-10deg);
@@ -156,19 +253,14 @@
           animation-delay: 0s !important;
           transition-duration: 0.01ms !important;
         }
+        #splash .sp-snow {
+          display: none;
+        }
       }
     </style>
   </head>
   <body>
-    <script>
-      document.documentElement.classList.add('is-loading')
-      // 今天已經看過完整的載入動畫就跑快速版（src/utils/splash.js 記日期）
-      try {
-        if (localStorage.getItem('cse-splash-day') === new Date().toDateString()) {
-          document.documentElement.classList.add('sp-quick')
-        }
-      } catch (e) {}
-    </script>
+    <script src="/boot/loading.js"></script>
     <div id="splash" aria-hidden="true">
       <div class="sp">
         <div class="sp-tile">
@@ -176,18 +268,10 @@
         </div>
       </div>
     </div>
-    <script>
-      // 記下載入動畫真正開始的時間：src/utils/splash.js 等整段動畫跑完才收起來
-      window.__splashStart = performance.now()
-      // （載入時點 logo 會發生一點事。src/App.vue）
-      document.querySelector('#splash .sp-mark').addEventListener('click', function () {
-        if (window.__snakeEgg) return
-        window.__snakeEgg = true
-        this.classList.add('sp-poke')
-        window.dispatchEvent(new Event('snake-egg'))
-      })
-    </script>
+    <script src="/boot/splash.js"></script>
     <div id="app"></div>
+    <!-- 不跑 JavaScript 的爬蟲看的文字版：部署時換成那一頁的標題、內容和各頁連結（scripts/make-share-pages.mjs），這行記號不要刪 -->
+    <!-- text -->
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -12,7 +12,7 @@ import { safeUrl } from '@/utils/safeUrl'
 
 const props = defineProps({ id: { type: String, required: true } })
 const router = useRouter()
-const { state, isOfficer } = useAuth()
+const { state, canEdit } = useAuth()
 
 const { item, status } = useNote(() => props.id, onBeforeUnmount)
 
@@ -83,6 +83,11 @@ async function sendReport() {
     await reportNote(props.id, report.value)
     reportState.value = 'done'
   } catch (e) {
+    // 同一則已經檢舉過：文件已存在，再寫一次會被規則擋（permission-denied）
+    if (e?.code === 'permission-denied') {
+      reportState.value = 'done'
+      return
+    }
     console.error(e)
     reportState.value = ''
     alert('檢舉送不出去，請稍後再試。')
@@ -185,7 +190,7 @@ watch(() => props.id, () => {
             </template>
             <template v-else>
               <button type="button" class="btn btn--plain btn--sm" @click="reporting = !reporting">檢舉</button>
-              <button v-if="isOfficer" type="button" class="btn btn--plain btn--sm" @click="remove(true)">下架</button>
+              <button v-if="canEdit('notes')" type="button" class="btn btn--plain btn--sm" @click="remove(true)">下架</button>
             </template>
           </div>
 

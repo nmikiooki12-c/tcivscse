@@ -1,10 +1,13 @@
 <script setup>
+import { DEPT_SITE } from '@/constants/dept'
 import { computed } from 'vue'
 import LogoMark from '@/components/LogoMark.vue'
 import { useSettings, useSiteContent, isDemo } from '@/stores/content'
 import { safeUrl } from '@/utils/safeUrl'
 import { departmentHistory } from '@/constants/about'
 import { currentVersion } from '@/utils/changelog'
+import { SOURCE_URL } from '@/constants/source'
+import { isMobileApp } from '@/utils/mobileApp'
 
 const { settings } = useSettings()
 const { content } = useSiteContent()
@@ -25,18 +28,26 @@ const site = [
   { to: '/more', label: '關於資訊科' },
   { to: '/changelog', label: '版本日誌' },
   { to: '/terms', label: '使用條款' },
-  { to: '/security', label: '資安回報' }
+  { to: '/security', label: '資安回報' },
+  // 功能回報在資安回報那頁的最下面（壞掉的地方、建議），排在資安回報下面
+  { to: '/security#feedback', label: '功能回報' }
 ]
 </script>
 
 <template>
-  <footer class="site-footer dark">
+  <!-- 手機 App 版：不放大頁尾（版本日誌、條款、回報、原始碼、IG 在頭像選單的「關於科網」），只留一行定位聲明 -->
+  <footer v-if="isMobileApp" class="app-foot">
+    <RouterLink to="/terms" class="app-foot-line">資訊科學生會網站・學生自治，非官方網站<span class="num">・{{ currentVersion }}</span></RouterLink>
+  </footer>
+  <footer v-else class="site-footer dark">
     <div class="inner">
       <div class="top">
         <div class="about">
           <RouterLink to="/" class="foot-logo" aria-label="回首頁"><LogoMark :size="64" /></RouterLink>
           <p class="foot-name">台中高工資訊科科學會</p>
-          <p class="muted-dark">科學會自己做、自己維護的科網。<br />內容有錯或有建議，歡迎到 IG 跟我們說。</p>
+          <!-- 定位聲明：學生自治的網站，不是資訊科或學校的官方網站 -->
+          <p class="muted-dark">科網是台中高工資訊科學生會的網站，屬於學生自治，由學生自行製作與維護，不是資訊科或學校的官方網站。<br />內容有錯或有建議，歡迎到 IG 跟我們說。</p>
+          <p class="foot-official"><a :href="DEPT_SITE" target="_blank" rel="noopener">正式公告以資訊科官網為準 ↗</a></p>
           <p class="muted-dark foot-contact num">資訊科辦公室　{{ departmentHistory.contact.phone }}<br />{{ departmentHistory.contact.address }}</p>
         </div>
 
@@ -54,6 +65,7 @@ const site = [
       <div class="bottom">
         <span>© {{ year }} 台中高工資訊科科學會<template v-if="isDemo">・目前顯示示範資料（尚未設定 Firebase）</template></span>
         <RouterLink to="/changelog" class="foot-ver num">{{ currentVersion }}</RouterLink>
+        <a :href="SOURCE_URL" target="_blank" rel="noopener">原始碼 ↗</a>
         <a href="#" @click.prevent="toTop">回到頂端 ↑</a>
       </div>
     </div>
@@ -61,6 +73,22 @@ const site = [
 </template>
 
 <style scoped>
+.app-foot {
+  padding: 20px var(--gutter) calc(20px + var(--nav-space));
+  text-align: center;
+}
+.app-foot-line {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.foot-official {
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+.foot-official a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .foot-contact {
   margin-top: 10px;
   font-size: 0.8125rem;

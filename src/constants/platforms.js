@@ -42,17 +42,17 @@ export const SIG_MODULES = [
 export const OJ_GUIDE = {
   steps: [
     { title: '打開解題系統', text: '到 judge.tcivs.org，右上角按「登入」。' },
-    { title: '用學校 Google 帳號登入', text: '按「用學校 Google 帳號登入」，選 @tcivs.tc.edu.tw 的帳號。跟科網是同一個帳號，不用註冊。' },
+    { title: '用學校 Google 帳號登入', text: '選 @tcivs.tc.edu.tw 的帳號。跟科網是同一個帳號，不用註冊。' },
     { title: '第一次登入會自動建立帳號', text: '名稱是信箱 @ 前面那段。以前用學校信箱註冊過的，提交紀錄會自動接上。' },
-    { title: '挑一題，選語言寫程式', text: '題庫分入門、基礎、進階。可以用 C、C++、Python、JavaScript，程式從標準輸入讀、輸出到標準輸出。' },
-    { title: '送出，看每一筆測資的結果', text: '全部對才算 AC。錯了就看是哪一筆、哪一種錯，改完再送，提交紀錄和排行榜都看得到。' }
+    { title: '挑一題，選語言寫程式', text: '題庫分入門、基礎、進階。程式從標準輸入讀、輸出到標準輸出。' },
+    { title: '送出，看每一筆測資的結果', text: '全部對才算 AC。錯了就看是哪一筆、哪一種錯，改完再送。' }
   ],
   verdicts: [
     { code: 'AC', label: '答對', text: '每一筆測資都對' },
-    { code: 'WA', label: '答案錯', text: '輸出跟答案不一樣，注意空白、換行和邊界情況' },
-    { code: 'TLE', label: '超過時間', text: '跑太久，想想有沒有更快的做法' },
-    { code: 'RE', label: '執行錯誤', text: '程式當掉了，例如陣列超出範圍、除以 0' },
-    { code: 'CE', label: '編譯錯誤', text: '程式編譯不過，檢查語法和選的語言' }
+    { code: 'WA', label: '答案錯', text: '注意空白、換行和邊界情況' },
+    { code: 'TLE', label: '超過時間', text: '想想有沒有更快的做法' },
+    { code: 'RE', label: '執行錯誤', text: '陣列超出範圍、除以 0' },
+    { code: 'CE', label: '編譯錯誤', text: '檢查語法和選的語言' }
   ],
   faq: [
     { q: '登入視窗跳不出來', a: '瀏覽器擋了彈出視窗，允許 judge.tcivs.org 開啟彈出視窗再按一次。' },

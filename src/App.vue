@@ -9,8 +9,10 @@ import CursorFollower from './components/CursorFollower.vue'
 import SelectionToolbar from './components/SelectionToolbar.vue'
 import EggToast from './components/eggs/EggToast.vue'
 import InstallBar from './components/InstallBar.vue'
+import GuideHint from './components/GuideHint.vue'
 import TeacherAsk from './components/TeacherAsk.vue'
 import TermsAsk from './components/TermsAsk.vue'
+import SimSignIn from './components/SimSignIn.vue'
 import AuthTransition from './components/AuthTransition.vue'
 import TourGuide from './components/TourGuide.vue'
 import UpdateCard from './components/UpdateCard.vue'
@@ -18,17 +20,20 @@ import { supportsViewTransition } from './router'
 import { useControl } from './stores/content'
 import ClosedPage from './components/ClosedPage.vue'
 import BetaGate from './components/BetaGate.vue'
+import WelcomeScreen from './components/WelcomeScreen.vue'
 import BetaBar from './components/BetaBar.vue'
-import { BETA, betaPhase } from './constants/beta'
+import { BETA, betaPhase, nowMs } from './constants/beta'
 import { canForce } from './utils/mobileApp'
 import { useAuth } from './stores/auth'
+import { xmasOn } from './constants/xmas'
+import XmasSnow from './components/xmas/XmasSnow.vue'
 
 // 內部測試（src/constants/beta.js）：開始前、結束後一般人只看到等待頁；測試期間要登入才能用。
 // 管理員不受影響。這只是畫面上的門，公開資料本來就是公開的；真正的權限還是在 firestore.rules。
 const { state: authState, isAdmin, isSignedIn } = useAuth()
-const now = ref(new Date())
+const now = ref(new Date(nowMs()))
 let clock
-onMounted(() => (clock = setInterval(() => (now.value = new Date()), 15000)))
+onMounted(() => (clock = setInterval(() => (now.value = new Date(nowMs())), 15000)))
 onBeforeUnmount(() => clearInterval(clock))
 const phase = computed(() => betaPhase(now.value))
 const { control } = useControl()
@@ -54,6 +59,12 @@ const snake = ref(!!window.__snakeEgg)
 const openSnake = () => (snake.value = true)
 window.addEventListener('snake-egg', openSnake)
 onBeforeUnmount(() => window.removeEventListener('snake-egg', openSnake))
+// 聖誕版（12/23–12/25）的 GIFTS.EXE：點 logo 上的聖誕帽打開（src/constants/xmas.js 的 openGifts）
+const GiftsGame = defineAsyncComponent(() => import('./components/eggs/GiftsGame.vue'))
+const gifts = ref(false)
+const openGiftsGame = () => (gifts.value = xmasOn.value)
+window.addEventListener('gifts-egg', openGiftsGame)
+onBeforeUnmount(() => window.removeEventListener('gifts-egg', openGiftsGame))
 function closeSnake() {
   snake.value = false
   window.__snakeEgg = false
@@ -76,15 +87,20 @@ function closeSnake() {
   <SiteFooter />
   <BottomNav />
   <SnakeGame v-if="snake" @close="closeSnake" />
+  <GiftsGame v-if="gifts && xmasOn" @close="gifts = false" />
+  <XmasSnow v-if="xmasOn" />
   <CursorFollower />
   <SelectionToolbar />
   <EggToast />
   <SearchPalette />
   <InstallBar />
+  <GuideHint />
   <TermsAsk />
+  <SimSignIn />
   <AuthTransition />
   <TeacherAsk />
   <TourGuide />
   <UpdateCard />
+  <WelcomeScreen />
   </template>
 </template>

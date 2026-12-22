@@ -13,7 +13,8 @@ export function splashDone() {
 export function hideSplash() {
   const el = document.getElementById('splash')
   const root = document.documentElement
-  if (!el) {
+  if (!el || root.classList.contains('sp-skip')) {
+    el?.remove()
     root.classList.remove('is-loading')
     resolveReady()
     return

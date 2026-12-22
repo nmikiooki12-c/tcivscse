@@ -57,7 +57,7 @@ async function copy() {
 </script>
 
 <template>
-  <button type="button" class="sub-btn" @click="open = true">
+  <button type="button" class="sub-btn glass" @click="open = true">
     <AppIcon name="calendar" :size="16" />
     <span>訂閱到手機</span>
   </button>
@@ -109,10 +109,9 @@ async function copy() {
   align-items: center;
   gap: 6px;
   margin-bottom: 8px;
-  padding: 7px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface-2);
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
   color: var(--ink);
   font-size: 0.875rem;
   font-weight: 600;

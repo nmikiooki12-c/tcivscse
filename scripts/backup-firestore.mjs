@@ -19,7 +19,8 @@ const SKIP = new Set(['videoChunks']) // 舊影片（2026-12 起不放影片）�
 
 async function main() {
   const password = process.env.BACKUP_PASSWORD ?? ''
-  if (password.length < 8) throw new Error('沒有設定 BACKUP_PASSWORD（至少 8 個字）')
+  // repo 是公開的，備份檔任何人都下載得到，安全全靠這個密碼：至少 24 字（建議 openssl rand -base64 32）
+  if (password.length < 24) throw new Error('BACKUP_PASSWORD 沒設定或太短（至少 24 個字，建議 openssl rand -base64 32）')
 
   const emulator = !!process.env.FIRESTORE_EMULATOR_HOST
   if (emulator) {

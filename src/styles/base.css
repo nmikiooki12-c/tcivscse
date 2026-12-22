@@ -30,6 +30,7 @@
   --brand: #8b3dff;
   --brand-light: #b48cff; /* 深色底上用的紫（終端機提示字元、游標） */
   --brand-soft: #f3ecff;
+  --brand-rgb: 124 58 237; /* 紫色的淡底（rgb(var(--brand-rgb) / 0.07)），聖誕版換成松綠 */
   --on-brand: #ffffff;
   --logo-ink: #000000; /* 上方導覽列的 logo：純黑（深色模式反白） */
 
@@ -41,18 +42,48 @@
   --term-line-2: #3a3a3a;
   --term-err: #ff9b9b;
 
-  --exam: #d12a47;
-  --exam-soft: #fdeaed;
-  --activity: #0a8a72;
-  --activity-soft: #e2f5f0;
-  --holiday: #bf6a00;
+  --exam: #d7373f;
+  --exam-soft: #fdeaeb;
+  --activity: #0e7f5c;
+  --activity-soft: #e2f4ed;
+  --holiday: #b5600a;
   --holiday-soft: #fdf1de;
 
-  --ink: #111111;
-  --ink-2: #555555;
-  --ink-3: #8a8a8a;
-  --line: #ececec;
-  --line-strong: #d9d9d9;
+  /* 聖誕版（12/23–12/25，src/styles/xmas.css）：只用在裝飾和 GIFTS.EXE，平常不會出現。
+   * 配色「雪夜松林」：松綠、霜白為主，蔓越莓和燭光金只用在小地方（聖誕帽、冬青、星星、緞帶）。
+   * 那三天紫色整個換成松綠（xmas.css 覆寫 --brand 這些變數），所以每一頁都跟著換。 */
+  --xmas-pine: #1e4d3a;
+  --xmas-sage: #3a6b55;
+  --xmas-frost: #eef3f1;
+  --xmas-red: #a63446;
+  --xmas-red-2: #c04a5c;
+  --xmas-gold: #c8a15a;
+  --xmas-trunk: #7a5a3a;
+  --xmas-snow: #ffffff;
+  --xmas-snow-edge: #dce3e0;
+  --xmas-flake: rgb(110 140 128 / 0.34);
+  --xmas-tree-ink: #dcebe3;
+  --xmas-glass: rgb(30 77 58 / 0.84);
+  /* GIFTS.EXE 的六種禮物：盒子／緞帶 */
+  --gift-1: #1e4d3a;
+  --gift-1-r: #c8a15a;
+  --gift-2: #a63446;
+  --gift-2-r: #f3e3c3;
+  --gift-3: #c8a15a;
+  --gift-3-r: #ffffff;
+  --gift-4: #e4ece8;
+  --gift-4-r: #a63446;
+  --gift-5: #1a1a1f;
+  --gift-5-r: #c8a15a;
+  --gift-6: #3a6b55;
+  --gift-6-r: #f3e3c3;
+
+  /* 2026-12-17 新版 UI 設計稿的中性色：帶一點點紫的墨色和灰 */
+  --ink: #1a1a1f;
+  --ink-2: #55545c;
+  --ink-3: #77757f;
+  --line: #ecebf0;
+  --line-strong: #dcdbe2;
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-2: #f6f6f8;
@@ -61,6 +92,21 @@
 
   --radius: 16px;
   --radius-sm: 10px;
+
+  /* 玻璃（2026-12-17 新版 UI）：側邊欄、手機控制列、面板、分段切換、圓形按鈕共用這一套 */
+  --glass-bg: rgb(255 255 255 / 0.55);
+  --glass-bg-strong: rgb(255 255 255 / 0.78); /* 面板：上面有字要讀，霧一點 */
+  --glass-border: rgb(255 255 255 / 0.88);
+  --glass-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(30 20 60 / 0.1),
+    0 10px 30px rgb(40 30 80 / 0.13);
+  --glass-sheen: linear-gradient(150deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 35%, rgb(255 255 255 / 0) 75%, rgb(255 255 255 / 0.4));
+  --lens: rgb(124 58 237 / 0.13); /* 選到的那一格：淡紫的鏡片 */
+  --lens-edge: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(124 58 237 / 0.12);
+  --lens-ink: #6d28d9;
+  --knob: #ffffff; /* 分段切換裡選到的白色膠囊 */
+  --scrim: rgb(24 20 40 / 0.18);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* 面板打開：快速出發、很長的尾巴 */
+  --ease-glass: cubic-bezier(0.34, 1.3, 0.5, 1); /* 鏡片、側邊欄伸縮：一點點回彈 */
 
   --nav-space: 0px; /* 底部導覽列佔掉的高度（只有觸控手機才有） */
   --topnav-h: 56px; /* 上方導覽列 */
@@ -99,14 +145,22 @@
 /* 電腦版 1100px 以上：導覽列改到左邊（SideNav.vue），上方沒有導覽列，內容往右讓出側邊欄的寬度 */
 @media (min-width: 1100px) {
   :root:not(.m-app) {
-    --side-w: 224px;
     --topnav-h: 8px;
   }
-  :root:not(.m-app) body {
-    padding-left: var(--side-w);
+  /* 側邊欄是浮在左邊的玻璃窄條（64px，左右各留 16px）。只有側邊欄真的在畫面上（has-side，SideNav 加的）
+   * 才讓出寬度：等待頁、維護頁沒有側邊欄，內容要在整個視窗置中 */
+  :root.has-side:not(.m-app) {
+    --side-w: 96px;
+    /* 側欄本身已經留了 16px 邊，內容左右留白縮小一點，內容離側欄近一些 */
+    --gutter: 32px;
   }
-  :root.side-mini:not(.m-app) {
-    --side-w: 68px;
+  :root.has-side:not(.m-app) body {
+    padding-left: var(--side-w);
+    transition: padding-left 420ms var(--ease-drawer);
+  }
+  /* 側欄展開（按左上角按鈕）：內容整個往右推，不蓋在內容上 */
+  :root.has-side.side-open:not(.m-app) {
+    --side-w: 264px;
   }
   /* 打開面板時捲軸會被鎖住，內容不要因為捲軸消失而往右跳 */
   :root:not(.m-app) {
@@ -118,13 +172,17 @@
     border-bottom: 0;
   }
   :root:not(.m-app) .hero-inner {
+    padding-top: 22px;
     padding-bottom: 8px;
+  }
+  :root:not(.m-app) .sheet {
+    padding-top: 20px;
   }
 }
 /* 觸控手機：底部有浮動導覽列 */
 @media (max-width: 899.98px) and (hover: none) {
   :root {
-    --nav-space: calc(84px + env(safe-area-inset-bottom));
+    --nav-space: calc(98px + env(safe-area-inset-bottom));
   }
 }
 
@@ -164,6 +222,22 @@
   /* 跑馬燈：淺色模式是黑底白字，深色模式改成深灰底，不要一條刺眼的白帶 */
   --band-bg: var(--surface-2);
   --band-fg: var(--ink);
+
+  --glass-bg: rgb(255 255 255 / 0.07);
+  --glass-bg-strong: rgb(30 29 36 / 0.82);
+  --glass-border: rgb(255 255 255 / 0.16);
+  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.38), inset 0 -1px 1px rgb(255 255 255 / 0.06), 0 12px 32px rgb(0 0 0 / 0.4);
+  --glass-sheen: linear-gradient(140deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 38%, rgb(255 255 255 / 0) 70%, rgb(255 255 255 / 0.1));
+  --lens: rgb(255 255 255 / 0.15);
+  --lens-edge: inset 0 1px 0 rgb(255 255 255 / 0.35);
+  --lens-ink: #ffffff;
+  --knob: rgb(255 255 255 / 0.16);
+  --scrim: rgb(0 0 0 / 0.4);
+  --xmas-frost: rgb(111 179 148 / 0.14);
+  --xmas-snow: #eef2f0;
+  --xmas-snow-edge: rgb(255 255 255 / 0.22);
+  --xmas-flake: rgb(255 255 255 / 0.26);
+  --xmas-glass: rgb(30 77 58 / 0.72);
 }
 
 *,
@@ -178,10 +252,29 @@ body {
   min-height: 100%;
 }
 
-/* 有自訂游標時（只有滑鼠電腦、非減少動態）藏掉系統游標，換成紫色點＋外圈 */
+/* 有自訂游標時（只有滑鼠電腦、非減少動態）藏掉系統游標，換成紫色點＋外圈。
+ * 要 !important：元件裡的 cursor: pointer（例如側邊欄）選擇器比較具體，不加的話系統的手指會疊在自訂游標上。
+ * 「可以點」改由自訂游標的外圈放大表示（CursorFollower 的 CLICKABLE）。
+ * 打字的地方例外：自訂游標在輸入框上會收起來，這裡要換回系統的文字游標，不然滑鼠會整個不見。
+ * 這串選擇器跟 CursorFollower.vue 的 TEXT 要一致 */
 html.has-cursor,
 html.has-cursor * {
-  cursor: none;
+  cursor: none !important;
+}
+html.has-cursor
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit'], [type='reset'], [type='file'], [type='color'], [type='image'], :disabled),
+    textarea:not(:disabled),
+    [contenteditable='true'],
+    [contenteditable='']
+  ) {
+  cursor: text !important;
+}
+/* 需要系統游標的互動區（例如消消樂左右移動用的十字）：加 data-native-cursor，游標樣式寫在 --native-cursor。
+ * 在範圍裡自訂游標收起來、用系統游標；移出範圍就換回自訂游標（CursorFollower 的 NATIVE） */
+html.has-cursor [data-native-cursor],
+html.has-cursor [data-native-cursor] * {
+  cursor: var(--native-cursor, auto) !important;
 }
 
 /* 像 App 一樣：捲到頂／底不會整頁回彈、不會連帶捲到後面的畫面 */
@@ -316,7 +409,7 @@ button {
 
 .hero-title {
   font-size: clamp(1.875rem, 3.6vw, 2.75rem);
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1.12;
   letter-spacing: -0.02em;
   overflow: hidden; /* 讓標題從下面「升」上來 */
@@ -862,120 +955,11 @@ a.entry:active {
 .dot--activity { background: var(--activity); }
 .dot--holiday { background: var(--holiday); }
 
-/* ---------- 篩選、分段切換 ---------- */
+/* ---------- 篩選膠囊：跟分段切換同一套玻璃（樣式在下面「分段切換」） ---------- */
 .chips {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
   scrollbar-width: none;
 }
 .chips::-webkit-scrollbar { display: none; }
-
-.chip {
-  flex: none;
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  border-radius: 999px;
-  padding: 6px 16px;
-  font-size: 0.9375rem;
-  color: var(--ink-2);
-  transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1), transform var(--dur-1) var(--ease-out);
-}
-.chip:hover {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-.chip:active {
-  transform: scale(0.96);
-}
-.chip[aria-pressed='true'] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
-}
-
-.pill-seg {
-  display: inline-flex;
-  flex: none;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-.pill-seg button {
-  min-height: 36px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.16s var(--ease-out);
-}
-.pill-seg button:active {
-  transform: scale(0.97);
-}
-.pill-seg button[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--bg);
-}
-
-.segmented {
-  display: flex;
-  gap: 24px;
-  border-bottom: 1px solid var(--line);
-  /* 後台分頁多，手機上放不下就左右滑 */
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.segmented::-webkit-scrollbar {
-  display: none;
-}
-.segmented button {
-  flex: none;
-  white-space: nowrap;
-  border: 0;
-  background: transparent;
-  padding: 10px 0;
-  margin-bottom: -1px;
-  font-size: 1rem;
-  color: var(--ink-3);
-  border-bottom: 2px solid transparent;
-  transition: color var(--dur-1), border-color var(--dur-1);
-}
-.segmented button:hover {
-  color: var(--ink);
-}
-.segmented button[aria-selected='true'] {
-  color: var(--ink);
-  font-weight: 700;
-  border-bottom-color: var(--ink);
-}
-
-/* 選一個（外觀、星期…）：一條細框裡的幾個按鈕，選到的反白。全站共用 */
-.seg {
-  flex: none;
-  display: inline-flex;
-  padding: 3px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-}
-.seg button {
-  border: 0;
-  border-radius: 999px;
-  padding: 6px 14px;
-  background: transparent;
-  font-size: 0.875rem;
-  color: var(--ink-2);
-  transition: background var(--dur-1), color var(--dur-1);
-}
-.seg button[aria-checked='true'] {
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 700;
-}
 
 /* 只給螢幕閱讀器的文字 */
 .sr-only {
@@ -1193,7 +1177,7 @@ body::after {
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   opacity: 0.045;
-  animation: grain 0.9s steps(3) infinite;
+  /* 2026-12-18：顆粒不再一直跳動（整個視窗大小的圖層每秒重畫三次，舊筆電捲動會卡），看起來一樣 */
 }
 :root[data-theme='dark'] body::after {
   opacity: 0.07;
@@ -1819,7 +1803,7 @@ details[open] > :not(summary) {
   }
 }
 
-/* ==========================================================================
+/* ===================================================================
  * 轉譯後的 Markdown（共學筆記）：編排過的刊物感，不用卡片框
  * 內容由 src/utils/markdown.js 產生，已過濾 XSS
  * ========================================================================== */
@@ -1903,4 +1887,463 @@ details[open] > :not(summary) {
   margin: 1.6em 0;
   border: 0;
   border-top: 1px solid var(--line);
+=======
+/* ---------- 玻璃（2026-12-17 新版 UI 設計稿） ----------
+ * 浮在內容上的東西（側邊欄、手機控制列、面板、分段切換、圓形按鈕）都是同一片「玻璃」：
+ * 半透明白＋背景模糊＋上緣一道亮邊。頁面本身維持白底刊物排版，玻璃只用在會浮起來、可以按的地方。 */
+.glass {
+  position: relative;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--glass-sheen);
+}
+/* 圓形玻璃按鈕（上個月／下個月、關閉）：44px，按下去縮一點 */
+.glass-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.22s var(--ease-out), background-color 0.16s ease;
+}
+.glass-btn:active {
+  transform: scale(0.96);
+}
+
+/* 分段切換（月曆／清單、公告分類、競賽、後台分頁）：一條玻璃膠囊，選到的是裡面一顆白色小膠囊 */
+.segmented,
+.pill-seg,
+.seg,
+.chips {
+  position: relative;
+  display: inline-flex;
+  gap: 0;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.segmented button,
+.pill-seg button,
+.seg button,
+.chips > .chip {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.24s var(--ease-out), color 0.2s ease, box-shadow 0.24s var(--ease-out), transform 0.16s var(--ease-out);
+}
+.segmented button:active,
+.pill-seg button:active,
+.seg button:active,
+.chip:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .segmented button:hover,
+  .pill-seg button:hover,
+  .seg button:hover,
+  .chip:hover {
+    color: var(--ink);
+  }
+}
+.segmented button[aria-selected='true'],
+.pill-seg button[aria-pressed='true'],
+.seg button[aria-checked='true'],
+.chip[aria-pressed='true'] {
+  border-bottom: 0;
+  background: var(--knob);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgb(40 30 80 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.9);
+}
+:root[data-theme='dark'] :is(.segmented button[aria-selected='true'], .pill-seg button[aria-pressed='true'], .seg button[aria-checked='true'], .chip[aria-pressed='true']) {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+/* 鏡片：選到的那格底下的白色玻璃，換選項時帶回彈滑過去（src/utils/glassLens.js 算位置） */
+.has-lens::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--lens-w);
+  height: var(--lens-h);
+  border-radius: 18px;
+  background: var(--knob);
+  box-shadow: 0 2px 8px rgb(40 30 80 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  transform: translate(var(--lens-x), var(--lens-y));
+  pointer-events: none;
+}
+:root[data-theme='dark'] .has-lens::before {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+.lens-ready::before {
+  transition: transform 460ms cubic-bezier(0.34, 1.36, 0.5, 1), width 460ms cubic-bezier(0.34, 1.36, 0.5, 1);
+}
+.has-lens > :is([aria-selected='true'], [aria-pressed='true'], [aria-checked='true']) {
+  background: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lens-ready::before {
+    transition: none;
+  }
+}
+
+/* 每頁最上面一條：左邊今天日期、右邊學年度（等寬小字），跟首頁同一條 */
+.page-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+@media (max-width: 899.98px) {
+  .page-meta {
+    display: none;
+  }
+}
+
+/* 沒有專屬設計稿的頁面（留言、科費登入提示）：內容放進同一種玻璃卡片，跟其他頁一致 */
+.glass-card {
+  border-radius: 28px;
+  padding: clamp(20px, 4vw, 28px);
+  background: var(--glass-bg-strong);
+}
+.glass-card > * {
+  position: relative;
+}
+.glass-card .empty,
+.glass-card .notice {
+  margin: 0 0 12px;
+}
+.glass-card > :last-child {
+  margin-bottom: 0;
+}
+/* 手機版外層 .sheet 已經是一張卡片，不要再包一層（框中框） */
+@media (max-width: 899.98px) {
+  .glass.glass-card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass.glass-card::before {
+    content: none;
+  }
+}
+
+/* ---------- 玻璃卡片（2026-12-17 第三波參考圖：科費、留言、關於、帳號、後台） ----------
+ * 一頁裡的每一塊內容是一張玻璃卡片：圓角 28、霧白底；卡片標題灰色、右邊放一句小說明 */
+.gcard {
+  position: relative;
+  min-width: 0;
+  padding: clamp(18px, 2.2vw, 26px);
+  border-radius: 28px;
+  background: var(--glass-bg-strong);
+}
+.gcard > * {
+  position: relative;
+}
+/* 卡片裡的提示：卡片本身已經框起來，不用再加左邊那條線；下面接按鈕時留一點距離 */
+.gcard > .notice {
+  padding-left: 0;
+  border-left: 0;
+  font-size: 1rem;
+  color: var(--ink);
+}
+.gcard > .notice + .btn {
+  margin-top: 16px;
+}
+.gcard-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0 0 14px;
+}
+.gcard-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.gcard-note {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.gstack {
+  display: grid;
+  gap: 16px;
+}
+:root.m-app .gstack {
+  gap: 14px;
+}
+
+/* 開關（全站同一種）：膠囊底、白色圓鈕，切換時圓鈕帶一點回彈 */
+input.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  position: relative;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+input.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+  transition: transform 360ms cubic-bezier(0.34, 1.36, 0.5, 1), width 0.16s ease;
+}
+input.switch:checked {
+  background: var(--brand);
+}
+input.switch:checked::after {
+  transform: translateX(20px);
+}
+input.switch:active::after {
+  width: 30px;
+}
+input.switch:checked:active::after {
+  transform: translateX(16px);
+}
+input.switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+input.switch:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  input.switch::after {
+    transition: none;
+  }
+}
+
+/* ---------- 彩蛋遊戲：玻璃外框（ESC 膠囊、分數卡、說明卡、底部控制列） ---------- */
+.egg > .egg-top .egg-close {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  box-shadow: var(--glass-shadow);
+  transition: transform 160ms var(--ease-out);
+}
+.egg > .egg-top .egg-close:active {
+  transform: scale(0.96);
+}
+.egg .egg-body .egg-score,
+.egg .egg-body .egg-next,
+.egg .egg-body .egg-card,
+.egg .egg-body .egg-help,
+.egg > ol.egg-chain,
+.egg > footer.egg-foot {
+  padding: 16px 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: var(--glass-shadow);
+}
+.egg > ol.egg-chain {
+  margin-top: 14px;
+  justify-content: center;
+}
+.egg > footer.egg-foot {
+  margin-top: 14px;
+  border-radius: 999px;
+  padding: 10px 10px 10px 20px;
+}
+.egg .egg-restart {
+  justify-self: start;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.egg .egg-restart:active {
+  transform: scale(0.97);
+}
+@media (max-width: 899.98px) {
+  .egg .egg-restart {
+    display: none;
+  }
+  .egg .egg-body .egg-side > .egg-next {
+    padding: 8px;
+    border-radius: 999px;
+  }
+}
+
+/* 一頁裡連續的玻璃卡片之間留一樣的距離 */
+.sheet > .gcard + .gcard,
+.sheet > .gcard + section,
+.sheet > section + .gcard {
+  margin-top: 16px;
+}
+
+/* ---------- Liquid Glass（2026-12-18 上線前最後一輪） ----------
+ * 浮起來的東西（側邊欄、面板、分段切換、電腦版首頁的卡片）都是同一片「液態玻璃」：
+ *   - 背景模糊再強一點、顏色更飽和（後面的東西透上來）
+ *   - 邊緣一圈「打光」：左上最亮、中間淡掉、右下再亮一點，像厚玻璃的折射邊
+ *   - 有滑鼠的電腦：滑鼠底下那一塊玻璃微微亮起來（src/utils/glassLight.js 只改那片玻璃自己的 --gx/--gy）
+ * 「現在／今天」那種要跳出來的一塊用 --solid-*：白底時是墨色，黑底時是帶紫的深色玻璃（不要一塊刺眼的白） */
+:root {
+  --glass-blur: blur(22px) saturate(190%);
+  --glass-rim: linear-gradient(160deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.25) 30%, rgb(255 255 255 / 0) 55%, rgb(255 255 255 / 0.6));
+  --glass-glow: rgb(255 255 255 / 0.5);
+  --glass-press: scale(0.97);
+  --solid-bg: var(--ink);
+  --solid-ink: var(--bg);
+  --solid-sub: color-mix(in srgb, var(--bg) 70%, transparent);
+  --solid-shadow: 0 10px 30px rgb(0 0 0 / 0.16);
+  --hover-glass: rgb(255 255 255 / 0.72);
+  --hover-glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 1px rgb(30 20 60 / 0.06), 0 6px 18px rgb(40 30 80 / 0.1);
+}
+:root[data-theme='dark'] {
+  --glass-rim: linear-gradient(160deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.08) 30%, rgb(255 255 255 / 0) 55%, rgb(255 255 255 / 0.2));
+  --glass-glow: rgb(255 255 255 / 0.1);
+  --solid-bg: color-mix(in srgb, var(--brand) 32%, #1c1b22);
+  --solid-ink: #ffffff;
+  --solid-sub: rgb(255 255 255 / 0.7);
+  --solid-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 10px 30px rgb(0 0 0 / 0.35);
+  --hover-glass: rgb(255 255 255 / 0.08);
+  --hover-glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.glass,
+:root:not(.m-app) .lg {
+  isolation: isolate;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:root:not(.m-app) .lg {
+  position: relative;
+}
+/* 光澤和滑鼠的亮光放在內容底下（z-index -1，在自己的底色上面），字不會被洗白 */
+.glass::before,
+:root:not(.m-app) .lg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(220px circle at var(--gx, -400px) var(--gy, -400px), var(--glass-glow), transparent 70%), var(--glass-sheen);
+}
+/* 邊緣打光：只畫 1px 的一圈（mask 把中間挖掉） */
+.glass::after,
+:root:not(.m-app) .lg::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: var(--glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* 條列滑過（電腦版）：不再整列塗黑反白，改成浮起一片玻璃鏡片，從中間微微放大出現（跟選取鏡片同一條回彈曲線） */
+@media (hover: hover) and (pointer: fine) {
+  :root:not(.m-app) .entry {
+    --fill: var(--hover-glass);
+    --on-fill: var(--ink);
+  }
+  :root:not(.m-app) a.entry::before {
+    inset: 2px -16px;
+    border-radius: 18px;
+    box-shadow: var(--hover-glass-edge);
+    opacity: 0;
+    transform: scale(0.97);
+    transform-origin: center;
+    transition: opacity 0.18s ease, transform 0.36s var(--ease-glass);
+  }
+  :root:not(.m-app) a.entry:hover::before {
+    opacity: 1;
+    transform: none;
+  }
+  :root:not(.m-app) a.entry:hover > * {
+    transform: translateX(8px);
+  }
+  :root:not(.m-app) a.entry:hover .entry-aside {
+    transform: translateX(-4px);
+  }
+  :root:not(.m-app) a.entry:hover .tag {
+    background: var(--surface-2);
+    box-shadow: none;
+  }
+  :root:not(.m-app) a.entry:hover .dot {
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.m-app) a.entry::before,
+  :root:not(.m-app) a.entry > * {
+    transition: opacity 0.18s ease;
+  }
+  :root:not(.m-app) a.entry:hover > *,
+  :root:not(.m-app) a.entry:hover .entry-aside {
+    transform: none;
+  }
 }

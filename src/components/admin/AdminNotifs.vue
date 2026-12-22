@@ -92,7 +92,7 @@ async function send() {
 async function remove(n) {
   if (!confirm(`刪掉「${n.title}」？大家的鈴鐺裡也會不見。`)) return
   try {
-    await deleteNotification(n.id)
+    await deleteNotification(n.id, n.title)
     sent.value = sent.value.filter((x) => x.id !== n.id)
     notify('刪掉了')
   } catch (err) {
@@ -104,7 +104,7 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 
 <template>
   <section>
-    <p class="muted lead">發通知給大家：會出現在右上角的鈴鐺，看過可以標已讀。新公告不用在這裡發，鈴鐺會自動列出來。</p>
+    <p class="muted lead">發通知給大家：會出現在鈴鐺（手機右上角、電腦側欄下方），看過可以標已讀。新公告不用在這裡發，鈴鐺會自動列出來。</p>
 
     <form class="admin-form" @submit.prevent="send">
       <div class="field">

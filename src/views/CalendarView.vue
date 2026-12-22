@@ -9,6 +9,7 @@ import EventPinSheet from '@/components/EventPinSheet.vue'
 import { useEvents } from '@/stores/content'
 import { EVENT_TYPES, EVENT_TYPE_KEYS } from '@/constants/types'
 import { WEEKDAYS, startOfDay, isSameDay, eventCoversDay, formatFullDate, eventCountdown } from '@/utils/date'
+import { xmasOn } from '@/constants/xmas'
 
 const { events, status } = useEvents()
 
@@ -58,6 +59,54 @@ const cells = computed(() => {
       items: events.value.filter((e) => eventCoversDay(e, date)).sort((a, b) => a.start - b.start)
     }
   })
+})
+
+// 電腦版月曆（2026-12-17 新版 UI）：一週一列，跨好幾天的事項連成一條、標題只寫一次。
+// 每週把事項排進「車道」（長的先排），最多三條，放不下的在那天下面寫「還有 N 件」。
+const DAY_MS = 86400000
+const weeks = computed(() => {
+  const out = []
+  for (let w = 0; w < 6; w++) {
+    const days = cells.value.slice(w * 7, w * 7 + 7)
+    if (w > 0 && !days.some((c) => c.inMonth)) break
+    const ws = startOfDay(days[0].date).getTime()
+    const we = startOfDay(days[6].date).getTime()
+    const segs = events.value
+      .map((e) => ({ e, s: startOfDay(e.start).getTime(), t: startOfDay(e.end ?? e.start).getTime() }))
+      .filter((x) => x.t >= ws && x.s <= we)
+      .map((x) => ({
+        e: x.e,
+        c0: Math.max(0, Math.round((x.s - ws) / DAY_MS)),
+        c1: Math.min(6, Math.round((x.t - ws) / DAY_MS)),
+        cl: x.s < ws,
+        cr: x.t > we
+      }))
+      .sort((a, b) => b.c1 - b.c0 - (a.c1 - a.c0) || a.c0 - b.c0 || a.e.start - b.e.start)
+    const lanes = []
+    for (const g of segs) {
+      let l = 0
+      while (lanes[l] && lanes[l].some((o) => !(g.c1 < o.c0 || g.c0 > o.c1))) l++
+      ;(lanes[l] = lanes[l] || []).push(g)
+      g.lane = l
+    }
+    const hidden = [0, 0, 0, 0, 0, 0, 0]
+    segs.filter((g) => g.lane > 2).forEach((g) => {
+      for (let c = g.c0; c <= g.c1; c++) hidden[c]++
+    })
+    out.push({ key: ws, days, hidden, bars: segs.filter((g) => g.lane <= 2) })
+  }
+  return out
+})
+
+// 選到那天的面板最下面：下一個放假還有幾天
+const nextHoliday = computed(() => {
+  const e = events.value.filter((x) => x.type === 'holiday' && startOfDay(x.start) > today).sort((a, b) => a.start - b.start)[0]
+  if (!e) return null
+  const d = startOfDay(e.start)
+  const n = Math.round((d - today) / DAY_MS)
+  // 聖誕版（12/23–12/24）：下一個放假剛好是 12/25，改成「也是聖誕節」，旁邊一棵小聖誕樹
+  if (xmasOn.value && d.getMonth() === 11 && d.getDate() === 25) return { xmas: true, label: `12/25（${WEEKDAYS[d.getDay()]}）${e.title}放假`, n }
+  return { text: `${d.getMonth() + 1}/${d.getDate()}（${WEEKDAYS[d.getDay()]}） ${e.title}・還有 ${n} 天` }
 })
 
 // 本月摘要：先講結論
@@ -151,11 +200,11 @@ const listGroups = computed(() => {
     <div v-if="mode === 'month'" key="month" class="cal-layout">
       <section v-reveal class="month">
         <header class="month-head">
-          <button class="icon-btn" aria-label="上個月" @click="shiftMonth(-1)"><AppIcon name="chevron-left" /></button>
+          <button class="icon-btn glass-btn glass" aria-label="上個月" @click="shiftMonth(-1)"><AppIcon name="chevron-left" /></button>
           <div class="month-title">
             <h2 class="num">{{ monthLabel }}</h2>
           </div>
-          <button class="icon-btn" aria-label="下個月" @click="shiftMonth(1)"><AppIcon name="chevron-right" /></button>
+          <button class="icon-btn glass-btn glass" aria-label="下個月" @click="shiftMonth(1)"><AppIcon name="chevron-right" /></button>
         </header>
 
         <div class="grid weekdays" aria-hidden="true">
@@ -184,10 +233,46 @@ const listGroups = computed(() => {
           </button>
         </div>
         </Transition>
+        <!-- 電腦版：一週一列，跨天的事項連成一條 -->
+        <Transition name="swap" mode="out-in">
+        <div :key="monthLabel" class="weeks">
+          <div v-for="w in weeks" :key="w.key" class="week">
+            <button
+              v-for="(c, ci) in w.days"
+              :key="c.date.getTime()"
+              type="button"
+              class="wday"
+              :class="{ 'is-out': !c.inMonth, 'is-today': c.isToday, 'is-selected': isSameDay(c.date, selected) }"
+              :style="{ gridColumn: ci + 1 }"
+              :aria-label="`${c.date.getMonth() + 1} 月 ${c.date.getDate()} 日${c.items.length ? '，' + c.items.map((e) => e.title).join('、') : ''}`"
+              :aria-pressed="isSameDay(c.date, selected)"
+              @click="selected = c.date"
+            >
+              <span class="wday-num num">{{ c.date.getDate() }}</span>
+              <span v-if="w.hidden[ci]" class="wday-more">還有 {{ w.hidden[ci] }} 件</span>
+            </button>
+            <button
+              v-for="b in w.bars"
+              :key="b.e.id + '-' + w.key"
+              type="button"
+              class="bar"
+              :class="[`bar--${EVENT_TYPES[b.e.type].tone}`, { 'cont-l': b.cl, 'cont-r': b.cr }]"
+              :style="{ gridColumn: `${b.c0 + 1} / ${b.c1 + 2}`, gridRow: b.lane + 2 }"
+              :title="b.e.title"
+              tabindex="-1"
+              aria-hidden="true"
+              @click="pick(b.e)"
+            >
+              {{ b.e.title }}
+            </button>
+          </div>
+        </div>
+        </Transition>
+        <p class="span-hint">跨好幾天的事項會連成一條，標題只寫一次</p>
         <button v-if="!isSameDay(cursor, new Date(today.getFullYear(), today.getMonth(), 1))" class="today-link" @click="goToday">回到今天</button>
       </section>
 
-      <aside v-reveal="120" class="day-panel" aria-live="polite">
+      <aside v-reveal="120" class="day-panel glass" aria-live="polite">
         <div class="section-head">
           <h2 class="section-title num">{{ formatFullDate(selected) }}</h2>
         </div>
@@ -196,6 +281,21 @@ const listGroups = computed(() => {
           <EventList v-if="selectedEvents.length" :key="selected.getTime()" :events="selectedEvents" pinnable @pick="pick" />
           <p v-else :key="`empty-${selected.getTime()}`" class="empty">這天沒有事項</p>
         </Transition>
+        <div v-if="nextHoliday?.xmas" class="next-off is-xmas">
+          <svg width="28" height="32" viewBox="0 0 12 14" aria-hidden="true">
+            <path d="M6 0l3 4H7.5L10 8H8l3 4H1l3-4H2l2.5-4H3z" class="tree" />
+            <rect x="5" y="12" width="2" height="2" class="trunk" />
+            <circle cx="6" cy="1" r="1.2" class="star" />
+          </svg>
+          <div>
+            <span>{{ nextHoliday.label }}</span>
+            <b>也是聖誕節，還有 <span class="num xmas-n">{{ nextHoliday.n }}</span> 天</b>
+          </div>
+        </div>
+        <div v-else-if="nextHoliday" class="next-off">
+          <span>下一個放假</span>
+          <b>{{ nextHoliday.text }}</b>
+        </div>
       </aside>
     </div>
 
@@ -250,10 +350,6 @@ const listGroups = computed(() => {
   justify-content: space-between;
   gap: 12px;
   margin: 0 0 20px;
-  border-bottom: 1px solid var(--line);
-}
-.toolbar .segmented {
-  border-bottom: 0;
 }
 
 .toolbar-end {
@@ -307,16 +403,16 @@ const listGroups = computed(() => {
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: 12px;
-  background: transparent;
+  border-radius: 50%;
   color: var(--ink-2);
 }
 .icon-btn {
   transition: background var(--dur-1), color var(--dur-1);
 }
-.icon-btn:hover {
-  background: var(--surface-2);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover {
+    color: var(--ink);
+  }
 }
 
 .grid {
@@ -498,6 +594,250 @@ const listGroups = computed(() => {
     font-size: 0.6875rem;
     color: var(--ink-3);
   }
+}
+
+/* ---------- 電腦版：一週一列（新版 UI） ---------- */
+.weeks,
+.span-hint {
+  display: none;
+}
+@media (min-width: 900px) {
+  :root:not(.m-app) .days {
+    display: none;
+  }
+  :root:not(.m-app) .weeks {
+    display: block;
+    border-top: 1.5px solid var(--ink);
+  }
+  :root:not(.m-app) .weekdays {
+    border-bottom: 0;
+  }
+  :root:not(.m-app) .span-hint {
+    display: block;
+    margin: 12px 0 0;
+    font-size: 0.75rem;
+    color: var(--ink-3);
+  }
+}
+.week {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 38px repeat(3, 26px) 24px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.wday {
+  position: relative;
+  grid-row: 1 / 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 8px 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  isolation: isolate;
+}
+.wday:not(:first-child) {
+  border-left: 1px solid var(--line);
+}
+.wday::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  border-radius: 14px;
+  background: var(--surface-2);
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out), background-color 180ms;
+}
+.wday.is-today::before {
+  background: rgb(var(--brand-rgb) / 0.07);
+  opacity: 1;
+  transform: none;
+}
+.wday.is-selected::before {
+  background: var(--brand-soft);
+  opacity: 1;
+  transform: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .wday:hover::before {
+    opacity: 1;
+    transform: none;
+  }
+}
+.wday.is-out .wday-num {
+  opacity: 0.4;
+}
+.wday-num {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.is-today .wday-num {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -2px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.8125rem;
+}
+.wday-more {
+  padding-bottom: 2px;
+  font-size: 0.6875rem;
+  color: var(--ink-3);
+}
+/* 事項條：淡淡的類型底色＋左邊一條類型色；接續上一週／下一週的那一頭不留邊、不圓角 */
+.bar {
+  z-index: 1;
+  height: 22px;
+  margin: 2px 6px;
+  padding: 0 8px;
+  border: 0;
+  border-left: 3px solid var(--tone);
+  border-radius: 7px;
+  background: var(--tone-soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out), filter 0.16s ease;
+}
+.bar.cont-l {
+  margin-left: 0;
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.bar.cont-r {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.bar:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bar:hover {
+    filter: brightness(0.96);
+  }
+}
+.bar--exam { --tone: var(--exam); --tone-soft: var(--exam-soft); }
+.bar--activity { --tone: var(--activity); --tone-soft: var(--activity-soft); }
+.bar--holiday { --tone: var(--holiday); --tone-soft: var(--holiday-soft); }
+
+/* 選到那天的面板：一片玻璃卡 */
+.day-panel.glass {
+  padding: 18px;
+  border-radius: 28px;
+}
+@media (min-width: 900px) {
+  :root:not(.m-app) .day-panel {
+    padding: 22px;
+  }
+  :root:not(.m-app) .day-panel .section-head {
+    border: 0;
+    padding: 0;
+  }
+  :root:not(.m-app) .day-panel .section-head::before {
+    display: none;
+  }
+  :root:not(.m-app) .day-panel .section-title {
+    font-size: 1.25rem;
+  }
+  /* 設計稿：月曆／清單、訂閱放在頁名那一排的右邊；顏色已經寫在本月摘要裡，不用再一排說明 */
+  :root:not(.m-app) .toolbar {
+    position: relative;
+    z-index: 1;
+    justify-content: flex-end;
+    gap: 14px;
+    margin: -66px 0 28px auto;
+    width: max-content;
+  }
+  :root:not(.m-app) .toolbar .legend {
+    display: none;
+  }
+  /* 月曆／清單和「訂閱到手機」並排要對齊：同一條中線、一樣高（46px，跟切換鈕一樣）。
+   * 訂閱鈕本來的 margin-bottom 是給旁邊那排色塊說明對齊用的，電腦版沒有那排，拿掉才不會比切換鈕高 8px */
+  :root:not(.m-app) .toolbar,
+  :root:not(.m-app) .toolbar-end {
+    align-items: center;
+  }
+  :root:not(.m-app) .toolbar :deep(.sub-btn) {
+    min-height: 46px;
+    margin-bottom: 0;
+  }
+  /* 選到那天的事項：一張淡白的小卡 */
+  :root:not(.m-app) .day-panel :deep(.entries > li) {
+    border: 0;
+  }
+  :root:not(.m-app) .day-panel :deep(.entry) {
+    margin-top: 10px;
+    padding: 14px 16px;
+    border: 1px solid rgb(0 0 0 / 0.06);
+    border-radius: 18px;
+    background: rgb(255 255 255 / 0.6);
+  }
+  :root[data-theme='dark']:not(.m-app) .day-panel :deep(.entry) {
+    border-color: rgb(255 255 255 / 0.08);
+    background: rgb(255 255 255 / 0.05);
+  }
+  :root:not(.m-app) .month-head {
+    margin-bottom: 14px;
+  }
+}
+.next-off {
+  display: grid;
+  gap: 2px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.next-off b {
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+.next-off.is-xmas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.next-off.is-xmas > div {
+  display: grid;
+  gap: 2px;
+}
+.next-off .tree {
+  fill: var(--xmas-pine);
+}
+.next-off .trunk {
+  fill: var(--xmas-trunk);
+}
+.next-off .star {
+  fill: var(--xmas-gold);
+}
+.next-off .xmas-n {
+  color: var(--brand);
+}
+.m-app .next-off {
+  display: none;
 }
 
 .today-link {

@@ -147,7 +147,7 @@ async function remove() {
   busy.value = true
   try {
     for (const old of originalIds.value) await deleteImage('announcements', editingId.value, 'images', old).catch(console.error)
-    await deleteAnnouncement(editingId.value)
+    await deleteAnnouncement(editingId.value, form.title)
     notify('公告已刪除')
     open.value = false
   } catch (err) {

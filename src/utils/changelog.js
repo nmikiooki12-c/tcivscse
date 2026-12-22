@@ -3,7 +3,7 @@
 // 「## 2026-12-13 之前」是最早的一段，當成 v0.0.0。版本號都整理成「主.次.修正」三段（v0.53 → v0.53.0）。
 // 每一條前面可以加類別：「- [新增] …」「- [改進] …」「- [修正] …」「- [移除] …」，頁面上會變成小標籤。
 import raw from '../../CHANGELOG.md?raw'
-import { BETA } from '@/constants/beta'
+import { BETA, launchSim, isOpen } from '@/constants/beta'
 
 const DIGITS = { 零: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }
 
@@ -71,7 +71,11 @@ export function parseChangelog(text = raw) {
         n = 0
         title = '最早的版本'
       }
-      cur = { date, version, n, title, items: [] }
+      // 標題開頭寫「[後台]」的版本只給後台的改動：版本號照升，但版本日誌和更新小卡不列出來
+      // 「[節慶]」同樣不列出來：聖誕這種只放幾天的裝飾，不算長久的更新
+      const hidden = title.startsWith('[後台]') || title.startsWith('[節慶]')
+      if (hidden) title = title.slice(4).trim()
+      cur = { date, version, n, title, hidden, items: [] }
       releases.push(cur)
       continue
     }
@@ -92,7 +96,11 @@ export function parseChangelog(text = raw) {
 // 還沒到的版本先不顯示：日期在今天（台灣時間）之後的，和正式上線那天（OPEN_AT）早上 8:00 之前的 v1.0.0
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date())
 const openDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(BETA.OPEN_AT)
-const notYet = (r) => r.date > today || (Date.now() < BETA.OPEN_AT.getTime() && r.date >= openDay)
+// 預覽站模擬上線（?launch）開放之後，當成已經到了正式上線那天
+const simOpen = !!launchSim() && isOpen()
+const notYet = (r) => (simOpen ? r.date > '2026-12-21' : r.date > today) || (!isOpen() && r.date >= openDay)
 export const releases = parseChangelog().filter((r) => !notYet(r))
-/** 目前的版本號（最上面那一段） */
+/** 給大家看的版本（不含標題寫「[後台]」的） */
+export const publicReleases = releases.filter((r) => !r.hidden)
+/** 目前的版本號（最上面那一段，含後台的版本） */
 export const currentVersion = releases[0]?.version ?? ''

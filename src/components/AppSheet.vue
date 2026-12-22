@@ -1,4 +1,5 @@
 <script setup>
+import { useSheetDrag } from '@/composables/useSheetDrag'
 // 前台共用的面板：手機從底部升起（跟「加到主畫面」提示一樣），電腦從右邊滑出來（跟頭像選單一樣）。
 // 頭：等寬小標＋粗標題＋粗線；身體可以捲；腳：按鈕。點外面、按 Esc 會關（處理中不能關）。
 // 後台的編輯框還是用 admin/EditorDialog.vue。
@@ -20,6 +21,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'submit'])
 
 const panel = ref(null)
+const { onPointerDown: dragStart } = useSheetDrag(panel, () => close())
 let lastFocus = null
 
 function close() {
@@ -65,7 +67,7 @@ onBeforeUnmount(() => {
           tabindex="-1"
           @submit.prevent="emit('submit')"
         >
-          <header class="sheet-head">
+          <header class="sheet-head" @pointerdown="!locked && !busy && dragStart($event)">
             <div class="sheet-heading">
               <p v-if="kicker" class="kicker">{{ kicker }}</p>
               <h2 class="sheet-title">{{ title }}</h2>
@@ -91,7 +93,7 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 80; /* 比頭像選單高、比游標低 */
-  background: rgb(0 0 0 / 0.36);
+  background: var(--scrim);
 }
 .sheet-panel {
   position: absolute;
@@ -209,14 +211,18 @@ onBeforeUnmount(() => {
   }
 }
 
-/* 進出場：底色淡入；面板手機往上升、電腦從右邊滑進來 */
-.sheet-enter-active,
-.sheet-leave-active {
-  transition: background var(--dur-2) var(--ease-out);
+/* 進出場（新版 UI 的動畫示範）：底色淡入；面板打開 460ms、長長的尾巴，關掉快一點 260ms */
+.sheet-enter-active {
+  transition: background 0.3s ease;
 }
-.sheet-enter-active .sheet-panel,
+.sheet-leave-active {
+  transition: background 0.2s ease;
+}
+.sheet-enter-active .sheet-panel {
+  transition: transform 460ms var(--ease-drawer), opacity 220ms ease;
+}
 .sheet-leave-active .sheet-panel {
-  transition: transform var(--dur-2) var(--ease-out);
+  transition: transform 260ms var(--ease-drawer), opacity 160ms ease;
 }
 .sheet-enter-from,
 .sheet-leave-to {
@@ -225,7 +231,7 @@ onBeforeUnmount(() => {
 @media (max-width: 899.98px) {
   .sheet-enter-from .sheet-panel,
   .sheet-leave-to .sheet-panel {
-    transform: translateY(100%);
+    transform: translateY(calc(100% + 16px));
   }
 }
 @media (min-width: 900px) {
@@ -234,28 +240,41 @@ onBeforeUnmount(() => {
     transform: translateX(100%);
   }
 }
-/* 電腦版有側邊欄時，所有面板都從側邊欄旁邊出來（不再從右邊）：遮罩只蓋內容那一側，面板貼著側邊欄右邊、從它後面滑出來 */
+/* 電腦版有側邊欄時（2026-12-17 新版 UI）：面板是一片浮起來的玻璃，貼在側邊欄右邊，
+ * 從側邊欄那裡「長」出來（往左偏一點、縮一點 → 到位），側邊欄留著看得到也按得到 */
 @media (min-width: 1100px) {
   :root:not(.m-app) .sheet-layer {
     left: var(--side-w);
     top: var(--beta-h, 0px);
-    overflow: hidden;
-    background: rgb(0 0 0 / 0.18);
   }
-  /* 面板浮在內容上：四邊留一點空、圓角，跟側邊欄的圓角選取同一套感覺 */
   :root:not(.m-app) .sheet-panel {
-    inset: 10px auto 10px 10px;
+    inset: 16px auto 16px 0;
     width: min(400px, 92vw);
     overflow: hidden;
-    border-radius: 22px;
-    box-shadow: 0 0 0 1px var(--line), 0 24px 60px -24px rgb(0 0 0 / 0.38);
+    border: 1px solid var(--glass-border);
+    border-radius: 30px;
+    background: var(--glass-bg-strong);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: var(--glass-shadow);
+    transform-origin: 0% 92%;
   }
   :root:not(.m-app) .sheet-head {
     border-bottom: 1px solid var(--line);
   }
   :root:not(.m-app) .sheet-enter-from .sheet-panel,
   :root:not(.m-app) .sheet-leave-to .sheet-panel {
-    transform: translateX(calc(-100% - 12px));
+    transform: translateX(-16px) scale(0.96);
+    opacity: 0;
+  }
+  /* 關閉鈕：圓形玻璃 */
+  :root:not(.m-app) .sheet-close {
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    box-shadow: var(--glass-shadow);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -268,5 +287,9 @@ onBeforeUnmount(() => {
   .sheet-body > :deep(*) {
     animation: none;
   }
+}
+/* 手機：按住標題列往下拖可以關閉 */
+:root.m-app .sheet-head {
+  touch-action: none;
 }
 </style>

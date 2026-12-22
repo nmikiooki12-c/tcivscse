@@ -100,7 +100,7 @@ function noteSwipe() {
   <main class="page">
     <PageHero title="科學會">
       <p v-if="currentOfficers.length" class="hero-lead">
-        第 <strong class="num">{{ currentTerm }}</strong> 屆，<strong>{{ currentOfficers.length }} 位科幹</strong>。點名字可以看每個人負責什麼、幹介貼文。
+        第 <strong class="num">{{ currentTerm }}</strong> 屆，<strong>{{ currentOfficers.length }} 位科幹</strong>。點名字可以看每個人的個人頁和幹介貼文。
       </p>
       <p v-else-if="officersStatus === 'loading'" class="hero-lead">讀取科幹資料中…</p>
       <p v-else class="hero-lead">科幹資料還沒建立</p>
@@ -174,16 +174,14 @@ function noteSwipe() {
           </div>
           <p v-if="officersStatus === 'loading'" class="empty">載入中…</p>
           <p v-else-if="!currentOfficers.length" class="empty">科幹資料還沒建立</p>
-          <ul v-else class="entries officer-list">
-            <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="(i % 6) * 50">
-              <RouterLink :to="`/council/${o.id}`" class="entry officer" data-cursor="認識">
-                <span class="entry-meta">{{ o.position }}</span>
-                <span class="entry-title">{{ o.name }}</span>
-                <span v-if="o.duty" class="entry-sub">{{ o.duty }}</span>
-                <span class="entry-aside">
-                  <img v-if="o.photo" :src="o.photo" alt="" class="avatar" loading="lazy" />
-                  <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
-                  <span class="entry-go" aria-hidden="true">→</span>
+          <ul v-else class="officer-list">
+            <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="(i % 8) * 40">
+              <RouterLink :to="`/council/${o.id}`" class="officer" data-cursor="認識">
+                <img v-if="o.photo" :src="o.photo" alt="" class="avatar" loading="lazy" />
+                <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(0, 1) }}</span>
+                <span class="officer-text">
+                  <span class="officer-pos">{{ o.position }}</span>
+                  <b class="officer-name">{{ o.name }}</b>
                 </span>
               </RouterLink>
             </li>
@@ -379,21 +377,146 @@ function noteSwipe() {
   margin-top: 16px;
 }
 
+/* ---------- 新版 UI 設計稿（電腦版設計，手機照同一套縮小） ----------
+ * 「想對科學會說的話」是頁名右邊的一顆玻璃膠囊；團體照圓角，
+ * 左下角的屆別、右下角的三張小圖都放在一小片玻璃上，照片不用再壓暗。 */
+.msg-link {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+  color: var(--ink);
+}
+.group {
+  position: relative;
+  margin-top: 8px;
+}
+.group-frame {
+  border-radius: 28px;
+}
+.group-frame::after {
+  display: none;
+}
+:is(.group-cap, .group-thumbs) {
+  position: absolute;
+  bottom: 24px;
+  z-index: 1;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  background: rgb(255 255 255 / 0.35);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+.group-cap {
+  left: 24px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px 12px 16px;
+  border-radius: 24px;
+  color: #1a1a1f;
+}
+.group-term {
+  font-size: 3.375rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.group-label .mono {
+  color: #3a3940;
+}
+.group-thumbs {
+  right: 24px;
+  margin: 0;
+  padding: 6px;
+  gap: 6px;
+  border-radius: 22px;
+}
+.thumb {
+  width: 56px;
+  height: 36px;
+  border-radius: 14px;
+  overflow: hidden;
+  opacity: 0.7;
+}
+.thumb[aria-pressed='true'] {
+  opacity: 1;
+  box-shadow: inset 0 0 0 2px var(--brand), 0 0 0 2px var(--brand);
+}
+
+/* 手機：膠囊放在說明下面；照片上的兩片玻璃縮小、貼近角落 */
+.msg-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 14px;
+  font-weight: 700;
+  transition: transform 160ms var(--ease-out);
+}
+.msg-link:active {
+  transform: scale(0.97);
+}
+@media (max-width: 899.98px) {
+  .group-frame {
+    border-radius: 24px;
+  }
+  :is(.group-cap, .group-thumbs) {
+    bottom: 12px;
+  }
+  .group-cap {
+    left: 12px;
+    gap: 8px;
+    padding: 8px 14px 8px 12px;
+    border-radius: 18px;
+  }
+  .group-term {
+    font-size: 2rem;
+  }
+  .group-label .mono {
+    font-size: 0.625rem;
+  }
+  .group-thumbs {
+    right: 12px;
+    padding: 4px;
+    gap: 4px;
+    border-radius: 16px;
+  }
+  .thumb {
+    width: 40px;
+    height: 28px;
+    border-radius: 11px;
+  }
+}
+@media (min-width: 900px) {
+  .msg-link {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 8px;
+    margin: 0;
+  }
+}
+:root[data-theme='dark'] :is(.group-cap, .group-thumbs) {
+  border-color: rgb(255 255 255 / 0.16);
+  background: rgb(20 19 26 / 0.45);
+  color: #f4f2fa;
+}
+:root[data-theme='dark'] .group-label .mono {
+  color: #c9c6d4;
+}
+
 /* ---------- 分頁 ---------- */
 .council-tabs {
   position: sticky;
   top: var(--topnav-h);
   z-index: 5;
   margin-top: 36px;
-  background: var(--bg);
 }
 @media (max-width: 899.98px) and (hover: none) {
   .council-tabs {
     top: 0;
   }
-}
-.council-tabs button {
-  font-size: 1.0625rem;
 }
 .tab-count {
   margin-left: 6px;
@@ -406,48 +529,71 @@ function noteSwipe() {
   margin-top: 28px;
 }
 
-/* ---------- 本屆科幹 ---------- */
+/* ---------- 本屆科幹（設計稿：頭像在左，職位小字＋名字，電腦四欄、手機兩欄） ---------- */
+.officer-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
 @media (min-width: 900px) {
   .officer-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 48px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-.officer .entry-title {
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
-  font-weight: 900;
-}
-.officer .entry-aside {
+.officer {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+  min-height: 72px;
+  padding: 12px;
+  border-radius: 20px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 0.2s ease, transform 160ms var(--ease-out);
+}
+.officer:active {
+  transform: scale(0.97);
+}
+.officer-text {
+  display: grid;
+  min-width: 0;
+}
+.officer-pos {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+.officer-name {
+  overflow: hidden;
+  font-size: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .avatar {
   display: block;
-  width: 60px;
-  height: 60px;
+  flex: none;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   object-fit: cover;
-  background: var(--surface-2); /* 去背照的底色跟著深淺模式 */
-  transition: transform var(--dur-2) var(--ease-out), background var(--dur-1);
+  background: var(--brand-soft, #efeafb); /* 去背照的底色 */
+  border: 1.5px solid var(--ink);
+  transition: transform 0.25s var(--ease-out);
 }
 .avatar--initial {
   display: grid;
   place-items: center;
-  background: var(--ink);
-  color: var(--bg);
-  font-size: 0.875rem;
-  font-weight: 700;
+  color: var(--brand);
+  font-weight: 900;
 }
 @media (hover: hover) and (pointer: fine) {
-  a.entry:hover .avatar--initial {
-    background: var(--bg);
-    color: var(--ink);
+  .officer:hover {
+    background: var(--lens);
   }
-  a.entry:hover .avatar {
-    transform: scale(1.12);
-    background: var(--bg);
+  .officer:hover .avatar {
+    transform: scale(1.06);
   }
 }
 

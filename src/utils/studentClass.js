@@ -37,7 +37,9 @@ export const CLASS_CHOICES = [3, 2, 1].flatMap((grade) =>
 /** 先看自己選的班級，沒選就從帳號看 */
 export function classOfUser(email, classCode) {
   const fromEmail = studentClassOf(email)
-  const picked = CLASS_CHOICES.find((c) => c.code === classCode)
+  // 只有資訊科學生帳號能自己選班（留級、轉班時用）；其他科學生選了也不算，免得收到資訊科班級的通知
+  // （規則也只讓資訊科學生帳號改 classCode）
+  const picked = isCseStudentEmail(email) ? CLASS_CHOICES.find((c) => c.code === classCode) : null
   if (!picked) return fromEmail
   return fromEmail && fromEmail.code === picked.code ? fromEmail : { ...picked, seat: fromEmail?.seat ?? null }
 }

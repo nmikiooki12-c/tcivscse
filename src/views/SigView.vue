@@ -23,7 +23,8 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
     </PageHero>
 
     <div class="sheet">
-      <!-- 能用的先講：解題系統放最上面，一個大按鈕直接開始 -->
+      <!-- 能用的先講：解題系統放最上面，一個大按鈕直接開始；右邊一片玻璃是「結果怎麼看」 -->
+      <div class="sig-top">
       <section v-for="m in liveModules" :id="m.id" :key="m.id" v-reveal class="live">
         <span class="state-kicker">可以用了</span>
         <h2 class="live-title">{{ m.label }}<span v-if="m.tag" class="live-alias">{{ m.tag }}</span></h2>
@@ -38,6 +39,17 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
           <a v-if="m.id === 'oj'" href="#oj-guide" class="btn btn--plain">第一次用？看教學</a>
         </div>
       </section>
+      <section v-reveal="80" class="verdict-card" aria-labelledby="verdicts-title">
+        <h3 id="verdicts-title" class="verdict-head">結果怎麼看</h3>
+        <ul class="verdicts">
+          <li v-for="v in OJ_GUIDE.verdicts" :key="v.code" :class="`v--${v.code.toLowerCase()}`">
+            <span class="verdict-code num">{{ v.code }}</span>
+            <b class="verdict-label">{{ v.label }}</b>
+            <span class="verdict-text">{{ v.text }}</span>
+          </li>
+        </ul>
+      </section>
+      </div>
 
       <!-- 共學筆記：資訊科同學互相分享筆記（站內功能，已上線） -->
       <section id="notes" v-reveal class="live">
@@ -72,21 +84,12 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
           </li>
         </ol>
 
-        <h3 class="sub-title">結果怎麼看</h3>
-        <ul class="entries entries--ruled verdicts">
-          <li v-for="v in OJ_GUIDE.verdicts" :key="v.code" class="entry">
-            <span class="verdict-code num">{{ v.code }}</span>
-            <span class="verdict-label">{{ v.label }}</span>
-            <span class="verdict-text">{{ v.text }}</span>
-          </li>
-        </ul>
-
         <h3 class="sub-title">遇到問題</h3>
         <dl class="faq">
-          <template v-for="(f, i) in sig.faq" :key="i">
+          <div v-for="(f, i) in sig.faq" :key="i">
             <dt>{{ f.q }}</dt>
             <dd>{{ f.a }}</dd>
-          </template>
+          </div>
         </dl>
       </section>
 
@@ -127,22 +130,156 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   font-size: 1rem;
   font-weight: 800;
 }
-.verdicts .entry {
+/* 結果怎麼看：一片玻璃卡，代碼用各自的顏色小標籤（2026-12-17 新版 UI） */
+.verdict-card {
+  margin: 16px 0 0;
+  padding: 22px 24px;
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+.verdict-head {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+.verdicts {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.verdicts li {
   display: grid;
-  grid-template-columns: 3.4em 5.5em minmax(0, 1fr);
+  grid-template-columns: 44px 4.6em minmax(0, 1fr);
+  align-items: center;
   gap: 12px;
-  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.verdicts li:last-child {
+  border-bottom: 0;
 }
 .verdict-code {
+  padding: 3px 0;
+  border-radius: 8px;
+  background: var(--brand-soft);
+  color: var(--lens-ink);
   font-family: var(--font-mono);
+  font-size: 0.8125rem;
   font-weight: 700;
+  text-align: center;
 }
+.v--ac .verdict-code { background: var(--activity-soft); color: var(--activity); }
+.v--wa .verdict-code { background: var(--exam-soft); color: var(--exam); }
+.v--tle .verdict-code { background: var(--holiday-soft); color: var(--holiday); }
 .verdict-label {
-  font-weight: 700;
+  font-size: 0.875rem;
 }
 .verdict-text {
   color: var(--ink-2);
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
+}
+.state-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--activity-soft);
+  color: var(--activity);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.state-kicker::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (min-width: 900px) {
+  :root:not(.m-app) .sig-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  :root:not(.m-app) .live {
+    padding: 28px 30px;
+    border: 1px solid var(--glass-border);
+    border-radius: 32px;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
+    box-shadow: var(--glass-shadow);
+  }
+  :root:not(.m-app) .live-title {
+    margin-top: 14px;
+    font-size: 2.25rem;
+  }
+  :root:not(.m-app) .verdict-card {
+    margin: 0;
+  }
+  /* 即將推出：兩張虛線框 */
+  :root:not(.m-app) .soon-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 24px 0 8px;
+  }
+  :root:not(.m-app) .soon-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name state' 'lead state';
+    padding: 18px 22px;
+    border: 1.5px dashed var(--line-strong);
+    border-radius: 24px;
+  }
+  :root:not(.m-app) .soon-name { grid-area: name; font-size: 1rem; }
+  :root:not(.m-app) .soon-lead { grid-area: lead; white-space: normal; font-size: 0.8125rem; color: var(--ink-2); }
+  :root:not(.m-app) .soon-state { grid-area: state; align-self: center; }
+  /* 教學五步：一排五張淺灰小卡，數字是黑色圓 */
+  :root:not(.m-app) .steps {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  :root:not(.m-app) .steps li {
+    display: block;
+    padding: 16px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--surface-2);
+  }
+  :root:not(.m-app) .step-no {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-bottom: 10px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.8125rem;
+  }
+  :root:not(.m-app) .step-title {
+    display: block;
+    font-size: 0.875rem;
+  }
+  :root:not(.m-app) .step-text {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.75rem;
+    color: var(--ink-2);
+  }
+  :root:not(.m-app) .faq {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
 }
 .faq dt {
   margin-top: 12px;

@@ -1,34 +1,39 @@
 <script setup>
-// 手機（900px 以下的觸控裝置）的底部導覽列，2026-12-15 換成 App 風格的設計稿：
-//   - 深色一條貼在最底下，只有 icon（文字給螢幕閱讀器），順序：行事曆、公告、［首頁］、科學會、共學社群
-//   - 中間是資訊科 logo 做的首頁鍵（白色方塊、往上凸出來）
-//   - 目前分頁的 icon 變白、變實心並輕輕彈一下，下面一個紫色小圓點
-//   - 往下捲時收起來，往上捲就回來，讓出閱讀空間
-// 電腦（有滑鼠）不顯示，用上方導覽列。
+// 手機（900px 以下的觸控裝置）的底部控制列。2026-12-17 照新版 UI 設計稿改成「玻璃控制列」：
+//   - 左邊一條浮起來的玻璃膠囊：行事曆、公告、科學會、共學社群，只有 icon（文字給螢幕閱讀器）
+//   - 右邊一顆圓形玻璃鍵：資訊科 logo，回首頁
+//   - 目前分頁是一片淡紫鏡片，換頁時帶一點回彈滑過去
+//   - 往下捲時膠囊縮成一顆圓，只留目前這頁的 icon；往上捲或點它就展開回來
+// 電腦（有滑鼠）不顯示，用側邊欄。
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import LogoMark from '@/components/LogoMark.vue'
+import { xmasOn } from '@/constants/xmas'
+import XmasSnowCap from '@/components/xmas/XmasSnowCap.vue'
 
 const route = useRoute()
 
-// icon 是自己畫的，每個只有一個形狀（24×24，線寬 1.75，圓角端點）：平常是線框，選到時變實心、輕輕彈一下。
+// icon 是自己畫的線條（24×24，線寬 1.8，圓角端點），跟電腦版側邊欄同一套形狀
 const tabs = [
   { key: 'calendar', to: '/calendar', label: '行事曆' },
   { key: 'news', to: '/news', label: '公告' },
-  { key: 'home', to: '/', label: '首頁' },
   { key: 'council', to: '/council', label: '科學會' },
   { key: 'sig', to: '/sig', label: '共學社群' }
 ]
 
-// /news/:id 也算在「公告」；後台等其他頁面沒有對應的分頁，就都不亮
-const routeIndex = computed(() =>
-  tabs.findIndex((t) => (t.to === '/' ? route.path === '/' : route.path.startsWith(t.to)))
-)
-// 點了就先亮起來，不等新頁面載入完（換頁動畫開始前畫面會停住一下，以前 icon 要等那之後才變，看起來慢半拍）
+const isHome = computed(() => route.path === '/')
+// /news/:id 也算在「公告」；後台等其他頁面沒有對應的分頁，鏡片就收起來
+const routeIndex = computed(() => tabs.findIndex((t) => route.path.startsWith(t.to)))
+// 點了就先亮起來，不等新頁面載入完
 const pendingIndex = ref(-1)
 let pendingTimer = 0
-function press(i) {
-  hidden.value = false
+function press(i, e) {
+  // 縮成一顆圓的時候，點它是「展開」，不是換頁
+  if (collapsed.value) {
+    e.preventDefault()
+    collapsed.value = false
+    return
+  }
   pendingIndex.value = i
   clearTimeout(pendingTimer)
   pendingTimer = setTimeout(() => (pendingIndex.value = -1), 3000) // 換頁失敗就回到原本的
@@ -38,17 +43,18 @@ watch(
   () => {
     pendingIndex.value = -1
     clearTimeout(pendingTimer)
+    collapsed.value = false
   }
 )
 const activeIndex = computed(() => (pendingIndex.value >= 0 ? pendingIndex.value : routeIndex.value))
 
-// 往下捲收起、往上捲出現
-const hidden = ref(false)
+// 往下捲縮起來、往上捲展開。沒有目前分頁（首頁、後台…）就不縮，不然會縮成一顆空的圓
+const collapsed = ref(false)
 let lastY = 0
 function onScroll() {
   const y = window.scrollY
-  if (y > lastY + 8 && y > 160) hidden.value = true
-  else if (y < lastY - 8 || y < 160) hidden.value = false
+  if (y > lastY + 8 && y > 120) collapsed.value = activeIndex.value >= 0
+  else if (y < lastY - 8 || y < 120) collapsed.value = false
   else return
   lastY = y
 }
@@ -63,42 +69,37 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <nav class="bottom-nav" :class="{ 'is-hidden': hidden }" aria-label="主要導覽">
-    <div class="bar">
+  <nav class="bottom-nav" :class="{ 'is-collapsed': collapsed }" aria-label="主要導覽">
+    <div class="pill glass">
+      <span
+        class="lens"
+        :class="{ 'is-on': activeIndex >= 0 }"
+        aria-hidden="true"
+        :style="{ '--i': collapsed ? 0 : Math.max(activeIndex, 0) }"
+      ></span>
       <RouterLink
         v-for="(tab, i) in tabs"
         :key="tab.to"
         :to="tab.to"
         class="tab"
-        :class="{ 'tab--home': tab.key === 'home' }"
-        :aria-label="tab.label"
+        :class="{ 'is-away': collapsed && i !== activeIndex }"
+        :aria-label="collapsed ? `${tab.label}（點一下展開選單）` : tab.label"
         :aria-current="i === activeIndex ? 'page' : undefined"
-        @click="press(i)"
+        :tabindex="collapsed && i !== activeIndex ? -1 : undefined"
+        @click="press(i, $event)"
       >
-        <span v-if="tab.key === 'home'" class="home-key"><LogoMark :size="34" /></span>
-        <template v-else>
-          <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-            <template v-if="tab.key === 'calendar'">
-              <rect x="3.5" y="5" width="17" height="15.5" rx="3.5" />
-              <path class="line" d="M3.5 10h17" />
-              <path class="ring" d="M8 3v4M16 3v4" />
-            </template>
-            <template v-else-if="tab.key === 'news'">
-              <path d="M6 4.5h12A2.5 2.5 0 0 1 20.5 7v8a2.5 2.5 0 0 1-2.5 2.5h-7l-4.5 3.5v-3.5H6A2.5 2.5 0 0 1 3.5 15V7A2.5 2.5 0 0 1 6 4.5z" />
-              <path class="line" d="M8 9.5h8M8 13h5" />
-            </template>
-            <template v-else-if="tab.key === 'council'">
-              <circle cx="9" cy="8.5" r="3.5" />
-              <path d="M2.5 20a6.5 6.5 0 0 1 13 0z" />
-              <path class="ring" d="M16 5.2a3.4 3.4 0 0 1 0 6.6M18 14.2a6.4 6.4 0 0 1 3.5 5.8" />
-            </template>
-            <!-- 共學社群：程式碼的 </> -->
-            <path v-else class="ring" d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13" />
-          </svg>
-          <span class="pip" aria-hidden="true"></span>
-        </template>
+        <svg class="ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <path v-if="tab.key === 'calendar'" d="M3.5 7a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM3.5 10h17M8 3v4M16 3v4" />
+          <path v-else-if="tab.key === 'news'" d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5" />
+          <path v-else-if="tab.key === 'council'" d="M12.5 8a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5a6.5 6.5 0 0 1 3 5.5" />
+          <path v-else d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
+        </svg>
       </RouterLink>
     </div>
+    <RouterLink to="/" class="home glass" :class="{ 'is-here': isHome }" aria-label="首頁" :aria-current="isHome ? 'page' : undefined">
+      <LogoMark :size="28" />
+      <XmasSnowCap v-if="xmasOn" small />
+    </RouterLink>
   </nav>
 </template>
 
@@ -106,157 +107,158 @@ onBeforeUnmount(() => {
 .bottom-nav {
   display: none;
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 16px;
+  right: 16px;
+  bottom: calc(24px + env(safe-area-inset-bottom) * 0.6);
   z-index: 30;
+  pointer-events: none;
   view-transition-name: bottom-nav;
-  transition: transform var(--dur-2) var(--ease-out), opacity 0.3s;
 }
-/* 只在「900px 以下的觸控裝置」出現（html.m-app，見 src/utils/mobileApp.js）；電腦就算視窗拉窄也不出現 */
+/* 只在「900px 以下的觸控裝置」出現（html.m-app，見 src/utils/mobileApp.js） */
 .m-app .bottom-nav {
-  display: block;
-}
-.bottom-nav.is-hidden {
-  transform: translateY(calc(100% + 40px));
-  opacity: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.bar {
-  --nav-ink: #18161f;
-  display: grid;
-  grid-template-columns: 1fr 1fr 76px 1fr 1fr;
-  align-items: center;
-  max-width: 560px;
-  height: calc(72px + env(safe-area-inset-bottom));
-  margin: 0 auto;
-  padding: 0 18px env(safe-area-inset-bottom);
-  border-radius: 30px 30px 0 0;
-  background: var(--nav-ink);
-  box-shadow: 0 -10px 30px -20px rgb(0 0 0 / 0.5);
+.pill {
+  --tab-w: 72px;
+  pointer-events: auto;
+  display: flex;
+  width: calc(var(--tab-w) * 4);
+  max-width: calc(100% - 74px);
+  height: 62px;
+  border-radius: 31px;
+  overflow: hidden;
+  transition: width 460ms var(--ease-glass);
+}
+.is-collapsed .pill {
+  width: 62px;
+}
+@media (max-width: 370px) {
+  .pill {
+    --tab-w: 62px;
+  }
+}
+
+.lens {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: calc(var(--tab-w) - 12px);
+  height: 48px;
+  border-radius: 24px;
+  background: var(--lens);
+  box-shadow: var(--lens-edge);
+  opacity: 0;
+  transform: translateX(calc(var(--i) * var(--tab-w)));
+  transition: transform 460ms var(--ease-glass), width 460ms var(--ease-glass), opacity 0.2s ease;
+}
+.lens.is-on {
+  opacity: 1;
+}
+.is-collapsed .lens {
+  width: 48px;
 }
 
 .tab {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 56px;
-  color: #8f8a9c;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--tab-w);
+  height: 62px;
+  color: var(--ink-2);
   -webkit-tap-highlight-color: transparent;
-  transition: color var(--dur-1) var(--ease-out);
+  transition: color 0.2s ease, opacity 0.2s ease, width 460ms var(--ease-glass);
 }
 .tab[aria-current='page'] {
-  color: #ffffff;
+  color: var(--lens-ink);
 }
-.tab:focus-visible {
-  outline: 2px solid var(--brand-light);
-  outline-offset: 2px;
-  border-radius: 16px;
-}
-
-/* 目前分頁下面的紫色短線：換頁時從中間長出來（2026-12-16：從小圓點改成短線，比較看得出在哪一頁） */
-.pip {
-  width: 18px;
-  height: 3px;
-  border-radius: 99px;
-  background: var(--brand-light);
-  transform: scaleX(0);
+/* 縮起來時：其他分頁變窄、淡掉，只剩目前這頁的 icon 在圓的正中間 */
+.tab.is-away {
+  width: 0;
   opacity: 0;
-  transition: transform 0.24s var(--ease-out), opacity 0.16s ease;
+  pointer-events: none;
 }
-.tab[aria-current='page'] .pip {
-  transform: scaleX(1);
-  opacity: 1;
-}
-
-/* 中間的首頁鍵：資訊科 logo，白色方塊往上凸，外面一圈和導覽列同色的邊把它「切」出來 */
-.tab--home {
-  height: auto;
-}
-.home-key {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.is-collapsed .tab:not(.is-away) {
   width: 60px;
-  height: 60px;
-  margin-top: -26px;
-  border-radius: 20px;
-  background: #ffffff;
-  color: var(--nav-ink);
-  box-shadow: 0 0 0 3px var(--nav-ink);
-  transition: transform var(--dur-1) var(--ease-out), border-radius var(--dur-2) var(--ease-out);
 }
-.tab--home[aria-current='page'] .home-key {
-  animation: ico-pop 0.32s var(--ease-out);
-}
-.tab--home:active .home-key {
-  transform: scale(0.9);
+.tab:focus-visible,
+.home:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -4px;
+  border-radius: 24px;
 }
 
 .ico {
   overflow: visible;
-  transition: transform var(--dur-1) var(--ease-out);
+  transition: transform 0.2s var(--ease-out);
 }
-.ico :is(path, rect, circle) {
-  fill: transparent;
+.ico path {
+  fill: none;
   stroke: currentColor;
-  stroke-width: 1.9;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  /* 線框變實心要跟 icon 放大同時、很快完成；以前 0.45 秒慢慢填滿，看起來像兩段、一頓一頓的 */
-  transition: fill var(--dur-1) var(--ease-out), stroke var(--dur-1) var(--ease-out);
 }
-/* 選到時：形狀變實心；裡面的線挖空成導覽列的顏色，吊環、</> 維持線條 */
-.tab[aria-current='page'] .ico :is(path, rect, circle) {
-  fill: currentColor;
-}
-.tab[aria-current='page'] .ico .line {
-  fill: none;
-  stroke: var(--nav-ink);
-}
-.ico :is(.line, .ring) {
-  fill: none !important;
-}
-
-/* 黑底：導覽列比背景亮一階、上面一條細線分開；首頁鍵不用刺眼的白，改成深灰方塊＋白色 logo */
-:root[data-theme='dark'] .bar {
-  --nav-ink: #222128;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 -10px 30px -20px rgb(0 0 0 / 0.8);
-}
-:root[data-theme='dark'] .home-key {
-  background: #33313c;
-  color: #ffffff;
-  box-shadow: 0 0 0 6px var(--nav-ink), inset 0 0 0 1px rgb(255 255 255 / 0.12);
-}
-
-/* 換到這一頁時 icon 輕輕放大到位（一段、不回彈；以前從 0.7 倍彈上來，加上慢慢填色，看起來不順） */
 .tab[aria-current='page'] .ico {
   animation: ico-pop 0.32s var(--ease-out);
 }
+.tab:active .ico {
+  transform: scale(0.9);
+}
+
+/* 右邊的首頁鍵：圓形玻璃、資訊科 logo；在首頁時也蓋一片鏡片 */
+.home {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  color: var(--logo-ink, var(--ink));
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.22s var(--ease-out), background-color 0.2s ease;
+}
+.home.is-here {
+  background: var(--lens);
+  color: var(--lens-ink);
+}
+.home:active {
+  transform: scale(0.94);
+}
+.home.is-here :deep(svg) {
+  animation: ico-pop 0.32s var(--ease-out);
+}
+
 @keyframes ico-pop {
   from {
     transform: scale(0.86);
   }
 }
 
-/* 手指按下去時縮一點，放開回來 */
-.tab:active .ico {
-  transform: scale(0.9);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .bottom-nav,
-  .pip,
+  .pill,
+  .lens,
+  .tab,
   .ico,
-  .home-key,
-  .ico :is(path, rect, circle) {
+  .home {
     transition: none;
   }
-  .tab[aria-current='page'] :is(.ico, .home-key) {
+  .tab[aria-current='page'] .ico,
+  .home.is-here :deep(svg) {
     animation: none;
   }
+}
+
+/* 底部列下面一直有內容在捲，太透明會跟底下的字混在一起：用比較霧的玻璃 */
+.pill.glass,
+.home.glass {
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
 }
 </style>

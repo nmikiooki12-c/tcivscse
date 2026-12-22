@@ -22,3 +22,9 @@ backup/
 
 # 彩蛋觸發方式一覽：只給負責人，不要放上公開 repo
 內測/彩蛋一覽*
+
+# 內測更新日誌 LaTeX 編譯的暫存檔（PDF 在 public/docs/）
+docs/beta-changelog/*.aux
+docs/beta-changelog/*.log
+docs/beta-changelog/*.out
+docs/beta-changelog/*.pdf

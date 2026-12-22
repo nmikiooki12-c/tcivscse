@@ -2,9 +2,10 @@
 // 內部測試的「門」：開始前顯示等待中＋倒數；結束後顯示已結束；測試期間沒登入的人要先登入。
 // 管理員不會看到這個（App.vue 判斷）。設定在 src/constants/beta.js。
 // blocked：帳號被擋下來的說明頁（管理員封鎖 banned、內測不開放 other／late），正式開放後封鎖也用這頁。
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import LogoMark from '@/components/LogoMark.vue'
-import { BETA } from '@/constants/beta'
+import { BETA, nowMs, syncClock } from '@/constants/beta'
+import { reducedMotion } from '@/utils/motion'
 import { SCHOOL_DOMAIN } from '@/constants/school'
 import { useAuth, signIn, signOut, clearBlocked } from '@/stores/auth'
 import { ACCESS_CONTACT } from '@/constants/access'
@@ -46,9 +47,16 @@ function switchAccount() {
   signIn()
 }
 
-const now = ref(Date.now())
+// 時間用校正過的（nowMs，跟網站伺服器對過），裝置時間不準也會在同一刻開放
+const now = ref(nowMs())
 let timer
-onMounted(() => (timer = setInterval(() => (now.value = Date.now()), 1000)))
+onMounted(async () => {
+  timer = setInterval(() => (now.value = nowMs()), 250)
+  if (props.mode === 'before' || props.mode === 'after') {
+    await syncClock()
+    now.value = nowMs()
+  }
+})
 onBeforeUnmount(() => clearInterval(timer))
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -69,20 +77,62 @@ const left = computed(() => {
   const s = Math.max(0, Math.floor((target.value.getTime() - now.value) / 1000))
   return { d: Math.floor(s / 86400), h: pad(Math.floor((s % 86400) / 3600)), m: pad(Math.floor((s % 3600) / 60)), s: pad(s % 60), done: s === 0 }
 })
-// 時間到了就重新整理一次，讓 App.vue 換成測試期間的畫面
-const reloaded = ref(false)
-const tick = computed(() => {
-  if (props.mode === 'before' && left.value.done && !reloaded.value) {
-    reloaded.value = true
-    setTimeout(() => window.location.reload(), 800)
-  }
-  return left.value
+// 時間到：卡片淡出（opening），再對一次時間，確定伺服器也到點了（多等 1.5 秒，資料庫規則才一定開了）才重新整理，
+// App.vue 就換成正式開放的畫面（版本日誌、新手教學版本也一起更新）。重新整理後不播載入動畫，直接接歡迎畫面（index.html 看 cse-opening）。
+// 保險：同一個分頁連續重新整理 3 次還是回到這頁（時間怪怪的），就停下來改顯示「進入科網」按鈕，不會一直跳。
+const tick = computed(() => left.value)
+const opening = ref(false)
+const stuck = ref(false)
+let openTimer
+function enter() {
+  try {
+    sessionStorage.setItem('cse-opening', '1')
+  } catch {}
+  window.location.reload()
+}
+async function startOpening() {
+  opening.value = true
+  await syncClock()
+  now.value = nowMs()
+  const remain = target.value.getTime() - nowMs()
+  if (remain > 2000) return (opening.value = false) // 伺服器還沒到點：繼續倒數，到 0 會再來一次
+  openTimer = setTimeout(() => {
+    let n = 0
+    try {
+      n = Number(sessionStorage.getItem('cse-opening-n')) || 0
+      sessionStorage.setItem('cse-opening-n', String(n + 1))
+    } catch {}
+    if (n >= 3) {
+      opening.value = false
+      stuck.value = true
+      return
+    }
+    enter()
+  }, Math.max(remain + 1500, reducedMotion() ? 0 : 700))
+}
+watch(
+  () => left.value.done,
+  (done) => {
+    if (done && !opening.value && !stuck.value && (props.mode === 'before' || props.mode === 'after')) startOpening()
+  },
+  { immediate: true }
+)
+onBeforeUnmount(() => clearTimeout(openTimer))
+// 倒數拆成一格一格（天／時／分／秒），每格一片玻璃；天數是 0 就不顯示那格
+const countUnits = computed(() => {
+  const t = tick.value
+  return [
+    ...(t.d ? [{ l: '天', v: t.d }] : []),
+    { l: '時', v: t.h },
+    { l: '分', v: t.m },
+    { l: '秒', v: t.s }
+  ]
 })
 </script>
 
 <template>
-  <main class="gate" :class="`gate--${mode}`">
-    <div class="gate-inner">
+  <main class="gate" :class="[`gate--${mode}`, { 'gate--opening': opening }]">
+    <div class="gate-inner glass">
       <!-- 等待中的小動畫：標誌輕輕跳一下，圓點晚一拍跟上，2.8 秒一輪 -->
       <span v-if="mode === 'before' || mode === 'after' || mode === 'maintenance'" class="gate-logo gate-logo--wait" aria-hidden="true">
         <svg viewBox="176 176 648 670" width="72" height="75" fill="currentColor" stroke="currentColor" stroke-width="9.56" stroke-linejoin="round" focusable="false">
@@ -116,10 +166,12 @@ const tick = computed(() => {
       <template v-else-if="mode === 'before'">
         <h1 class="gate-title">等待中…</h1>
         <p class="gate-lead">內部測試 <b>{{ range }}</b>。時間到就會自動打開，測試期間要用學校帳號登入。</p>
-        <p class="gate-count num" aria-live="off">
-          <template v-if="tick.d"><b>{{ tick.d }}</b><small>天</small></template>
-          <b>{{ tick.h }}</b><small>時</small><b>{{ tick.m }}</b><small>分</small><b>{{ tick.s }}</b><small>秒</small>
-        </p>
+        <div class="gate-count num" aria-live="off">
+          <span v-for="u in countUnits" :key="u.l" class="cd glass">
+            <Transition name="tick"><b :key="u.v">{{ u.v }}</b></Transition>
+            <small>{{ u.l }}</small>
+          </span>
+        </div>
       </template>
 
       <template v-else-if="mode === 'maintenance'">
@@ -130,10 +182,14 @@ const tick = computed(() => {
       <template v-else-if="mode === 'after'">
         <h1 class="gate-title">{{ openText }}<br />正式開放</h1>
         <p class="gate-lead">內部測試結束了，謝謝大家幫忙。<b>{{ openWhen }}</b> 打開這個網址就能用。</p>
-        <p v-if="!tick.done" class="gate-count num" aria-live="off">
-          <template v-if="tick.d"><b>{{ tick.d }}</b><small>天</small></template>
-          <b>{{ tick.h }}</b><small>時</small><b>{{ tick.m }}</b><small>分</small><b>{{ tick.s }}</b><small>秒</small>
-        </p>
+        <div v-if="!tick.done || opening" class="gate-count num" aria-live="off">
+          <span v-for="u in countUnits" :key="u.l" class="cd glass">
+            <Transition name="tick"><b :key="u.v">{{ u.v }}</b></Transition>
+            <small>{{ u.l }}</small>
+          </span>
+        </div>
+        <p v-if="stuck" class="gate-lead">已經開放了。</p>
+        <button v-if="stuck" class="btn" type="button" @click="enter">進入科網</button>
       </template>
 
       <template v-else>
@@ -159,6 +215,23 @@ const tick = computed(() => {
 </template>
 
 <style scoped>
+/* 到點開放：卡片和背後的光一起淡出、微微縮小，接著重新整理進歡迎畫面（背景同色，看起來是同一個畫面在換） */
+.gate-inner {
+  transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out), filter 0.6s var(--ease-out);
+}
+.gate::before,
+.gate::after {
+  transition: opacity 0.6s ease;
+}
+.gate--opening .gate-inner {
+  opacity: 0;
+  transform: scale(0.96);
+  filter: blur(6px);
+}
+.gate--opening::before,
+.gate--opening::after {
+  opacity: 0;
+}
 .gate {
   min-height: 100vh;
   min-height: 100dvh;
@@ -169,9 +242,51 @@ const tick = computed(() => {
   color: var(--ink);
 }
 .gate-inner {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 640px;
+  padding: clamp(24px, 5vw, 44px);
+  border-radius: 32px;
   animation: rise var(--dur-3) var(--ease-out) backwards;
+}
+/* 玻璃後面要有東西才看得出是玻璃：兩團很淡的品牌紫光，慢慢飄 */
+.gate {
+  position: relative;
+  overflow: hidden;
+}
+.gate::before,
+.gate::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--brand) 22%, transparent), transparent);
+  pointer-events: none;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.gate::before {
+  top: -25vmax;
+  left: -20vmax;
+}
+.gate::after {
+  right: -25vmax;
+  bottom: -30vmax;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--brand) 12%, transparent), transparent);
+  animation-delay: -9s;
+}
+@keyframes drift {
+  to {
+    transform: translate(6vmax, 4vmax) scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gate::before,
+  .gate::after {
+    animation: none;
+  }
 }
 .gate-logo {
   display: inline-block;
@@ -216,23 +331,59 @@ const tick = computed(() => {
 .gate-count {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 6px;
+  gap: 10px;
   margin-top: 28px;
-  padding-top: 18px;
-  border-top: 2px solid var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.gate-count b {
-  font-size: clamp(2.75rem, 10vw, 5rem);
+/* 每格一片玻璃，數字換的時候舊的往上淡出、新的從下面浮上來 */
+.cd {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-width: 84px;
+  height: 96px;
+  padding: 0 12px;
+  overflow: hidden;
+  border-radius: 24px;
+}
+.cd b {
+  grid-area: 1 / 1;
+  font-size: 2.75rem;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;
 }
-.gate-count small {
-  margin-right: 10px;
-  font-size: 1rem;
+.cd small {
+  margin-top: 6px;
+  font-size: 0.8125rem;
   color: var(--ink-3);
+}
+.tick-enter-active,
+.tick-leave-active {
+  transition: transform 360ms var(--ease-out), opacity 240ms ease;
+}
+.tick-enter-from {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.tick-leave-to {
+  opacity: 0;
+  transform: translateY(-14px);
+}
+.m-app .cd {
+  flex: 1;
+  min-width: 0;
+  height: 84px;
+}
+.m-app .cd b {
+  font-size: 2.25rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tick-enter-from,
+  .tick-leave-to {
+    transform: none;
+  }
 }
 .gate .btn {
   margin-top: 24px;
@@ -359,6 +510,32 @@ const tick = computed(() => {
   .wait-body,
   .wait-shadow {
     animation: none;
+  }
+}
+/* 筆電（視窗矮）：整張卡片一個畫面放得下，不用捲 */
+@media (min-width: 900px) and (max-height: 780px) {
+  .gate {
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+  .gate-inner {
+    padding: 28px 40px;
+  }
+  .gate-logo :deep(svg) {
+    width: 44px;
+    height: 44px;
+  }
+  .gate-kicker {
+    margin-top: 12px;
+  }
+  .gate-title {
+    font-size: clamp(2.25rem, 8.5vh, 4.5rem);
+  }
+  .gate-count {
+    margin-top: 18px;
+  }
+  .cd {
+    height: 80px;
   }
 }
 </style>

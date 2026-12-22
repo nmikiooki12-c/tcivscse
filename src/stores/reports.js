@@ -1,8 +1,9 @@
-// 問題回報（內部測試期間，網站上方的「回報問題」）。存在 Firestore 的 reports，
+// 問題回報（/security 最下面的「功能回報」；內部測試期間是網站上方的「回報問題」）。存在 Firestore 的 reports，
 // 規則：校內帳號才能送、只能用自己的名字；科幹以上看得到、能標成已處理；admin 能刪（firestore.rules）。
-import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore'
 import { db } from '@/firebase'
 import { useAuth } from './auth'
+import { logAction, logged } from './admin'
 import { compressPhoto, deleteImage, newImageId, saveImage } from '@/utils/imageDocs'
 
 export const MAX_SHOTS = 3
@@ -30,7 +31,9 @@ export async function sendReport({ kind, text, page, shots = [] }) {
   const { state } = useAuth()
   const ref = doc(collection(db, 'reports'))
   const ids = shots.slice(0, MAX_SHOTS).map(() => newImageId())
-  await setDoc(ref, {
+  // 同一批寫入 reportLimits/{uid}：規則用它限制同一個帳號 1 分鐘只能送一則
+  const batch = writeBatch(db)
+  batch.set(ref, {
     uid: state.user.uid,
     email: state.user.email,
     kind,
@@ -41,6 +44,8 @@ export async function sendReport({ kind, text, page, shots = [] }) {
     createdAt: serverTimestamp(),
     shots: ids
   })
+  batch.set(doc(db, 'reportLimits', state.user.uid), { lastAt: serverTimestamp(), reportId: ref.id })
+  await batch.commit()
   await Promise.all(ids.map((id, i) => saveImage('reports', ref.id, 'shots', id, shots[i])))
 }
 
@@ -49,8 +54,9 @@ export async function listReports() {
   return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt?.toDate?.() ?? null }))
 }
 
-export const setReportStatus = (id, status) => updateDoc(doc(db, 'reports', id), { status })
+export const setReportStatus = (id, status) => logged(updateDoc(doc(db, 'reports', id), { status }), 'report.status', id, status === 'done' ? '已處理' : '未處理')
 export async function deleteReport(r) {
   await Promise.all((r.shots || []).map((id) => deleteImage('reports', r.id, 'shots', id)))
   await deleteDoc(doc(db, 'reports', r.id))
+  logAction('report.delete', (r.text || '').slice(0, 40))
 }

@@ -3,7 +3,7 @@
 // 第一次登入的人身分是「學生」（users/{uid}.role，規則禁止自己改）。
 // 登入後：看得出班級的同學，首頁「今天」會照自己班的課表；科幹可以進後台。
 // 後台沒登入時也會帶到這裡（網址有 ?next=），登入成功而且是科幹就回到原本要去的頁面。
-import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import TeacherAsk from '@/components/TeacherAsk.vue'
@@ -23,9 +23,9 @@ import { useEvents, useSettings } from '@/stores/content'
 import { eventCoversDay, startOfDay } from '@/utils/date'
 import { canForce } from '@/utils/mobileApp'
 import { theme, themeMode, setThemeMode } from '@/stores/theme'
-import ThemeToggle from '@/components/ThemeToggle.vue'
 import { lang, setLang } from '@/i18n'
 import { motionReducedBySite, setReducedMotion } from '@/utils/motion'
+import { EGGS, found } from '@/eggs'
 
 const route = useRoute()
 const router = useRouter()
@@ -177,6 +177,42 @@ watch(
   },
   { immediate: true }
 )
+
+// 分頁：電腦版左邊固定是帳號卡，右邊用玻璃切換列換課表／設定／彩蛋；手機版連帳號一起放在切換列
+const isDesk = ref(typeof window !== 'undefined' && window.matchMedia('(min-width: 900px)').matches)
+if (typeof window !== 'undefined') window.matchMedia('(min-width: 900px)').addEventListener?.('change', (e) => (isDesk.value = e.matches))
+const eggCount = computed(() => EGGS.filter((e) => found.value[e.id]).length)
+const tabs = computed(() => {
+  const t = []
+  if (!isDesk.value) t.push({ id: 'account', label: '帳號' })
+  if (myWeek.value) t.push({ id: 'timetable', label: '課表' })
+  t.push({ id: 'prefs', label: '設定' })
+  if (isSignedIn.value && eggCount.value) t.push({ id: 'eggs', label: '彩蛋' })
+  return t
+})
+const tabPick = ref('')
+const tab = computed(() => (tabs.value.some((t) => t.id === tabPick.value) ? tabPick.value : tabs.value[0].id))
+// 電腦版：右邊課表、設定、彩蛋全部排下來，左邊帳號卡片跟著捲（sticky）；上面的按鈕變成跳到那一段，捲到哪一段就亮哪一個
+const pickTab = (id) => {
+  tabPick.value = id
+  if (isDesk.value) document.getElementById(`acct-${id}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+}
+let raf = 0
+const onScroll = () => {
+  if (!isDesk.value || raf) return
+  raf = requestAnimationFrame(() => {
+    raf = 0
+    const line = innerHeight * 0.35
+    let cur = tabs.value[0]?.id
+    for (const t of tabs.value) {
+      const el = document.getElementById(`acct-${t.id}`)
+      if (el && el.getBoundingClientRect().top <= line) cur = t.id
+    }
+    if (cur && cur !== tabPick.value) tabPick.value = cur
+  })
+}
+onMounted(() => addEventListener('scroll', onScroll, { passive: true }))
+onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) })
 </script>
 
 <template>
@@ -186,9 +222,17 @@ watch(
         用 @{{ SCHOOL_DOMAIN }} 學校帳號登入。登入後首頁會照<strong>{{ teacherName ? '您的課表' : '你們班的課表' }}</strong>顯示現在上什麼，解題系統也是同一個帳號。
       </p>
     </PageHero>
-    <div class="sheet">
-      <section class="section login">
-        <div class="section-head"><h2 class="section-title">{{ isSignedIn ? '已登入' : '用學校帳號登入' }}</h2></div>
+    <div class="sheet acct">
+      <div v-if="!isDesk && isSignedIn" class="glass gcard me">
+        <UserAvatar :photo="state.photo" :google-photo="state.user.googlePhoto" :name="state.user.displayName" :size="56" />
+        <div class="me-text">
+          <p class="me-name">{{ state.user.displayName || state.user.email }}</p>
+          <p class="me-sub">{{ teacherName ? `${teacherName}老師` : myClass?.name || '' }}<span v-if="state.role" class="me-role">{{ state.role === 'student' && teacherName ? '老師' : ROLE_NAME[state.role] }}</span></p>
+        </div>
+        <button type="button" class="btn btn--sm" :disabled="photoBusy" @click="photoInput.click()">{{ photoBusy ? '處理中…' : '換頭像' }}</button>
+      </div>
+      <section v-show="isDesk || tab === 'account'" class="glass gcard login">
+        <div class="gcard-head"><h2 class="gcard-title">{{ isSignedIn ? '已登入' : '用學校帳號登入' }}</h2></div>
         <template v-if="isSignedIn">
           <div class="photo-row">
             <UserAvatar :photo="state.photo" :google-photo="state.user.googlePhoto" :name="state.user.displayName" :size="88" />
@@ -261,7 +305,7 @@ watch(
           <div class="actions">
             <RouterLink v-if="isOfficer" to="/admin" class="btn">進後台</RouterLink>
             <RouterLink to="/sig" class="btn btn--plain">去共學社群</RouterLink>
-            <button class="btn btn--plain" @click="askLogout">登出</button>
+            <button class="btn btn--plain logout" @click="askLogout">登出</button>
           </div>
           <p v-if="route.query.next && state.role && !isOfficer" class="notice">這個帳號沒有後台權限。需要的話請管理員在後台「權限」分頁幫你設定。</p>
         </template>
@@ -281,22 +325,26 @@ watch(
         </template>
       </section>
 
+      <div class="side">
+      <div v-if="tabs.length > 1" class="segmented acct-tabs" role="tablist" aria-label="我的帳號">
+        <button v-for="t in tabs" :key="t.id" type="button" role="tab" :aria-selected="tab === t.id" @click="pickTab(t.id)">{{ t.label }}</button>
+      </div>
       <!-- 我的課表：老師是自己在資訊科班級的課，學生是自己班的課 -->
-      <section v-if="myWeek" class="section" aria-labelledby="tt-title">
-        <div class="section-head">
-          <h2 id="tt-title" class="section-title">我的課表</h2>
+      <section v-if="myWeek" v-show="isDesk || tab === 'timetable'" id="acct-timetable" class="glass gcard" aria-labelledby="tt-title">
+        <div class="gcard-head">
+          <h2 id="tt-title" class="gcard-title">我的課表</h2>
           <span class="muted head-note">{{ teacherName ? '只有資訊科班級的課' : myClass?.name }}，{{ timetable?.term?.replace('課表', '') }}</span>
         </div>
         <WeekTimetable :days="myWeek" :holiday="holidayToday" />
       </section>
 
       <!-- 彩蛋收集進度：找到第一個之後才出現 -->
-      <EggProgress v-if="isSignedIn" />
+      <EggProgress v-if="isSignedIn" v-show="isDesk || tab === 'eggs'" id="acct-eggs" />
 
       <!-- 設定：登入前後都可以調 -->
-      <section class="section prefs" aria-labelledby="prefs-title">
-        <div class="section-head">
-          <h2 id="prefs-title" class="section-title">設定</h2>
+      <section v-show="isDesk || tab === 'prefs'" id="acct-prefs" class="glass gcard prefs" aria-labelledby="prefs-title">
+        <div class="gcard-head">
+          <h2 id="prefs-title" class="gcard-title">設定</h2>
           <span class="muted head-note">{{ synced ? '倒數和首頁區塊存在帳號裡' : '登入前只存在這台裝置' }}</span>
         </div>
 
@@ -316,7 +364,7 @@ watch(
           <ul class="toggles">
             <li v-for="sec in HOME_SECTIONS" :key="sec.id">
               <label class="toggle">
-                <input type="checkbox" :checked="!isHidden(sec.id)" @change="toggleSection(sec.id, $event.target.checked)" />
+                <input type="checkbox" class="switch" :checked="!isHidden(sec.id)" @change="toggleSection(sec.id, $event.target.checked)" />
                 <span class="toggle-text">
                   <span class="toggle-label">{{ sec.label }}</span>
                   <span class="toggle-desc">{{ sec.desc }}</span>
@@ -334,13 +382,13 @@ watch(
         <div class="pref-row">
           <div class="pref-text">
             <p class="pref-title">外觀</p>
-            <p class="pref-note">{{ themeMode === 'system' ? `跟著手機或電腦的設定，現在是${theme === 'dark' ? '黑底' : '白底'}` : `固定${theme === 'dark' ? '黑底' : '白底'}` }}・按右邊切換</p>
-            <label class="toggle toggle--inline">
-              <input type="checkbox" :checked="themeMode === 'system'" @change="setThemeMode($event.target.checked ? 'system' : theme)" />
-              <span class="toggle-label">跟著系統</span>
-            </label>
+            <p class="pref-note">{{ themeMode === 'system' ? `跟著手機或電腦的設定，現在是${theme === 'dark' ? '黑底' : '白底'}` : `固定${theme === 'dark' ? '黑底' : '白底'}` }}</p>
           </div>
-          <ThemeToggle />
+          <div class="segmented" role="tablist" aria-label="外觀">
+            <button type="button" role="tab" :aria-selected="themeMode === 'system'" @click="setThemeMode('system')">跟著系統</button>
+            <button type="button" role="tab" :aria-selected="themeMode !== 'system' && theme === 'light'" @click="setThemeMode('light')">白底</button>
+            <button type="button" role="tab" :aria-selected="themeMode !== 'system' && theme === 'dark'" @click="setThemeMode('dark')">黑底</button>
+          </div>
         </div>
 
         <div class="pref-row">
@@ -364,6 +412,7 @@ watch(
           </label>
         </div>
       </section>
+      </div>
     </div>
     <CountdownPicker :open="pickerOpen" @close="pickerOpen = false" />
     <TeacherAsk v-if="isStaff" :open="teacherAskOpen" @close="teacherAskOpen = false" />
@@ -371,6 +420,103 @@ watch(
 </template>
 
 <style scoped>
+.acct {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.acct-tabs {
+  justify-self: start;
+}
+@media (max-width: 899.98px) {
+  .acct-tabs {
+    justify-self: stretch;
+  }
+  .acct-tabs > button {
+    flex: 1;
+  }
+  .acct {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acct-tabs {
+    order: -1;
+  }
+  .me {
+    order: -2;
+  }
+  .login .photo-row > :first-child,
+  .login .photo-title,
+  .login .photo-actions > .btn:first-of-type {
+    display: none;
+  }
+  .login .photo-row {
+    display: block;
+  }
+  .side {
+    display: contents;
+  }
+}
+@media (min-width: 900px) {
+  .acct {
+    grid-template-columns: minmax(300px, 4fr) minmax(0, 7fr);
+  }
+  .acct-tabs {
+    justify-self: end;
+    position: sticky;
+    top: 16px;
+    z-index: 2;
+  }
+  /* 左邊帳號卡片固定在畫面上，右邊捲 */
+  .acct > .login {
+    position: sticky;
+    top: 24px;
+  }
+  .side > section,
+  .side > :deep(section) {
+    scroll-margin-top: 72px;
+  }
+  .toggles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.me {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.me-text {
+  flex: 1;
+  min-width: 0;
+}
+.me-name {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.0625rem;
+}
+.me-sub {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.me-role {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+.logout {
+  color: var(--exam);
+}
 .login {
   max-width: 640px;
 }

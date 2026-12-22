@@ -42,6 +42,9 @@
 - `users/{uid}`：termsVersion、termsAt（第一次登入同意的使用條款版本和時間，建立帳號時規則檢查；條款在 `src/constants/terms.js`，`/terms` 頁和第一次登入的 `TermsAsk.vue` 用）, teacher（老師帳號選的「我是哪位老師」，'none' = 不是老師；只有不是 u＋數字開頭的帳號能改）, email, displayName（自己在「我的帳號」可以改，網站上顯示這個）, classCode（自己選的班級，空的就從帳號看；規則只接受資訊科六個班的課表代碼）, role, createdAt, photo（自己在「我的帳號」換的頭像，256×256 JPEG data 網址，規則限制 60,000 字元；空的就用 Google 帳號的頭像，'none' 是不要頭像、顯示空的頭像圖示。只有自己和管理員看得到）, prefs（自己的首頁設定：countdowns 最多 4 個倒數代碼，hide 要收起來的首頁區塊；規則限制格式。沒登入時存在瀏覽器 localStorage 的 cse-prefs）
 - `securityReports/{id}`：資安回報（/security，正式開放後也保留）。uid, email, where（在哪裡，可空）, text（最多 4000 字）, device, status（open/done）, createdAt。學校帳號都能送、只有 admin 讀得到／改狀態／刪（後台「資安回報」分頁）。頻率限制在 `securityReportLimits/{uid}`（lastAt, reportId，跟回報同一批寫入，同一帳號 10 分鐘一則）。原則和聯絡信箱在 `src/constants/security.js`，`public/.well-known/security.txt` 同一個信箱
 - `access/{uid}`：管理員封鎖／允許（後台學生名單，正式開放後也有效）。state（banned 封鎖：不管什麼身分都不能用、會被登出並看到封鎖說明頁；allowed 允許：不受內測限制）, email, note, by（哪位管理員）, at。自己讀得到自己的，只有 admin 能列出和寫，不能動自己。規則 `notBanned()`、`myAccess()`；說明在 `src/constants/access.js`
+- 後台擴權（2026-12-19）：`users/{uid}`.perms（科幹能改的後台分頁代碼清單，沒有＝全部；代碼在 `src/constants/perms.js`，規則 `can()`）、`adminNotes/{uid}`（管理員備註 note, by, at，只有 admin 讀寫；不放 users 是因為本人讀得到自己的 users 文件）、lastSeen（最後上線，自己寫伺服器時間，6 小時更新一次）；`access/{uid}`.until（限時封鎖的到期時間，過了自動當一般狀態，規則 `accessState()`、前端 `effectiveAccess()`）；管理員可以刪別人的 users 文件和彩蛋紀錄（清除帳號資料）
+- `adminLogs/{id}`：後台操作紀錄。by, email, action（例如 'announcement.save'，說明在 `src/stores/admin.js` 的 `LOG_ACTIONS`）, target, detail, at。科幹以上只能用自己的名字記，只有 admin 讀得到，不能改不能刪。寫入成功後用 `logAction()`／`logged()` 順便記
+- `views/{yyyymmdd}`：每天（台灣時間）打開網站的次數 n，訪客也能記但只能替今天 +1；`presence/{sid}`：即時人數，每個分頁每 2 分鐘寫一次 at（伺服器時間）和 u（有沒有登入），不記是誰。都在 `src/utils/traffic.js`，只在正式網址記；只有 admin 讀得到（後台「數據」）
 - `betaBlocked/{uid}`：email, reason（other 不是資訊科／late 名單確定後才登入）, at。內測期間被擋的人登入時網站自己記一筆（只能記自己），只有 admin 讀得到，後台學生名單「內測被擋」用。判斷條件在 `src/utils/betaAccess.js`
 - `notifications/{id}`：通知（右上角鈴鐺）。title（≤60）, body（≤500）, kind（notice 一般／important 重要／event 活動／exam 考試／system 系統）, aud（收件對象代碼清單，最多 300：'all'、'staff' 老師、'role:officer'、'role:admin'、'u:{uid}'；後台選班級時在發送當下換成那班每個人的 u:uid）, audLabel（後台看的說明）, link（站內網址，可空）, createdAt, by。只有 admin 能發、能刪，不能改；每個人只讀得到 aud 有自己的（查詢用 array-contains-any，不用複合索引）。一則一份文件、不替每個人複製，已讀記在自己的 `users/{uid}`：notifReadAt（全部已讀的時間）、notifRead（之後一則一則讀過的 id，最多 100 個，例如 'n:{id}'、'a:{公告 id}'）。新公告直接從公告併進鈴鐺，不另外存。程式在 `src/stores/notifications.js`、`src/components/NotifPanel.vue`，後台「通知」分頁 `src/components/admin/AdminNotifs.vue`
 - `fees/{id}`：科費帳本一筆。term（學年度，例如 "115"）, seq（帳本順序，上期結餘是 0）, date（選填）, title（用途）, kind（opening 上期結餘／income 收入／expense 支出）, amount（整數，元）, note, updatedAt, updatedBy。來源是科學會的 Google 試算表（用途、餘額、收入、支出、結算），後台「科費收支」分頁可整份貼上匯入。只有校內帳號讀得到（/fees 頁沒登入只顯示登入按鈕），科幹以上能寫。程式裡不放任何金額
@@ -58,18 +61,25 @@
 - **競賽成績** `/awards`（從頭像選單進去）：工科技藝競賽（電腦軟體設計、電腦修護）、全國技能競賽（分區賽／全國賽，依職類整理）、臺灣國際科展（含作品題目），三個分頁（`?tab=`），資料預設在 `src/constants/competitions.js`（整理自資訊科官網），後台「競賽成績」分頁改過就存在 `content/awards`（craft、skills、fair 三張一列一個人的清單，`src/utils/awardsData.js` 負責跟分組格式互換），新成績從後台加。工科、技能競賽分頁最上面是統計（`src/components/AwardStats.vue`：三個算出來的數字＋一張圖，工科賽是名次分布百分比、技能競賽是每屆得獎人次，自動從資料算）
 - **程式裡的公告**：`src/constants/site-news.js` 的公告（id 用 site- 開頭）會跟 Firestore 的公告合併顯示，用在競賽成績這類一定要有的公告
 - **登入**：點右上角的頭像（沒登入是人形線條），選單最上面有「用學校帳號登入」，連到 `/login`。只收學校帳號，第一次登入的人是 student。登入後頭像換成自己的（自己換的 → Google 頭像 → 都沒有就是人形線條），`/login` 變成「我的帳號」頁（換頭像、改名字、選班級、身分、登出，科幹有「進後台」）。科幹打開 `/admin` 沒登入會被帶到 `/login?next=`，登入後回後台
-- **加到主畫面提示**：觸控手機第一次來、不是從主畫面打開時，6 秒後從底部升起說明（`src/components/InstallPrompt.vue`，iPhone／Android 步驟不同、附示意圖），「之後再說」14 天內不再出現
-- **內部測試**（`src/constants/beta.js`，2026-12-14 08:00 到 12-16 16:00）：開始前和結束後一般人只看到「等待中」／「已結束」頁，管理員不受影響（上面一條「管理員模式」）；測試期間一定要登入，最上面一條「目前正在進行內部測試」＋「回報問題」（存在 `reports/{id}`：uid, email, kind（bug/idea/other）, text, page, device, status（open/done）, createdAt, shots（截圖 id 清單，最多 3 張，圖在 `reports/{id}/shots/{shotId}`，只有 data 欄位）；學生只能送、科幹看得到、admin 能刪），後台「問題回報」分頁看。本機 `npm run dev` 不受影響，網址加 `?beta=before／during／after` 看效果。內測只開放資訊科（`CSE_ONLY` ＋ `firestore.rules` 的 `cseOnly()`：資訊科甲乙班學生、老師帳號（選「不是老師」的除外）、科幹、管理員；其他人登入後登出、規則也擋）；名單在 `MEMBERS_UNTIL`（2026-12-14 18:40，規則 `betaMembersUntil()`）凍結，之後才第一次登入的學生帳號先不能用（老師帳號不受影響），被擋時顯示 `CONTACT` 聯絡信箱。正式開放時把 `ENABLED`、`CSE_ONLY` 改成 false，`cseOnly()` 改成 `return false;`。測試清單在 `內測/`
+- **安裝提示**（2026-12-18 起）：還沒安裝成 App（不是從主畫面／App 打開）時，底部一直有一條玻璃提示（`src/components/InstallBar.vue`，手機在底部控制列上面、電腦在右下角；不能關）。瀏覽器給了安裝視窗就直接叫出來，iPhone／Android 手動／Mac Safari 在提示裡展開步驟（`src/utils/install.js` 的 `installMode`、`INSTALL_STEPS`）；裝不了的瀏覽器不顯示。頭像選單也有「加到主畫面」
+- **小提示**（`src/components/GuideHint.vue`）：新手教學以外，在用得到的時候浮出一句（例如搜尋快捷鍵、訂閱行事曆；不放沒登入的註冊提醒）；手機上一次開啟最多一則、6 秒自己收起、有安裝提示時不出現，每則在這台裝置只出現一次（localStorage `cse-hints`）。新增提示加在元件裡的 `HINTS`
+- **手機 App 版頁尾**（2026-12-20）：`m-app` 時不放大頁尾，只留一行定位聲明（`SiteFooter.vue`）；版本日誌、使用條款、功能／資安回報、原始碼、IG 在頭像選單的「關於科網」（`AccountMenu.vue`）
+- **原始碼**：repo 是公開的，版本日誌和頁尾有「原始碼」連結，網址在 `src/constants/source.js`；版本日誌最上面寫著網站是誰做的
+- **內部測試**（`src/constants/beta.js`，2026-12-14 08:00 到 12-16 16:00）：開始前和結束後一般人只看到「等待中」／「已結束」頁，管理員不受影響（上面一條「管理員模式」）；測試期間一定要登入，最上面一條「目前正在進行內部測試」＋「回報問題」（存在 `reports/{id}`：uid, email, kind（bug/idea/other）, text, page, device, status（open/done）, createdAt, shots（截圖 id 清單，最多 3 張，圖在 `reports/{id}/shots/{shotId}`，只有 data 欄位）；學生只能送、科幹看得到、admin 能刪），後台「問題回報」分頁看。內測結束後改從 `/security` 最下面的「功能回報」（`src/components/FeedbackForm.vue`，頁尾「資安回報」下面有連結）送到同一個 `reports`。本機 `npm run dev` 不受影響，網址加 `?beta=before／during／after` 看效果。內測只開放資訊科（`CSE_ONLY` ＋ `firestore.rules` 的 `cseOnly()`：資訊科甲乙班學生、老師帳號（選「不是老師」的除外）、科幹、管理員；其他人登入後登出、規則也擋）；名單在 `MEMBERS_UNTIL`（2026-12-14 18:40，規則 `betaMembersUntil()`）凍結，之後才第一次登入的學生帳號先不能用（老師帳號不受影響），被擋時顯示 `CONTACT` 聯絡信箱。正式開放時把 `ENABLED`、`CSE_ONLY` 改成 false，`cseOnly()` 改成 `return false;`。測試清單在 `內測/`
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）
   - 分頁：公告（新增、編輯、刪除、置頂、選擇顯示對象、內文插入圖片）、行事曆（學校行事曆自動同步＋科學會自己的活動）、活動紀錄（好幾張照片，選一張當封面）、科幹資料（可貼上 IG 名單一次新增）、老師、網站內容（作息、連結、新生專區、科系簡介）
   - 「競賽成績」分頁（科幹以上）：工科技藝競賽、全國技能競賽、臺灣國際科展的成績，一列一個人（`src/components/admin/AdminAwards.vue`）
   - 「共學社群」分頁（科幹以上）：改共學社群頁的說明、每一塊、解題系統教學、常見問題（`src/components/admin/AdminSig.vue`）
   - 「科費收支」分頁（科幹以上）：從試算表貼上匯入整份帳本（會先檢查結算），或一筆一筆改
   - 「學生名單」分頁只有 admin 看得到：登入過的人數、各班人數、名單（頭像、名字、email、班級、第一次登入日），可以依班級篩選、用名字或 email 找（規則只允許 admin 列出 users）；每個人可以封鎖／解封，內測被擋的人可以「允許使用」
-  - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role；只有一位管理員時提醒再加一位
+  - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role；只有一位管理員時提醒再加一位；每位科幹可以打開「分頁權限」勾選能改的分頁（沒勾的分頁他在後台看不到）
+  - 「學生名單」點名字打開用戶詳情（`AdminUserDetail.vue`）：身分、分頁權限、封鎖（可以限時）、備註、清除帳號資料；「選取多人」可以批次封鎖、允許、恢復、改身分
+  - 「數據」分頁只有 admin 看得到（`AdminStats.vue`）：即時人數、瀏覽次數、用戶統計、待處理回報，匯出 CSV（`src/utils/csv.js`）
+  - 「操作紀錄」分頁只有 admin 看得到（`AdminLogs.vue`）：依人、類別、關鍵字篩選
   - 「通知」分頁只有 admin 看得到：選對象（全部／班級／老師／科幹／管理員／指定的人）和類型發通知，看發過的、刪除
   - 「資安回報」分頁只有 admin 看得到：從 /security 送來的資安回報，可以標已處理、刪除
   - 「備份」分頁只有 admin 看得到：下載加密的備份檔、從備份勾選還原（`src/utils/backup.js`、格式在 `src/utils/backupFormat.js`）。超過 14 天沒備份，後台最上面提醒（`src/utils/backupReminder.js`，記在裝置上）。每週自動備份（`.github/workflows/backup.yml` ＋ `scripts/backup-firestore.mjs`）是選用的，要另外設定唯讀服務帳號
+- **搜尋引擎**（2026-12-18）：頁面標題、描述、要不要收錄寫在 `src/constants/seo.js`（新增公開頁面要加進去；`search` 是搜尋結果顯示的完整標題，放會被搜尋的字）；單篇公告、活動的標題由頁面自己換（`src/utils/pageTitle.js`）；部署時 `scripts/make-share-pages.mjs` 替公開頁面做 `dist/{path}.html`（含 `<noscript>` 文字版）、做 `dist/sitemap.xml`；`public/robots.txt` 擋後台；`index.html` 有 JSON-LD（網站名稱、科學會）；預覽網址自動 noindex
 - **分享預覽**：部署時 `scripts/make-share-pages.mjs` 替每篇公開公告做 `dist/news/{id}.html`（og 標籤、第一張圖當預覽圖），`firebase.json` 開了 cleanUrls；校內公告不做
 
 ## 設計原則
@@ -77,8 +87,9 @@
 - 黑白為主，輔色是 logo 原稿的紫色 `#8b3dff`；同一種顏色在整個網站只代表一種意思。紫色只用在主要按鈕、目前所在／今天、游標；考試紅、活動綠、放假橘只出現在小圓點、細線和「剩幾天」數字；其他一律黑白灰。顏色只用 `base.css` 的變數，元件裡不寫新色碼
 - 字型（皆為 SIL OFL）：中文台北黑體（切片放在 `public/fonts/taipei-sans`，用 `scripts/make-webfont.py` 產生）、英數字 Space Grotesk、程式碼風格小標 JetBrains Mono（後兩者用 Google Fonts）。不要用只有個人授權的字型
 - 電腦優先：內容最寬 1200px，電腦用上方導覽列和多欄版面；手機（360 到 430）也要好用，900px 以下改成單欄；底部導覽列只給 900px 以下的觸控裝置（電腦視窗拉窄也不出現），PWA 照常
+- 液態玻璃（2026-12-18）：浮起來的東西用 `.glass`，電腦版首頁卡片加 `.lg`；邊緣打光、滑鼠亮光（`src/utils/glassLight.js`）都在 base.css 最後一段。「現在／今天」要跳出來的一塊用 `--solid-*`，滑過的玻璃用 `--hover-glass*`，深色模式自動換，不要再寫 `var(--ink)` 當底色
 - 不用卡片框（圓角框、陰影、發光邊框）。像編排過的刊物：區塊用「粗線＋標題」開頭，內容用細線分隔的條列，靠字級和留白分層級。全站共用 `base.css` 裡的樣式（`.section-head`、`.entries`／`.entry`、`.link-list`、圓形勾選、`.switch`），不要每頁自己發明。前台要跳出面板一律用 `src/components/AppSheet.vue`（手機從底部升起、電腦從右邊滑出，跟頭像選單同一套），`EditorDialog` 只給後台用；狀態不用圓點
-- 動畫要連貫、合理：全站共用同一組時間和曲線（`--dur-*`、`--ease-*`），進場一律「往上浮＋淡入」，換頁用 View Transitions（新頁從點擊位置圓形擴散開來）。招牌互動：倒數數字滾輪、條列滑過時顏色漲滿、游標（移動時拉長＋拖尾、顯示動作文字）、導覽文字翻轉、底片顆粒質感、首頁跑馬燈、釘住畫面的捲動動畫（大字逐字亮起、橫向時間軸）、互動式終端機。跟著滑鼠的效果（光暈、游標、磁吸按鈕、條列滑過）只在有滑鼠的電腦上；換頁和手機底部導覽列的動畫手機也有。都要尊重「減少動態效果」設定。標題不做亂碼「解碼」特效（2026-12-15 全站拿掉）
+- 動畫要連貫、合理：全站共用同一組時間和曲線（`--dur-*`、`--ease-*`），進場一律「往上浮＋淡入」，換頁用 View Transitions（新頁從點擊位置圓形擴散開來）。招牌互動：倒數數字滾輪、條列滑過時顏色漲滿、游標（移動時拉長＋拖尾、顯示動作文字）、導覽文字翻轉、底片顆粒質感、首頁跑馬燈、釘住畫面的捲動動畫（大字逐字亮起、橫向時間軸）、互動式終端機。跟著滑鼠的效果（光暈、游標、磁吸按鈕、條列滑過）只在有滑鼠的電腦上；自訂游標（`CursorFollower.vue`）開著時 `html.has-cursor` 整站藏掉系統游標（輸入框例外，換成文字游標），游標本身搬到 body 底下、放最高層，任何面板或彩蛋都不能蓋過它，元件裡也不要再寫 `cursor: pointer` 期待它出現；不是 a／button 但可以點的元素加 `role="button"`／`role="link"` 或 `data-clickable`，游標外圈才會放大；需要系統游標的互動區（例如消消樂畫布的十字）加 `data-native-cursor`、樣式寫在 `--native-cursor`，範圍內用系統游標、移出去換回自訂游標；換頁和手機底部導覽列的動畫手機也有。都要尊重「減少動態效果」設定。標題不做亂碼「解碼」特效（2026-12-15 全站拿掉）
 - 手機版（2026-12-15 起，App 風格）：`<html class="m-app">` 時（900px 以下的觸控裝置；預覽網址和本機可用 `?app=1`／`?app=0` 強制）套用 `src/styles/mobile-app.css`：淺灰底＋白色圓角卡片、底部只放圖示（中間是 logo 回首頁）。上面「不用卡片框」只管電腦版。元件的 scoped 樣式寫 `.m-app .xxx`，不要用 `:global(.m-app)`（Vue 會把整個選擇器編成只剩 `.m-app`，整頁空白）；JS 用 `src/utils/mobileApp.js` 的 `isMobileApp`。所有功能都要在手機上找得到
 - 支援深色模式：預設跟著系統設定，右上角的太陽／月亮按鈕可以自己切換黑底／白底（記在 localStorage）；載入畫面也跟著底色
 - 文字一律用繁體中文

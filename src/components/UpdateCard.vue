@@ -4,9 +4,10 @@
 // 第一次來的人不跳（新手教學會帶），只把目前版本記下來。
 // 等載入畫面收起來、畫面上沒有其他視窗（新手教學、條款、面板）才出現，不跟它們搶。
 // 預覽網址可以加 ?new=1 直接看。
+import { welcomeOpen } from '@/composables/useWelcome'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { releases, currentVersion } from '@/utils/changelog'
+import { publicReleases as releases, currentVersion } from '@/utils/changelog'
 import { splashDone } from '@/utils/splash'
 import { canForce } from '@/utils/mobileApp'
 import AppIcon from '@/components/AppIcon.vue'
@@ -30,7 +31,7 @@ function markSeen() {
   show.value = false
 }
 
-const busy = () => document.documentElement.classList.contains('sheet-open') || !!document.querySelector('[role="dialog"]')
+const busy = () => welcomeOpen.value || document.documentElement.classList.contains('sheet-open') || !!document.querySelector('[role="dialog"]')
 
 onMounted(async () => {
   if (!currentVersion) return

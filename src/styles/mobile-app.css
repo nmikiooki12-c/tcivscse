@@ -8,16 +8,16 @@
  *   - 紫色只當點綴：小圓點、進度條、目前所在、連結的小字。主要按鈕改成黑色膠囊
  *   - icon 不放底色，只有線條（2026-12-16 改）；卡片裡面不再放灰色小格，改用細線分隔，最多兩層（頁面 → 白色卡片）
  *   - 考試紅、活動綠、放假橘只在小圓點和小標
- *   - 上方：左邊頭像（我的帳號選單）、中間頁名、右邊通知鈴鐺；底部：深色導覽列，中間是 logo 首頁鍵
+ *   - 上方：左邊頭像（我的帳號選單）、中間頁名、右邊通知鈴鐺；底部：玻璃控制列（只有 icon）＋右邊圓形首頁鍵（2026-12-17）
  *   - 動畫沿用原本的（換頁、標題解碼、往上浮進場、icon 畫出來）
  * 顏色一樣只用變數；這裡只在 .m-app 底下重新指定幾個變數的值。
  */
 :root.m-app {
-  --bg: #f1f1f4;
+  --bg: #eeeef2;
   --surface: #ffffff;
   --surface-2: #f3f3f6;
-  --ink: #18161f;
-  --ink-2: #6b6676;
+  --ink: #1a1a1f;
+  --ink-2: #5f5d69;
   --ink-3: #8f8a9c;
   --line: #ececf0;
   --line-strong: #dedde4;
@@ -27,18 +27,18 @@
   --track: #ececf0; /* 進度條的底 */
   --gutter: 16px;
   --topnav-h: 64px;
-  --nav-space: calc(84px + env(safe-area-inset-bottom));
+  --nav-space: calc(98px + env(safe-area-inset-bottom));
 }
 /* 還沒加到主畫面的提示列（InstallBar.vue）多佔 88px */
 html.m-app.has-install-bar {
-  --nav-space: calc(172px + env(safe-area-inset-bottom));
+  --nav-space: calc(186px + env(safe-area-inset-bottom));
 }
 :root.m-app[data-theme='dark'] {
-  --bg: #0f0f12;
-  --surface: #1a1a1f;
-  --surface-2: #24242a;
-  --ink: #ececee;
-  --ink-2: #a7a7ae;
+  --bg: #141317;
+  --surface: #1c1b20;
+  --surface-2: #25242a;
+  --ink: #ededf0;
+  --ink-2: #a3a1ad;
   --ink-3: #76767e;
   --line: rgb(255 255 255 / 0.07);
   --line-strong: rgb(255 255 255 / 0.14);
@@ -110,9 +110,47 @@ html.m-app.has-install-bar {
   order: 2;
   margin-left: auto;
 }
-/* 搜尋只在電腦版（手機版的報頭沒有位置，也有底部導覽） */
+/* 搜尋：每一頁（包括首頁）都在右上角 */
 :root.m-app .site-header .search-btn {
   display: none;
+}
+/* 新版 UI：右上角的按鈕都是圓形玻璃 */
+:root.m-app .site-header .bell-btn,
+:root.m-app .site-header :is(.oj, .avatar-btn, .search-btn) {
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
+/* 每一頁都一樣：左邊 logo 回首頁，右邊依序搜尋、OJ、鈴鐺、頭像 */
+:root.m-app .site-header .inner {
+  gap: 8px;
+}
+:root.m-app .site-header .brand {
+  display: inline-flex;
+  order: -2;
+  margin-right: auto;
+  pointer-events: auto;
+}
+:root.m-app .site-header .search-btn.desktop-only {
+  display: inline-flex;
+  order: 0;
+  margin: 0;
+  pointer-events: auto;
+}
+:root.m-app .site-header .oj {
+  margin-left: 0;
+  padding: 0 16px;
+  border-radius: 22px;
+}
+:root.m-app .site-header .oj + .bell-btn,
+:root.m-app .site-header .bell-btn {
+  margin-left: 0;
+}
+:root.m-app .site-header .avatar-btn {
+  order: 3;
+  margin-right: 0;
 }
 
 /* ---------- 每頁的報頭：頁名夾在頭像和鈴鐺中間 ---------- */
@@ -121,21 +159,14 @@ html.m-app.has-install-bar {
   border-bottom: 0;
 }
 :root.m-app .hero-inner {
-  padding: calc(env(safe-area-inset-top) + 9px) 16px 6px;
-}
-:root.m-app .hero-inner > :first-child {
-  min-height: 46px;
-  margin: 0 124px 0 58px; /* 左邊頭像、右邊 OJ＋鈴鐺 */
-}
-:root.m-app .hero-inner > .hero-title:first-child {
-  display: flex;
-  align-items: center;
+  /* 新版 UI：頁名放在上面那排按鈕的下面 */
+  padding: calc(env(safe-area-inset-top) + var(--topnav-h) + 4px) 16px 6px;
 }
 :root.m-app .hero-inner > .hero-top:first-child {
   margin-bottom: 10px;
 }
 :root.m-app .hero-title {
-  font-size: 1.625rem;
+  font-size: 1.875rem;
   font-weight: 900;
   letter-spacing: 0;
   line-height: 1.2;
@@ -301,59 +332,13 @@ html.m-app.has-install-bar {
   padding: 6px 14px;
 }
 
-/* ---------- 篩選、分頁 ---------- */
-:root.m-app .chips {
-  gap: 8px;
-}
-:root.m-app .chip {
-  height: 38px;
-  padding: 0 16px;
-  border: 0;
-  background: var(--surface);
-  color: var(--ink);
+/* ---------- 篩選、分頁：跟電腦版同一套玻璃和鏡片，手機只把每格放大好按 ---------- */
+:root.m-app :is(.segmented button, .chips > .chip) {
+  min-height: 40px;
   font-size: 0.875rem;
-  font-weight: 500;
-}
-:root.m-app .chip[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 700;
-}
-/* 分頁：一條白色膠囊，選到的那格變黑 */
-:root.m-app .segmented {
-  gap: 0;
-  padding: 5px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface);
 }
 :root.m-app .segmented button {
   flex: 1 0 auto;
-  height: 40px;
-  padding: 0 16px;
-  margin: 0;
-  border: 0;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  color: var(--ink-2);
-}
-:root.m-app .segmented button[aria-selected='true'] {
-  background: var(--ink);
-  color: var(--bg);
-  border: 0;
-}
-:root.m-app .section .segmented,
-:root.m-app .band .segmented {
-  background: var(--tile);
-}
-:root.m-app .seg {
-  border: 0;
-  background: var(--tile);
-}
-:root.m-app .seg button[aria-checked='true'] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
 /* ---------- 輸入框 ---------- */
@@ -370,10 +355,6 @@ html.m-app.has-install-bar {
   border-radius: 30px 30px 0 0;
 }
 
-/* 跳出來的面板：手機從底部升起，上面圓角大一點 */
-:root.m-app .sheet-panel {
-  border-radius: 28px 28px 0 0;
-}
 
 /* ---------- 行事曆：月曆、選到的那天、清單都是白色卡片 ---------- */
 :root.m-app .cal-layout,
@@ -396,33 +377,62 @@ html.m-app.has-install-bar {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: transparent;
+  background: var(--glass-bg-strong);
+}
+/* 手機行事曆上方：一排就好，左邊月曆／清單，右邊訂閱，置中對齊；顏色說明上面的月份摘要已經有色點，這裡收掉 */
+:root.m-app .toolbar {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+}
+:root.m-app .toolbar-end {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+:root.m-app .toolbar .legend {
+  display: none;
+}
+:root.m-app .toolbar .sub-btn {
+  margin-bottom: 0;
 }
 
 /* ---------- 公告內文、幹部介紹：白色卡片 ---------- */
-:root.m-app .article,
-:root.m-app .profile {
+:root.m-app .article {
   border-radius: var(--card-radius);
   background: var(--surface);
   padding: 20px var(--card-pad);
 }
 
-/* ---------- 公告列表：每則一張白色卡片 ---------- */
+/* ---------- 公告列表：一張白色圓角卡片，裡面一則一列、細線分開（新版 UI） ---------- */
 :root.m-app .news-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: block;
+  padding: 0 16px;
   border: 0;
+  border-radius: 24px;
+  background: var(--surface);
 }
 :root.m-app .news-list > li {
-  padding: 2px 18px;
-  border: 0;
-  border-radius: var(--card-radius);
-  background: var(--surface);
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--line);
+}
+:root.m-app .news-list > li:last-child {
+  border-bottom: 0;
+}
+:root.m-app .news-seg {
+  margin: 2px 0 12px;
 }
 
 /* ---------- 共學社群：「可以用了」的模組、即將推出 ---------- */
-:root.m-app .live,
+:root.m-app .live {
+  margin: 0 0 12px;
+  padding: 20px;
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+}
 :root.m-app .soon-list {
   margin: 0 0 12px;
   padding: 20px var(--card-pad);
@@ -441,12 +451,24 @@ html.m-app.has-install-bar {
   overflow: hidden;
 }
 
-/* ---------- 從底部升起的表單（第一次登入、選老師、倒數設定…，src/components/AppSheet.vue）：跟頭像選單同一種白色卡片 ---------- */
+/* ---------- 從底部升起的面板（通知、第一次登入、選老師、倒數設定…，src/components/AppSheet.vue）----------
+ * 2026-12-17 新版 UI：一片浮起來的玻璃，四邊留 8px、圓角 34px，跟頭像選單同一種 */
 :root.m-app .sheet-panel {
-  border-top: 0;
-  border-radius: 30px 30px 0 0;
-  max-height: 88svh;
-  box-shadow: 0 -20px 50px -28px rgb(0 0 0 / 0.4);
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom) * 0.5);
+  border: 1px solid var(--glass-border);
+  border-radius: 34px;
+  max-height: calc(100svh - 56px);
+  /* 2026-12-18 改成真的液態玻璃：跟電腦版面板同一種霧度，字一樣好讀 */
+  background: var(--glass-sheen), var(--glass-bg-strong);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
+}
+:root.m-app .sheet-panel.is-fixed {
+  height: min(700px, calc(100svh - 56px));
 }
 :root.m-app .sheet-panel::before {
   content: '';
@@ -466,7 +488,9 @@ html.m-app.has-install-bar {
   width: 40px;
   height: 40px;
   margin: 0;
-  background: transparent;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
   color: var(--ink);
 }
 :root.m-app .sheet-foot {
@@ -496,4 +520,21 @@ html.m-app.has-install-bar {
 }
 :root.m-app :is(input, select, textarea) {
   font-size: max(16px, 1em) !important;
+}
+/* 玻璃卡裡面的舊段落不要再變成一張白卡（避免框中框） */
+:root.m-app .gcard .section {
+  padding: 0;
+  margin-top: 20px;
+  border-radius: 0;
+  background: transparent;
+}
+:root.m-app .gcard .section:first-child {
+  margin-top: 0;
+}
+
+/* 面板裡的卡片（第一次登入的資料、條款、勾選…）：一片薄玻璃，邊緣一道亮線 */
+:root.m-app .sheet-panel .glass-inset {
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6);
 }

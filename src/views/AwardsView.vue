@@ -37,7 +37,7 @@ const latest = computed(() => craftResults.value[0] ?? { year: '', entries: [] }
 const latestRows = computed(() =>
   latest.value.entries.map((e) => ({
     key: e.name,
-    lead: e.category.replace('電腦', ''),
+    lead: e.category, // 職類全名（電腦修護、電腦軟體設計），不要省略
     name: e.name,
     teacher: e.teacher,
     rank: e.rank,
@@ -346,23 +346,62 @@ const skillCounts = computed(() => {
   font-size: 0.8125rem;
   color: var(--ink-3);
 }
+.latest {
+  margin-top: 0;
+  padding: 20px 24px;
+  border-radius: 28px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+}
+.latest .section-head::before {
+  display: none;
+}
+.latest :deep(.award-list),
+.latest :deep(.ar-rows) {
+  border-top: 0;
+}
+.latest .head-note {
+  color: var(--brand);
+  font-weight: 600;
+}
+@media (min-width: 900px) {
+  :root:not(.m-app) .latest {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+  }
+  :root:not(.m-app) .latest .section-head {
+    margin: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  :root:not(.m-app) .latest :deep(.ar-rows) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 32px;
+  }
+  :root:not(.m-app) .latest :deep(.ar) {
+    border-bottom: 0;
+  }
+}
 .awards-tabs {
   position: sticky;
   top: var(--topnav-h);
   z-index: 5;
-  margin-top: 48px;
-  background: var(--bg);
+  margin: 32px 0 14px;
 }
 @media (max-width: 899.98px) and (hover: none) {
   .awards-tabs {
     top: 0;
   }
 }
-.awards-tabs button {
-  font-size: 1.0625rem;
-}
 .panel {
-  margin-top: 24px;
+  margin-top: 0;
 }
 .panel-lead {
   max-width: 44em;

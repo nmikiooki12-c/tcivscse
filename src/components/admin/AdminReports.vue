@@ -1,5 +1,5 @@
 <script setup>
-// 後台「問題回報」：內部測試期間大家按「回報問題」送來的。科幹以上看得到、能標成已處理；admin 能刪。
+// 後台「問題回報」：/security 最下面「功能回報」送來的（內部測試期間是「回報問題」）。科幹以上看得到、能標成已處理；admin 能刪。
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { REPORT_KINDS, deleteReport, listReports, setReportStatus } from '@/stores/reports'
@@ -88,7 +88,7 @@ function download() {
 
 <template>
   <section>
-    <p class="muted lead">內部測試期間，大家按網站最上面「回報問題」送來的。修好就按「已處理」。</p>
+    <p class="muted lead">大家從資安回報頁最下面的「功能回報」送來的（內部測試期間是網站最上面的「回報問題」）。修好就按「已處理」。</p>
 
     <div class="bar">
       <div class="chips" role="group" aria-label="顯示">

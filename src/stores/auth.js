@@ -12,9 +12,9 @@ import { auth, db, isFirebaseReady, useEmulator } from '@/firebase'
 import { SCHOOL_DOMAIN, isSchoolEmail } from '@/constants/school'
 import { isStaffEmail, isCseStudentEmail } from '@/utils/studentClass'
 import { betaBlock } from '@/utils/betaAccess'
-import { BETA } from '@/constants/beta'
+import { BETA, launchSim } from '@/constants/beta'
 import { TERMS_VERSION } from '@/constants/terms'
-import { ACCESS_CONTACT } from '@/constants/access'
+import { ACCESS_CONTACT, effectiveAccess } from '@/constants/access'
 
 // 這裡的檢查只影響畫面，真正的權限一律由 firestore.rules 決定。
 const state = reactive({
@@ -28,11 +28,14 @@ const state = reactive({
   notifReadAt: null, // 通知「全部已讀」的時間（users/{uid}.notifReadAt）；這之前的都算讀過
   notifRead: [], // 之後一則一則讀過的通知 id（'n:通知 id'、'a:公告 id'），見 src/stores/notifications.js
   createdAt: null, // 帳號建立時間：沒按過已讀的人，從這之前一週開始算未讀
+  perms: null, // 細分科幹權限（users/{uid}.perms）：null = 全部分頁
   tourDone: 0, // 看完的新手教學版本（users/{uid}.tourDone），比 TOUR_VERSION 小就要看，見 src/components/TourGuide.vue
   prefs: null, // 自己的設定（users/{uid}.prefs：首頁倒數、首頁要顯示哪些區塊），見 src/stores/prefs.js
-  access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'banned' 會被登出
+  access: '', // 管理員在後台設的（access/{uid}.state）：'allowed' 不受內測限制；'teacher' 認證過的資訊科老師（也不受內測限制）；'banned' 會被登出
   blocked: readBlocked(), // 被擋下來的帳號：{ reason: 'banned' | 'other' | 'late', email }，App.vue 顯示說明頁
   ready: false, // 第一次確認登入狀態完成
+  justCreated: 0, // 這次建立新帳號（同意條款）的時間：開放兩天後，歡迎畫面只在這時候播（WelcomeScreen.vue）
+  simPick: false, // 模擬上線（預覽站 ?launch）時按登入：打開假的「選擇帳號」（SimSignIn.vue），不連 Google
   justSignedIn: 0, // 自己按登入成功的時間：登入過場（src/components/AuthTransition.vue）只在這時候播
   busy: false,
   error: ''
@@ -73,7 +76,7 @@ export const clearBlocked = () => setBlocked(null)
 async function readAccess(uid) {
   try {
     const snap = await getDoc(doc(db, 'access', uid))
-    return snap.exists() ? snap.data().state ?? '' : ''
+    return snap.exists() ? effectiveAccess(snap.data()) : ''
   } catch {
     return ''
   }
@@ -103,7 +106,7 @@ function watchAccess(uid, email) {
   unsubscribeAccess = onSnapshot(
     doc(db, 'access', uid),
     (snap) => {
-      state.access = snap.exists() ? snap.data().state ?? '' : ''
+      state.access = snap.exists() ? effectiveAccess(snap.data()) : ''
       if (state.access === 'banned') kickOut({ uid, email }, 'banned')
     },
     () => {}
@@ -113,6 +116,7 @@ function watchAccess(uid, email) {
 let resolveReady
 const readyPromise = new Promise((resolve) => (resolveReady = resolve))
 let unsubscribeUserDoc = null
+let lastSeenWritten = false
 
 function markReady() {
   if (!state.ready) {
@@ -130,6 +134,10 @@ async function ensureUserDoc(user) {
 
 /** 同意使用條款並建立帳號：role 固定是 student，記下同意的條款版本和時間（規則也會檢查） */
 export async function acceptTerms() {
+  if (isSimUser()) {
+    state.createdAt = new Date()
+    return created()
+  }
   const user = auth.currentUser
   if (!isFirebaseReady || !user) return
   if (state.termsUpdate) {
@@ -145,7 +153,30 @@ export async function acceptTerms() {
     termsVersion: TERMS_VERSION,
     termsAt: serverTimestamp()
   })
+  return created()
+}
+// 帳號建好了：先讓歡迎畫面接手（welcomeOpen），下一輪才關條款面板，新手教學才不會搶在歡迎畫面前面
+async function created() {
+  state.justCreated = Date.now()
+  await new Promise((r) => setTimeout(r))
   state.needsTerms = false
+}
+
+// ── 上線完整模擬（只有預覽站加 ?launch 時）──────────────────────────
+// 預覽站不能用 Google 登入，而且不能動到正式資料，所以按登入時改用假帳號，當成第一次登入的新帳號：
+// 確認資料 → 使用條款 → 建立帳號（都不寫進資料庫）→ 歡迎畫面（開放兩天後）→ 新手教學。
+export const SIM_USER = { uid: 'demo-student', email: 'u410612@tcivs.tc.edu.tw', displayName: '王小明', googleName: '王小明', googlePhoto: '' }
+export const isSimUser = () => state.user?.uid === SIM_USER.uid
+/** 在假的「選擇帳號」選了帳號 */
+export function simSignIn() {
+  state.simPick = false
+  state.error = ''
+  state.user = { ...SIM_USER }
+  state.role = 'student'
+  state.tourDone = 0
+  state.createdAt = null
+  state.needsTerms = true
+  state.justSignedIn = Date.now()
 }
 
 // 持續監聽自己的 users 文件，管理員改了 role 會即時反映
@@ -164,6 +195,14 @@ function watchRole(uid) {
         state.notifRead = Array.isArray(d.notifRead) ? d.notifRead.filter((x) => typeof x === 'string') : []
         state.createdAt = d.createdAt?.toDate?.() ?? null
         state.tourDone = Number.isInteger(d.tourDone) ? d.tourDone : 0
+        // 細分科幹權限：null = 全部分頁（見 src/constants/perms.js）
+        state.perms = Array.isArray(d.perms) ? d.perms.filter((x) => typeof x === 'string') : null
+        // 最後上線：超過 6 小時才更新一次，後台用戶詳情和數據用
+        const seen = d.lastSeen?.toDate?.()
+        if (snap.exists() && !lastSeenWritten && (!seen || Date.now() - seen.getTime() > 6 * 3600000)) {
+          lastSeenWritten = true
+          updateDoc(doc(db, 'users', uid), { lastSeen: serverTimestamp() }).catch(() => {})
+        }
         // Google 頭貼網址記在自己的 users 文件（後台的人員清單才看得到大家的頭貼）；變了才寫
         const gp = state.user?.googlePhoto
         if (snap.exists() && gp && gp.length <= 600 && /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(gp) && d.googlePhoto !== gp) {
@@ -261,6 +300,9 @@ export function initAuth() {
 
     state.error = ''
     setBlocked(null)
+    // 先看是不是新帳號，再設 state.user：登入過場（AuthTransition）要知道新帳號不播「歡迎回來」
+    let docError = null
+    await ensureUserDoc(user).catch((e) => (docError = e))
     state.user = {
       uid: user.uid,
       email: user.email,
@@ -270,7 +312,7 @@ export function initAuth() {
       googlePhoto: /^https:\/\//.test(user.photoURL || '') ? user.photoURL : ''
     }
     try {
-      await ensureUserDoc(user)
+      if (docError) throw docError
       watchAccess(user.uid, user.email)
       await watchRole(user.uid)
     } catch (err) {
@@ -282,6 +324,7 @@ export function initAuth() {
 }
 
 export async function signIn() {
+  if (launchSim()) return void (state.simPick = true)
   if (!isFirebaseReady || state.busy) return
   state.error = ''
   state.busy = true
@@ -312,6 +355,10 @@ export async function signIn() {
 }
 
 export async function signOut() {
+  if (isSimUser()) {
+    Object.assign(state, { user: null, role: null, perms: null, needsTerms: false, createdAt: null, tourDone: 0, error: '' })
+    return
+  }
   if (!isFirebaseReady) return
   state.error = ''
   await firebaseSignOut(auth)
@@ -391,15 +438,18 @@ export function useAuth() {
     isStaff: computed(() => !!state.user && isStaffEmail(state.user.email)),
     /** 選好了是哪位老師（'none' 和空的都不算） */
     teacherName: computed(() => (state.user && isStaffEmail(state.user.email) && state.teacher && state.teacher !== 'none' ? state.teacher : '')),
-    /** 資訊科的人：資訊科學生、科幹以上、選了是哪位老師的老師帳號（跟 firestore.rules 的 isCseMember 一樣，用在科費收支） */
+    /** 資訊科的人：資訊科學生、科幹以上、管理員認證過的老師帳號（access 是 'teacher'）。
+     *  跟 firestore.rules 的 isCseMember 一樣，用在科費收支。老師自己選名字不算數（誰都能選）。 */
     isCseMember: computed(
       () =>
         !!state.user &&
         (isCseStudentEmail(state.user.email) ||
           hasRole('officer') ||
-          (isStaffEmail(state.user.email) && !!state.teacher && state.teacher !== 'none'))
+          (isStaffEmail(state.user.email) && state.access === 'teacher'))
     ),
     isOfficer: computed(() => hasRole('officer')),
+    /** 能不能改某個後台分頁（細分科幹權限）。真正的限制在 firestore.rules 的 can() */
+    canEdit: (key) => hasRole('admin') || (hasRole('officer') && (state.perms === null || state.perms.includes(key))),
     isAdmin: computed(() => hasRole('admin'))
   }
 }

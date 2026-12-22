@@ -4,9 +4,12 @@
 // 合成順序是本屆科幹倒過來排（order 越後面越小顆），最大顆是排第一位的（總幹／會長）。
 // 物理是自己寫的簡單版本（重力、圓和圓碰撞），不用另外裝套件。
 // 兩顆最大的（排第一位的科幹）合在一起 → 變成林居利（循環影片 public/eggs/lin.mp4），遊戲正式結束，解鎖第 12 個彩蛋 lin。
+// 2026-12-20 調簡單：球小一點（最大顆從寬度約 1/4 縮成約 1/5）、只掉前 4 種、過線 3 秒才結束。
+// 隱藏作弊（不寫在畫面、CHANGELOG）：一局內 2 秒連點右邊「NEXT」那顆 5 下，手上這顆變成最大顆（總幹）；作弊的那局不記最高分。
 // 2026-12-16 修：堆滿了還能一直玩（球被擠到棋盤外面、一直抖，速度判斷永遠不成立）→ 不看速度，頂端過虛線 1.2 秒就結束，超出棋盤立刻結束。
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { unlock } from '@/eggs'
+import { xmasOn } from '@/constants/xmas'
 
 const props = defineProps({
   officers: { type: Array, default: () => [] },
@@ -17,7 +20,10 @@ const emit = defineEmits(['close'])
 
 const W = 400 // 棋盤寬度（邏輯單位），畫的時候再依實際大小縮放
 const H = 560
-const DANGER = 96 // 虛線的高度：球的頂端停在這條線上面超過 2 秒就結束
+// 地板：聖誕節（12/23–12/25）容器底有一層雪（.egg-snow，高 7%），科幹停在雪面上，不會沉進雪裡
+const SNOW = 28
+const floorY = () => (xmasOn.value ? H - SNOW : H)
+const DANGER = 96 // 虛線的高度：球的頂端停在這條線上面超過 3 秒就結束
 const SHAKE_EVERY = 200 // 每拿 200 分可以搖一次容器（最多存 3 次）
 const MAX_LEVELS = 11
 const BEST_KEY = 'egg-merge-best'
@@ -31,13 +37,13 @@ const levels = computed(() => {
   let prevR = 0
   return list.map((o, i) => {
     // 半徑從 16 長到大約棋盤寬度的 1/4，越後面長得越快（像水果一樣越大越難合）
-    const base = 16 + (n > 1 ? Math.pow(i / (n - 1), 1.25) : 0) * 88
+    const base = 16 + (n > 1 ? Math.pow(i / (n - 1), 1.25) : 0) * 74
     const r = Math.round(Math.max(prevR + 2, base * (BALL_SCALE[o.name] ?? 1)))
     prevR = r
     return { name: o.name, position: o.position, photo: o.photo, r, points: ((i + 1) * (i + 2)) / 2 }
   })
 })
-const dropLevels = computed(() => Math.min(5, Math.max(1, levels.value.length - 2)))
+const dropLevels = computed(() => Math.min(4, Math.max(1, levels.value.length - 2)))
 
 const canvas = ref(null)
 const score = ref(0)
@@ -86,6 +92,8 @@ function reset() {
   over.value = false
   won.value = false
   topReached.value = 0
+  cheated.value = false
+  cheatTaps = []
   current = randomDrop()
   nextLevel.value = randomDrop()
   dangerSince = 0
@@ -130,8 +138,8 @@ function physics(dt) {
         b.y = b.r
         if (b.vy < 0) b.vy = 0
       }
-      if (b.y > H - b.r) {
-        b.y = H - b.r
+      if (b.y > floorY() - b.r) {
+        b.y = floorY() - b.r
         if (b.vy > 0) b.vy *= -0.15
         b.vx *= 0.96
       }
@@ -203,19 +211,32 @@ function merge(a, b) {
 }
 
 function checkOver(now) {
-  // 落下後超過 1 秒的球，頂端還在虛線上面 → 開始計時，連續 2 秒都這樣才結束。
+  // 落下後超過 1 秒的球，頂端還在虛線上面 → 開始計時，連續 3 秒都這樣才結束。
   // 合成、搖晃時球會短暫被擠過線，不算；搖晃後 1.5 秒內也不算（不看速度，堆滿時球會一直抖）
   if (now < graceUntil) return (dangerSince = 0)
   const danger = balls.some((b) => now - b.born > 1000 && b.y - b.r < DANGER)
   if (!danger) return (dangerSince = 0)
   if (!dangerSince) dangerSince = now
-  if (now - dangerSince > 2000) {
+  if (now - dangerSince > 3000) {
     over.value = true
     saveBest()
   }
 }
+// 隱藏作弊：2 秒內連點 NEXT 5 下 → 手上這顆變成最大顆（一局一次，不記最高分）
+const cheated = ref(false)
+let cheatTaps = []
+function onNextTap() {
+  if (over.value || cheated.value || !levels.value.length) return
+  const now = performance.now()
+  cheatTaps = cheatTaps.filter((t) => now - t < 2000)
+  cheatTaps.push(now)
+  if (cheatTaps.length < 5) return
+  cheatTaps = []
+  cheated.value = true
+  current = levels.value.length - 1
+}
 function saveBest() {
-  if (score.value <= best.value) return
+  if (cheated.value || score.value <= best.value) return
   best.value = score.value
   try {
     localStorage.setItem(BEST_KEY, String(best.value))
@@ -321,7 +342,7 @@ function draw(now) {
     ctx.lineWidth = 1.5
     ctx.beginPath()
     ctx.moveTo(x, DANGER - 6)
-    ctx.lineTo(x, H)
+    ctx.lineTo(x, floorY())
     ctx.stroke()
     ctx.restore()
     drawBall(ctx, x, DANGER - r - 6, current, 1, ready ? 1 : 0.35)
@@ -454,7 +475,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
           <strong class="big num">{{ pad4(score) }}</strong>
           <span class="best num"><span class="label">BEST</span> {{ pad4(best) }}</span>
         </div>
-        <div v-if="levels.length" class="egg-next">
+        <div v-if="levels.length" class="egg-next" @click="onNextTap">
           <span class="label">NEXT</span>
           <span class="next-ball">
             <img v-if="levels[nextLevel].photo" :src="levels[nextLevel].photo" alt="" />
@@ -463,15 +484,21 @@ const pad4 = (n) => String(n).padStart(4, '0')
           <span class="next-name">{{ levels[nextLevel].position }} {{ levels[nextLevel].name }}</span>
         </div>
         <p class="egg-help">移動瞄準、點一下放開。兩位一樣的科幹碰在一起，會合成下一位、變大一號。每拿 {{ SHAKE_EVERY }} 分可以搖一次容器（S 鍵）。</p>
+        <button type="button" class="egg-restart" @click="restart">重新開始</button>
         <button v-if="score >= SHAKE_EVERY && !over" type="button" class="egg-shake" :disabled="shakes <= 0" @click="shake">
           搖晃容器<span class="num">×{{ Math.max(0, shakes) }}</span>
         </button>
       </aside>
 
       <div class="egg-board" :class="{ 'is-shaking': shaking }" @animationend="shaking = false">
+        <!-- 聖誕節（12/23–12/25）：容器底是一片雪地，科幹落在雪上 -->
+        <svg v-if="xmasOn" class="egg-snow" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 14C28 6 52 18 84 12S140 4 172 11S232 20 262 10S330 4 356 12S388 16 400 9V40H0Z" />
+        </svg>
         <canvas
           ref="canvas"
           class="egg-canvas"
+          data-native-cursor
           @pointermove="onMove"
           @pointerdown="onDown"
           @pointerup="onUp"
@@ -481,12 +508,12 @@ const pad4 = (n) => String(n).padStart(4, '0')
             <video class="lin" src="/eggs/lin.mp4" poster="/eggs/lin.jpg" autoplay loop muted playsinline></video>
             <strong>林居利</strong>
             <span>兩位{{ levels[levels.length - 1].name }}合體了。遊戲結束，你合到最後了。</span>
-            <span class="num">{{ score }} 分{{ score >= best ? '・新紀錄' : '' }}</span>
+            <span class="num">{{ score }} 分{{ !cheated && score >= best ? '・新紀錄' : '' }}</span>
             <button class="btn" @click="restart">再玩一次</button>
           </div>
           <div v-else-if="over" class="egg-msg">
             <strong>滿出來了</strong>
-            <span class="num">{{ score }} 分{{ score && score >= best ? '・新紀錄' : '' }}</span>
+            <span class="num">{{ score }} 分{{ !cheated && score && score >= best ? '・新紀錄' : '' }}</span>
             <span>最遠合成到 {{ levels[topReached].position }} {{ levels[topReached].name }}</span>
             <button class="btn" @click="restart">再玩一次</button>
           </div>
@@ -678,8 +705,18 @@ const pad4 = (n) => String(n).padStart(4, '0')
   background: linear-gradient(var(--surface-2), var(--surface-2)) bottom / 100% 0 no-repeat;
 }
 @media (max-width: 899.98px) {
+  /* 手機：分數卡在上、容器吃掉剩下的高度，不會撐出去蓋到標題或下面的合成路線 */
+  .egg-body {
+    align-content: stretch;
+    grid-template-rows: auto minmax(0, 1fr);
+    justify-items: center;
+  }
+  .egg-side {
+    width: 100%;
+  }
   .egg-board {
-    height: min(calc(100dvh - 230px), calc((100vw - var(--gutter) * 2) * 1.4));
+    height: 100%;
+    max-height: calc((100vw - var(--gutter) * 2) * 1.4);
   }
 }
 .egg-board.is-shaking {
@@ -715,11 +752,29 @@ const pad4 = (n) => String(n).padStart(4, '0')
   opacity: 0.4;
   cursor: default;
 }
+.egg-snow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 7%;
+  pointer-events: none;
+}
+.egg-snow path {
+  fill: var(--xmas-snow);
+  stroke: var(--xmas-snow-edge);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
 .egg-canvas {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
   touch-action: none;
+  /* 左右移動用系統的十字游標（data-native-cursor），移出畫布就換回網站的自訂游標 */
+  --native-cursor: crosshair;
   cursor: crosshair;
 }
 .egg-msg {

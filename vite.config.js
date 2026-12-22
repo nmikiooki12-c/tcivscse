@@ -8,7 +8,8 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png', 'images/**/*'],
+      // 不要把 images 加進來：includeAssets 會蓋過下面的 globIgnores，每台新裝置會多下載快 5 MB
+      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         name: '台中高工資訊科',
         short_name: '中工資訊',
@@ -28,8 +29,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        // 行事曆訂閱檔要直接拿到檔案，不能被換成網站首頁
-        navigateFallbackDenylist: [/\.ics$/],
+        // 行事曆訂閱檔、sitemap.xml、robots.txt、內測更新日誌 PDF（/docs/）要直接拿到檔案，不能被換成網站首頁
+        navigateFallbackDenylist: [/\.(ics|xml|txt|pdf)$/, /^\/docs\//],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp}'],
         // 照片（科幹、團體照、歷屆幹介）不預先下載，看到才下載、下載過就存起來，第一次安裝才不會一次抓好幾 MB
         globIgnores: ['images/**'],

@@ -29,7 +29,8 @@ function inline(raw) {
   // `行內程式碼`：裡面的內容不再做任何其他處理
   s = s.replace(/`([^`\n]+)`/g, (_, code) => hold(`<code>${escapeHtml(code)}</code>`))
   // [文字](網址)：網址過 safeUrl；不安全就整段留著（之後被 escape 成純文字）
-  s = s.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (m, label, url) => {
+  // 長度設上限：很長的一行全是「[」時不會跑很久
+  s = s.replace(/\[([^\]\n]{1,200})\]\(([^)\s]{1,500})\)/g, (m, label, url) => {
     const safe = safeUrl(url)
     return safe
       ? hold(`<a href="${escapeHtml(safe)}" target="_blank" rel="noopener nofollow ugc">${escapeHtml(label)}</a>`)
@@ -134,8 +135,8 @@ export function markdownExcerpt(src, n = 120) {
   const text = String(src ?? '')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`([^`]+)`/g, '$1')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/!\[[^\]\n]{0,200}\]\([^)\n]{0,500}\)/g, ' ')
+    .replace(/\[([^\]\n]{1,200})\]\([^)\n]{0,500}\)/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^\s*>\s?/gm, '')
     .replace(/^\s*[-*+]\s+/gm, '')

@@ -1,0 +1,39 @@
+/* 聖誕版（2026-12-23 到 12-25，src/constants/xmas.js 在 <html> 加 class="xmas"）。平常完全不會套用。
+ * 配色「雪夜松林」：那三天紫色整個換成松綠，覆寫 --brand 這些變數，每一頁的按鈕、目前所在、游標、鏡片都跟著換。
+ * 雪、聖誕卡片、聖誕帽、冬青、雪蓋是 src/components/xmas/ 的元件。顏色只用 base.css 的 --xmas-* 變數。 */
+
+html.xmas {
+  --brand: var(--xmas-pine);
+  --brand-light: var(--xmas-sage);
+  --brand-soft: var(--xmas-frost);
+  --brand-rgb: 30 77 58;
+  --brand-ink: var(--xmas-pine);
+  --lens: rgb(30 77 58 / 0.12);
+  --lens-edge: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(30 77 58 / 0.12);
+  --lens-ink: var(--xmas-pine);
+}
+html.xmas[data-theme='dark'] {
+  --brand: #6fb394;
+  --brand-light: #9ccdb5;
+  --brand-soft: rgb(111 179 148 / 0.16);
+  --brand-rgb: 111 179 148;
+  --brand-ink: #9ccdb5;
+  --on-brand: #0c1f17;
+  --lens: rgb(255 255 255 / 0.15);
+  --lens-edge: inset 0 1px 0 rgb(255 255 255 / 0.35);
+  --lens-ink: #ffffff;
+}
+
+/* 學期進度、首頁「這週」的今天那條：松綠的斜紋 */
+html.xmas .m-progress-bar > span {
+  background: repeating-linear-gradient(-45deg, var(--brand) 0 7px, var(--brand-light) 7px 14px);
+}
+html.xmas .m-progress-bar > span::after {
+  display: none;
+}
+html.xmas .wday.is-today::before {
+  background: repeating-linear-gradient(-45deg, var(--brand) 0 6px, var(--brand-light) 6px 12px);
+}
+
+/* 聖誕裝飾（帽子、雪）不撐出橫向捲軸 */
+html.xmas body { overflow-x: clip; }
