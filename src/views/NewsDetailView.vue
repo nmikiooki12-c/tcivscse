@@ -8,6 +8,7 @@ import { formatFullDate } from '@/utils/date'
 import { useAuth } from '@/stores/auth'
 import { useAnnouncement } from '@/stores/content'
 import { loadImages } from '@/utils/imageDocs'
+import { usePageTitle } from '@/utils/pageTitle'
 
 const props = defineProps({ id: { type: String, required: true } })
 const router = useRouter()
@@ -17,6 +18,7 @@ const { item, status } = useAnnouncement(toRef(props, 'id'), onBeforeUnmount)
 const ready = computed(() => status.value === 'ready' && item.value)
 // 訪客讀不到的公告（校內公告，或根本不存在）都會被規則拒絕，兩種情況分不出來
 const locked = computed(() => status.value === 'locked')
+usePageTitle(() => props.id, () => ready.value && item.value.title)
 
 // 內文裡的網址變成可以點的連結（只認 http/https；用文字節點組出來，不用 v-html）
 const URL_RE = /(https?:\/\/[^\s<>「」（）()，。、]+)/g

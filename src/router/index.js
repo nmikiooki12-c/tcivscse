@@ -3,7 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { hasRole, authReady } from '@/stores/auth'
 import HomeView from '@/views/HomeView.vue'
 import { reducedMotion } from '@/utils/motion'
-import { SITE, SITE_NAME, HOME_TITLE, pageInfo } from '@/constants/seo'
+import { SITE, HOME_TITLE, fullTitle, pageInfo } from '@/constants/seo'
 
 const routes = [
   { path: '/', name: 'home', component: HomeView, meta: { title: '首頁' } },
@@ -133,7 +133,9 @@ router.beforeResolve((to, from) => {
 })
 
 router.afterEach(async (to) => {
-  document.title = to.meta.title && to.name !== 'home' ? `${to.meta.title}｜${SITE_NAME}` : HOME_TITLE
+  // 單篇公告、活動先用這裡的通用標題，內容讀到後頁面自己換成那篇的標題（src/utils/pageTitle.js）
+  const title = pageInfo(to.path)?.search ?? to.meta.title
+  document.title = title && to.name !== 'home' ? fullTitle(title) : HOME_TITLE
   updateSeo(to)
   if (finishTransition) {
     const done = finishTransition
