@@ -47,6 +47,7 @@
 - `views/{yyyymmdd}`：每天（台灣時間）打開網站的次數 n，訪客也能記但只能替今天 +1；`presence/{sid}`：即時人數，每個分頁每 2 分鐘寫一次 at（伺服器時間）和 u（有沒有登入），不記是誰。都在 `src/utils/traffic.js`，只在正式網址記；只有 admin 讀得到（後台「數據」）
 - `betaBlocked/{uid}`：email, reason（other 不是資訊科／late 名單確定後才登入）, at。內測期間被擋的人登入時網站自己記一筆（只能記自己），只有 admin 讀得到，後台學生名單「內測被擋」用。判斷條件在 `src/utils/betaAccess.js`
 - `notifications/{id}`：通知（右上角鈴鐺）。title（≤60）, body（≤500）, kind（notice 一般／important 重要／event 活動／exam 考試／system 系統）, aud（收件對象代碼清單，最多 300：'all'、'staff' 老師、'role:officer'、'role:admin'、'u:{uid}'；後台選班級時在發送當下換成那班每個人的 u:uid）, audLabel（後台看的說明）, link（站內網址，可空）, createdAt, by。只有 admin 能發、能刪，不能改；每個人只讀得到 aud 有自己的（查詢用 array-contains-any，不用複合索引）。一則一份文件、不替每個人複製，已讀記在自己的 `users/{uid}`：notifReadAt（全部已讀的時間）、notifRead（之後一則一則讀過的 id，最多 100 個，例如 'n:{id}'、'a:{公告 id}'）。新公告直接從公告併進鈴鐺，不另外存。程式在 `src/stores/notifications.js`、`src/components/NotifPanel.vue`，後台「通知」分頁 `src/components/admin/AdminNotifs.vue`
+- `towerPlayers/{uid}`：疊大樓今天最高的一局，一人一份、隔天蓋掉。day（整數 20261222）, cls（班級代碼）, floors（1–100）, taps（每次點擊的時間，逗號分隔）, v（遊戲版本）, at。只有本人和管理員讀得到。`towerBoard/{yyyymmdd}`：{ 班級代碼: { floors, people } }，大家都能看。兩份要同一批寫入，規則檢查班級總和剛好加上多疊的層數（`towerBoardMove()`）。規則沒辦法重玩一局，所以後台「數據」用 `replay` 重算，對不上的列出來讓管理員移除
 - `fees/{id}`：科費帳本一筆。term（學年度，例如 "115"）, seq（帳本順序，上期結餘是 0）, date（選填）, title（用途）, kind（opening 上期結餘／income 收入／expense 支出）, amount（整數，元）, note, updatedAt, updatedBy。來源是科學會的 Google 試算表（用途、餘額、收入、支出、結算），後台「科費收支」分頁可整份貼上匯入。只有校內帳號讀得到（/fees 頁沒登入只顯示登入按鈕），科幹以上能寫。程式裡不放任何金額
 
 ## 頁面
@@ -59,6 +60,7 @@
 - **關於資訊科** `/more`（以前叫「更多」，不在導覽列，從頭像選單的各項目進來）：最上面是目錄（共學社群、競賽成績、科系簡介、新生專區、教師團隊），下面是常用連結（不放課表和校務系統）、教師團隊、新生專區（不放 Q&A）、科系簡介（含課程規劃、升學率，整理自資訊科官網，在 `src/constants/about.js`）。不放作息時間和資訊大樓
 - **共學社群** `/sig`（導覽列第 5 格）：SIG 底下三塊——學習資源、共學平台、解題系統（OJ）。解題系統已上線（https://judge.tcivs.org），另外兩塊顯示「即將推出」。內容在 `src/constants/platforms.js`，上線後填網址。頁內有「解題系統怎麼用」教學（`#oj-guide`：用科網帳號登入、送出、結果代碼、常見問題，內容在 `platforms.js` 的 `OJ_GUIDE`）。首頁、頁尾也有共學社群的入口。外部學習網站（科內解題系統、ZeroJudge、APCS、運算思維挑戰賽）放在更多頁的常用連結
 - **競賽成績** `/awards`（從頭像選單進去）：工科技藝競賽（電腦軟體設計、電腦修護）、全國技能競賽（分區賽／全國賽，依職類整理）、臺灣國際科展（含作品題目），三個分頁（`?tab=`），資料預設在 `src/constants/competitions.js`（整理自資訊科官網），後台「競賽成績」分頁改過就存在 `content/awards`（craft、skills、fair 三張一列一個人的清單，`src/utils/awardsData.js` 負責跟分組格式互換），新成績從後台加。工科、技能競賽分頁最上面是統計（`src/components/AwardStats.vue`：三個算出來的數字＋一張圖，工科賽是名次分布百分比、技能競賽是每屆得獎人次，自動從資料算）
+- **疊大樓** `/play`（小遊戲，不用登入）：規則在 `src/play/tower.js`（不碰畫面；同一個 key 每個人遇到的樓一樣，`replay(key, taps)` 可以用點擊紀錄重算層數，改到會影響結果的數字要把 `VERSION` 加一），畫面 `src/play/towerRenderer.js`（canvas 2D，顏色讀 base.css 變數），紀錄和外觀解鎖 `src/play/records.js`（存在 localStorage `cse-tower`），元件 `src/components/play/TowerGame.vue`。每天依台灣日期輪一種工法（`RULES`）。首頁共學社群下面、頭像選單、側邊欄、搜尋、頁尾都有入口。測試在 `tests/tower.test.js`。**班級排行** `src/play/board.js`、`src/components/play/ClassBoard.vue`：資訊科六個班，每人今天最高的一局加起來，每人最多算 100 層（`MAX_FLOORS`，規則要一起改）；自己打開「算進班上」才上傳，只公開班級總和。預覽網址不能登入，顯示的是假資料
 - **程式裡的公告**：`src/constants/site-news.js` 的公告（id 用 site- 開頭）會跟 Firestore 的公告合併顯示，用在競賽成績這類一定要有的公告
 - **登入**：點右上角的頭像（沒登入是人形線條），選單最上面有「用學校帳號登入」，連到 `/login`。只收學校帳號，第一次登入的人是 student。登入後頭像換成自己的（自己換的 → Google 頭像 → 都沒有就是人形線條），`/login` 變成「我的帳號」頁（換頭像、改名字、選班級、身分、登出，科幹有「進後台」）。科幹打開 `/admin` 沒登入會被帶到 `/login?next=`，登入後回後台
 - **安裝提示**（2026-12-18 起）：還沒安裝成 App（不是從主畫面／App 打開）時，底部一直有一條玻璃提示（`src/components/InstallBar.vue`，手機在底部控制列上面、電腦在右下角；不能關）。瀏覽器給了安裝視窗就直接叫出來，iPhone／Android 手動／Mac Safari 在提示裡展開步驟（`src/utils/install.js` 的 `installMode`、`INSTALL_STEPS`）；裝不了的瀏覽器不顯示。頭像選單也有「加到主畫面」
@@ -74,7 +76,7 @@
   - 「學生名單」分頁只有 admin 看得到：登入過的人數、各班人數、名單（頭像、名字、email、班級、第一次登入日），可以依班級篩選、用名字或 email 找（規則只允許 admin 列出 users）；每個人可以封鎖／解封，內測被擋的人可以「允許使用」
   - 「權限」分頁只有 admin 看得到：用 email 搜尋使用者並修改 role；只有一位管理員時提醒再加一位；每位科幹可以打開「分頁權限」勾選能改的分頁（沒勾的分頁他在後台看不到）
   - 「學生名單」點名字打開用戶詳情（`AdminUserDetail.vue`）：身分、分頁權限、封鎖（可以限時）、備註、清除帳號資料；「選取多人」可以批次封鎖、允許、恢復、改身分
-  - 「數據」分頁只有 admin 看得到（`AdminStats.vue`）：即時人數、瀏覽次數、用戶統計、待處理回報，匯出 CSV（`src/utils/csv.js`）
+  - 「數據」分頁只有 admin 看得到（`AdminStats.vue`）：即時人數、瀏覽次數、用戶統計、待處理回報、疊大樓點擊紀錄對不上的，匯出 CSV（`src/utils/csv.js`）
   - 「操作紀錄」分頁只有 admin 看得到（`AdminLogs.vue`）：依人、類別、關鍵字篩選
   - 「通知」分頁只有 admin 看得到：選對象（全部／班級／老師／科幹／管理員／指定的人）和類型發通知，看發過的、刪除
   - 「資安回報」分頁只有 admin 看得到：從 /security 送來的資安回報，可以標已處理、刪除

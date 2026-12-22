@@ -12,7 +12,7 @@
 // 正式開放（2026-12-21 08:00，OPEN_AT）到了就自動開：betaPhase 回傳 'off'、CSE_ONLY 變成 false，
 // firestore.rules 的 cseOnly() 也用同一個時間（request.time）自動變成 false，不用再改程式。
 // Firebase Hosting 的預覽頻道網址長這樣：tcivs-cse--pr12-xxxx.web.app（正式站是 tcivs-cse.web.app）
-const isPreviewHost = () => typeof location !== 'undefined' && /^tcivs-cse--[a-z0-9-]+\.web\.app$/.test(location.hostname)
+export const isPreviewHost = () => typeof location !== 'undefined' && /^tcivs-cse--[a-z0-9-]+\.web\.app$/.test(location.hostname)
 
 const REAL_OPEN_AT = new Date('2026-12-21T08:00:00+08:00')
 // 預覽站模擬正式上線：網址加 ?launch=10 → 等待頁從 10 秒開始倒數，時間到就跟正式上線一樣開放。
