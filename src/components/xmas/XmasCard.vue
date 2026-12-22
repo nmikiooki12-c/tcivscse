@@ -12,7 +12,6 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
   <section class="xmas-card" aria-labelledby="xmas-title">
     <XmasSnowCap />
     <div class="xc-text">
-      <p class="xc-date num">12/25（五）</p>
       <h2 id="xmas-title" class="xc-title">
         <template v-if="xmasDaysLeft">聖誕節<br />還有 <span class="xc-n num">{{ xmasDaysLeft }}</span> 天</template>
         <template v-else>聖誕快樂</template>
@@ -57,13 +56,8 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
 .xc-tree {
   position: relative;
 }
-.xc-date {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: rgb(255 255 255 / 0.72);
-}
 .xc-title {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 1.375rem;
   font-weight: 800;
   line-height: 1.25;
