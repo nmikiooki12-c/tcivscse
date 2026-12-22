@@ -173,28 +173,13 @@ function act() {
   bottom: 24px;
   width: 360px;
 }
-:root.has-install-bar /* 手機：窄一點、字小一點、最多兩行，不擋畫面 */
-.guide-hint:not(.is-desk) {
-  left: 16px;
-  right: 16px;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 4px 6px 12px;
-  border-radius: 18px;
-  font-size: 0.8125rem;
-}
-.guide-hint:not(.is-desk) .ico {
-  margin-top: 0;
-}
-.guide-hint:not(.is-desk) .text {
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.guide-hint.is-desk {
+/* 有安裝提示時，電腦版往上讓出位置（以前這段選擇器寫壞了，變成永遠在 88px） */
+:root.has-install-bar .guide-hint.is-desk {
   bottom: 88px;
+}
+/* 提示常常浮在深色頁尾上：玻璃要夠不透明，字才讀得到 */
+.guide-hint.glass {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
 }
 .ico {
   flex: none;

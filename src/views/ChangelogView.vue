@@ -46,7 +46,7 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
         <div class="rel-head">
           <p class="rel-meta num">
             <span class="ver">{{ r.version }}</span>
-            <span v-if="i === 0" class="now">目前版本</span>
+            <span v-if="i === 0" class="now">{{ r.version === currentVersion ? '目前版本' : '最新' }}</span>
             <span class="rel-date">{{ r.n === 0 ? `${fmt(r.date)}以前` : `${fmt(r.date)}發布` }}</span>
           </p>
           <h2 v-if="r.title" class="rel-title">{{ r.title }}</h2>

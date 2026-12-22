@@ -461,16 +461,17 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 <span>{{ e.title }}</span>
               </li>
             </ul>
+            <!-- 今天、明天都沒事：只說一次，不要兩行空的 -->
+            <p v-else-if="!tomorrowEvents.length" class="today-none today-none--both">今天和明天行事曆上都沒有事情</p>
             <p v-else class="today-none">今天行事曆上沒有事情</p>
-            <div class="tomorrow">
+            <div v-if="tomorrowEvents.length" class="tomorrow">
               <p class="tomorrow-title">明天</p>
-              <ul v-if="tomorrowEvents.length" class="today-list">
+              <ul class="today-list">
                 <li v-for="e in tomorrowEvents.slice(0, 3)" :key="e.id">
                   <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>
                   <span>{{ e.title }}</span>
                 </li>
               </ul>
-              <p v-else class="today-none">明天行事曆上沒有事情</p>
             </div>
           </section>
         </div>
@@ -2398,8 +2399,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .tomorrow {
   margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+}
+/* 清單最後一列不畫底線，不然會跟下一塊的線疊成兩條 */
+.today .today-list li:last-child,
+.today .today-none {
+  border-bottom: 0;
 }
 .tomorrow-title {
   margin-bottom: 4px;

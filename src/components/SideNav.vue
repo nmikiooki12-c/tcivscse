@@ -76,6 +76,19 @@ function placeLens() {
   lens.value = el ? { y: el.offsetTop, h: el.offsetHeight, on: true } : { ...lens.value, on: false }
 }
 watch(() => [route.path, isOfficer.value], () => nextTick(placeLens))
+// 鏡片上下移動時拉長一點再彈回，像一滴水流過去
+const moving = ref(false)
+let moveTimer = 0
+watch(
+  () => lens.value.y,
+  (now, before) => {
+    if (!lens.value.on || now === before) return
+    moving.value = false
+    requestAnimationFrame(() => (moving.value = true))
+    clearTimeout(moveTimer)
+    moveTimer = setTimeout(() => (moving.value = false), 520)
+  }
+)
 onMounted(() => {
   nextTick(placeLens)
   window.addEventListener('resize', placeLens)
@@ -119,7 +132,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
     <nav ref="navEl" class="card glass pages" aria-label="主要導覽">
       <span
         class="lens"
-        :class="{ 'is-on': lens.on }"
+        :class="{ 'is-on': lens.on, 'is-moving': moving }"
         aria-hidden="true"
         :style="{ transform: `translateY(${lens.y}px)`, height: `${lens.h}px` }"
       ></span>
@@ -389,6 +402,17 @@ kbd {
   left: var(--pad, 8px);
   width: calc(var(--w) - 2px - var(--pad, 8px) * 2);
 }
+.lens.is-moving {
+  animation: lens-flow-y 480ms var(--ease-out);
+}
+@keyframes lens-flow-y {
+  35% {
+    scale: 0.9 1.24;
+  }
+  70% {
+    scale: 1.03 0.97;
+  }
+}
 .lens.is-on {
   opacity: 1;
 }
@@ -555,6 +579,9 @@ kbd {
 
 
 @media (prefers-reduced-motion: reduce) {
+  .lens.is-moving {
+    animation: none;
+  }
   .search,
   .card,
   .top,

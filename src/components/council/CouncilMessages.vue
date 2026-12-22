@@ -3,7 +3,8 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
-import { useAuth } from '@/stores/auth'
+import { useAuth, signIn } from '@/stores/auth'
+import GoogleMark from '@/components/GoogleMark.vue'
 import { useControl } from '@/stores/content'
 import { MSG_MAX, listCouncilMessages, sendCouncilMessage, setCouncilMessageStatus } from '@/stores/councilMessages'
 
@@ -68,9 +69,11 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
         <span class="gcard-note">最多 {{ MSG_MAX }} 字</span>
       </div>
       <p v-if="control.messagesOff" class="empty">科學會暫停收件中，之後會再開放。</p>
-      <p v-else-if="!isSignedIn" class="empty">
-        <RouterLink to="/login">登入學校帳號</RouterLink>之後就可以留言。
-      </p>
+      <!-- 沒登入：直接給登入按鈕（跟功能回報一樣），不用再跳去登入頁找 -->
+      <div v-else-if="!isSignedIn" class="signin-ask">
+        <p class="empty">用學校帳號登入，就可以直接留言給科學會。</p>
+        <button class="btn" type="button" :disabled="!state.ready || state.busy" @click="signIn"><GoogleMark />用學校帳號登入</button>
+      </div>
       <form v-else class="form" @submit.prevent="send">
         <textarea
           v-model="text"
@@ -294,5 +297,10 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 .empty a {
   color: var(--brand);
   font-weight: 600;
+}
+.signin-ask {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
 }
 </style>

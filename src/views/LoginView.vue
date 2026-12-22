@@ -3,6 +3,7 @@
 // 第一次登入的人身分是「學生」（users/{uid}.role，規則禁止自己改）。
 // 登入後：看得出班級的同學，首頁「今天」會照自己班的課表；科幹可以進後台。
 // 後台沒登入時也會帶到這裡（網址有 ?next=），登入成功而且是科幹就回到原本要去的頁面。
+import GoogleMark from '@/components/GoogleMark.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
@@ -313,8 +314,8 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
           <p v-if="!isAvailable" class="notice">登入功能尚未設定（缺少 Firebase 設定）。</p>
           <p v-if="state.error" class="notice" role="alert">{{ state.error }}</p>
           <div class="actions">
-            <button :aria-busy="state.busy" class="btn" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
-              {{ state.busy ? '登入中…' : '用學校 Google 帳號登入' }}
+            <button :aria-busy="state.busy" class="btn btn-google" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
+              <GoogleMark v-if="!state.busy" />{{ state.busy ? '登入中…' : '用學校 Google 帳號登入' }}
             </button>
           </div>
           <ul class="points">
