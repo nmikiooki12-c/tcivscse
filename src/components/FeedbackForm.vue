@@ -1,6 +1,7 @@
 <script setup>
 // 功能回報：壞掉的地方、建議。放在 /security 的資安回報下面（2026-12-17 起；內部測試時是最上面那條的「回報問題」）。
 // 存在 Firestore 的 reports（跟內測時同一個地方，規則本來就不限內測期間：校內帳號能送、科幹以上在後台「問題回報」看）。
+import GoogleMark from '@/components/GoogleMark.vue'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { MAX_SHOTS, REPORT_KINDS, prepareShot, sendReport } from '@/stores/reports'
@@ -74,7 +75,7 @@ async function submit() {
 <template>
   <template v-if="!isSignedIn">
     <p class="lead">用學校帳號登入，就可以直接在這裡告訴科學會哪裡壞掉、想要什麼功能。</p>
-    <button class="btn" type="button" :disabled="!state.ready || state.busy" @click="signIn">用學校帳號登入</button>
+    <button class="btn" type="button" :disabled="!state.ready || state.busy" @click="signIn"><GoogleMark />用學校帳號登入</button>
   </template>
 
   <div v-else-if="done" class="done" role="status">

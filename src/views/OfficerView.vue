@@ -1,6 +1,7 @@
 <script setup>
 // 科幹個人頁（/council/:id）：拱形照片＋淡淡的大號編號，右邊（手機在下面）是職位、名字、幹介、上一位／下一位。
 // 電腦版整塊放在一張玻璃卡裡，←→ 鍵換人；手機左右滑換人。下面是同屆名單，點名字切換。
+import { usePageTitle } from '@/utils/pageTitle'
 import { computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
@@ -15,8 +16,15 @@ const sameTerm = computed(() =>
   officer.value ? all.value.filter((o) => o.term === officer.value.term).sort((a, b) => a.order - b.order) : []
 )
 const index = computed(() => sameTerm.value.findIndex((o) => o.id === props.id))
-const prev = computed(() => sameTerm.value[index.value - 1] ?? null)
-const next = computed(() => sameTerm.value[index.value + 1] ?? null)
+// 第一位往前是最後一位、最後一位往後回到第一位：一直滑都換得到人，不會出現「沒有了」的空格
+const wrapAt = (i) => {
+  const n = sameTerm.value.length
+  return n > 1 && index.value >= 0 ? sameTerm.value[(i + n) % n] : null
+}
+const prev = computed(() => wrapAt(index.value - 1))
+const next = computed(() => wrapAt(index.value + 1))
+// 分頁標題：「總幹 江丞宇」，搜尋結果和分頁才分得出是誰
+usePageTitle(() => props.id, () => officer.value && `${officer.value.position} ${officer.value.name}・第 ${officer.value.term} 屆科學會`)
 const pad = (n) => String(n).padStart(2, '0')
 
 function back() {
