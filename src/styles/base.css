@@ -78,6 +78,24 @@
   --gift-6: #3a6b55;
   --gift-6-r: #f3e3c3;
 
+  /* 資訊科農場（/play/farm）：機櫃裡面永遠是暗的，深淺色模式用同一組；只給像素作物和機櫃用 */
+  --farm-cabinet: #17161c;
+  --farm-tray: #2b2a33;
+  --farm-tray-2: #3b3a45;
+  --farm-ink: #f4f3f7;
+  --farm-ink-2: #aeacb8;
+  --farm-leaf: #62c479;
+  --farm-leaf-2: #2f8a55;
+  --farm-pale: #f3f0e6;
+  --farm-pale-2: #c9c4b3;
+  --farm-red: #e8606a;
+  --farm-blue: #1f6fe5;
+  --farm-chip: #4c4a59;
+  --farm-metal: #a3a1b0;
+  --farm-gold: #dcae4a;
+  --farm-tan: #bd6b43;
+  --farm-tan-2: #8c4a2c;
+
   /* 2026-12-17 新版 UI 設計稿的中性色：帶一點點紫的墨色和灰 */
   --ink: #1a1a1f;
   --ink-2: #55545c;

@@ -16,6 +16,7 @@ const md = (s) =>
     .replace(/・/g, ' · ')
 const CD = { 進行中: 'now on', 今天: 'today', 明天: 'tomorrow', 已結束: 'ended', 已經過了: 'passed' }
 const cd = (t) => CD[t] ?? t.replace(/^剩 (\d+) 天$/, (_, n) => `${n} day${n === '1' ? '' : 's'} left`)
+const tm = (t) => t.replace(/ 秒$/, 's').replace(/ 分$/, ' min').replace(/ 小時$/, ' hr')
 const TYPE = { 考試: 'exams', 活動: 'events', 放假: 'days off', 行政: 'admin', 其他: 'other' }
 const per = (p) => ({ 午餐: 'lunch', 午休: 'nap break' })[p] ?? p.replace(/^第 (\d+) 節$/, 'period $1')
 const PER = '(第 \\d+ 節|午餐|午休)'
@@ -23,6 +24,66 @@ const sy = (y) => `${+y + 1911}–${String(+y + 1912).slice(2)}`
 const exam = (n) => n.trim().replace(/^(?:(\d{4}) )?統測$/, (_, y) => (y ? `the ${y} TVE exam` : 'the TVE exam'))
 
 export const EN = {
+  // 資訊科農場（/play/farm）
+  資訊科農場: 'CSE Farm',
+  '在機房種田。關掉網頁也會繼續長，種出來的東西沒有用。': 'Farming in the server room. Crops grow even with the page closed, and none of them are useful.',
+  關掉網頁也會繼續長: 'Grows even with the page closed',
+  '小遊戲，在機房種田': 'Mini game, farming in a server rack',
+  去農場種田: 'Go farming',
+  種田: 'Farm',
+  同學分享了一朵會動的花: 'A classmate shared a dancing flower',
+  '看起來是枯的，但是在對方的電腦上明明會動。': 'It looks dead to you, but it works on their machine.',
+  蔥: 'Scallion',
+  蘿蔔: 'Radish',
+  豆子: 'Beans',
+  西瓜: 'Melon',
+  記憶體: 'RAM',
+  顯示卡: 'GPU',
+  '煮泡麵用。泡麵要自己買。': 'For instant noodles. Noodles not included.',
+  '很普通的蘿蔔。拔得出來就不錯了。': 'A plain radish. Be glad it came out at all.',
+  '每一顆後面都要記得加分號。': 'Every bean needs a semicolon after it.',
+  '機房冷氣夠強，放著就是冰的。': 'The server room AC keeps it chilled.',
+  '剛好長一節課。開兩個分頁就用完了。': 'Takes exactly one class to grow. Two browser tabs use it up.',
+  '睡前種，早上收。還是比排隊買快。': 'Plant at bedtime, pick in the morning. Still faster than queuing for one.',
+  在我電腦上會動的花: 'Works-on-my-machine flower',
+  '只有你看得到它開花。分享給同學，對方看到的是枯的。': 'Only you can see it bloom. Share it and your friend gets a dead one.',
+  '404 蘿蔔': '404 radish',
+  '拔起來，什麼都沒有。': 'You pull it up and there is nothing there.',
+  少一個分號的豆子: 'Bean missing a semicolon',
+  '它一顆出錯，整排一起枯掉。': 'One bad bean and the whole row withers.',
+  藍屏西瓜: 'Blue screen melon',
+  '剖開是藍的，裡面還有一張哭臉。': "It's blue inside, with a sad face.",
+  無限迴圈藤: 'Infinite loop vine',
+  '永遠長到 99%，只能自己把它停掉。': 'Stays at 99% forever until you stop it yourself.',
+  沒存檔番薯: 'Unsaved sweet potato',
+  '收成的瞬間變回種子。你種的明明是顯示卡。': 'Turns back into a seed as you pick it. You planted a GPU.',
+  空格: 'Empty',
+  點一下種: 'Tap to plant',
+  枯了: 'Withered',
+  可以收了: 'Ready',
+  先種一顆蔥吧: 'Start with a scallion',
+  '其中一顆忘了加，把它找出來': 'One of them forgot it. Find that one',
+  '有蟲，點一下抓掉': "There's a bug. Tap to catch it",
+  '點空格種下去，熟了再點一下收成': "Tap an empty slot to plant, then tap again when it's ready",
+  拔掉: 'Pull it out',
+  抓到一隻蟲: 'Caught a bug',
+  '這顆有分號，再找找': 'This one has its semicolon. Keep looking',
+  它永遠都快好了: "It's always almost done",
+  '拔掉了，可以重種': 'Pulled out. Plant something else',
+  種出怪東西了: 'Something odd grew',
+  繼續種: 'Keep farming',
+  要種什麼: 'What to plant',
+  還沒解鎖: 'Locked',
+  你的收成: 'Your harvest',
+  '可以換的東西：沒有': 'Things you can trade it for: none',
+  抓到的蟲: 'Bugs caught',
+  怪作物: 'Odd crops',
+  圖鑑: 'Collection',
+  '全部收齊了，沒有獎品': "You found them all. There's no prize",
+  還沒收過: 'Not found yet',
+  點一格看說明: 'Tap one to read about it',
+  收成過的會出現在這裡: 'Crops you pick show up here',
+  '農場只存在這台裝置，不用登入，也不會上傳。清除瀏覽器資料就會不見。': 'Your farm lives on this device only. No sign-in, nothing uploaded. Clearing browser data erases it.',
   // 疊大樓（/play）
   疊大樓: 'Tower Stack',
   '點一下放下樓板，對得越準就蓋得越高。每天換一棟新的，大家疊的都是同一棟。':
@@ -1035,6 +1096,21 @@ export const EN = {
 
 // 有數字的句子
 export const PATTERNS = [
+  // 資訊科農場（要放在通用的「N 分鐘」「N 次」前面）
+  [/^(蔥|蘿蔔|豆子|西瓜|記憶體|顯示卡);$/, (_, c) => `${EN[c]};`],
+  [/^農場有 (\d+) 格可以收$/, 'Farm: $1 ready'],
+  [/^(\d+) 格可以收了$/, '$1 ready to pick'],
+  [/^最快 (.+)後可以收$/, (_, t) => `Next one in ${tm(t)}`],
+  [/^剩 (\d+ (?:秒|分|小時))$/, (_, t) => `${tm(t)} left`],
+  [/^(蔥|蘿蔔|豆子|西瓜|記憶體|顯示卡)還要 (.+)$/, (_, c, t) => `${EN[c]}: ${tm(t)} to go`],
+  [/^第 (\d+) 排編譯失敗：少一個分號$/, 'Row $1 failed to compile: missing semicolon'],
+  [/^收成：(.+?)(，有點醜)?$/, (_, c, u) => `Picked: ${EN[c] ?? c}${u ? ', a bit ugly' : ''}`],
+  [/^解鎖新種子：(.+)$/, (_, c) => `New seed: ${EN[c] ?? c}`],
+  [/^再收 (\d+) 次$/, 'Pick $1 more'],
+  [/^收過 (\d+) 次$/, 'Picked ×$1'],
+  [/^還有 (\d+) 種沒收過$/, '$1 still to find'],
+  [/^(\d+) 分鐘$/, '$1 min'],
+  [/^(\d+) 小時$/, '$1 hr'],
   // 疊大樓（要放在「N 次」那幾條通用的前面）
   [/^今天是「(.+?)」：(.+)$/, (_, n, d) => `Today: ${EN[n] ?? n}. ${EN[d] ?? d}`],
   [/^(\d+) 人$/, '$1 playing'],

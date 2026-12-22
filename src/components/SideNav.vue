@@ -39,11 +39,13 @@ const main = computed(() => [
 const dept = [
   { to: '/awards', label: '競賽成績', icon: 'trophy' },
   { to: '/play', label: '疊大樓', icon: 'tower' },
+  { to: '/play/farm', label: '資訊科農場', icon: 'farm' },
   { to: '/fees', label: '科費收支', icon: 'coins' },
   { to: '/more', label: '關於資訊科', icon: 'book' },
   { to: '/message', label: '想對科學會說的話', icon: 'message' }
 ]
-const isActive = (to) => (to === '/' ? route.path === '/' : route.path.startsWith(to))
+// 首頁和疊大樓要整段一樣（農場 /play/farm 不算在疊大樓裡），其他的子頁也算
+const isActive = (to) => (to === '/' || to === '/play' ? route.path === to : route.path.startsWith(to))
 
 const sub = computed(() => {
   if (!isSignedIn.value) return '登入看自己的課表'
