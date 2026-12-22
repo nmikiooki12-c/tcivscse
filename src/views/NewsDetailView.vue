@@ -6,7 +6,7 @@ import PageHero from '@/components/PageHero.vue'
 import { categoryTone } from '@/constants/types'
 import { formatFullDate } from '@/utils/date'
 import { useAuth } from '@/stores/auth'
-import { useAnnouncement } from '@/stores/content'
+import { useAnnouncement, useAnnouncements } from '@/stores/content'
 import { loadImages } from '@/utils/imageDocs'
 import { usePageTitle } from '@/utils/pageTitle'
 
@@ -58,6 +58,42 @@ const blocks = computed(() => {
   return out
 })
 
+// 前後一則（照日期，不管置頂）：看完可以直接接著看，不用回列表
+const { announcements } = useAnnouncements()
+const byDate = computed(() => announcements.value.filter((a) => a.createdAt).sort((a, b) => b.createdAt - a.createdAt))
+const at = computed(() => byDate.value.findIndex((a) => a.id === props.id))
+const around = computed(() =>
+  at.value < 0
+    ? []
+    : [
+        { label: '下一則公告', item: byDate.value[at.value - 1], side: 'newer' },
+        { label: '上一則公告', item: byDate.value[at.value + 1], side: 'older' }
+      ].filter((x) => x.item)
+)
+
+// 分享：手機用系統的分享選單，電腦（或不支援的瀏覽器）複製連結。校內公告也可以傳，對方要登入才看得到內容
+const copied = ref(false)
+let copiedTimer = 0
+async function share() {
+  const url = `${location.origin}/news/${props.id}`
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `${item.value.title}｜台中高工資訊科科學會`, url })
+      return
+    } catch (err) {
+      if (err?.name === 'AbortError') return
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url)
+    copied.value = true
+    clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => (copied.value = false), 2400)
+  } catch {
+    window.prompt('複製這個連結', url)
+  }
+}
+
 function back() {
   if (window.history.state?.back) router.back()
   else router.push('/news')
@@ -81,6 +117,7 @@ function back() {
         <span v-if="item.pinned" class="pinned"><AppIcon name="pin" :size="14" />置頂</span>
         <span class="tag" :class="categoryTone(item.category) && `tag--${categoryTone(item.category)}`">{{ item.category }}</span>
         <span v-if="item.audience === 'school'" class="pinned"><AppIcon name="lock" :size="13" />校內</span>
+        <button type="button" class="btn btn--ghost btn--sm share" @click="share"><AppIcon name="link" :size="15" />{{ copied ? '已複製連結' : '分享' }}</button>
       </p>
       <div class="body">
         <template v-for="(b, bi) in blocks" :key="bi">
@@ -92,6 +129,12 @@ function back() {
         </template>
       </div>
     </article>
+    <nav v-if="ready && around.length" class="around" aria-label="前後的公告">
+      <RouterLink v-for="a in around" :key="a.side" :to="`/news/${a.item.id}`" class="near" :class="a.side" data-cursor="閱讀">
+        <span class="near-label"><AppIcon :name="a.side === 'newer' ? 'chevron-left' : 'chevron-right'" :size="15" /><span>{{ a.label }}</span></span>
+        <span class="near-title">{{ a.item.title }}</span>
+      </RouterLink>
+    </nav>
 
     <div v-else-if="locked" class="empty">
       <AppIcon name="lock" :size="32" />
@@ -133,6 +176,57 @@ function back() {
 }
 .article {
   max-width: 760px;
+}
+.share {
+  margin-left: auto;
+}
+/* 前後一則：左邊新的、右邊舊的，中間一條細線 */
+.around {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 760px;
+  margin-top: 40px;
+  border-top: 1px solid var(--line-strong);
+}
+.near {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 18px 20px 18px 0;
+  border-radius: 14px;
+  transition: opacity 160ms ease;
+}
+.near:active {
+  opacity: 0.6;
+}
+.near.older {
+  grid-column: 2;
+  padding: 18px 0 18px 20px;
+  text-align: right;
+}
+.near-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+.near.older .near-label {
+  flex-direction: row-reverse;
+}
+.near-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 700;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (hover: hover) and (pointer: fine) {
+  .near:hover .near-title {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 .body-link {
   text-decoration: underline;

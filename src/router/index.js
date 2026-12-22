@@ -106,10 +106,38 @@ let finishTransition = null
 // 記住最後一次點擊的位置，新頁面從那裡圓形擴散開來（沒有點擊，例如按上一頁，就從畫面中間）
 let lastPointer = null
 if (supportsViewTransition) {
-  window.addEventListener('pointerdown', (e) => (lastPointer = { x: e.clientX, y: e.clientY, t: Date.now() }), {
+  window.addEventListener('pointerdown', (e) => (lastPointer = { x: e.clientX, y: e.clientY, t: Date.now(), link: e.target.closest?.('a[href]') }), {
     capture: true,
     passive: true
   })
+}
+
+// 照片放大：點科幹的大頭貼進個人頁，那張照片直接長大、移到舞台上；返回時縮回名單裡原本的位置。
+// 名單的照片加 data-morph，個人頁的照片加 data-morph-to；兩邊都在畫面上才做，不然就照平常的圓形擴散。
+let morph = null // { find: 新頁面裡對應的照片 }
+const inView = (el) => {
+  const r = el?.getBoundingClientRect()
+  return !!r && r.width > 0 && r.bottom > 0 && r.top < innerHeight
+}
+const setMorph = (el) => el && (el.style.viewTransitionName = 'morph')
+const listPhoto = (path) => [...document.querySelectorAll(`a[href="${path}"] [data-morph]`)].find(inView)
+function prepareMorph(to, from) {
+  morph = null
+  if (to.name === 'officer') {
+    const link = lastPointer && Date.now() - lastPointer.t < 1500 ? lastPointer.link : null
+    const src = link?.getAttribute('href') === to.path ? link.querySelector('[data-morph]') : null
+    if (inView(src)) {
+      setMorph(src)
+      morph = { src, find: () => document.querySelector('[data-morph-to]') }
+    }
+  } else if (from.name === 'officer' && ['council', 'home'].includes(to.name)) {
+    const src = document.querySelector('[data-morph-to]')
+    if (inView(src)) {
+      setMorph(src)
+      morph = { src, find: () => listPhoto(from.path) }
+    }
+  }
+  document.documentElement.classList.toggle('is-morph', !!morph)
 }
 
 router.beforeResolve((to, from) => {
@@ -117,6 +145,7 @@ router.beforeResolve((to, from) => {
   if (!supportsViewTransition || !from.matched.length || to.path === from.path) return
   // 科幹換人：頁面自己有照片滑進來的動畫，不用整頁圓形擴散
   if (to.name === 'officer' && from.name === 'officer') return
+  prepareMorph(to, from)
   const root = document.documentElement
   const fresh = lastPointer && Date.now() - lastPointer.t < 1500
   root.style.setProperty('--vt-x', fresh ? `${lastPointer.x}px` : '50%')
@@ -132,7 +161,10 @@ router.beforeResolve((to, from) => {
     // 連續快速換頁時，前一個動畫會被跳過，ready 會丟 AbortError：這是正常的，不用報錯
     transition.ready.catch(() => {})
     root.classList.add('is-view-transition')
-    transition.finished.finally(() => root.classList.remove('is-view-transition'))
+    transition.finished.finally(() => {
+      root.classList.remove('is-view-transition', 'is-morph')
+      document.querySelectorAll('[data-morph], [data-morph-to]').forEach((el) => (el.style.viewTransitionName = ''))
+    })
   })
 })
 
@@ -145,6 +177,17 @@ router.afterEach(async (to) => {
     const done = finishTransition
     finishTransition = null
     await nextTick() // 新頁面畫好了
+    if (morph) {
+      if (morph.src) morph.src.style.viewTransitionName = ''
+      await new Promise((r) => setTimeout(r, 20)) // 等捲動位置回到原本的地方，才找得到那張照片
+      const el = morph.find()
+      if (el) {
+        setMorph(el)
+        // 大張照片還沒下載好就等一下下（最多 0.3 秒）
+        if (el.tagName === 'IMG' && !el.complete) await Promise.race([el.decode().catch(() => {}), new Promise((r) => setTimeout(r, 300))])
+      }
+      morph = null
+    }
     done()
   }
 })

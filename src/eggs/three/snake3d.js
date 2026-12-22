@@ -11,11 +11,11 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   RingGeometry,
-  ShadowMaterial,
   SphereGeometry,
   CylinderGeometry,
   TorusGeometry,
@@ -23,15 +23,16 @@ import {
 } from 'three'
 import { clamp, createStage, cssColor, damp, drawTexture, easeOutBack, fitDistance, isDark, makeHat, slabGeometry } from './stage3d'
 
-const N = 21
+export const N = 17
 const HALF = N / 2
 const at = (v) => v - (N - 1) / 2
 const SIDES = 12 // 圓管一圈幾邊
 const PER = 7 // 一格切幾段
-const R = 0.36
+const R = 0.4
+const EL = 1.0 // 玩的時候相機的仰角（弧度）
 
 export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
-  const stage = createStage(canvas, { fov: 30, shadow: 14, shadowSize: 1024 })
+  const stage = createStage(canvas, { fov: 30, shadow: 12, shadowSize: 1024 })
   const { scene, camera, sun } = stage
   sun.position.set(-7, 17, 6)
 
@@ -58,12 +59,19 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
     scene.add(m)
   }
   // 棋盤落在網頁上的影子
-  const ground = new Mesh(new PlaneGeometry(80, 80), new ShadowMaterial({ opacity: 0.16 }))
+  // （畫好的柔邊影子，不用真的陰影：真的會很長、在畫布邊緣被切斷）
+  const groundTex = drawTexture(256, (c, s) => {
+    c.filter = 'blur(13px)'
+    c.fillStyle = '#000'
+    c.beginPath()
+    c.roundRect(s * 0.14, s * 0.14, s * 0.72, s * 0.72, s * 0.06)
+    c.fill()
+  })
+  const groundMat = new MeshBasicMaterial({ map: groundTex, transparent: true, depthWrite: false })
+  const ground = new Mesh(new PlaneGeometry(N * 1.5, N * 1.5), groundMat)
   ground.rotation.x = -Math.PI / 2
-  ground.position.y = -1.7
-  ground.receiveShadow = true
+  ground.position.set(0.3, -1.5, 0.7)
   scene.add(ground)
-  slab.castShadow = true
 
   // ---------- 蛇 ----------
   const bodyMat = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 })
@@ -123,6 +131,7 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
     hat.rotation.x = -0.16
     head.add(hat)
   }
+  head.scale.setScalar(1.3)
   scene.add(head)
 
   // ---------- 食物：logo 底下那顆圓點；聖誕版是掛在樹上的玻璃球 ----------
@@ -191,7 +200,7 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
     gemMat.emissiveIntensity = d ? 0.35 : 0.15
     ringMat.color.copy(brand)
     beadMat.color.copy(ink)
-    ground.material.opacity = d ? 0.5 : 0.16
+    groundMat.opacity = d ? 0.6 : 0.2
     stage.hemi.intensity = d ? 0.5 : 0.9
     sun.intensity = d ? 2.4 : 2.1
     topMat.map?.dispose()
@@ -300,10 +309,11 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
 
   // ---------- 相機：還沒開始時低低地繞著看，開始後升到看得清楚整盤的高度 ----------
   const corners = []
-  for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [-0.9, 0.7]) corners.push(new Vector3(x * (HALF + 0.65), y, z * (HALF + 0.65)))
-  const playDir = new Vector3(0, Math.sin(1.05), Math.cos(1.05))
+  for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [-1.1, 0.62]) corners.push(new Vector3(x * (HALF + 0.65), y, z * (HALF + 0.65)))
+  const playDir = new Vector3(0, Math.sin(EL), Math.cos(EL))
   const target = new Vector3(0, -0.2, 0.25)
   let playDist = 50
+  let idleDist = 60
   const cam = { mode: 0, sway: 0, swayZ: 0, kick: 0 }
   function resize() {
     if (!stage.resize()) return
@@ -317,6 +327,7 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
     }
     target.set(0, 0, bz)
     playDist = best
+    idleDist = fitDistance(camera, new Vector3(Math.sin(0.72) * Math.cos(0.62), Math.sin(0.62), Math.cos(0.72) * Math.cos(0.62)), corners, target, 0.97)
   }
   resize()
 
@@ -462,7 +473,7 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
     const idle = v.state === 'ready'
     cam.mode = reduced ? 1 : damp(cam.mode, idle ? 0 : 1, 2.6, dt)
     const m = cam.mode
-    const el = 0.62 + (1.05 - 0.62) * m
+    const el = 0.62 + (EL - 0.62) * m
     const az = (1 - m) * (0.42 + Math.sin((now - t0) / 3600) * 0.3)
     dirV.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
     const follow = v.state === 'playing' && !reduced ? 0.045 : 0
@@ -471,7 +482,7 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
     cam.kick = damp(cam.kick, 0, 5, dt)
     const shake = cam.kick * 0.35
     look.set(target.x + cam.sway + Math.sin(now / 21) * shake, target.y, target.z + cam.swayZ + Math.cos(now / 17) * shake)
-    const dist = playDist * (1 + (1 - m) * 0.08)
+    const dist = idleDist + (playDist - idleDist) * m
     camera.position.copy(look).addScaledVector(dirV, dist)
     camera.lookAt(look)
     stage.render()

@@ -1,17 +1,21 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue'
-// 全站搜尋：找頁面、公告和行事曆上的活動。打字就篩，↑↓ 選，Enter 打開，Esc 關。
+// 全站搜尋：找頁面、公告、行事曆上的活動、科幹和老師，也可以直接做事（切換黑底、調倒數）。打字就篩，↑↓ 選，Enter 打開，Esc 關。
 // 只在電腦版（有鍵盤）用：側邊欄的「搜尋」、上方導覽列的放大鏡、鍵盤 / 或 ⌘K／Ctrl+K。
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { searchOpen, closeSearch, openSearch } from '@/composables/useSearch'
-import { useAnnouncements, useEvents } from '@/stores/content'
+import { useActivities, useAnnouncements, useEvents, useOfficers, useTeachers } from '@/stores/content'
+import { theme, setThemeMode } from '@/stores/theme'
 import { formatDate } from '@/utils/date'
 import { isMobileApp } from '@/utils/mobileApp'
 
 const router = useRouter()
 const { announcements } = useAnnouncements()
 const { events } = useEvents()
+// 科幹、老師、活動紀錄：第一次打開搜尋才去讀，平常不多花流量
+const more = shallowRef(null)
+const val = (r) => r?.value ?? []
 const q = ref('')
 const active = ref(0)
 const input = ref(null)
@@ -30,6 +34,18 @@ const PAGES = [
   { label: '版本日誌', to: '/changelog', hint: '網站更新了什麼' },
   { label: '使用條款', to: '/terms', hint: '' }
 ]
+// 不用換頁就能做的事
+const actions = computed(() => [
+  {
+    kind: '動作',
+    label: theme.value === 'dark' ? '換成白底' : '換成黑底',
+    hint: '外觀',
+    keys: '深色 淺色 主題 夜間 暗色 dark light theme',
+    run: () => setThemeMode(theme.value === 'dark' ? 'light' : 'dark')
+  },
+  { kind: '動作', label: '看我的課表', hint: '登入後照自己班', keys: '課程 上什麼 timetable', to: '/login?tab=timetable' },
+  { kind: '動作', label: '打開解題系統', hint: '另開新頁', keys: 'oj judge 寫程式 題目', run: () => window.open('https://judge.tcivs.org', '_blank', 'noopener') }
+])
 const pad = (n) => String(n).padStart(2, '0')
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
@@ -38,6 +54,19 @@ const results = computed(() => {
   const has = (s) => (s || '').toLowerCase().includes(k)
   const pages = PAGES.filter((p) => !k || has(p.label) || has(p.hint)).map((p) => ({ kind: '頁面', ...p }))
   if (!k) return pages
+  const acts = actions.value.filter((a) => has(a.label) || has(a.keys))
+  const people = val(more.value?.officers)
+    .filter((o) => has(o.name) || has(o.position))
+    .slice(0, 6)
+    .map((o) => ({ kind: '科幹', label: o.name, to: `/council/${o.id}`, hint: `第 ${o.term} 屆 ${o.position}`, photo: o.photo }))
+  const staff = val(more.value?.teachers)
+    .filter((t) => has(t.name) || has(t.title) || has(t.certificates))
+    .slice(0, 5)
+    .map((t) => ({ kind: '老師', label: t.name, to: '/more#teachers', hint: t.title, photo: t.photo }))
+  const past = val(more.value?.records)
+    .filter((a) => has(a.title))
+    .slice(0, 4)
+    .map((a) => ({ kind: '活動紀錄', label: a.title, to: `/council/activities/${a.id}`, hint: a.start ? formatDate(a.start) : '' }))
   const news = announcements.value
     .filter((a) => has(a.title))
     .slice(0, 5)
@@ -48,14 +77,15 @@ const results = computed(() => {
     .sort((a, b) => new Date(a.start) - new Date(b.start))
     .slice(0, 5)
     .map((e) => ({ kind: '行事曆', label: e.title, to: { path: '/calendar', query: { d: ymd(new Date(e.start)) } }, hint: formatDate(e.start) }))
-  return [...pages, ...news, ...evs]
+  return [...people, ...staff, ...pages, ...news, ...evs, ...past, ...acts]
 })
 watch(q, () => (active.value = 0))
 
 function go(r) {
   if (!r) return
   closeSearch()
-  router.push(r.to)
+  if (r.run) r.run()
+  else router.push(r.to)
 }
 function onKey(e) {
   if (e.key === 'ArrowDown') {
@@ -84,13 +114,14 @@ onMounted(() => window.addEventListener('keydown', onGlobalKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey))
 watch(searchOpen, (v) => {
   if (v) {
+    more.value ??= { officers: useOfficers().officers, teachers: useTeachers().teachers, records: useActivities().records }
     q.value = ''
     active.value = 0
     nextTick(() => input.value?.focus())
   }
 })
 // 新版 UI：每一筆前面一個小方塊 icon，看得出是頁面、公告還是行事曆
-const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar' }
+const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar', 科幹: 'users', 老師: 'cap', 活動紀錄: 'sparkle', 動作: 'settings' }
 </script>
 
 <template>
@@ -103,8 +134,8 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar' }
             ref="input"
             v-model="q"
             type="search"
-            placeholder="搜尋頁面、公告、活動"
-            aria-label="搜尋頁面、公告、活動"
+            placeholder="找頁面、公告、活動、科幹、老師"
+            aria-label="找頁面、公告、活動、科幹、老師"
             role="combobox"
             aria-controls="sp-list"
             aria-expanded="true"
@@ -126,7 +157,8 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar' }
             @mousemove="active = i"
             @click="go(r)"
           >
-            <span class="sp-ico"><AppIcon :name="KIND_ICON[r.kind] || 'grid'" :size="18" /></span>
+            <img v-if="r.photo" :src="r.photo" alt="" class="sp-face" />
+            <span v-else class="sp-ico"><AppIcon :name="KIND_ICON[r.kind] || 'grid'" :size="18" /></span>
             <span class="sp-text">
               <span class="sp-label">{{ r.label }}</span>
               <span class="sp-sub">{{ r.kind }}<template v-if="r.hint">・<span class="num">{{ r.hint }}</span></template></span>
@@ -171,6 +203,14 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar' }
   box-shadow: var(--glass-shadow);
   color: var(--ink);
   transform-origin: 50% 0%;
+}
+.sp-face {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  object-fit: cover;
 }
 .sp-field {
   display: flex;

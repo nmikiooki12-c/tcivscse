@@ -9,6 +9,7 @@ import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import TeacherAsk from '@/components/TeacherAsk.vue'
 import WeekTimetable from '@/components/WeekTimetable.vue'
+import WallpaperSheet from '@/components/WallpaperSheet.vue'
 import { teacherWeek } from '@/utils/teacherTimetable'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { useAuth, signIn, setMyPhoto, updateMyProfile } from '@/stores/auth'
@@ -53,6 +54,15 @@ const myWeek = computed(() => {
   const days = myClass.value && timetable.value.classes?.[myClass.value.code]?.days
   return days && Object.keys(days).length ? days : null
 })
+
+// 課表桌布。預覽網址加 ?wall=C305201（班級代碼）不用登入就能看
+const wallOpen = ref(false)
+const wallDemo = canForce() ? new URLSearchParams(location.search).get('wall') : ''
+if (wallDemo) import('@/data/timetable.json').then((m) => ((timetable.value = m.default), (wallOpen.value = true)))
+const wallClass = computed(() => (wallDemo ? timetable.value?.classes?.[wallDemo] : null))
+const wallDays = computed(() => wallClass.value?.days ?? myWeek.value ?? {})
+const wallTitle = computed(() => wallClass.value?.name ?? (teacherName.value ? `${teacherName.value}老師` : myClass.value?.name ?? ''))
+const wallTerm = computed(() => timetable.value?.term?.replace('課表', '').replace('第1', '上').replace('第2', '下') ?? '')
 
 // 我的資料：名字（網站上顯示的，預設是 Google 帳號的名字）和班級（預設從帳號看）
 const NAME_MAX = 20
@@ -191,7 +201,7 @@ const tabs = computed(() => {
   if (isSignedIn.value && eggCount.value) t.push({ id: 'eggs', label: '彩蛋' })
   return t
 })
-const tabPick = ref('')
+const tabPick = ref(String(route.query.tab || '')) // 例如 /login?tab=timetable 直接看課表
 const tab = computed(() => (tabs.value.some((t) => t.id === tabPick.value) ? tabPick.value : tabs.value[0].id))
 // 電腦版：右邊課表、設定、彩蛋全部排下來，左邊帳號卡片跟著捲（sticky）；上面的按鈕變成跳到那一段，捲到哪一段就亮哪一個
 const pickTab = (id) => {
@@ -337,6 +347,10 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
           <span class="muted head-note">{{ teacherName ? '只有資訊科班級的課' : myClass?.name }}，{{ timetable?.term?.replace('課表', '') }}</span>
         </div>
         <WeekTimetable :days="myWeek" :holiday="holidayToday" />
+        <div class="tt-foot">
+          <p>把課表放在鎖定畫面，不用打開網站也看得到。</p>
+          <button type="button" class="btn btn--sm btn--plain" @click="wallOpen = true">存成手機桌布</button>
+        </div>
       </section>
 
       <!-- 彩蛋收集進度：找到第一個之後才出現 -->
@@ -417,6 +431,7 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
     </div>
     <CountdownPicker :open="pickerOpen" @close="pickerOpen = false" />
     <TeacherAsk v-if="isStaff" :open="teacherAskOpen" @close="teacherAskOpen = false" />
+    <WallpaperSheet :open="wallOpen" :days="wallDays" :title="wallTitle" :term="wallTerm" @close="wallOpen = false" />
   </main>
 </template>
 
@@ -711,5 +726,18 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
   .pref-row:not(.pref-row--stack) {
     flex-wrap: wrap;
   }
+}
+.tt-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 16px;
+}
+.tt-foot p {
+  flex: 1 1 14em;
+  font-size: 0.875rem;
+  color: var(--ink-2);
 }
 </style>

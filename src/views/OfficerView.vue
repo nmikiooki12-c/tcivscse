@@ -130,8 +130,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <figure class="stage glass">
           <!-- 照片的裁切框比舞台高：上面不裁（頭可以超出舞台），下面跟著舞台的圓角裁掉 -->
           <span class="stage-clip">
-            <img v-if="officer.portrait" :key="officer.id" :src="officer.portrait" :alt="officer.name" class="stage-cut" />
-            <img v-else-if="officer.photo" :key="officer.id" :src="officer.photo" :alt="officer.name" class="stage-photo" />
+            <img v-if="officer.portrait" :key="officer.id" :src="officer.portrait" :alt="officer.name" class="stage-cut" data-morph-to />
+            <img v-else-if="officer.photo" :key="officer.id" :src="officer.photo" :alt="officer.name" class="stage-photo" data-morph-to />
             <span v-else :key="officer.id" class="stage-initial" aria-hidden="true">{{ officer.name.slice(0, 1) }}</span>
           </span>
           <figcaption class="stage-bar">

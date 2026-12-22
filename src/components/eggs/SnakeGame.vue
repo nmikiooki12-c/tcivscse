@@ -12,8 +12,8 @@ import { xmasOn } from '@/constants/xmas'
 
 const emit = defineEmits(['close'])
 
-const COLS = 21
-const ROWS = 21
+const COLS = 17
+const ROWS = 17
 const BEST_KEY = 'egg-snake-best'
 
 const canvas = ref(null) // 平面版（備用）
@@ -301,6 +301,12 @@ function loop(now) {
   }
   if (bonus && state.value === 'playing' && now > bonus.until) bonus = null
   if (mode.value === '3d') {
+    draw3d(now)
+  } else if (mode.value === '2d') draw(acc / step)
+  frame = requestAnimationFrame(loop)
+}
+function draw3d(now) {
+  try {
     stage.render({
       now,
       state: state.value,
@@ -312,8 +318,9 @@ function loop(now) {
       dir,
       bonus: bonus && { x: bonus.x, y: bonus.y, left: Math.max(0, bonusLeft()) }
     })
-  } else if (mode.value === '2d') draw(acc / step)
-  frame = requestAnimationFrame(loop)
+  } catch (e) {
+    go2d(e)
+  }
 }
 
 // ---------- 操作 ----------
@@ -365,13 +372,17 @@ async function start3d() {
     stage = createSnake3D(canvas3d.value, { reduced, xmas: xmasOn.value })
     mode.value = '3d'
   } catch (e) {
-    // 沒有 WebGL、或下載失敗：用平面版，一樣能玩
-    console.warn('3D 畫面開不起來，改用平面版', e)
-    if (gone) return
-    mode.value = '2d'
-    await nextTick()
-    resize()
+    go2d(e)
   }
+}
+// 沒有 WebGL、下載失敗、或畫到一半出錯：用平面版，一樣能玩
+async function go2d(e) {
+  console.warn('3D 畫面開不起來，改用平面版', e)
+  if (gone) return
+  stage = null
+  mode.value = '2d'
+  await nextTick()
+  resize()
 }
 onMounted(() => {
   unlock('snake')

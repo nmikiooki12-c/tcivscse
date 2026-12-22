@@ -19,6 +19,10 @@ const props = defineProps({
 })
 const emit = defineEmits(['close'])
 
+// 立體感（2026-12-23）：球的光影、碰撞時壓扁、歪一下再擺正、合成時的碎粒和加分數字、連續合成的倍數字。
+// 只加在球上，容器和版面沒有動；不要的話改成 false 就回到原本的樣子。
+const DEPTH = true
+
 const W = 400 // 棋盤寬度（邏輯單位），畫的時候再依實際大小縮放
 const H = 560
 // 地板：聖誕節（12/23–12/25）容器底有一層雪（.egg-snow，高 7%），科幹停在雪面上，不會沉進雪裡
@@ -60,6 +64,10 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let balls = []
 let pops = [] // 合成時的圓圈擴散
+let bits = [] // 合成時噴出來的碎粒
+let floats = [] // 往上飄的加分數字
+let chain = 0 // 1.2 秒內連續合成幾次
+let chainAt = 0
 let current = 0 // 手上這顆的等級
 let aimX = W / 2
 let canDropAt = 0
@@ -88,6 +96,9 @@ function randomDrop() {
 function reset() {
   balls = []
   pops = []
+  bits = []
+  floats = []
+  chain = 0
   score.value = 0
   shakesUsed.value = 0
   over.value = false
@@ -107,7 +118,7 @@ function drop() {
   if (now < canDropAt) return
   tapFeel()
   const r = levels.value[current].r
-  balls.push({ id: id++, x: clamp(aimX, r, W - r), y: DANGER - r - 6, vx: 0, vy: 0, level: current, r, born: now, scale: 1 })
+  balls.push({ id: id++, x: clamp(aimX, r, W - r), y: DANGER - r - 6, vx: 0, vy: 0, level: current, r, born: now, scale: 1, sq: 0, sv: 0, tilt: 0, tv: 0 })
   current = nextLevel.value
   nextLevel.value = randomDrop()
   canDropAt = now + 550
@@ -142,7 +153,10 @@ function physics(dt) {
       }
       if (b.y > floorY() - b.r) {
         b.y = floorY() - b.r
-        if (b.vy > 0) b.vy *= -0.15
+        if (b.vy > 0) {
+          press(b, b.vy)
+          b.vy *= -0.15
+        }
         b.vx *= 0.96
       }
     }
@@ -178,6 +192,11 @@ function physics(dt) {
         const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
         if (rv < 0) {
           const imp = (-(1 + 0.1) * rv) / (1 / ma + 1 / mb)
+          press(a, -rv)
+          press(b, -rv)
+          // 從旁邊被撞：往被撞的方向歪一下
+          a.tv -= nx * Math.min(4, -rv * 0.006)
+          b.tv += nx * Math.min(4, -rv * 0.006)
           a.vx -= (imp / ma) * nx
           a.vy -= (imp / ma) * ny
           b.vx += (imp / mb) * nx
@@ -189,6 +208,11 @@ function physics(dt) {
   }
 }
 
+// 撞得越用力壓得越扁（只影響畫面，不影響物理）
+function press(b, speed) {
+  if (DEPTH && speed > 90) b.sv = Math.max(b.sv, Math.min(5.5, speed * 0.0075))
+}
+
 function merge(a, b) {
   a.dead = true
   b.dead = true
@@ -197,7 +221,20 @@ function merge(a, b) {
   const y = (a.y + b.y) / 2
   const top = levels.value.length - 1
   score.value += levels.value[lv].points
-  pops.push({ x, y, r: levels.value[Math.min(lv + 1, top)].r, t: performance.now() })
+  const now = performance.now()
+  pops.push({ x, y, r: levels.value[Math.min(lv + 1, top)].r, t: now })
+  if (DEPTH) {
+    chain = now - chainAt < 1200 ? chain + 1 : 1
+    chainAt = now
+    const r0 = levels.value[lv].r
+    floats.push({ x, y: y - r0, t: now, text: `+${levels.value[lv].points}`, chain, big: 13 + Math.min(16, lv * 1.6) })
+    const n = reduced ? 0 : Math.min(18, 7 + lv)
+    for (let i = 0; i < n; i++) {
+      const k = (i / n) * Math.PI * 2 + Math.random() * 0.4
+      const v = 120 + Math.random() * 190 + lv * 12
+      bits.push({ x: x + Math.cos(k) * r0, y: y + Math.sin(k) * r0, vx: Math.cos(k) * v, vy: Math.sin(k) * v - 130, r: 1.8 + Math.random() * 2.6 + lv * 0.18, t: now, brand: i % 3 === 0 })
+    }
+  }
   buzz(lv >= top - 2 ? 'big' : 'good')
   if (lv >= top) {
     // 兩顆最大的合在一起：林居利出現，遊戲正式結束
@@ -209,7 +246,7 @@ function merge(a, b) {
     return
   }
   const r = levels.value[lv + 1].r
-  balls.push({ id: id++, x, y, vx: (a.vx + b.vx) / 2, vy: Math.min(a.vy, b.vy) * 0.5, level: lv + 1, r, born: performance.now(), scale: 0.6 })
+  balls.push({ id: id++, x, y, vx: (a.vx + b.vx) / 2, vy: Math.min(a.vy, b.vy) * 0.5, level: lv + 1, r, born: performance.now(), scale: 0.6, sq: 0, sv: 0, tilt: 0, tv: (Math.random() - 0.5) * 5 })
   topReached.value = Math.max(topReached.value, lv + 1)
 }
 
@@ -265,11 +302,55 @@ function resize() {
   readColors()
 }
 
-function drawBall(ctx, x, y, level, s = 1, alpha = 1) {
+// 球面的光影：左上亮、右下暗、最邊邊一圈反光。先畫好一張，之後每顆球縮放貼上去（手機才不會慢）
+let gloss = null
+function glossImage() {
+  if (gloss) return gloss
+  const S = 256
+  gloss = document.createElement('canvas')
+  gloss.width = gloss.height = S
+  const c = gloss.getContext('2d')
+  c.beginPath()
+  c.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2)
+  c.clip()
+  let g = c.createRadialGradient(S * 0.4, S * 0.34, S * 0.2, S * 0.5, S * 0.5, S * 0.52)
+  g.addColorStop(0, 'rgba(12,8,24,0)')
+  g.addColorStop(0.62, 'rgba(12,8,24,0.05)')
+  g.addColorStop(0.88, 'rgba(12,8,24,0.26)')
+  g.addColorStop(1, 'rgba(12,8,24,0.42)')
+  c.fillStyle = g
+  c.fillRect(0, 0, S, S)
+  // 右下從地板反上來的光
+  g = c.createRadialGradient(S * 0.44, S * 0.42, S * 0.42, S * 0.44, S * 0.42, S * 0.6)
+  g.addColorStop(0, 'rgba(255,255,255,0)')
+  g.addColorStop(1, 'rgba(255,255,255,0.34)')
+  c.fillStyle = g
+  c.fillRect(0, 0, S, S)
+  // 上緣的亮面：不蓋到臉
+  c.save()
+  c.translate(S * 0.36, S * 0.13)
+  c.rotate(-0.42)
+  c.scale(1, 0.34)
+  g = c.createRadialGradient(0, 0, 0, 0, 0, S * 0.2)
+  g.addColorStop(0, 'rgba(255,255,255,0.85)')
+  g.addColorStop(1, 'rgba(255,255,255,0)')
+  c.fillStyle = g
+  c.fillRect(-S, -S, S * 2, S * 2)
+  c.restore()
+  return gloss
+}
+
+function drawBall(ctx, x, y, level, s = 1, alpha = 1, body = null) {
   const l = levels.value[level]
   const r = l.r * s
   ctx.save()
   ctx.globalAlpha = alpha
+  if (DEPTH && body) {
+    // 壓扁：以球的底部為準，寬一點、矮一點
+    ctx.translate(x, y + r)
+    ctx.scale(1 + body.sq * 0.55, 1 - body.sq)
+    ctx.translate(-x, -y - r)
+  }
   ctx.beginPath()
   ctx.arc(x, y, r, 0, Math.PI * 2)
   ctx.fillStyle = colors.surface
@@ -280,6 +361,11 @@ function drawBall(ctx, x, y, level, s = 1, alpha = 1) {
     ctx.clip()
     // 照片裁成圓形，稍微放大一點，臉才不會太小
     const side = r * 2.15
+    if (DEPTH && body) {
+      ctx.translate(x, y)
+      ctx.rotate(body.tilt)
+      ctx.translate(-x, -y)
+    }
     ctx.drawImage(img, x - side / 2, y - side / 2 + r * 0.08, side, side)
     ctx.restore()
   } else {
@@ -291,6 +377,7 @@ function drawBall(ctx, x, y, level, s = 1, alpha = 1) {
     ctx.textBaseline = 'middle'
     ctx.fillText(l.name.slice(-2), x, y + 1)
   }
+  if (DEPTH) ctx.drawImage(glossImage(), x - r, y - r, r * 2, r * 2)
   // 細框：越大顆框越粗，看得出層級
   ctx.lineWidth = 1 + level * 0.25
   ctx.strokeStyle = colors.ink
@@ -352,10 +439,25 @@ function draw(now) {
     drawBall(ctx, x, DANGER - r - 6, current, 1, ready ? 1 : 0.35)
   }
 
+  if (DEPTH) {
+    // 落在地板上的影子：球離地板越近越深、越窄
+    for (const b of balls) {
+      const gap = floorY() - b.y - b.r
+      if (gap > 60) continue
+      const k = 1 - gap / 60
+      ctx.globalAlpha = 0.2 * k
+      ctx.fillStyle = '#0c0818'
+      ctx.beginPath()
+      ctx.ellipse(b.x, floorY() - 1.5, b.r * (0.62 + (1 - k) * 0.3), 3.2, 0, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+  }
   for (const b of balls) {
     if (b.scale < 1) b.scale = reduced ? 1 : Math.min(1, b.scale + 0.06)
-    drawBall(ctx, b.x, b.y, b.level, easeBack(b.scale))
+    drawBall(ctx, b.x, b.y, b.level, easeBack(b.scale), 1, reduced ? null : b)
   }
+  if (DEPTH) drawExtras(ctx, now)
 
   // 合成時的圓圈擴散
   pops = pops.filter((p) => now - p.t < 500)
@@ -371,6 +473,55 @@ function draw(now) {
       ctx.stroke()
       ctx.restore()
     }
+}
+// 碎粒、加分數字、連續合成
+let extrasAt = 0
+function drawExtras(ctx, now) {
+  const dt = Math.min(0.04, (now - (extrasAt || now)) / 1000)
+  extrasAt = now
+  // 壓扁和歪掉都是彈簧：慢慢回到原本的樣子
+  for (const b of balls) {
+    b.sv += (-b.sq * 420 - b.sv * 17) * dt
+    b.sq = clamp(b.sq + b.sv * dt, -0.12, 0.2)
+    b.tv += (-b.tilt * 60 - b.tv * 5) * dt
+    b.tilt = clamp(b.tilt + b.tv * dt, -0.5, 0.5)
+  }
+  bits = bits.filter((p) => now - p.t < 620)
+  for (const p of bits) {
+    p.vy += 900 * dt
+    p.x += p.vx * dt
+    p.y += p.vy * dt
+    if (p.y > floorY() - p.r) (p.y = floorY() - p.r), (p.vy *= -0.4)
+    const k = 1 - (now - p.t) / 620
+    ctx.globalAlpha = Math.min(1, k * 2)
+    ctx.fillStyle = p.brand ? colors.brand : colors.ink
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, p.r * (0.4 + k * 0.6), 0, Math.PI * 2)
+    ctx.fill()
+  }
+  floats = floats.filter((f) => now - f.t < 900)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  for (const f of floats) {
+    const k = (now - f.t) / 900
+    const y = Math.max(16, f.y - (1 - Math.pow(1 - k, 3)) * 34)
+    ctx.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4
+    ctx.font = `800 ${f.big}px 'Space Grotesk', 'Taipei Sans TC', sans-serif`
+    ctx.lineWidth = 4
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = colors.bg
+    ctx.strokeText(f.text, f.x, y)
+    ctx.fillStyle = colors.ink
+    ctx.fillText(f.text, f.x, y)
+    if (f.chain > 1) {
+      ctx.font = `800 ${f.big * 0.8}px 'Space Grotesk', 'Taipei Sans TC', sans-serif`
+      const cy = y - f.big * 1.05
+      ctx.strokeText(`×${f.chain}`, f.x, cy)
+      ctx.fillStyle = colors.brand
+      ctx.fillText(`×${f.chain}`, f.x, cy)
+    }
+  }
+  ctx.globalAlpha = 1
 }
 const easeBack = (t) => (t >= 1 ? 1 : 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2))
 

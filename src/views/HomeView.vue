@@ -643,7 +643,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
         <ul class="team">
           <li v-for="(o, i) in team" :key="o.id" v-reveal="(i % 6) * 50">
             <RouterLink :to="`/council/${o.id}`" class="member" data-cursor="認識">
-              <img v-if="o.photo" :src="o.photo" :alt="o.name" class="face" loading="lazy" />
+              <img v-if="o.photo" :src="o.photo" :alt="o.name" class="face" loading="lazy" data-morph />
               <span v-else class="face face--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
               <span class="member-text">
                 <span class="member-name">{{ o.name }}</span>

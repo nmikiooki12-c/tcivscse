@@ -2,6 +2,7 @@
 import { canForce } from '@/utils/mobileApp'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { isFound } from '@/eggs'
 import PageHero from '@/components/PageHero.vue'
 import { useOfficers, useActivities } from '@/stores/content'
 import { pastTerms, groupPhotos } from '@/constants/officers'
@@ -84,7 +85,7 @@ function onWheel(e) {
 const swipes = []
 // 預覽網址加 ?merge=win 直接看合出林居利的畫面（正式站沒有）
 const previewWin = canForce() && route.query.merge === 'win'
-const merging = ref(previewWin || (canForce() && route.query.merge === '1')) // ?merge=1 直接開遊戲（預覽）
+const merging = ref(previewWin || (canForce() && route.query.merge === '1') || (route.query.play === 'merge' && isFound('merge'))) // ?merge=1 直接開遊戲（預覽）；找到過的人從「我的帳號」的彩蛋再玩
 function noteSwipe() {
   const t = performance.now()
   swipes.push(t)
@@ -177,7 +178,7 @@ function noteSwipe() {
           <ul v-else class="officer-list">
             <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="(i % 8) * 40">
               <RouterLink :to="`/council/${o.id}`" class="officer" data-cursor="認識">
-                <img v-if="o.photo" :src="o.photo" alt="" class="avatar" loading="lazy" />
+                <img v-if="o.photo" :src="o.photo" alt="" class="avatar" loading="lazy" data-morph />
                 <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(0, 1) }}</span>
                 <span class="officer-text">
                   <span class="officer-pos">{{ o.position }}</span>

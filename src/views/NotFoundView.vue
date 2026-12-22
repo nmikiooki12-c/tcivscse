@@ -187,8 +187,15 @@ function loop(now) {
   last = now
   const sub = 3
   for (let i = 0; i < sub; i++) step(dt / sub)
-  if (is3d.value) stage.render({ now, ball, paddle: { x: paddle.x, y: H - size * 0.8 }, pointer, cleared: cleared.value })
-  else draw(now)
+  if (is3d.value) {
+    try {
+      stage.render({ now, ball, paddle: { x: paddle.x, y: H - size * 0.8 }, pointer, cleared: cleared.value })
+    } catch (e) {
+      console.warn('3D 畫面出錯，換回平面版', e)
+      is3d.value = false
+      stage = null
+    }
+  } else draw(now)
   raf = requestAnimationFrame(loop)
 }
 

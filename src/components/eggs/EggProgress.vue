@@ -2,7 +2,27 @@
 // 「我的帳號」裡的彩蛋收集進度：找到第一個之後才出現（沒找到的人不會知道有彩蛋）。
 // 一格一個彩蛋，找到的顯示名字，沒找到的是問號；提示一律叫人去首頁的終端機打 eggs hint。
 import { computed } from 'vue'
-import { EGGS, found } from '@/eggs'
+import { useRouter } from 'vue-router'
+import { EGGS, found, setTermMode, termMode } from '@/eggs'
+import AppIcon from '@/components/AppIcon.vue'
+
+const router = useRouter()
+// 找到過的遊戲可以直接從這裡再玩，不用再走一次隱藏的入口
+const PLAY = {
+  snake: () => window.dispatchEvent(new Event('snake-egg')),
+  merge: () => router.push('/council?play=merge'),
+  breakout: () => router.push('/404'),
+  standee: () => router.push('/more?play=standee'),
+  konami: () => setTermMode(!termMode.value)
+}
+const best = (key) => {
+  try {
+    return Number(localStorage.getItem(key) || 0)
+  } catch {
+    return 0
+  }
+}
+const bests = { snake: best('egg-snake-best'), merge: best('egg-merge-best') }
 
 const list = computed(() => EGGS.map((e, i) => ({ ...e, no: i + 1, got: !!found.value[e.id] })))
 const count = computed(() => list.value.filter((e) => e.got).length)
@@ -19,8 +39,15 @@ const count = computed(() => list.value.filter((e) => e.got).length)
     </div>
     <ol class="grid">
       <li v-for="e in list" :key="e.id" :class="{ got: e.got }">
-        <span class="no num">{{ String(e.no).padStart(2, '0') }}</span>
-        <span class="name">{{ e.got ? e.name : '？' }}</span>
+        <button v-if="e.got && PLAY[e.id]" type="button" class="cell" @click="PLAY[e.id]()">
+          <span class="no num">{{ String(e.no).padStart(2, '0') }}</span>
+          <span class="name">{{ e.name }}</span>
+          <span class="go"><AppIcon name="chevron-right" :size="14" />{{ bests[e.id] ? `最高 ${bests[e.id]} 分` : e.id === 'konami' ? '切換' : e.id === 'standee' ? '再看' : '再玩' }}</span>
+        </button>
+        <span v-else class="cell">
+          <span class="no num">{{ String(e.no).padStart(2, '0') }}</span>
+          <span class="name">{{ e.got ? e.name : '？' }}</span>
+        </span>
       </li>
     </ol>
     <p v-if="count < list.length" class="hint">
@@ -56,10 +83,40 @@ const count = computed(() => list.value.filter((e) => e.got).length)
   padding: 0;
   list-style: none;
 }
-.grid li {
+.cell {
   display: grid;
+  align-content: start;
   gap: 4px;
+  width: 100%;
+  height: 100%;
   padding: 12px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+button.cell {
+  transition: transform 160ms var(--ease-out), background-color 160ms ease;
+}
+button.cell:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.cell:hover {
+    background: rgb(var(--brand-rgb) / 0.08);
+  }
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -3px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--brand);
+}
+.grid li {
   border-radius: 18px;
   border: 1.5px dashed var(--line-strong);
   color: var(--ink-3);
