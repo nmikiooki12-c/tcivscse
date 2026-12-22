@@ -9,6 +9,7 @@ import PageHero from '@/components/PageHero.vue'
 import { useActivities } from '@/stores/content'
 import { formatFullDate, formatRange } from '@/utils/date'
 import { loadImage } from '@/utils/imageDocs'
+import { usePageTitle } from '@/utils/pageTitle'
 
 const PhotoGallery = defineAsyncComponent(() => import('@/components/PhotoGallery.vue'))
 
@@ -18,6 +19,7 @@ const { history, loading } = useActivities()
 
 const item = computed(() => history.value.find((a) => a.id === props.id) ?? null)
 const photos = computed(() => item.value?.photos ?? [])
+usePageTitle(() => props.id, () => item.value?.title)
 const when = computed(() => {
   const a = item.value
   if (!a) return ''
