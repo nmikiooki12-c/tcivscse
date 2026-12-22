@@ -162,7 +162,7 @@ html.m-app.has-install-bar {
   /* 新版 UI：頁名放在上面那排按鈕的下面 */
   padding: calc(env(safe-area-inset-top) + var(--topnav-h) + 4px) 16px 6px;
 }
-:root.m-app .hero-inner > .hero-top:first-child {
+:root.m-app .hero-inner > .hero-top {
   margin-bottom: 10px;
 }
 :root.m-app .hero-title {
@@ -171,7 +171,7 @@ html.m-app.has-install-bar {
   letter-spacing: 0;
   line-height: 1.2;
 }
-:root.m-app .hero-inner > .hero-top:first-child + .hero-title {
+:root.m-app .hero-inner > .hero-top + .hero-title {
   font-size: 1.5rem;
   padding: 0 4px;
 }

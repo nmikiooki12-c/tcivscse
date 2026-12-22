@@ -5,7 +5,7 @@
 // - 開著網站跨過 12/23 00:00 或 12/26 00:00 也會自己換（每分鐘看一次）
 // - 開著的時候 <html> 加上 class="xmas"，全站的聖誕樣式在 src/styles/xmas.css，都寫在 html.xmas 底下；
 //   那三天紫色整個換成松綠（覆寫 --brand 這些變數），每一頁都跟著換
-// - 預覽網址（tcivs-cse--…web.app）和本機加 ?xmas=1 先看效果（當作 12/23）；?xmas=24、?xmas=25 看那天；?xmas=0 關掉
+// - 預覽網址（tcivs-cse--…web.app）和本機加 ?xmas=1 先看效果（當作 12/23）；?xmas=24、?xmas=25 看那天；?xmas=0 看平常的樣子（聖誕那三天也可以）
 import { computed, ref } from 'vue'
 import { nowMs, syncClock } from './beta'
 
@@ -23,10 +23,10 @@ function previewDay() {
   if (typeof window === 'undefined' || !(import.meta.env.DEV || isPreviewHost())) return null
   const q = new URLSearchParams(location.search).get('xmas')
   try {
-    if (q === '0') sessionStorage.removeItem(PREVIEW_KEY)
+    if (q === '0') sessionStorage.setItem(PREVIEW_KEY, '0')
     else if (q) sessionStorage.setItem(PREVIEW_KEY, ['24', '25'].includes(q) ? q : '23')
     const v = sessionStorage.getItem(PREVIEW_KEY)
-    return v ? Number(v) : null
+    return v != null ? Number(v) : null
   } catch {
     return null
   }
@@ -37,6 +37,7 @@ export const xmasPreview = !!preview
 
 /** 現在（預覽時是模擬的那天中午） */
 function xmasNow() {
+  if (preview === 0) return XMAS.END.getTime() // 看平常的樣子
   if (preview) return new Date(`2026-12-${preview}T12:00:00+08:00`).getTime()
   return nowMs()
 }
@@ -74,6 +75,6 @@ export function initXmas() {
   apply()
   // 快到的那幾天才跟伺服器對一次時間（正式開放後就沒有等待頁幫忙對了）
   const t = Date.now()
-  if (!preview && t > XMAS.START.getTime() - 86400e3 && t < XMAS.END.getTime() + 86400e3) syncClock().then(apply)
+  if (preview == null && t > XMAS.START.getTime() - 86400e3 && t < XMAS.END.getTime() + 86400e3) syncClock().then(apply)
   setInterval(apply, 60000)
 }

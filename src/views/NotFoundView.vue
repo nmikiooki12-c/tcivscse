@@ -1,10 +1,13 @@
 <script setup>
 // 404 頁。下面那個大大的「404」是用磚塊排的——彩蛋：點一下（或按空白鍵）發球，像打磚塊一樣把 4、0、4 敲掉。
 // 網頁上不寫玩法；全部敲完解鎖彩蛋「打磚塊」。球掉下去不扣命，磚塊會留著，慢慢敲。
+// 先用平面的畫出來（馬上看得到），3D 版（src/eggs/three/bricks3d.js）下載好再換上去；沒有 WebGL 就一直用平面的。
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import PageHero from '@/components/PageHero.vue'
 import { unlock } from '@/eggs'
 import { buzz, tapFeel } from '@/utils/haptics'
+import { reducedMotion } from '@/utils/motion'
+import { xmasOn } from '@/constants/xmas'
 
 // 5×7 點陣字
 const GLYPH = {
@@ -16,6 +19,10 @@ const ROWS = 7
 
 const wrap = ref(null)
 const canvas = ref(null)
+const canvas3d = ref(null)
+const is3d = ref(false)
+let stage = null
+let pointer = { x: 0, y: 0 }
 const cleared = ref(false)
 let W = 0
 let H = 0
@@ -29,7 +36,7 @@ let colors = {}
 let raf = 0
 let last = 0
 let dpr = 1
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const reduced = reducedMotion()
 
 function buildBricks() {
   bricks = []
@@ -46,6 +53,7 @@ function buildBricks() {
 function replay() {
   buildBricks()
   cleared.value = false
+  stage?.rebuild()
   resetBall()
 }
 
@@ -71,6 +79,11 @@ function layout() {
   paddle.x = paddle.x || W / 2
   if (!ball || ball.stuck) resetBall()
   readColors()
+  layout3d()
+}
+
+function layout3d() {
+  stage?.layout({ W, H, size, ox, oy, bricks, paddleW: paddle.w })
 }
 
 function resetBall() {
@@ -110,7 +123,7 @@ function step(dt) {
   }
   if (ball.y > H + ball.r * 2) resetBall()
   // 磚塊
-  for (const b of bricks) {
+  for (const [i, b] of bricks.entries()) {
     if (!b.alive) continue
     const bx = ox + b.c * size
     const by = oy + b.r * size
@@ -121,6 +134,7 @@ function step(dt) {
     if (dx * dx + dy * dy > ball.r * ball.r) continue
     b.alive = false
     b.hit = performance.now()
+    stage?.knock(i, ball.vx, ball.vy)
     buzz('tap')
     if (Math.abs(dx) > Math.abs(dy)) ball.vx = dx > 0 ? Math.abs(ball.vx) : -Math.abs(ball.vx)
     else ball.vy = dy > 0 ? Math.abs(ball.vy) : -Math.abs(ball.vy)
@@ -168,17 +182,27 @@ function draw(now) {
   ctx.fill()
 }
 
-function loop(now) {
+function loop() {
+  const now = performance.now()
   const dt = Math.min(0.033, (now - (last || now)) / 1000)
   last = now
   const sub = 3
   for (let i = 0; i < sub; i++) step(dt / sub)
-  draw(now)
+  if (is3d.value) {
+    try {
+      stage.render({ now, ball, paddle: { x: paddle.x, y: H - size * 0.8 }, pointer, cleared: cleared.value })
+    } catch (e) {
+      console.warn('3D 畫面出錯，換回平面版', e)
+      is3d.value = false
+      stage = null
+    }
+  } else draw(now)
   raf = requestAnimationFrame(loop)
 }
 
 function onMove(e) {
   const r = canvas.value.getBoundingClientRect()
+  pointer = { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: ((e.clientY - r.top) / r.height) * 2 - 1 }
   paddle.x = Math.max(paddle.w / 2, Math.min(W - paddle.w / 2, e.clientX - r.left))
 }
 function onKey(e) {
@@ -195,6 +219,23 @@ function onKey(e) {
 }
 
 let ro
+let mo
+let gone = false
+async function start3d() {
+  try {
+    const { createBricks3D } = await import('@/eggs/three/bricks3d')
+    if (gone) return
+    stage = createBricks3D(canvas3d.value, { count: bricks.length, xmas: xmasOn.value })
+    layout3d()
+    // 下載的這幾秒已經敲掉的，換過去也要不見
+    bricks.forEach((b, i) => !b.alive && stage.knock(i, 0, 1))
+    is3d.value = true
+    mo = new MutationObserver(() => stage.setColors())
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  } catch (e) {
+    console.warn('3D 畫面開不起來，用平面版', e)
+  }
+}
 onMounted(() => {
   buildBricks()
   layout()
@@ -202,10 +243,16 @@ onMounted(() => {
   ro.observe(wrap.value)
   window.addEventListener('keydown', onKey)
   if (reduced) draw(performance.now())
-  else raf = requestAnimationFrame(loop)
+  else {
+    raf = requestAnimationFrame(loop)
+    start3d()
+  }
 })
 onBeforeUnmount(() => {
+  gone = true
   cancelAnimationFrame(raf)
+  mo?.disconnect()
+  stage?.dispose()
   ro?.disconnect()
   window.removeEventListener('keydown', onKey)
 })
@@ -224,9 +271,11 @@ onBeforeUnmount(() => {
           tabindex="0"
           role="img"
           aria-label="404"
+          :class="{ 'is-under': is3d }"
           @pointermove="onMove"
           @pointerdown="(onMove($event), launch())"
         ></canvas>
+        <canvas v-if="!reduced" ref="canvas3d" class="bricks-3d" :class="{ 'is-on': is3d }" aria-hidden="true"></canvas>
         <div v-if="cleared" class="bricks-done">
           <p>404 不見了。這樣就不算迷路了吧？</p>
           <button type="button" class="btn btn--plain" @click="replay">再敲一次</button>
@@ -248,6 +297,21 @@ onBeforeUnmount(() => {
   touch-action: none;
   outline: none;
   cursor: none;
+}
+.bricks-canvas.is-under {
+  opacity: 0;
+}
+/* 3D 版疊在平面版上面，操作還是落在平面版那塊畫布 */
+.bricks-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.bricks-3d.is-on {
+  opacity: 1;
 }
 .bricks-done {
   position: absolute;

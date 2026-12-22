@@ -7,6 +7,7 @@
 // 不算進彩蛋收集（只有聖誕節三天玩得到，算進去的話平常永遠集不滿）。
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { buzz } from '@/utils/haptics'
+import { createConfetti } from '@/utils/confetti'
 import { xmasDayKey } from '@/constants/xmas'
 
 const emit = defineEmits(['close'])
@@ -60,6 +61,10 @@ const clearing = ref(new Set())
 const fx = ref('') // '' | line | combo | nope
 const fxKey = ref(0)
 const pop = ref(null)
+const landed = ref(new Set()) // 剛放下的那幾格：壓一下再彈回來
+const paper = ref(null)
+const gridEl = ref(null)
+let confetti = null
 let timers = []
 
 function reset() {
@@ -72,6 +77,7 @@ function reset() {
   combo.value = 0
   over.value = false
   clearing.value = new Set()
+  landed.value = new Set()
 }
 reset()
 
@@ -94,6 +100,26 @@ const anyFit = (g, t) => t.some((p) => canFit(g, p))
 function later(fn, ms) {
   timers.push(setTimeout(fn, ms))
 }
+
+const from = ref(0) // 從哪一格開始消（近的先消）
+// 包好送出：每一格依照離剛放下的地方多遠，一格一格噴出包裝紙
+function celebrate(g, full, a, lines) {
+  const box = gridEl.value?.getBoundingClientRect()
+  const host = paper.value?.getBoundingClientRect()
+  if (!box || !host) return
+  confetti ??= createConfetti(paper.value)
+  const cs = getComputedStyle(document.documentElement)
+  const cell = box.width / 8
+  full.forEach((q) => {
+    const c = g[q] + 1
+    const colors = [cs.getPropertyValue(`--gift-${c}`).trim(), cs.getPropertyValue(`--gift-${c}-r`).trim()]
+    later(
+      () => confetti.burst(box.left - host.left + ((q % 8) + 0.5) * cell, box.top - host.top + (Math.floor(q / 8) + 0.5) * cell, colors, { n: lines > 1 ? 9 : 6, size: cell * 0.24, power: cell * 7 }),
+      distance(q, a) * 26 + 90
+    )
+  })
+}
+const distance = (q, a) => Math.hypot((q % 8) - (a % 8), Math.floor(q / 8) - Math.floor(a / 8))
 
 function place(i) {
   if (over.value || sel.value == null || !tray.value[sel.value]) return
@@ -130,6 +156,9 @@ function place(i) {
   sel.value = next < 0 ? null : next
   grid.value = g
   clearing.value = full
+  from.value = a
+  landed.value = new Set(p.s.map(([x, y]) => (Math.floor(a / 8) + y) * 8 + (a % 8) + x))
+  if (lines) celebrate(g, full, a, lines)
   score.value += gain
   gifts.value += lines
   if (score.value > best.value) {
@@ -149,7 +178,7 @@ function place(i) {
     clearing.value = new Set()
     over.value = !anyFit(g2, tray.value)
     if (over.value) buzz('bad')
-  }, lines ? 380 : 0)
+  }, lines ? 520 : 0)
   const k = fxKey.value
   later(() => {
     if (fxKey.value !== k) return
@@ -166,22 +195,31 @@ const fxText = computed(() =>
 const ghost = computed(() => {
   const p = sel.value != null ? tray.value[sel.value] : null
   const set = new Set()
-  if (!p || hov.value == null || over.value) return { set, ok: false, c: 0 }
+  if (!p || hov.value == null || over.value) return { set, ok: false, c: 0, lines: new Set() }
   const a = anchor(p.s, hov.value)
   p.s.forEach(([x, y]) => {
     const X = (a % 8) + x
     const Y = Math.floor(a / 8) + y
     if (X < 8 && Y < 8) set.add(Y * 8 + X)
   })
-  return { set, ok: fit(grid.value, p.s, a), c: p.c }
+  const ok = fit(grid.value, p.s, a)
+  // 放下去會排滿哪幾排：先亮起來，看得到這一步能送出幾份
+  const lines = new Set()
+  if (ok) {
+    const has = (q) => grid.value[q] >= 0 || set.has(q)
+    const eight = [...Array(8).keys()]
+    for (const r of eight) if (eight.every((c) => has(r * 8 + c))) eight.forEach((c) => lines.add(r * 8 + c))
+    for (const c of eight) if (eight.every((r) => has(r * 8 + c))) eight.forEach((r) => lines.add(r * 8 + c))
+  }
+  return { set, ok, c: p.c, lines }
 })
 
 const giftVars = (c) => ({ '--b': `var(--gift-${c + 1})`, '--r': `var(--gift-${c + 1}-r)` })
 
 const cells = computed(() =>
   grid.value.map((v, i) => {
-    if (v >= 0) return { cls: ['gift', { clearing: clearing.value.has(i) }], style: giftVars(v) }
-    if (ghost.value.set.has(i)) return { cls: ghost.value.ok ? 'ghost' : 'ghost bad', style: giftVars(ghost.value.c) }
+    if (v >= 0) return { cls: ['gift', { clearing: clearing.value.has(i), landed: landed.value.has(i) && !clearing.value.has(i), glow: ghost.value.lines.has(i) }], style: { ...giftVars(v), '--wait': `${Math.round(distance(i, from.value) * 26)}ms` } }
+    if (ghost.value.set.has(i)) return { cls: ghost.value.ok ? ['ghost', { glow: ghost.value.lines.has(i) }] : 'ghost bad', style: giftVars(ghost.value.c) }
     return { cls: '', style: null }
   })
 )
@@ -200,6 +238,8 @@ const popStyle = computed(() => (pop.value ? { '--x': pop.value.i % 8, '--y': Ma
 // ---------- 拖曳 ----------
 const drag = ref(null) // { k, x, y, cell, lift }
 let downAt = null
+let tilt = 0
+let settle = 0
 function cellAt(x, y) {
   const el = document.elementFromPoint(x, y)?.closest?.('[data-i]')
   return el ? Number(el.dataset.i) : null
@@ -217,7 +257,15 @@ function onMove(e) {
   if (!downAt) return
   if (!drag.value && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) return
   e.preventDefault()
-  drag.value = { ...downAt, x: e.clientX, y: e.clientY - downAt.lift }
+  // 拖得越快、禮物往後歪得越多，停下來會擺正
+  const vx = drag.value ? e.clientX - drag.value.x : 0
+  tilt = tilt * 0.8 + Math.max(-14, Math.min(14, vx * 1.6)) * 0.2
+  drag.value = { ...downAt, x: e.clientX, y: e.clientY - downAt.lift, tilt }
+  clearTimeout(settle)
+  settle = setTimeout(() => {
+    tilt = 0
+    if (drag.value) drag.value = { ...drag.value, tilt: 0 }
+  }, 70)
   hov.value = cellAt(e.clientX, e.clientY - downAt.lift)
 }
 function stopDrag() {
@@ -244,7 +292,7 @@ const dragView = computed(() => {
   if (!t) return null
   const w = Math.max(...t.s.map((q) => q[0])) + 1
   const h = Math.max(...t.s.map((q) => q[1])) + 1
-  return { cells: t.s, style: { ...giftVars(t.c), '--m': `${d.cell}px`, '--w': w, '--h': h, left: `${d.x}px`, top: `${d.y}px` } }
+  return { cells: t.s, style: { ...giftVars(t.c), '--m': `${d.cell}px`, '--w': w, '--h': h, left: `${d.x}px`, top: `${d.y}px`, '--tilt': `${(d.tilt || 0).toFixed(1)}deg` } }
 })
 
 function onKey(e) {
@@ -262,6 +310,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   stopDrag()
   timers.forEach(clearTimeout)
+  clearTimeout(settle)
+  confetti?.stop()
 })
 </script>
 
@@ -276,7 +326,7 @@ onBeforeUnmount(() => {
       <section class="score glass">
         <div class="score-main">
           <span class="label">SCORE</span>
-          <strong class="big num">{{ score }}</strong>
+          <strong :key="score" class="big num">{{ score }}</strong>
         </div>
         <div class="score-sub">
           <span class="label">BEST <b class="num">{{ best }}</b></span>
@@ -286,7 +336,7 @@ onBeforeUnmount(() => {
 
       <div class="board-col">
         <div :key="fx === 'nope' ? fxKey : 'b'" class="board" :class="{ shake: fx === 'nope' }" @pointerleave="hov = null">
-          <div class="grid" role="grid" aria-label="8 乘 8 的格子，選好禮物後點格子放下">
+          <div ref="gridEl" class="grid" role="grid" aria-label="8 乘 8 的格子，選好禮物後點格子放下">
             <button
               v-for="(c, i) in cells"
               :key="i"
@@ -333,6 +383,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
+      <canvas ref="paper" class="paper" aria-hidden="true"></canvas>
       <div v-if="dragView" class="drag-ghost" :style="dragView.style" aria-hidden="true">
         <i v-for="(q, j) in dragView.cells" :key="j" class="gift" :style="{ '--x': q[0], '--y': q[1] }"></i>
       </div>
@@ -491,18 +542,81 @@ onBeforeUnmount(() => {
   border: 0;
   border-radius: calc(var(--cell) * 0.22);
   background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
+  /* 沒放東西的格子是凹下去的 */
+  box-shadow: inset 0 2px 4px rgb(20 14 40 / 0.1), inset 0 -1px 0 rgb(255 255 255 / 0.5);
   cursor: pointer;
 }
 /* 一個禮物：盒子顏色＋十字緞帶 */
 .gift {
-  background: linear-gradient(90deg, transparent 43%, var(--r) 0 57%, transparent 0),
-    linear-gradient(0deg, transparent 43%, var(--r) 0 57%, transparent 0),
-    linear-gradient(160deg, var(--b), color-mix(in srgb, var(--b) 86%, transparent));
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.15), inset 0 2px 0 rgb(255 255 255 / 0.35);
+  --lite: color-mix(in srgb, var(--b), #fff 22%);
+  --deep: color-mix(in srgb, var(--b), #000 26%);
+  --r-deep: color-mix(in srgb, var(--r), #000 20%);
+  position: relative;
+  /* 由上到下：蓋子下緣的影子、直的緞帶、蓋子（亮一點）、橫的緞帶、盒身（往下變深） */
+  background:
+    linear-gradient(180deg, transparent 33%, rgb(0 0 0 / 0.24) 34%, transparent 44%),
+    linear-gradient(90deg, transparent 41%, var(--r-deep) 41% 43%, var(--r) 43% 55%, var(--r-deep) 57% 59%, transparent 59%),
+    linear-gradient(180deg, var(--lite) 0 33%, transparent 34%),
+    linear-gradient(180deg, transparent 60%, var(--r) 60% 72%, var(--r-deep) 72% 74%, transparent 74%),
+    linear-gradient(170deg, var(--b) 40%, var(--deep));
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(0 0 0 / 0.08), 0 calc(var(--u, var(--cell)) * 0.07) calc(var(--u, var(--cell)) * 0.1) rgb(20 14 10 / 0.26);
+}
+/* 蝴蝶結：左右兩個圈、中間一個結 */
+.gift::before,
+.gift::after {
+  content: '';
+  position: absolute;
+  top: 3%;
+  width: 27%;
+  height: 25%;
+  border: calc(var(--u, var(--cell)) * 0.06) solid var(--r);
+  border-radius: 60% 60% 30% 60%;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.2);
+}
+.gift::before {
+  right: 49%;
+  transform: rotate(8deg);
+}
+.gift::after {
+  left: 49%;
+  border-radius: 60% 60% 60% 30%;
+  transform: rotate(-8deg);
+}
+.cell.landed {
+  animation: g-land 340ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
 .cell.clearing {
-  animation: g-clr 380ms ease both;
+  z-index: 1;
+  animation: g-clr 420ms ease var(--wait, 0ms) both;
+}
+/* 放下去就會送出的那一排：整排亮一圈 */
+.cell.glow {
+  outline: 2px solid var(--xmas-gold);
+  outline-offset: 0;
+}
+.paper {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.big {
+  animation: g-score 260ms var(--ease-out);
+}
+@keyframes g-score {
+  from {
+    transform: translateY(-6px);
+  }
+}
+@keyframes g-land {
+  0% {
+    transform: translateY(-16%) scale(1.12);
+  }
+  45% {
+    transform: translateY(4%) scale(1.06, 0.88);
+  }
 }
 .cell.ghost {
   background: color-mix(in srgb, var(--b) 33%, transparent);
@@ -527,11 +641,11 @@ onBeforeUnmount(() => {
   position: absolute;
   left: 50%;
   top: 50%;
-  padding: 12px 22px;
-  border-radius: 22px;
+  padding: 9px 18px;
+  border-radius: 999px;
   background: var(--ink);
   color: var(--bg);
-  font-size: clamp(1.125rem, calc(var(--cell) * 0.5), 2rem);
+  font-size: clamp(1rem, calc(var(--cell) * 0.36), 1.375rem);
   font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
@@ -620,11 +734,13 @@ onBeforeUnmount(() => {
   z-index: 1200;
   width: calc(var(--w) * var(--m) + (var(--w) - 1) * 4px);
   height: calc(var(--h) * var(--m) + (var(--h) - 1) * 4px);
-  transform: translate(-50%, -50%) scale(1.04);
+  transform: translate(-50%, -50%) scale(1.06) rotate(var(--tilt, 0deg));
+  transition: transform 160ms var(--ease-out);
   pointer-events: none;
   filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.22));
 }
 .drag-ghost .gift {
+  --u: var(--m);
   position: absolute;
   left: calc(var(--x) * (var(--m) + 4px));
   top: calc(var(--y) * (var(--m) + 4px));
@@ -639,6 +755,7 @@ onBeforeUnmount(() => {
   height: calc(var(--h) * var(--m) + (var(--h) - 1) * 3px);
 }
 .mini .gift {
+  --u: var(--m);
   position: absolute;
   left: calc(var(--x) * (var(--m) + 3px));
   top: calc(var(--y) * (var(--m) + 3px));
@@ -674,12 +791,12 @@ onBeforeUnmount(() => {
   0% {
     transform: scale(1);
   }
-  40% {
-    transform: scale(1.15) rotate(6deg);
-    filter: brightness(1.4);
+  35% {
+    transform: translateY(-14%) scale(1.14) rotate(4deg);
+    filter: brightness(1.25);
   }
   100% {
-    transform: scale(0) rotate(-20deg);
+    transform: translateY(-46%) scale(0.3) rotate(-16deg);
     opacity: 0;
   }
 }
@@ -768,10 +885,15 @@ onBeforeUnmount(() => {
     display: none;
   }
 }
+:root[data-theme='dark'] .cell:not(.gift, .ghost) {
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.45), inset 0 -1px 0 rgb(255 255 255 / 0.05);
+}
 @media (prefers-reduced-motion: reduce) {
   .egg,
   .board.shake,
   .cell.clearing,
+  .cell.landed,
+  .big,
   .pop,
   .fx {
     animation-duration: 1ms;

@@ -1,6 +1,8 @@
 <script setup>
 import { DEPT_SITE } from '@/constants/dept'
 import { computed, defineAsyncComponent, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { isFound } from '@/eggs'
 import AppIcon from '@/components/AppIcon.vue'
 import LinkGroups from '@/components/LinkGroups.vue'
 import PageHero from '@/components/PageHero.vue'
@@ -19,7 +21,7 @@ const headTeacher = computed(() => teachers.value.find((t) => t.title === '科�
 
 // 彩蛋（3D 模型只有觸發時才下載）
 const StandeeViewer = defineAsyncComponent(() => import('@/components/eggs/StandeeViewer.vue'))
-const standee = ref(false)
+const standee = ref(useRoute().query.play === 'standee' && isFound('standee')) // 找到過的人從「我的帳號」的彩蛋再看
 function teacherTap(t) {
   if (t.title === '科主任') standee.value = true
 }

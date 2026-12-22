@@ -1295,6 +1295,39 @@ body::after {
 ::view-transition-new(root) {
   animation: vt-reveal var(--dur-page) var(--ease-in-out) both;
 }
+/* 照片放大（is-morph，src/router/index.js）：主角是那張照片，頁面只安靜地淡過去，不做圓形擴散 */
+.is-morph::view-transition-old(root) {
+  animation: vt-fade-out 0.2s linear both;
+}
+.is-morph::view-transition-new(root) {
+  animation: vt-fade-in 0.34s var(--ease-out) 0.06s both;
+}
+::view-transition-group(morph) {
+  z-index: 2;
+  animation-duration: 0.52s;
+  animation-timing-function: cubic-bezier(0.3, 1.06, 0.4, 1);
+}
+::view-transition-old(morph),
+::view-transition-new(morph) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  animation-duration: 0.26s;
+}
+.is-morph [data-morph-to] {
+  animation: none;
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes vt-sink {
   to {
     transform: scale(0.98);

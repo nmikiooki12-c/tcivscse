@@ -20,6 +20,12 @@ export default defineConfig({
         display: 'standalone',
         theme_color: '#0a0a0a',
         background_color: '#0a0a0a',
+        // 長按主畫面的圖示：直接到最常看的三個地方
+        shortcuts: [
+          { name: '我的課表', url: '/login?tab=timetable', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: '行事曆', url: '/calendar', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: '公告', url: '/news', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] }
+        ],
         // 圖檔由 Pillow 產生；maskable 是滿版、圖案在中間安全區，給 Android 裁成各種形狀
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -33,9 +39,15 @@ export default defineConfig({
         navigateFallbackDenylist: [/\.(ics|xml|txt|pdf)$/, /^\/docs\//],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp}'],
         // 照片（科幹、團體照、歷屆幹介）不預先下載，看到才下載、下載過就存起來，第一次安裝才不會一次抓好幾 MB
-        globIgnores: ['images/**'],
+        // three.js 和 3D 遊戲（約 0.8 MB）也一樣，打開遊戲才下載
+        globIgnores: ['images/**', 'assets/three*', 'assets/*3d-*.js', 'assets/OrbitControls*'],
         // Google Fonts 存到手機裡，離線打開也是同樣的字
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /^\/assets\/(three|OrbitControls|\w+3d-).*\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'site-3d', expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 60 } }
+          },
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/images/'),
             handler: 'CacheFirst',
