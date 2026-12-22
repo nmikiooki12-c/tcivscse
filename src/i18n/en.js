@@ -39,6 +39,7 @@ export const EN = {
   '加速比平常更快，但是連續兩次完美，樓板就會長回來。': 'Speeds up faster than usual, but two perfects in a row grow the floor back.',
   輪班: 'Shift work',
   '一層快、一層慢，節奏要自己抓。': 'One fast, one slow. Find the rhythm.',
+  小遊戲: 'Mini game',
   今天的樓: "Today's tower",
   自由疊: 'Free stack',
   玩法: 'Mode',
@@ -1035,6 +1036,7 @@ export const EN = {
 // 有數字的句子
 export const PATTERNS = [
   // 疊大樓（要放在「N 次」那幾條通用的前面）
+  [/^今天是「(.+?)」：(.+)$/, (_, n, d) => `Today: ${EN[n] ?? n}. ${EN[d] ?? d}`],
   [/^(\d+) 人$/, '$1 playing'],
   [/^再 (\d+) 層追上(.+)$/, '$1 floors behind $2'],
   [/^跟(.+)一樣高$/, 'Tied with $1'],

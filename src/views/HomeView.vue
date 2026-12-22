@@ -562,9 +562,9 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     <!-- 疊大樓：每天換一種工法的小遊戲 -->
     <section class="band" aria-labelledby="play-title">
       <div v-reveal class="container">
-        <p class="kicker">今天的樓</p>
-        <h2 id="play-title" class="display">{{ towerRule.name }}</h2>
-        <p class="sig-lead">{{ towerRule.desc }}</p>
+        <p class="kicker">小遊戲</p>
+        <h2 id="play-title" class="display">疊大樓</h2>
+        <p class="sig-lead">{{ `今天是「${towerRule.name}」：${towerRule.desc}` }}</p>
         <div class="sig-actions">
           <RouterLink to="/play" class="btn" data-cursor="疊大樓">開始疊</RouterLink>
         </div>
