@@ -182,7 +182,8 @@ function draw(now) {
   ctx.fill()
 }
 
-function loop(now) {
+function loop() {
+  const now = performance.now()
   const dt = Math.min(0.033, (now - (last || now)) / 1000)
   last = now
   const sub = 3

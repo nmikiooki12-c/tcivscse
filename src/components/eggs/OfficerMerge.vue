@@ -7,7 +7,7 @@
 // 2026-12-20 調簡單：球小一點（最大顆從寬度約 1/4 縮成約 1/5）、只掉前 4 種、過線 3 秒才結束。
 // 隱藏作弊（不寫在畫面、CHANGELOG）：一局內 2 秒連點右邊「NEXT」那顆 5 下，手上這顆變成最大顆（總幹）；作弊的那局不記最高分。
 // 2026-12-16 修：堆滿了還能一直玩（球被擠到棋盤外面、一直抖，速度判斷永遠不成立）→ 不看速度，頂端過虛線 1.2 秒就結束，超出棋盤立刻結束。
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { unlock } from '@/eggs'
 import { buzz, tapFeel } from '@/utils/haptics'
 import { xmasOn } from '@/constants/xmas'
@@ -88,6 +88,12 @@ function loadImages() {
     images.set(l.photo, img)
   }
 }
+
+// 科幹資料比遊戲晚讀到（直接從「我的帳號」再玩）：讀到再下載照片、重新發一顆
+watch(levels, () => {
+  loadImages()
+  if (!balls.length && !score.value) reset()
+})
 
 function randomDrop() {
   return Math.floor(Math.random() * dropLevels.value)
@@ -525,7 +531,9 @@ function drawExtras(ctx, now) {
 }
 const easeBack = (t) => (t >= 1 ? 1 : 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2))
 
-function loop(now) {
+function loop() {
+  // 不用瀏覽器給的時間：手機忙的時候會比現在早很多，剛合成的動畫算出負的時間，畫面會停住
+  const now = performance.now()
   const dt = Math.min(50, now - (last || now))
   last = now
   if (!over.value) {

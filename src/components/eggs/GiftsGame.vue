@@ -641,11 +641,11 @@ onBeforeUnmount(() => {
   position: absolute;
   left: 50%;
   top: 50%;
-  padding: 12px 22px;
-  border-radius: 22px;
+  padding: 9px 18px;
+  border-radius: 999px;
   background: var(--ink);
   color: var(--bg);
-  font-size: clamp(1.125rem, calc(var(--cell) * 0.5), 2rem);
+  font-size: clamp(1rem, calc(var(--cell) * 0.36), 1.375rem);
   font-weight: 700;
   white-space: nowrap;
   pointer-events: none;

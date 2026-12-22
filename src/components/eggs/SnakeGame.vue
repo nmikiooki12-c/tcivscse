@@ -289,7 +289,8 @@ const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
 
 const bonusLeft = () => (bonus.until - (state.value === 'paused' ? pausedAt : performance.now())) / BONUS_MS
 
-function loop(now) {
+function loop() {
+  const now = performance.now() // 不用瀏覽器給的時間，忙的時候會比現在早
   const dt = Math.min(100, now - (last || now))
   last = now
   if (state.value === 'playing') {

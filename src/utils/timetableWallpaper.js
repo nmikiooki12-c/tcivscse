@@ -25,8 +25,9 @@ export function blocksOf(lessons = []) {
   for (const l of lessons.slice().sort((a, b) => a.period - b.period)) {
     const p = out[out.length - 1]
     // 中午隔開：第 4、5 節就算同一門課也分兩塊
-    if (p && p.subject === l.subject && p.to === l.period - 1 && l.period !== 5) p.to = l.period
-    else out.push({ from: l.period, to: l.period, subject: l.subject })
+    const subject = l.subject.replace(/（.*?）|\(.*?\)/g, '').trim() || l.subject // 「選修（分組上課）」括號裡的字省略
+    if (p && p.subject === subject && p.to === l.period - 1 && l.period !== 5) p.to = l.period
+    else out.push({ from: l.period, to: l.period, subject })
   }
   return out
 }
@@ -114,7 +115,7 @@ export async function drawWallpaper(canvas, { days, times = {}, title = '', note
       ctx.beginPath()
       ctx.roundRect(x, y, colW, h, u * 2.4)
       ctx.fill()
-      const f = fit(ctx, b.subject, colW - u * 2, h - u * 1.6, u * 4, u * 2.3)
+      const f = fit(ctx, b.subject, colW - u * 2, h - u * 1.6, u * (b.to > b.from ? 4.8 : 4), u * 2.3)
       ctx.fillStyle = lab ? style.labInk : style.ink
       const lh = f.size * 1.18
       f.lines.forEach((t, j) => ctx.fillText(t, x + colW / 2, y + h / 2 + (j - (f.lines.length - 1) / 2) * lh + f.size * 0.04))
