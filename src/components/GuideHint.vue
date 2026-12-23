@@ -5,7 +5,7 @@
 //   - 每一則在這台裝置只出現一次（localStorage cse-hints）；按 ×、按動作、換頁都算看過
 //   - 歡迎畫面、新手教學開著時、後台和登入頁不出現
 //   - 手機不能太煩：底部有安裝提示時不出現、一次開啟最多一則、6 秒後自己收起、最多兩行
-// 位置：電腦在右下角安裝提示上面；手機在底部控制列（和安裝提示）上面。
+// 位置：電腦在右下角；手機在底部控制列（和安裝提示）上面。
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
@@ -172,10 +172,6 @@ function act() {
   right: 24px;
   bottom: 24px;
   width: 360px;
-}
-/* 有安裝提示時，電腦版往上讓出位置（以前這段選擇器寫壞了，變成永遠在 88px） */
-:root.has-install-bar .guide-hint.is-desk {
-  bottom: 88px;
 }
 /* 提示常常浮在深色頁尾上：玻璃要夠不透明，字才讀得到 */
 .guide-hint.glass {

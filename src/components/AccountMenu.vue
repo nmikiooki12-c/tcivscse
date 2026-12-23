@@ -63,8 +63,9 @@ function openTour() {
   emit('close')
   window.dispatchEvent(new Event('cse-tour-open'))
 }
-// 加到主畫面／安裝：能直接裝就叫出安裝視窗；手機不能直接裝就打開教學的那一頁，電腦就展開底部提示的步驟
-const canAdd = computed(() => !!installMode())
+// 加到主畫面／安裝：能直接裝就叫出安裝視窗；手機不能直接裝就打開教學的那一頁。
+// 電腦沒有安裝提示，只有瀏覽器能直接裝時才留這一列
+const canAdd = computed(() => (isMobileApp.value ? !!installMode() : installMode() === 'prompt'))
 function install() {
   emit('close')
   if (isMobileApp.value && installMode() !== 'prompt') window.dispatchEvent(new CustomEvent('cse-tour-open', { detail: 'install' }))

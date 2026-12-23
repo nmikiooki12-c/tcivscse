@@ -61,7 +61,7 @@
 - **競賽成績** `/awards`（從頭像選單進去）：工科技藝競賽（電腦軟體設計、電腦修護）、全國技能競賽（分區賽／全國賽，依職類整理）、臺灣國際科展（含作品題目），三個分頁（`?tab=`），資料預設在 `src/constants/competitions.js`（整理自資訊科官網），後台「競賽成績」分頁改過就存在 `content/awards`（craft、skills、fair 三張一列一個人的清單，`src/utils/awardsData.js` 負責跟分組格式互換），新成績從後台加。工科、技能競賽分頁最上面是統計（`src/components/AwardStats.vue`：三個算出來的數字＋一張圖，工科賽是名次分布百分比、技能競賽是每屆得獎人次，自動從資料算）
 - **程式裡的公告**：`src/constants/site-news.js` 的公告（id 用 site- 開頭）會跟 Firestore 的公告合併顯示，用在競賽成績這類一定要有的公告
 - **登入**：點右上角的頭像（沒登入是人形線條），選單最上面有「用學校帳號登入」，連到 `/login`。只收學校帳號，第一次登入的人是 student。登入後頭像換成自己的（自己換的 → Google 頭像 → 都沒有就是人形線條），`/login` 變成「我的帳號」頁（換頭像、改名字、選班級、身分、登出，科幹有「進後台」）。科幹打開 `/admin` 沒登入會被帶到 `/login?next=`，登入後回後台
-- **安裝提示**（2026-12-18 起）：還沒安裝成 App（不是從主畫面／App 打開）時，底部一直有一條玻璃提示（`src/components/InstallBar.vue`，手機在底部控制列上面、電腦在右下角；不能關）。瀏覽器給了安裝視窗就直接叫出來，iPhone／Android 手動／Mac Safari 在提示裡展開步驟（`src/utils/install.js` 的 `installMode`、`INSTALL_STEPS`）；裝不了的瀏覽器不顯示。頭像選單也有「加到主畫面」
+- **安裝提示**（2026-12-18 起，2026-12-23 改成只有手機）：手機還沒安裝成 App（不是從主畫面／App 打開）時，底部控制列上面一直有一條玻璃提示（`src/components/InstallBar.vue`，不能關）；電腦版不要出現安裝提示。瀏覽器給了安裝視窗就直接叫出來，iPhone／Android 手動在提示裡展開步驟（`src/utils/install.js` 的 `installMode`、`INSTALL_STEPS`）；裝不了的瀏覽器不顯示。頭像選單也有「加到主畫面」（電腦只有瀏覽器能直接裝時才有「安裝科網」）
 - **小提示**（`src/components/GuideHint.vue`）：新手教學以外，在用得到的時候浮出一句（例如搜尋快捷鍵、訂閱行事曆；不放沒登入的註冊提醒）；手機上一次開啟最多一則、6 秒自己收起、有安裝提示時不出現，每則在這台裝置只出現一次（localStorage `cse-hints`）。新增提示加在元件裡的 `HINTS`
 - **手機 App 版頁尾**（2026-12-20）：`m-app` 時不放大頁尾，只留一行定位聲明（`SiteFooter.vue`）；版本日誌、使用條款、功能／資安回報、原始碼、IG 在頭像選單的「關於科網」（`AccountMenu.vue`）
 - **立體遊戲**（2026-12-23）：共用舞台 `src/eggs/three/stage3d.js`，貪吃蛇 `snake3d.js`、404 `bricks3d.js`；打開才下載，沒有 WebGL 就退回平面版。科幹合成的球面光影由 `OfficerMerge.vue` 的 `DEPTH` 開關

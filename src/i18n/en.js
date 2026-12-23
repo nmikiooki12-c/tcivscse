@@ -187,16 +187,12 @@ export const EN = {
   登入才會收到通知: 'Sign in to get notifications',
   // 加到主畫面
   加到主畫面: 'Add to Home Screen',
-  '，像 App 一樣一點就開': ', open it like an app',
   怎麼加: 'How',
   安裝: 'Install',
   // 2026-12-18 安裝提示、小提示、原始碼
-  '安裝科網': 'Install the site',
-  '，像 App 一樣從桌面打開': ', open it from your desktop like an app',
   '收起': 'Hide',
   '用 Safari 打開，按下面的分享 →「加入主畫面」→「加入」。': 'In Safari, tap Share → “Add to Home Screen” → “Add”.',
   '用 Chrome 打開，右上角選單 →「加到主畫面」或「安裝應用程式」。': 'In Chrome, open the top-right menu → “Add to Home screen” or “Install app”.',
-  '選單列「檔案」→「加入 Dock」，之後從 Dock 一點就開。': 'In the menu bar choose File → “Add to Dock”, then open it from the Dock.',
   '加到主畫面・像 App 一樣一點就開': 'Add to Home Screen · open it like an app',
   '安裝科網・像 App 一樣從桌面打開': 'Install the site · open it from your desktop',
   '解題系統跟科網用同一個學校帳號登入，不用另外註冊。': 'The judge uses the same school account. No separate sign-up needed.',
