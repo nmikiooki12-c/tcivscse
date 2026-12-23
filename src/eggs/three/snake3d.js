@@ -21,7 +21,7 @@ import {
   TorusGeometry,
   Vector3
 } from 'three'
-import { clamp, createStage, cssColor, damp, drawTexture, easeOutBack, fitDistance, glassMaterial, isDark, makeHat, pageColor, rimGeometry, seeThrough, slabGeometry } from './stage3d'
+import { clamp, createStage, cssColor, damp, drawTexture, easeOutBack, fitDistance, glassMaterial, glassTone, isDark, makeHat, pageColor, rimGeometry, seeThrough, slabGeometry } from './stage3d'
 
 export const N = 17
 const HALF = N / 2
@@ -191,19 +191,20 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
     scene.background = pageColor(canvas)
     brand.copy(cssColor('--brand'))
     // 整條是同一種顏色的玻璃：頭最濃，越往尾巴越淡、越透
-    ink.copy(brand).lerp(new Color('#ffffff'), xmas ? 0.16 : 0.42)
-    // 聖誕版的松綠比較暗，染濃一點才看得出是綠的
-    bodyMat.userData.core.value = beadMat.userData.core.value = xmas ? 0.8 : 0.5
+    ink.copy(brand).lerp(new Color('#ffffff'), 0.42)
+    // 聖誕版的松綠比較暗，調亮、染濃一點才看得出是綠的
+    if (xmas) ink.copy(glassTone(brand.clone()))
+    bodyMat.userData.core.value = beadMat.userData.core.value = xmas ? 0.92 : 0.5
     bad = cssColor('--exam')
     headBase = brand.clone()
     slabMat.color.copy(d ? new Color('#26262c') : new Color('#ffffff'))
     wallMat.color.set('#ffffff')
-    wallMat.attenuationColor.copy(brand).lerp(new Color('#ffffff'), 0.7)
+    wallMat.attenuationColor.copy(xmas ? ink : brand).lerp(new Color('#ffffff'), 0.7)
     wallMat.attenuationDistance = 2.2
     wallMat.userData.plain = 0.45
     shellMat.userData.plain = 0.35
     foodMat.color.copy(xmas ? cssColor('--xmas-red') : cssColor('--ink'))
-    gemMat.attenuationColor.copy(brand)
+    gemMat.attenuationColor.copy(xmas ? ink : brand)
     gemMat.emissive = brand.clone()
     gemMat.emissiveIntensity = d ? 0.3 : 0.12
     ringMat.color.copy(brand)

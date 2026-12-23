@@ -29,6 +29,12 @@ import {
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
+/** 深色（松綠、酒紅）直接染玻璃會變成灰灰的，先調亮、調鮮再用。 */
+export function glassTone(color) {
+  const hsl = color.getHSL({}, SRGBColorSpace)
+  return color.setHSL(hsl.h, Math.max(hsl.s, 0.72), clamp(hsl.l, 0.36, 0.5), SRGBColorSpace)
+}
+
 /** 讀網站的顏色變數（只拿寫成 #rrggbb 的） */
 export function cssColor(name, fallback = '#888888') {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim()

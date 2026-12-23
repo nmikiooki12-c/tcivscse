@@ -16,7 +16,7 @@ import {
   Vector3
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { clamp, createStage, cssColor, damp, easeOutBack, glassMaterial, isDark, pageColor, seeThrough } from './stage3d'
+import { clamp, createStage, cssColor, damp, easeOutBack, glassMaterial, glassTone, isDark, pageColor, seeThrough } from './stage3d'
 
 const TRAIL = 14
 
@@ -60,17 +60,17 @@ export function createBricks3D(canvas, { count, xmas = false }) {
   function setColors() {
     const d = isDark()
     scene.background = pageColor(canvas.parentElement ?? canvas)
-    const tint = cssColor('--brand')
+    const tint = xmas ? glassTone(cssColor('--brand')) : cssColor('--brand')
     const ink = cssColor('--ink')
-    const pair = xmas ? [cssColor('--xmas-pine'), cssColor('--xmas-red')] : null
+    const pair = xmas ? [glassTone(cssColor('--xmas-pine')), glassTone(cssColor('--xmas-red'))] : null
     for (let i = 0; i < count; i++) bricks.setColorAt(i, pair ? pair[body[i].col >= 6 && body[i].col <= 10 ? 1 : 0] : tint)
     if (bricks.instanceColor) bricks.instanceColor.needsUpdate = true
     // 玻璃磚是紫色的，球換成墨色才看得清楚
     ballMat.color.copy(ink)
     trailMat.color.copy(ink)
     barMat.color.copy(tint)
-    mat.userData.core.value = barMat.userData.core.value = xmas ? 0.78 : 0.46
-    mat.emissive = tint.clone()
+    mat.userData.core.value = barMat.userData.core.value = xmas ? 0.92 : 0.46
+    if (!xmas) mat.emissive = tint.clone() // 聖誕版有紅有綠，不能都發同一種光
     mat.emissiveIntensity = barMat.emissiveIntensity = d ? 0.25 : 0.04
     barMat.emissive = tint.clone()
     wall.material.opacity = d ? 0.45 : 0.14
