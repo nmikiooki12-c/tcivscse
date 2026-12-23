@@ -1750,6 +1750,11 @@ body::after {
   background: var(--ink);
   box-shadow: inset 0 0 0 11px color-mix(in srgb, var(--ink) 82%, var(--bg)), 0 9px 0 -1px color-mix(in srgb, var(--ink) 70%, #000), 0 24px 26px -8px rgb(20 14 44 / 0.4);
 }
+/* 找到彩蛋的那幾秒，同一個位置的小提示先讓開 */
+body:has(.found) .guide-hint {
+  opacity: 0;
+  pointer-events: none;
+}
 /* 關掉遊戲：畫面縮回當初被按的地方（src/eggs/portal.js 的 homeward 會更新位置） */
 .egg.egg.egg-leave-active {
   animation: egg-out 0.44s cubic-bezier(0.6, 0, 0.2, 1) both;

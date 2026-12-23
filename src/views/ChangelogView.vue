@@ -183,6 +183,7 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
   color: var(--ink-3);
 }
 .ver {
+  user-select: none; /* 連點的時候不要選到字 */
   touch-action: manipulation;
   font-size: 1.375rem;
   font-weight: 700;

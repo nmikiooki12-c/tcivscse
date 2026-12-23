@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
 <template>
   <Transition name="found" @after-leave="next">
     <div v-if="current" :key="current.key" class="found" aria-live="polite">
-      <span ref="hero" class="hero" aria-hidden="true">
+      <span ref="hero" class="drop" aria-hidden="true">
         <canvas ref="canvas" :class="{ live }"></canvas>
         <EggArt :id="live ? 'none' : current.egg.id" />
       </span>
@@ -207,8 +207,9 @@ onBeforeUnmount(() => {
   z-index: 1200;
   pointer-events: none;
 }
+/* 名字不要叫 hero：會吃到頁首（base.css）的白底 */
 /* 蛋要飛在蛋盒前面，才看得到它跳進去 */
-.hero {
+.drop {
   position: absolute;
   z-index: 1;
   left: 50%;
@@ -219,23 +220,23 @@ onBeforeUnmount(() => {
   will-change: transform;
 }
 /* 蛋的影子：畫一塊就好，不用 filter（裡面的 3D 每一格都在動，手機會一直重算） */
-.hero::before {
+.drop::before {
   content: '';
   position: absolute;
   inset: 34% -14% -16%;
   background: radial-gradient(closest-side, rgb(20 14 44 / 0.3), rgb(20 14 44 / 0.12) 55%, transparent);
 }
-.hero .egg-art {
+.drop .egg-art {
   position: relative;
 }
-.hero canvas {
+.drop canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   visibility: hidden;
 }
-.hero canvas.live {
+.drop canvas.live {
   visibility: visible;
 }
 .box {
