@@ -384,7 +384,11 @@ const skillCounts = computed(() => {
   :root:not(.m-app) .latest :deep(.ar-rows) {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0 32px;
+    gap: 0 clamp(32px, 5vw, 72px);
+  }
+  /* 每個職類一樣寬 */
+  .panel .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   :root:not(.m-app) .latest :deep(.ar) {
     border-bottom: 0;

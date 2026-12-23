@@ -12,7 +12,7 @@ defineProps({ small: { type: Boolean, default: false } })
 <style scoped>
 .xmas-cap {
   position: absolute;
-  inset: 0;
+  inset: -1px; /* 蓋住卡片邊緣的亮線，角落才不會露出一圈細線 */
   z-index: 2;
   border-radius: inherit;
   pointer-events: none;

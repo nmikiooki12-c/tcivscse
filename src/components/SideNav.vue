@@ -384,11 +384,11 @@ kbd {
 }
 
 /* 鏡片（2026-12-18 改成圓的）：收起時是一顆圓形玻璃，正好圈住 icon；展開時拉成一條膠囊包住文字。
- * icon 的中心在格子左邊 24px（左邊距 14 + 半個 icon 10），圓的直徑就是格子高度 */
+ * icon 的中心要在 64px 窄條的正中間（和標誌、搜尋同一條中線）：扣掉 1px 邊框是 31px。圓的直徑就是格子高度 */
 .lens {
   position: absolute;
   top: 0;
-  left: calc(var(--pad, 8px) + 24px - var(--row) / 2);
+  left: calc(31px - var(--row) / 2);
   width: var(--row);
   border-radius: 999px;
   background: var(--lens);
@@ -424,7 +424,7 @@ kbd {
   flex: none;
   gap: 14px;
   height: var(--row);
-  padding: 0 14px;
+  padding: 0 14px 0 calc(21px - var(--pad, 8px));
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -449,7 +449,7 @@ kbd {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(24px - var(--row) / 2);
+  left: calc(31px - var(--pad, 8px) - var(--row) / 2);
   z-index: -1;
   width: var(--row);
   border-radius: 999px;
@@ -565,7 +565,7 @@ kbd {
 }
 
 .me {
-  padding-left: 11px;
+  padding-left: calc(18px - var(--pad, 8px));
 }
 .me-text {
   overflow: hidden;
