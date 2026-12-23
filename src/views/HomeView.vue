@@ -1747,7 +1747,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   min-width: 12px;
   border-radius: 999px;
   /* 一片平的有色玻璃：越靠近今天顏色越濃，亮邊只在左上和右下 */
-  background: linear-gradient(90deg, rgb(var(--brand-rgb) / 0.32), var(--brand));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand) 34%, var(--surface)), var(--brand));
   box-shadow: var(--rim), 6px 5px 14px -5px rgb(var(--brand-rgb) / 0.5);
   transform-origin: left;
   animation: m-grow 1.2s var(--ease-out) 0.3s backwards;
@@ -1847,7 +1847,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   padding: 18px 20px;
   border-radius: 30px;
   /* 深色的玻璃：平的一片，亮邊只在左上和右下 */
-  background: #26232f;
+  background: #2b2735;
   box-shadow: var(--rim), 0 16px 32px -10px rgb(20 14 40 / 0.45);
   color: #ffffff;
   --ink: #ffffff;

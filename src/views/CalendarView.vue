@@ -510,7 +510,7 @@ const listGroups = computed(() => {
 .day.is-today .day-num {
   color: var(--brand);
   font-weight: 800;
-  box-shadow: inset 0 0 0 2px var(--brand);
+  background: rgb(var(--brand-rgb) / 0.14);
 }
 .day.is-selected .day-num {
   background: var(--brand);

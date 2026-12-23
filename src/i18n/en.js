@@ -280,7 +280,6 @@ export const EN = {
   排行榜: 'Leaderboard',
   貪吃蛇排行榜: 'Snake leaderboard',
   科幹合成排行榜: 'Merge leaderboard',
-  '讀取中…': 'Loading…',
   你: 'You',
   同學: 'Student',
   拿掉我的成績: 'Remove my score',

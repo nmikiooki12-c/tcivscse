@@ -41,7 +41,7 @@ const count = computed(() => list.value.filter((e) => e.got).length)
       <span class="gcard-note">找到 <b class="num">{{ count }}</b>／{{ list.length }}</span>
     </div>
     <div class="bar" role="progressbar" :aria-valuenow="count" aria-valuemin="0" :aria-valuemax="list.length">
-      <span :style="{ transform: `scaleX(${count / list.length})` }" />
+      <span :style="{ transform: `translateX(${(count / list.length - 1) * 100}%)` }" />
     </div>
     <ol class="grid">
       <li v-for="e in list" :key="e.id" :class="{ got: e.got }">
@@ -89,7 +89,6 @@ const count = computed(() => list.value.filter((e) => e.got).length)
   height: 100%;
   border-radius: inherit;
   background: var(--brand);
-  transform-origin: left;
   transition: transform 600ms var(--ease-out);
 }
 .grid {
@@ -156,6 +155,7 @@ button.cell:active {
   font-weight: 600;
 }
 .boards {
+  max-width: 600px;
   margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
