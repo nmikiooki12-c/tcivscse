@@ -834,7 +834,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
   display: grid;
 }
 .big {
-  font-size: clamp(3.5rem, 8vw, 6.5rem);
+  font-size: clamp(3.25rem, 6vw, 5.25rem);
   font-weight: 800;
   line-height: 0.9;
   letter-spacing: -0.05em;
