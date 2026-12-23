@@ -115,6 +115,8 @@ export const EN = {
   '回到頂端 ↑': 'Back to top ↑',
   回首頁: 'Home',
   版本日誌: 'Changelog',
+  看哪一頁的對比: 'Choose a page to compare',
+  拖曳看新舊對比: 'Drag to compare old and new',
   使用條款: 'Terms of use',
   資安回報: 'Security report',
   // 首頁

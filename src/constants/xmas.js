@@ -50,8 +50,6 @@ export const xmasDaysLeft = computed(() => {
   const day = (t) => Math.floor((t + 8 * 3600e3) / 86400e3)
   return Math.max(0, day(XMAS.DAY.getTime()) - day(now.value))
 })
-/** 頁首那顆小膠囊的字 */
-export const xmasLabel = computed(() => (xmasDaysLeft.value ? `聖誕節還有 ${xmasDaysLeft.value} 天` : '聖誕快樂'))
 
 /** 今天（台灣時間）的日期代碼，例如 20261223：GIFTS.EXE 每天的禮物順序用它當種子，大家玩同一題 */
 export function xmasDayKey() {

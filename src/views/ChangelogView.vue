@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import PageHero from '@/components/PageHero.vue'
 import { publicReleases as releases, currentVersion } from '@/utils/changelog'
 import { SOURCE_URL } from '@/constants/source'
+import BeforeAfter from '@/components/BeforeAfter.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { isOpen } from '@/constants/beta'
 
@@ -63,6 +64,7 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
           </p>
           <div class="rel-body">
             <h2 v-if="r.title" class="rel-title">{{ r.title }}</h2>
+            <BeforeAfter v-if="r.compare" :from="r.compare.from" :to="r.version" :pages="r.compare.pages" />
             <div v-for="g in groups(r.items)" :key="g.kind" class="grp" :class="{ 'grp--plain': !g.kind }">
               <h3 v-if="g.kind" class="kind">{{ g.kind }}</h3>
               <ul class="rel-items">
