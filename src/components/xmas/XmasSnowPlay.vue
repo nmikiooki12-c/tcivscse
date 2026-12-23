@@ -97,9 +97,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="host" class="snowplay" aria-hidden="true">
-    <canvas ref="canvas"></canvas>
-    <span class="hit" :class="{ holding }" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></span>
+  <div ref="host" class="snowplay">
+    <canvas ref="canvas" aria-hidden="true"></canvas>
+    <span class="hit" role="img" aria-label="積雪，可以推成雪球" :class="{ holding }" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></span>
   </div>
 </template>
 

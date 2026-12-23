@@ -275,6 +275,7 @@ export const EN = {
   語言: 'Language',
   '網站上的按鈕和說明換成英文，公告、活動這些內容維持中文。': 'Buttons and help text switch to English. News and events stay in Chinese.',
   彩蛋: 'Easter eggs',
+  '積雪，可以推成雪球': 'Snow you can roll into a snowball',
   '還沒找到': 'Not found yet',
   '看結局和紀念卡': 'See the ending and keepsake',
   '敲開它': 'Crack it',
