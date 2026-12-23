@@ -456,6 +456,7 @@ function noteSwipe() {
 @media (min-width: 900px) {
   .officer-list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-inline: -12px; /* 頭像和上面的標題切齊 */
   }
 }
 .officer {

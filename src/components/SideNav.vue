@@ -251,6 +251,10 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
       display: none;
     }
   }
+  /* 打開面板、搜尋、帳號選單時：變暗的底鋪滿整個畫面，側邊欄浮在上面（以前底色從側邊欄右邊切一刀） */
+  :root:not(.m-app):has(:is(.sheet-layer, .sp-layer, .menu-layer)) .rail {
+    z-index: 81;
+  }
   /* 管理員模式那條在最上面時，側邊欄從那條下面開始 */
   :root.has-beta-bar:not(.m-app) .rail {
     top: calc(var(--beta-h) + 16px);

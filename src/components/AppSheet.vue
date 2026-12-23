@@ -244,11 +244,10 @@ onBeforeUnmount(() => {
  * 從側邊欄那裡「長」出來（往左偏一點、縮一點 → 到位），側邊欄留著看得到也按得到 */
 @media (min-width: 1100px) {
   :root:not(.m-app) .sheet-layer {
-    left: var(--side-w);
     top: var(--beta-h, 0px);
   }
   :root:not(.m-app) .sheet-panel {
-    inset: 16px auto 16px 0;
+    inset: 16px auto 16px var(--side-w);
     width: min(400px, 92vw);
     overflow: hidden;
     border: 1px solid var(--glass-border);

@@ -529,11 +529,10 @@ function logout() {
 /* ---------- 電腦版有側邊欄：貼著側邊欄、靠下，從帳號按鈕長出來 ---------- */
 @media (min-width: 1100px) {
   :root:not(.m-app) .menu-layer {
-    left: var(--side-w);
     top: var(--beta-h, 0px);
   }
   :root:not(.m-app) .menu {
-    inset: auto auto 16px 0;
+    inset: auto auto 16px var(--side-w);
     width: 380px;
     max-height: calc(100% - 32px);
     transform-origin: 0% 100%;
