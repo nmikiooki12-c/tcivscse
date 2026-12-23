@@ -637,26 +637,11 @@ const pad4 = (n) => String(n).padStart(4, '0')
     </header>
 
     <div class="egg-body">
-      <aside class="egg-side">
-        <div class="egg-score">
-          <span class="label">SCORE</span>
-          <strong class="big num">{{ pad4(score) }}</strong>
-          <span class="best num"><span class="label">BEST</span> {{ pad4(best) }}</span>
-        </div>
-        <div v-if="levels.length" class="egg-next" @click="onNextTap">
-          <span class="label">NEXT</span>
-          <span class="next-ball">
-            <img v-if="levels[nextLevel].photo" :src="levels[nextLevel].photo" alt="" />
-            <span v-else>{{ levels[nextLevel].name.slice(-2) }}</span>
-          </span>
-          <span class="next-name">{{ levels[nextLevel].position }} {{ levels[nextLevel].name }}</span>
-        </div>
-        <p class="egg-help">移動瞄準、點一下放開。兩位一樣的科幹碰在一起，會合成下一位、變大一號。每拿 {{ SHAKE_EVERY }} 分可以搖一次容器（S 鍵）。</p>
-        <button type="button" class="btn egg-restart" @click="restart">重新開始</button>
-        <button v-if="score >= SHAKE_EVERY && !over" type="button" class="btn btn--plain btn--sm egg-shake" :disabled="shakes <= 0" @click="shake">
-          搖晃容器<span class="num">×{{ Math.max(0, shakes) }}</span>
-        </button>
-      </aside>
+      <div class="egg-score">
+        <span class="label">SCORE</span>
+        <strong class="big num" data-no-i18n>{{ pad4(score) }}</strong>
+        <span class="best num"><span class="label">BEST</span> {{ pad4(best) }}</span>
+      </div>
 
       <div class="egg-board" :class="{ 'is-shaking': shaking }" @animationend="shaking = false">
         <!-- 聖誕節（12/23–12/25）：容器底是一片雪地，科幹落在雪上 -->
@@ -683,8 +668,8 @@ const pad4 = (n) => String(n).padStart(4, '0')
             </div>
           </div>
           <div v-else-if="over" class="egg-msg">
-            <strong>滿出來了</strong>
-            <span class="num">{{ score }} 分{{ !cheated && score && score >= best ? '・新紀錄' : '' }}</span>
+            <strong>{{ !cheated && score && score >= best ? '新紀錄' : '滿出來了' }}</strong>
+            <span class="final num">{{ score }}<small>分</small></span>
             <span>最遠合成到 {{ levels[topReached].position }} {{ levels[topReached].name }}</span>
             <div class="acts">
               <button class="btn" @click="restart">再玩一次</button>
@@ -694,6 +679,30 @@ const pad4 = (n) => String(n).padStart(4, '0')
         </Transition>
         <p v-if="!levels.length" class="egg-msg"><span>{{ loading ? '載入中…' : '科幹資料還沒建立' }}</span></p>
       </div>
+
+      <div v-if="levels.length" class="egg-next" @click="onNextTap">
+        <span class="label">NEXT</span>
+        <span class="next-ball">
+          <img v-if="levels[nextLevel].photo" :src="levels[nextLevel].photo" alt="" />
+          <span v-else>{{ levels[nextLevel].name.slice(-2) }}</span>
+        </span>
+        <span class="next-name">{{ levels[nextLevel].position }} {{ levels[nextLevel].name }}</span>
+      </div>
+      <aside class="egg-ctrl">
+        <div class="egg-card how">
+          <span class="label">怎麼玩</span>
+          <ul>
+            <li>移動瞄準，點一下放開</li>
+            <li>兩位一樣的碰在一起，合成下一位</li>
+            <li>堆過虛線 3 秒就結束</li>
+            <li>每拿 {{ SHAKE_EVERY }} 分可以搖一次容器（S 鍵）</li>
+          </ul>
+        </div>
+        <button v-if="score >= SHAKE_EVERY && !over" type="button" class="btn btn--plain egg-shake" :disabled="shakes <= 0" @click="shake">
+          搖晃容器<span class="num">×{{ Math.max(0, shakes) }}</span>
+        </button>
+        <button type="button" class="btn egg-restart" @click="restart">重新開始</button>
+      </aside>
     </div>
 
     <!-- 合成路線：由小到大，已經合成過的變成實心 -->
@@ -744,7 +753,6 @@ const pad4 = (n) => String(n).padStart(4, '0')
   align-items: center;
   justify-content: space-between;
   padding-bottom: 14px;
-  border-bottom: 2px solid var(--ink);
 }
 .egg-tag {
   font-family: var(--font-mono);
@@ -785,16 +793,36 @@ const pad4 = (n) => String(n).padStart(4, '0')
   padding-top: 12px;
 }
 @media (min-width: 900px) {
+  /* 跟其他小遊戲一樣：分數在左、容器在中間、下一顆和說明在右 */
   .egg-body {
-    grid-template-columns: 260px auto;
-    align-items: end;
-    gap: 56px;
+    grid-template: 1fr auto auto 1fr / 250px auto 250px;
+    gap: 14px 32px;
+  }
+  .egg-score {
+    grid-area: 1 / 1 / 5 / 2;
+    align-self: center;
+  }
+  .egg-board {
+    grid-area: 1 / 2 / 5 / 3;
+  }
+  .egg-next {
+    grid-area: 2 / 3;
+  }
+  .egg-ctrl {
+    grid-area: 3 / 3;
   }
 }
-.egg-side {
+.egg-ctrl {
   display: grid;
-  gap: 18px;
-  align-content: end;
+  justify-items: start;
+  gap: 14px;
+}
+.how ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
+  line-height: 1.8;
+  color: var(--ink-2);
 }
 .label {
   font-family: var(--font-mono);
@@ -820,9 +848,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 4px 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  gap: 6px 12px;
 }
 .egg-next .label {
   grid-column: 1 / -1;
@@ -847,31 +873,13 @@ const pad4 = (n) => String(n).padStart(4, '0')
 .next-name {
   font-weight: 700;
 }
-.egg-help {
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-  line-height: 1.6;
-}
 @media (max-width: 899.98px) {
-  .egg-side {
-    grid-template-columns: 1fr auto;
-    align-items: end;
-    gap: 8px 16px;
-  }
   .big {
     font-size: 2.75rem;
   }
-  .best {
-    margin-top: 2px;
-    font-size: 0.75rem;
-  }
-  .egg-next {
-    padding-top: 0;
-    border: 0;
-  }
   .egg-next .label,
   .next-name,
-  .egg-help {
+  .how {
     display: none;
   }
 }
@@ -888,13 +896,32 @@ const pad4 = (n) => String(n).padStart(4, '0')
   /* 手機：分數卡在上、容器吃掉剩下的高度，不會撐出去蓋到標題或下面的合成路線 */
   .egg-body {
     align-content: stretch;
-    grid-template-rows: auto minmax(0, 1fr);
+    justify-content: stretch;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
     justify-items: center;
   }
-  .egg-side {
+  .egg-score {
     width: 100%;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 14px;
+  }
+  .egg-score .label:first-child {
+    grid-column: 1 / -1;
+  }
+  .best {
+    justify-self: end;
+  }
+  .egg-next {
+    grid-area: 1 / 2;
+    align-self: center;
+    grid-template-columns: auto;
+  }
+  .egg-ctrl {
+    grid-area: 3 / 1 / 4 / 3;
   }
   .egg-board {
+    grid-area: 2 / 1 / 3 / 3;
     height: 100%;
     max-height: calc((100vw - var(--gutter) * 2) * 1.4);
   }
@@ -936,20 +963,39 @@ const pad4 = (n) => String(n).padStart(4, '0')
   --native-cursor: crosshair;
   cursor: crosshair;
 }
+/* 結果：浮在容器上的一塊玻璃，後面堆成什麼樣子還看得到 */
 .egg-msg {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  top: 50%;
   display: grid;
-  place-content: center;
   justify-items: center;
-  gap: 8px;
+  gap: 4px;
+  width: max-content;
+  min-width: min(260px, 72vw);
+  max-width: min(320px, 84vw);
   margin: 0;
-  padding: 20px;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  padding: 20px 24px 22px;
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
   text-align: center;
+  transform: translate(-50%, -50%);
 }
-.egg-win {
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
+.egg-msg .final {
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--ink);
+}
+.final small {
+  margin-left: 6px;
+  font-size: 1rem;
+  letter-spacing: 0;
 }
 .lin {
   width: min(58vw, 240px);
@@ -972,12 +1018,13 @@ const pad4 = (n) => String(n).padStart(4, '0')
   color: var(--ink-3);
 }
 .egg-msg strong {
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-size: 1.375rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 .egg-msg span {
   color: var(--ink-2);
+  font-size: 0.9375rem;
 }
 .egg-msg .btn {
   margin-top: 12px;

@@ -2,13 +2,13 @@
 // 桌子跟貪吃蛇的棋盤同一套：白板、四周厚玻璃框。機器人的球拍有兩顆會發光的眼睛，會一直盯著球。
 import { CapsuleGeometry, Color, CylinderGeometry, Group, LatheGeometry, Matrix4, Mesh, InstancedMesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Plane, PlaneGeometry, Raycaster, SphereGeometry, Vector2, Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { clamp, createStage, cssColor, damp, drawTexture, fitDistance, glassMaterial, glassTone, isDark, pageColor, seeThrough, slabGeometry } from './stage3d'
+import { clamp, createStageOrFlat, cssColor, damp, drawTexture, fitDistance, glassMaterial, glassTone, isDark, pageColor, seeThrough, slabGeometry } from './stage3d'
 import { GOAL, MALLET, PUCK, TL, TW } from '../games/hockeyLogic'
 
 const EDGE = 0.55 // 玻璃框多寬
 
 export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
-  const stage = createStage(canvas, { fov: 28, shadow: 11, shadowSize: 1024 })
+  const stage = createStageOrFlat(canvas, { fov: 28, shadow: 11, shadowSize: 1024 })
   const { scene, camera, sun } = stage
   sun.position.set(-6, 16, 5)
 
@@ -19,6 +19,7 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
   const slab = new Mesh(slabGeometry(W, L, 1, 1.3), slabMat)
   slab.position.y = -0.03
   slab.receiveShadow = true
+  slab.userData.layer = 1
   scene.add(slab)
   // 中線、中圈、門前的弧線
   const topMat = seeThrough(new MeshStandardMaterial({ roughness: 0.6 }))
@@ -27,11 +28,13 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
   top.position.y = 0.002
   top.renderOrder = 1
   top.receiveShadow = true
+  top.userData.layer = 2
+  topMat.userData.cells = 10
   scene.add(top)
   // 玻璃框：兩邊各一條，前後各兩段，中間空著就是球門
   const wallMat = glassMaterial({ thickness: 0.9, ior: 1.5 })
   const bar = (w, d, x, z) => {
-    const m = new Mesh(new RoundedBoxGeometry(w, 0.72, d, 5, 0.24), wallMat)
+    const m = new Mesh(new RoundedBoxGeometry(w, 0.72, d, stage.lite ? 1 : 5, 0.24), wallMat)
     m.position.set(x, 0.34, z)
     scene.add(m)
   }
@@ -60,12 +63,13 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
   ground.rotation.x = -Math.PI / 2
   ground.renderOrder = -1
   ground.position.set(0.3, -1.5, 0.7)
+  ground.userData.layer = 0
   scene.add(ground)
 
   // ---------- 球 ----------
   const puckMat = new MeshPhysicalMaterial({ roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03 })
   const puck = new Group()
-  const disc = new Mesh(new RoundedDisc(PUCK, 0.26), puckMat)
+  const disc = new Mesh(new RoundedDisc(PUCK, 0.26, stage.lite ? 20 : 48), puckMat)
   disc.castShadow = true
   puck.add(disc)
   scene.add(puck)
@@ -75,6 +79,8 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
   const trail = new InstancedMesh(new CylinderGeometry(PUCK, PUCK, 0.01, 24), trailMat, TRAIL)
   trail.frustumCulled = false
   trail.renderOrder = 2
+  trail.userData.layer = 3
+  trailMat.userData.flat = 0.16
   scene.add(trail)
   const path = Array.from({ length: TRAIL }, () => new Vector3(0, 0.01, 0))
 
@@ -84,7 +90,7 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
   const me = new Group()
   // 寬寬的底、中間一顆握把
   const foot = [[0, 0], [0.7, 0], [0.79, 0.03], [MALLET, 0.1], [MALLET, 0.34], [0.77, 0.43], [0.66, 0.46], [0.4, 0.42], [0.3, 0.46], [0, 0.46]].map((p) => new Vector2(...p))
-  const footGeo = new LatheGeometry(foot, 48)
+  const footGeo = new LatheGeometry(foot, stage.lite ? 24 : 48)
   const meFoot = new Mesh(footGeo, meMat)
   const knob = new Mesh(new SphereGeometry(0.36, 28, 20), knobMat)
   knob.scale.y = 1.15
@@ -316,11 +322,11 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
 
 /** 圓餅，邊緣是圓的（車出來的） */
 class RoundedDisc extends LatheGeometry {
-  constructor(r, h, b = 0.08) {
+  constructor(r, h, seg, b = 0.08) {
     const p = [new Vector2(0, -h / 2)]
     for (let i = 0; i <= 5; i++) p.push(new Vector2(r - b + Math.sin((i / 5) * (Math.PI / 2)) * b, -h / 2 + b - Math.cos((i / 5) * (Math.PI / 2)) * b))
     for (let i = 0; i <= 5; i++) p.push(new Vector2(r - b + Math.cos((i / 5) * (Math.PI / 2)) * b, h / 2 - b + Math.sin((i / 5) * (Math.PI / 2)) * b))
     p.push(new Vector2(0, h / 2))
-    super(p, 48)
+    super(p, seg)
   }
 }

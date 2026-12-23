@@ -2,7 +2,7 @@
 // 一層樓 = 一塊有顏色的玻璃，裡面看得到樓板和中間的電梯井；切掉的那塊會真的掉下去。跟貪吃蛇同一套玻璃、燈光和底板。
 import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { clamp, createStage, cssColor, damp, drawTexture, fitDistance, glassMaterial, glassTone, isDark, pageColor, rimGeometry, seeThrough, slabGeometry } from './stage3d'
+import { clamp, createStageOrFlat, cssColor, damp, drawTexture, fitDistance, glassMaterial, glassTone, isDark, pageColor, rimGeometry, seeThrough, slabGeometry } from './stage3d'
 import { FLOOR_H, floorsOf, offsetAt } from '../games/towerLogic'
 
 const S = 1 / 20 // 規則裡的 20 = 畫面的 1
@@ -11,7 +11,7 @@ const TONES = 10 // 顏色一路往上慢慢深淺起伏
 const KEEP = 26 // 只畫最上面這麼多層（結束時才全部畫出來）
 
 export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
-  const stage = createStage(canvas, { fov: 26, shadow: 11, shadowSize: 1024 })
+  const stage = createStageOrFlat(canvas, { fov: 26, shadow: 11, shadowSize: 1024 })
   const { scene, camera, sun } = stage
 
   // ---------- 底板：跟貪吃蛇的棋盤一樣，一塊白板圍一圈玻璃 ----------
@@ -33,6 +33,9 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
   ground.rotation.x = -Math.PI / 2
   ground.position.set(0.3, -1.2, 0.5)
   ground.renderOrder = -1
+  plinth.userData.layer = 1
+  rim.userData.layer = 2
+  ground.userData.layer = 0
   base.add(plinth, rim, ground)
   scene.add(base)
 
@@ -44,12 +47,12 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
   const box = new BoxGeometry(1, 1, 1)
 
   /** 一層樓。w、d 是規則裡的大小 */
-  function floorMesh(slab, mat) {
+  function floorMesh(slab, mat, level) {
     const w = Math.max(0.06, slab.w * S)
     const d = Math.max(0.06, slab.d * S)
     const g = new Group()
     const r = Math.min(0.16, w / 2.2, d / 2.2)
-    const shell = new Mesh(new RoundedBoxGeometry(w, FH - 0.07, d, 4, r), mat)
+    const shell = new Mesh(new RoundedBoxGeometry(w, FH - 0.07, d, stage.lite ? 1 : 4, r), mat)
     shell.position.y = FH / 2
     shell.castShadow = shell.receiveShadow = true
     const plate = new Mesh(box, plateMat)
@@ -59,6 +62,7 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
     core.scale.set(w * 0.34, FH - 0.36, d * 0.34)
     core.position.y = FH / 2
     g.add(shell, plate, core)
+    g.children.forEach((o) => (o.userData.layer = 10 + level)) // 沒有 WebGL 時：由下往上畫
     g.position.set(slab.x * S, 0, slab.z * S)
     g.userData.shell = shell
     return g
@@ -73,6 +77,7 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
   function ring(slab, level, power) {
     const m = new Mesh(rimGeometry(1, 1, 0.03, 0.05, 0.08, 0.012), new MeshStandardMaterial({ transparent: true, depthWrite: false, color: brand, emissive: brand, emissiveIntensity: 0.5 }))
     m.position.set(slab.x * S, level * FH, slab.z * S)
+    m.userData.layer = 11 + level
     scene.add(m)
     rings.push({ m, age: 0, w: slab.w * S, d: slab.d * S, power })
   }
@@ -136,7 +141,7 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
   function sync(game) {
     while (floors.length < game.slabs.length) {
       const n = floors.length
-      const g = floorMesh(game.slabs[n], shells[n % TONES])
+      const g = floorMesh(game.slabs[n], shells[n % TONES], n)
       g.position.y = n * FH
       scene.add(g)
       floors.push(g)
@@ -146,7 +151,7 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
   function react(game, hit) {
     sync(game)
     if (hit.piece) {
-      const g = floorMesh(hit.piece, nowMat)
+      const g = floorMesh(hit.piece, nowMat, hit.level)
       g.position.y = hit.level * FH
       scene.add(g)
       const v = new Vector3()
@@ -187,7 +192,7 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
       mover = null
       moverKey = key
       if (!game.over) {
-        mover = floorMesh({ x: 0, z: 0, w: game.cur.w, d: game.cur.d }, nowMat)
+        mover = floorMesh({ x: 0, z: 0, w: game.cur.w, d: game.cur.d }, nowMat, n + 1)
         scene.add(mover)
       }
     }

@@ -2,18 +2,18 @@
 // 玻璃杯、玻璃茶壺（就是 HTTP 418 的那支茶壺）；杯子外面那圈線是要倒到的高度。跟貪吃蛇同一套玻璃和燈光。
 import { Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three'
 import { TeapotGeometry } from 'three/examples/jsm/geometries/TeapotGeometry.js'
-import { clamp, createStage, cssColor, damp, drawTexture, easeOutBack, fitDistance, glassMaterial, glassTone, isDark, pageColor, rimGeometry, seeThrough, slabGeometry } from './stage3d'
+import { clamp, createStageOrFlat, cssColor, damp, drawTexture, easeOutBack, fitDistance, glassMaterial, glassTone, isDark, pageColor, rimGeometry, seeThrough, slabGeometry } from './stage3d'
 
 const WALL = 0.1 // 杯子多厚
 const FLOOR = 0.22 // 杯底多厚
 const RINGS = 26
-const SEG = 48
 const TIP = new Vector3(-0.15, 5.55, 0) // 壺嘴的位置
 const POT = 1.55
 
 export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
-  const stage = createStage(canvas, { fov: 26, shadow: 7, shadowSize: 1024 })
+  const stage = createStageOrFlat(canvas, { fov: 26, shadow: 7, shadowSize: 1024 })
   const { scene, camera, sun } = stage
+  const SEG = stage.lite ? 24 : 48
   sun.position.set(-5, 12, 7)
   sun.target.position.set(0, 1.5, 0)
 
@@ -36,6 +36,9 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
   ground.rotation.x = -Math.PI / 2
   ground.position.set(0.25, -1, 0.4)
   ground.renderOrder = -1
+  ground.userData.layer = 0
+  tray.userData.layer = 1
+  rim.userData.layer = 2
   scene.add(tray, rim, ground)
 
   // ---------- 材質 ----------
@@ -55,7 +58,7 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
     for (let i = 1; i < 6; i++) p.push(new Vector2(r(1) + WALL / 2 + Math.cos((i / 6) * Math.PI) * (WALL / 2), FLOOR + h + Math.sin((i / 6) * Math.PI) * (WALL / 2)))
     for (let i = 22; i >= 0; i--) p.push(new Vector2(r(i / 22), FLOOR + (i / 22) * h))
     p.push(new Vector2(0, FLOOR))
-    const glass = new Mesh(new LatheGeometry(p, 64), cupMat)
+    const glass = new Mesh(new LatheGeometry(p, stage.lite ? 28 : 64), cupMat)
     glass.castShadow = true
     // 咖啡：同一組頂點，每一格依照高度重新擺
     const flat = Array.from({ length: RINGS + 1 }, (_, i) => new Vector2(0.5, i / RINGS))
@@ -67,9 +70,14 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
     liquid.visible = surface.visible = crema.visible = false
     // 要倒到的那條線：套在杯子外面
     const ringR = r(cup.line) + WALL + 0.03
-    const line = new Mesh(new TorusGeometry(ringR, 0.036, 10, 72), lineMat)
+    const line = new Mesh(new TorusGeometry(ringR, 0.036, stage.lite ? 5 : 10, stage.lite ? 40 : 72), lineMat)
     line.rotation.x = Math.PI / 2
     line.position.y = FLOOR + cup.line * h
+    // 沒有 WebGL 時的順序：咖啡 → 杯子 → 線
+    ;[liquid, surface, crema].forEach((o) => (o.userData.layer = 6))
+    surface.userData.layer = crema.userData.layer = 7
+    glass.userData.layer = 8
+    line.userData.layer = 9
     g.add(glass, liquid, surface, crema, line)
     Object.assign(g.userData, { cup, liquid, surface, crema, line, level: -1 })
     scene.add(g)
@@ -111,7 +119,7 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
 
   // ---------- 茶壺：繞著壺嘴傾斜，水永遠從同一個地方出來 ----------
   const pot = new Group()
-  const geo = new TeapotGeometry(POT, 14)
+  const geo = new TeapotGeometry(POT, stage.lite ? 6 : 14)
   const spout = new Vector3((3.32 / 1.575) * POT, 0.5 * POT, 0)
   const potMesh = new Mesh(geo, potMat)
   potMesh.castShadow = true
@@ -123,10 +131,13 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
   body.position.copy(spout).negate()
   pot.add(body)
   pot.position.copy(TIP)
+  potMesh.userData.layer = 11
+  inside.userData.layer = 10
   scene.add(pot)
 
   const stream = new Mesh(new CylinderGeometry(0.095, 0.07, 1, 18), liquidMat)
   stream.castShadow = true
+  stream.userData.layer = 9.5
   scene.add(stream)
   let head = TIP.y // 水柱最下面
   let tail = TIP.y // 水柱最上面（放開後往下掉）
@@ -166,6 +177,7 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
     cupMat.attenuationColor.copy(tint).lerp(new Color('#ffffff'), 0.82)
     cupMat.attenuationDistance = 2
     cupMat.userData.plain = 0.28
+    cupMat.userData.flat = 0.16
     potMat.color.copy(tint).lerp(new Color('#ffffff'), 0.25)
     potMat.attenuationColor.copy(potMat.color)
     potMat.userData.plain = 0.6

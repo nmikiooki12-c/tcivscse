@@ -27,6 +27,7 @@ import {
   WebGLRenderer,
   ZeroFactor
 } from 'three'
+import { createFlatStage } from './flatStage'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 /** 深色（松綠、酒紅）直接染玻璃會變成灰灰的，先調亮、調鮮再用。 */
@@ -213,6 +214,16 @@ export function createStage(canvas, { fov = 30, shadow = 12, shadowSize = 1024, 
   }
 
   return { renderer, scene, camera, sun, hemi, resize, pace, dispose, render: () => renderer.render(scene, camera), size: () => ({ w, h }) }
+}
+
+/** 有 WebGL 就用玻璃的舞台，沒有就用 2D 畫布的（貪吃蛇和 404 有自己的平面版，直接用 createStage） */
+export function createStageOrFlat(canvas, opts) {
+  try {
+    return createStage(canvas, opts)
+  } catch (e) {
+    console.warn('沒有 WebGL，改用平面塗色', e)
+    return createFlatStage(canvas, opts)
+  }
 }
 
 /** 相機要退多遠，這些點才會全部在畫面裡（pad：四周留多少，0.94 = 6%）。dir 是從目標看向相機的方向 */
