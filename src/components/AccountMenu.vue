@@ -360,7 +360,7 @@ function logout() {
   gap: 10px;
   height: 100%;
   padding: 10px;
-  border-radius: 16px;
+  border-radius: 20px;
   color: var(--ink);
   text-decoration: none;
   transition: transform 160ms var(--ease-out), background-color 160ms ease;
@@ -502,15 +502,9 @@ function logout() {
 .menu-tabs {
   display: flex;
   margin: 14px 0 8px;
-  box-shadow: none;
 }
 .menu-tabs button {
   flex: 1;
-}
-.menu-tabs button[aria-selected='true'] {
-  background: var(--solid-bg, var(--ink));
-  color: var(--solid-ink, var(--bg));
-  font-weight: 700;
 }
 .m-app .about-list {
   min-height: 232px;

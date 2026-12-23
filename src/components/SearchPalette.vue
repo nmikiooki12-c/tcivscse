@@ -208,7 +208,7 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar', 
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: 50%;
   background: var(--surface-2);
   object-fit: cover;
 }
@@ -217,8 +217,8 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar', 
   align-items: center;
   gap: 12px;
   height: 56px;
-  padding: 0 16px;
-  border-radius: 22px;
+  padding: 0 20px;
+  border-radius: 999px;
   background: rgb(255 255 255 / 0.85);
   box-shadow: inset 0 0 0 1.5px rgb(var(--brand-rgb) / 0.35);
   color: var(--ink-2);
@@ -242,8 +242,8 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar', 
   display: none;
 }
 kbd {
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 1px 9px;
+  border-radius: 999px;
   background: rgb(0 0 0 / 0.06);
   color: var(--ink-2);
   font-family: var(--font-mono);
@@ -260,7 +260,7 @@ kbd {
   align-items: center;
   gap: 14px;
   padding: 10px 12px;
-  border-radius: 16px;
+  border-radius: 24px;
   cursor: pointer;
   animation: sp-row 380ms var(--ease-out) backwards;
   animation-delay: calc(80ms + var(--d, 0ms));
@@ -275,7 +275,7 @@ kbd {
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: 50%;
   background: rgb(0 0 0 / 0.05);
   color: var(--ink-2);
   transition: background-color 0.16s ease, color 0.16s ease;

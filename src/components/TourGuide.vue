@@ -217,9 +217,9 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 12px 8px;
   border: 0;
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1px var(--line);
+  border-radius: 24px;
+  background: var(--clear);
+  box-shadow: var(--clear-edge);
   font-size: 0.9375rem;
   font-weight: 700;
   color: var(--ink);
@@ -241,7 +241,7 @@ onBeforeUnmount(() => {
 .swatch {
   width: 40px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 999px;
   box-shadow: 0 0 0 1px var(--line-strong);
 }
 .swatch--light {

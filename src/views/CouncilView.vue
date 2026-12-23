@@ -434,12 +434,12 @@ function noteSwipe() {
   margin: 0;
   padding: 6px;
   gap: 6px;
-  border-radius: 22px;
+  border-radius: 999px;
 }
 .thumb {
   width: 56px;
   height: 36px;
-  border-radius: 14px;
+  border-radius: 999px;
   overflow: hidden;
   opacity: 0.7;
 }
@@ -470,7 +470,7 @@ function noteSwipe() {
     left: 12px;
     gap: 8px;
     padding: 8px 14px 8px 12px;
-    border-radius: 18px;
+    border-radius: 999px;
   }
   .group-term {
     font-size: 2rem;
@@ -482,12 +482,12 @@ function noteSwipe() {
     right: 12px;
     padding: 4px;
     gap: 4px;
-    border-radius: 16px;
+    border-radius: 999px;
   }
   .thumb {
     width: 40px;
     height: 28px;
-    border-radius: 11px;
+    border-radius: 999px;
   }
 }
 @media (min-width: 900px) {

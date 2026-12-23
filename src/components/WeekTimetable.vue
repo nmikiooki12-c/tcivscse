@@ -131,7 +131,7 @@ const day = ref(dayList.value.includes(todayDow) ? todayDow : 1)
 .tt-off {
   margin: 12px 0 0;
   padding: 14px 16px;
-  border-radius: var(--radius);
+  border-radius: 22px;
   background: var(--brand-soft);
   color: var(--ink-2);
 }

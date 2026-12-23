@@ -62,3 +62,13 @@ export function tapFeel() {
     iosTick()
   } catch {}
 }
+
+// 滑過一格一格的東西（選項列、星期、底部控制列）：每經過一格一下，比 tap 更輕。
+// iPhone 在手指還沒放開時多半不給觸感，沒有就算了
+export function tick() {
+  if (typeof navigator === 'undefined' || reducedMotion()) return
+  try {
+    if (navigator.vibrate) navigator.vibrate(5)
+    else if (isIOS) iosTick()
+  } catch {}
+}

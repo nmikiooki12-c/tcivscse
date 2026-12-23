@@ -26,6 +26,7 @@ import TerminalBox from '@/components/TerminalBox.vue'
 import { prettyNote } from '@/utils/note'
 import CountdownPicker from '@/components/CountdownPicker.vue'
 import LinkGroups from '@/components/LinkGroups.vue'
+import { useSlidePick } from '@/composables/useSlidePick'
 import { usePrefs } from '@/stores/prefs'
 import { resolveCountdowns } from '@/utils/countdowns'
 import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent, sigModules } from '@/stores/content'
@@ -337,6 +338,8 @@ const pickedDayObj = computed(() => week.value.find((d) => d.key === pickedDay.v
 function pickDay(d) {
   pickedDay.value = pickedDay.value === d.key ? null : d.key
 }
+// 按著這排左右滑，經過哪天就看哪天
+const slide = useSlidePick(7, (i) => (pickedDay.value = week.value[i]?.key ?? null))
 // 倒數卡點得下去：打開行事曆的那一天（「調整」按鈕照常打開選單）
 const router = useRouter()
 function openDay(date) {
@@ -563,7 +566,17 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             <RouterLink v-if="!isMobileApp" to="/calendar" class="section-link week-link">看行事曆</RouterLink>
           </div>
           <!-- 手機版：每一天是一個按鈕，點了下面只列那天的事 -->
-          <div v-if="isMobileApp" class="week-grid" role="group" aria-label="這週，點一天看那天的事">
+          <div
+            v-if="isMobileApp"
+            class="week-grid is-slide"
+            role="group"
+            aria-label="這週，點一天看那天的事"
+            @pointerdown="slide.pointerdown"
+            @pointermove="slide.pointermove"
+            @pointerup="slide.pointerup"
+            @pointercancel="slide.pointercancel"
+            @click.capture="slide.clickCapture"
+          >
             <button
               v-for="d in week"
               :key="d.key"
@@ -1495,11 +1508,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .term-keys kbd {
   min-width: 4.5em;
-  padding: 2px 10px;
-  border: 1px solid var(--line-strong);
-  border-bottom-width: 2px;
-  border-radius: 7px;
-  background: var(--surface);
+  padding: 3px 12px;
+  border: 0;
+  box-shadow: var(--clear-edge);
+  border-radius: 999px;
+  background: var(--clear);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   text-align: center;
@@ -1920,10 +1933,15 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   align-items: center;
   gap: 4px;
   min-height: 0;
-  padding: 8px 0;
+  padding: 10px 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: 999px;
   text-align: center;
+}
+.m-app .is-slide {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .m-app .wday-head {
   display: flex;
@@ -1942,7 +1960,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 /* 今天那格用紫色（紫色＝今天），深色留給最上面「現在」那張卡 */
 .m-app .wday.is-today {
-  background: var(--brand);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 86%, #fff), var(--brand) 50%, color-mix(in srgb, var(--brand) 92%, #fff));
+  box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.55), inset 0 -10px 14px -10px rgb(255 255 255 / 0.45), 0 5px 14px -4px color-mix(in srgb, var(--brand) 45%, transparent);
   opacity: 1;
 }
 .m-app .wday.is-today :is(.wday-head, .wday-head b) {
@@ -1986,7 +2005,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .m-app .wday.is-picked:not(.is-today) {
   opacity: 1;
-  box-shadow: inset 0 0 0 2px var(--ink);
+  background: var(--bead);
+  box-shadow: var(--bead-edge), 0 0 0 1px var(--line-strong);
 }
 .m-app .wday.is-today.is-picked {
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);

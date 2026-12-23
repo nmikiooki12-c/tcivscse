@@ -384,24 +384,4 @@ async function wipe() {
 .perm-chips {
   flex-wrap: wrap;
 }
-.seg {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-.seg button {
-  padding: 6px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  font-size: 0.875rem;
-  color: var(--ink-2);
-  transition: background var(--dur-1, 0.2s), color var(--dur-1, 0.2s);
-}
-.seg button[aria-pressed='true'] {
-  background: var(--brand);
-  color: var(--on-brand, #fff);
-  font-weight: 700;
-}
 </style>

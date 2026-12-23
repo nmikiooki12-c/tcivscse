@@ -3,16 +3,20 @@
 import {
   CanvasTexture,
   Color,
+  CustomBlending,
   CylinderGeometry,
   DirectionalLight,
   ExtrudeGeometry,
   Group,
   HemisphereLight,
   Mesh,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   NeutralToneMapping,
+  OneFactor,
   PCFSoftShadowMap,
   PMREMGenerator,
+  Path,
   PerspectiveCamera,
   Scene,
   Shape,
@@ -20,7 +24,8 @@ import {
   SRGBColorSpace,
   TorusGeometry,
   Vector3,
-  WebGLRenderer
+  WebGLRenderer,
+  ZeroFactor
 } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
@@ -29,6 +34,77 @@ export function cssColor(name, fallback = '#888888') {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
   return new Color(/^#[0-9a-f]{3,8}$/i.test(v) ? v : fallback)
 }
+/** 畫布後面那塊網頁的底色。玻璃要「看穿」到後面的東西，所以場景的背景畫成跟網頁一樣的顏色，看起來還是透明的 */
+export function pageColor(el) {
+  for (let n = el; n; n = n.parentElement) {
+    const m = getComputedStyle(n).backgroundColor?.match(/^rgb\((\d+), (\d+), (\d+)\)$/)
+    if (m) return new Color(`rgb(${m[1]}, ${m[2]}, ${m[3]})`)
+  }
+  return cssColor('--bg', '#ffffff')
+}
+
+/**
+ * 液態玻璃：會折射後面的東西、邊緣反光。thickness 是玻璃多厚（跟場景同單位），越厚後面的東西歪得越多；
+ * tint 是玻璃的顏色，depth 是光走多遠才會染成那個顏色（越小顏色越濃）。
+ * core：正對著看的地方有多濃（0 = 全透明）。真的玻璃邊緣光走得比較遠，所以邊緣一圈顏色最深、中間透；
+ * edge 越小那一圈越寬。
+ * 手機太慢時 stage.pace() 會自動換成一般的半透明材質。
+ */
+export function glassMaterial({ thickness = 1, depth = 1, tint = '#ffffff', ior = 1.45, roughness = 0.04, dispersion = 0, core = 0.3, edge = 2, glow = 0.35, ...rest } = {}) {
+  const m = new MeshPhysicalMaterial({
+    transmission: 1,
+    thickness,
+    ior,
+    roughness,
+    dispersion,
+    attenuationColor: new Color(tint),
+    attenuationDistance: depth,
+    clearcoat: 1,
+    clearcoatRoughness: 0.03,
+    envMapIntensity: 1.35,
+    ...rest
+  })
+  m.userData.core = { value: core }
+  m.userData.edge = { value: edge }
+  m.userData.glow = { value: glow }
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uCore = m.userData.core
+    sh.uniforms.uEdge = m.userData.edge
+    sh.uniforms.uGlow = m.userData.glow
+    sh.fragmentShader = sh.fragmentShader
+      .replace('void main() {', 'uniform float uCore;\nuniform float uEdge;\nuniform float uGlow;\nvoid main() {')
+      .replace(
+        '#include <transmission_fragment>',
+        `#ifdef USE_TRANSMISSION
+          vec3 glassTint = material.diffuseColor * attenuationColor;
+          vec3 glassN = normalize(normal);
+          float glassRim = pow(1.0 - saturate(dot(glassN, normalize(vViewPosition))), uEdge);
+          material.diffuseColor = mix(vec3(1.0), material.diffuseColor, mix(uCore, 1.0, glassRim));
+        #endif
+        #include <transmission_fragment>
+        #ifdef USE_TRANSMISSION
+          // 光從左上進去，在右下那一側的玻璃裡聚成一道亮的顏色
+          float glassGlow = pow(saturate(dot(glassN, normalize(vec3(0.42, -0.86, 0.3)))), 2.5);
+          totalDiffuse += (glassTint * 0.75 + 0.25) * glassGlow * uGlow;
+        #endif`
+      )
+  }
+  return m
+}
+
+/**
+ * 半透明的東西（棋盤格、影子）平常不會出現在玻璃後面：three 只折射「不透明」的東西。
+ * 這裡讓它照樣半透明，但排進不透明那一批，玻璃就看得到、折得到。要自己用 renderOrder 排前後。
+ */
+export function seeThrough(m) {
+  m.transparent = false
+  m.blending = CustomBlending
+  m.blendSrcAlpha = ZeroFactor
+  m.blendDstAlpha = OneFactor
+  m.depthWrite = false
+  return m
+}
+
 export const isDark = () => document.documentElement.dataset.theme === 'dark'
 
 /** 每秒追上目標的比例，跟螢幕更新率無關 */
@@ -89,13 +165,31 @@ export function createStage(canvas, { fov = 30, shadow = 12, shadowSize = 1024, 
     if (ms > 120) return // 切到別的分頁再回來，不算
     sum += ms
     if (++frames < 50) return
-    if (sum / frames > 21 && ratio > 1) {
-      ratio = Math.max(1, ratio * 0.78)
-      renderer.setPixelRatio(ratio)
-      renderer.setSize(w, h, false)
+    if (sum / frames > 21) {
+      if (ratio > 1.2) {
+        ratio = Math.max(1, ratio * 0.78)
+        renderer.setPixelRatio(ratio)
+        renderer.setSize(w, h, false)
+      } else plainGlass()
     }
     sum = 0
     frames = 0
+  }
+
+  // 還是太慢：玻璃不折射了，改成一般的半透明（少畫一次整個場景）
+  let plain = false
+  function plainGlass() {
+    if (plain) return
+    plain = true
+    scene.traverse((o) => {
+      const m = o.material
+      if (!m?.transmission) return
+      m.transmission = 0
+      m.dispersion = 0
+      m.transparent = true
+      m.opacity = m.userData.plain ?? 0.8
+      if (!m.vertexColors && !o.isInstancedMesh) m.color.copy(m.attenuationColor)
+    })
   }
 
   function dispose() {
@@ -149,6 +243,30 @@ export function slabGeometry(w, d, h, r, bevel = 0.18) {
   const g = new ExtrudeGeometry(s, { depth: h - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 4, curveSegments: 10 })
   g.rotateX(-Math.PI / 2)
   g.translate(0, -(h - bevel), 0)
+  return g
+}
+
+/** 圓角的玻璃框（平放，底是 y = 0）：外框 w × d，t 是框多寬，h 多高 */
+export function rimGeometry(w, d, t, h, r, bevel = 0.14) {
+  const path = (p, w, d, r) => {
+    const x = -w / 2
+    const y = -d / 2
+    p.moveTo(x + r, y)
+    p.lineTo(x + w - r, y)
+    p.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false)
+    p.lineTo(x + w, y + d - r)
+    p.absarc(x + w - r, y + d - r, r, 0, Math.PI / 2, false)
+    p.lineTo(x + r, y + d)
+    p.absarc(x + r, y + d - r, r, Math.PI / 2, Math.PI, false)
+    p.lineTo(x, y + r)
+    p.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false)
+    return p
+  }
+  const s = path(new Shape(), w, d, r)
+  s.holes.push(path(new Path(), w - t * 2, d - t * 2, Math.max(0.05, r - t)))
+  const g = new ExtrudeGeometry(s, { depth: h - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 6, curveSegments: 14 })
+  g.rotateX(-Math.PI / 2)
+  g.translate(0, bevel, 0)
   return g
 }
 

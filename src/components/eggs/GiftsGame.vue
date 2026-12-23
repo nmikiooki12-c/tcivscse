@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
             <div class="over-card glass">
               <span class="label">放不下了</span>
               <b>你今天幫聖誕老人<br />包了 <span class="num red">{{ gifts }}</span> 份禮物</b>
-              <button type="button" class="again" @click="reset">再玩一次</button>
+              <button type="button" class="btn again" @click="reset">再玩一次</button>
             </div>
           </div>
         </div>
@@ -433,7 +433,6 @@ onBeforeUnmount(() => {
   max-width: 1180px;
   margin: 0 auto;
   padding-bottom: 14px;
-  border-bottom: 2px solid var(--ink);
 }
 .egg-tag {
   overflow: hidden;
@@ -457,7 +456,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   height: 44px;
   padding: 0 18px;
-  border-radius: 22px;
+  border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 0.9375rem;
   color: var(--ink);
@@ -540,10 +539,10 @@ onBeforeUnmount(() => {
   height: var(--cell);
   padding: 0;
   border: 0;
-  border-radius: calc(var(--cell) * 0.22);
-  background: var(--surface-2);
-  /* 沒放東西的格子是凹下去的 */
-  box-shadow: inset 0 2px 4px rgb(20 14 40 / 0.1), inset 0 -1px 0 rgb(255 255 255 / 0.5);
+  border-radius: calc(var(--cell) * 0.28);
+  /* 沒放東西的格子是凹下去的玻璃 */
+  background: var(--well);
+  box-shadow: var(--well-edge);
   cursor: pointer;
 }
 /* 一個禮物：盒子顏色＋十字緞帶 */
@@ -552,14 +551,16 @@ onBeforeUnmount(() => {
   --deep: color-mix(in srgb, var(--b), #000 26%);
   --r-deep: color-mix(in srgb, var(--r), #000 20%);
   position: relative;
-  /* 由上到下：蓋子下緣的影子、直的緞帶、蓋子（亮一點）、橫的緞帶、盒身（往下變深） */
+  /* 最上面一層是玻璃的反光；下面由上到下：蓋子下緣的影子、直的緞帶、蓋子（亮一點）、橫的緞帶、盒身（往下變深） */
   background:
+    linear-gradient(128deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.12) 26%, transparent 38%),
+    radial-gradient(90% 60% at 72% 108%, rgb(255 255 255 / 0.42), transparent 70%),
     linear-gradient(180deg, transparent 33%, rgb(0 0 0 / 0.24) 34%, transparent 44%),
     linear-gradient(90deg, transparent 41%, var(--r-deep) 41% 43%, var(--r) 43% 55%, var(--r-deep) 57% 59%, transparent 59%),
     linear-gradient(180deg, var(--lite) 0 33%, transparent 34%),
     linear-gradient(180deg, transparent 60%, var(--r) 60% 72%, var(--r-deep) 72% 74%, transparent 74%),
     linear-gradient(170deg, var(--b) 40%, var(--deep));
-  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(0 0 0 / 0.08), 0 calc(var(--u, var(--cell)) * 0.07) calc(var(--u, var(--cell)) * 0.1) rgb(20 14 10 / 0.26);
+  box-shadow: inset 0 1.5px 0.5px rgb(255 255 255 / 0.75), inset 0 -1.5px 1px rgb(255 255 255 / 0.35), inset 0 0 0 0.75px rgb(0 0 0 / 0.1), 0 calc(var(--u, var(--cell)) * 0.07) calc(var(--u, var(--cell)) * 0.1) rgb(20 14 10 / 0.26);
 }
 /* 蝴蝶結：左右兩個圈、中間一個結 */
 .gift::before,
@@ -643,13 +644,15 @@ onBeforeUnmount(() => {
   top: 50%;
   padding: 9px 18px;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--glass-bg-strong);
+  color: var(--ink);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
+  backdrop-filter: blur(12px) saturate(170%);
   font-size: clamp(1rem, calc(var(--cell) * 0.36), 1.375rem);
   font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.3);
+  box-shadow: var(--glass-shadow);
   animation: g-fx 900ms cubic-bezier(0.34, 1.4, 0.5, 1) both;
 }
 .over {
@@ -677,15 +680,7 @@ onBeforeUnmount(() => {
   line-height: 1.35;
 }
 .again {
-  height: 46px;
   margin-top: 14px;
-  padding: 0 24px;
-  border: 0;
-  border-radius: 23px;
-  background: var(--brand);
-  color: var(--on-brand);
-  font-weight: 700;
-  font-size: 0.9375rem;
 }
 .tip {
   display: none;
@@ -701,6 +696,9 @@ onBeforeUnmount(() => {
   height: 130px;
   padding: 6px;
 }
+.tray.glass {
+  border-radius: 46px;
+}
 .slot {
   flex: 1;
   height: 100%;
@@ -710,14 +708,14 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 22px;
+  border-radius: 39px;
   background: transparent;
   cursor: pointer;
   transition: transform 260ms cubic-bezier(0.34, 1.4, 0.5, 1), background 200ms;
 }
 .piece.on {
-  background: var(--lens);
-  box-shadow: inset 0 0 0 2px var(--brand);
+  background: var(--bead);
+  box-shadow: var(--bead-edge), 0 0 0 1.5px rgb(var(--brand-rgb) / 0.45);
 }
 .piece {
   touch-action: none;
@@ -746,7 +744,7 @@ onBeforeUnmount(() => {
   top: calc(var(--y) * (var(--m) + 4px));
   width: var(--m);
   height: var(--m);
-  border-radius: calc(var(--m) * 0.22);
+  border-radius: calc(var(--m) * 0.28);
 }
 .mini {
   --m: min(22px, calc(76px / max(var(--w), var(--h))));
@@ -761,7 +759,7 @@ onBeforeUnmount(() => {
   top: calc(var(--y) * (var(--m) + 3px));
   width: var(--m);
   height: var(--m);
-  border-radius: calc(var(--m) * 0.22);
+  border-radius: calc(var(--m) * 0.28);
 }
 
 .how {

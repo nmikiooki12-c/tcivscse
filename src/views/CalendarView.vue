@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
@@ -10,6 +10,8 @@ import { useEvents } from '@/stores/content'
 import { EVENT_TYPES, EVENT_TYPE_KEYS } from '@/constants/types'
 import { WEEKDAYS, startOfDay, isSameDay, eventCoversDay, formatFullDate, eventCountdown } from '@/utils/date'
 import { xmasOn } from '@/constants/xmas'
+import { reducedMotion } from '@/utils/motion'
+import { tapFeel } from '@/utils/haptics'
 
 const { events, status } = useEvents()
 
@@ -38,6 +40,66 @@ const monthLabel = computed(() => `${cursor.value.getFullYear()} 年 ${cursor.va
 function shiftMonth(n) {
   cursor.value = new Date(cursor.value.getFullYear(), cursor.value.getMonth() + n, 1)
 }
+// 換月份：月曆往那個方向滑出去，新的月份從另一邊滑進來。手機可以直接左右滑月曆
+const sheet = ref(null)
+let sliding = false
+async function slideMonth(n, from = 0) {
+  const el = sheet.value
+  if (!el || sliding || reducedMotion()) return shiftMonth(n)
+  sliding = true
+  const out = el.animate(
+    [
+      { transform: `translateX(${from}px)`, opacity: 1 },
+      { transform: `translateX(${from - n * 44}px)`, opacity: 0 }
+    ],
+    { duration: 110, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }
+  )
+  await out.finished.catch(() => {})
+  shiftMonth(n)
+  el.style.transform = ''
+  await nextTick()
+  out.cancel()
+  el.animate(
+    [
+      { transform: `translateX(${n * 52}px)`, opacity: 0 },
+      { transform: 'none', opacity: 1 }
+    ],
+    { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }
+  )
+  sliding = false
+}
+// 手指左右滑：月曆跟著走，滑夠遠或甩得夠快就換月份，不夠就彈回來
+let swipe = null
+function swipeStart(e) {
+  if (e.pointerType === 'mouse' || !e.isPrimary || sliding) return
+  swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, on: false }
+}
+function swipeMove(e) {
+  if (!swipe || e.pointerId !== swipe.id) return
+  const dx = e.clientX - swipe.x
+  if (!swipe.on) {
+    if (Math.abs(dx) < 10) return
+    if (Math.abs(dx) < Math.abs(e.clientY - swipe.y) * 1.2) return (swipe = null)
+    swipe.on = true
+  }
+  swipe.dx = dx
+  sheet.value.style.transform = `translateX(${dx * 0.7}px)`
+}
+function swipeEnd(e) {
+  if (!swipe || e.pointerId !== swipe.id) return
+  const s = swipe
+  swipe = null
+  if (!s.on) return
+  const from = s.dx * 0.7
+  const fast = Math.abs(s.dx) / Math.max(1, e.timeStamp - s.t) > 0.35
+  if (e.type === 'pointerup' && (Math.abs(s.dx) > 70 || (fast && Math.abs(s.dx) > 24))) {
+    tapFeel()
+    return slideMonth(s.dx < 0 ? 1 : -1, from)
+  }
+  sheet.value.style.transform = ''
+  sheet.value.animate([{ transform: `translateX(${from}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.34, 1.3, 0.5, 1)' })
+}
+
 function goToday() {
   cursor.value = new Date(today.getFullYear(), today.getMonth(), 1)
   selected.value = today
@@ -200,7 +262,7 @@ const listGroups = computed(() => {
     <div v-if="mode === 'month'" key="month" class="cal-layout">
       <section v-reveal class="month">
         <header class="month-head">
-          <button class="icon-btn glass-btn glass" aria-label="上個月" @click="shiftMonth(-1)"><AppIcon name="chevron-left" /></button>
+          <button class="icon-btn glass-btn glass" aria-label="上個月" @click="slideMonth(-1)"><AppIcon name="chevron-left" /></button>
           <div class="month-title">
             <h2 class="num">{{ monthLabel }}</h2>
             <ul v-if="monthSummary.length" class="month-sum">
@@ -208,14 +270,21 @@ const listGroups = computed(() => {
             </ul>
             <p v-else-if="status !== 'loading' && status !== 'error'" class="month-sum">{{ cursor.getMonth() + 1 }} 月沒有排定的事</p>
           </div>
-          <button class="icon-btn glass-btn glass" aria-label="下個月" @click="shiftMonth(1)"><AppIcon name="chevron-right" /></button>
+          <button class="icon-btn glass-btn glass" aria-label="下個月" @click="slideMonth(1)"><AppIcon name="chevron-right" /></button>
         </header>
 
         <div class="grid weekdays" aria-hidden="true">
           <span v-for="w in WEEKDAYS" :key="w">{{ w }}</span>
         </div>
-        <Transition name="swap" mode="out-in">
-        <div :key="monthLabel" class="grid days">
+        <div
+          ref="sheet"
+          class="month-sheet"
+          @pointerdown="swipeStart"
+          @pointermove="swipeMove"
+          @pointerup="swipeEnd"
+          @pointercancel="swipeEnd"
+        >
+        <div class="grid days">
           <button
             v-for="c in cells"
             :key="c.date.getTime()"
@@ -236,10 +305,8 @@ const listGroups = computed(() => {
             </span>
           </button>
         </div>
-        </Transition>
         <!-- 電腦版：一週一列，跨天的事項連成一條 -->
-        <Transition name="swap" mode="out-in">
-        <div :key="monthLabel" class="weeks">
+        <div class="weeks">
           <div v-for="w in weeks" :key="w.key" class="week">
             <button
               v-for="(c, ci) in w.days"
@@ -271,7 +338,7 @@ const listGroups = computed(() => {
             </button>
           </div>
         </div>
-        </Transition>
+        </div>
         <button v-if="!isSameDay(cursor, new Date(today.getFullYear(), today.getMonth(), 1))" class="today-link" @click="goToday">回到今天</button>
       </section>
 
@@ -596,6 +663,11 @@ const listGroups = computed(() => {
   }
 }
 
+/* 左右滑換月份：上下捲頁面照常交給瀏覽器 */
+.month-sheet {
+  touch-action: pan-y;
+}
+
 /* ---------- 電腦版：一週一列（新版 UI） ---------- */
 .weeks {
   display: none;
@@ -645,7 +717,7 @@ const listGroups = computed(() => {
   position: absolute;
   inset: 2px;
   z-index: -1;
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--surface-2);
   opacity: 0;
   transform: scale(0.96);
@@ -703,7 +775,7 @@ const listGroups = computed(() => {
   margin: 1px 6px;
   padding: 0 4px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink);
   font: inherit;

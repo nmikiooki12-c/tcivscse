@@ -273,20 +273,21 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 .field {
   width: 100%;
   min-height: 150px;
-  padding: 14px 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: 20px;
-  background: var(--surface);
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--well);
+  box-shadow: var(--well-edge);
   color: var(--ink);
   font: inherit;
   line-height: 1.7;
   resize: vertical;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
 }
 .field:focus {
   outline: none;
-  border-color: var(--brand);
-  box-shadow: 0 0 0 4px var(--brand-soft);
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--brand), 0 0 0 6px color-mix(in srgb, var(--brand) 18%, transparent);
 }
 .row {
   display: flex;
@@ -391,9 +392,10 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 .mini-btn {
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 18px;
-  background: var(--surface);
+  border: 0;
+  border-radius: 999px;
+  background: var(--clear);
+  box-shadow: var(--clear-edge);
   color: var(--ink);
   font: inherit;
   font-size: 0.8125rem;

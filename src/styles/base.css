@@ -104,6 +104,21 @@
   --lens-edge: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(124 58 237 / 0.12);
   --lens-ink: #6d28d9;
   --knob: #ffffff; /* 分段切換裡選到的白色膠囊 */
+  /* 液態玻璃的控制項（2026-12-23）：按鈕、選項列、輸入框、開關都是藥丸狀的玻璃。
+   *   --well*   凹進去的玻璃（選項列的底、輸入框、開關的軌道）
+   *   --clear*  浮起來的透明玻璃（次要按鈕）
+   *   --bead*   會滑動的那一顆（選項列、開關的圓鈕）：上緣最亮，下緣有一點反光 */
+  --well: rgb(96 88 128 / 0.1);
+  --well-edge: inset 0 1px 2px rgb(38 28 74 / 0.12), inset 0 0 0 0.5px rgb(38 28 74 / 0.1), 0 1px 0 rgb(255 255 255 / 0.9);
+  --clear: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(244 242 250 / 0.72));
+  --clear-edge: inset 0 1px 0.5px #ffffff, inset 0 -1.5px 1px rgb(255 255 255 / 0.95), inset 0 -3px 6px rgb(70 56 120 / 0.07),
+    0 0 0 0.75px rgb(38 28 74 / 0.16), 0 3px 10px rgb(40 30 80 / 0.1);
+  --bead: linear-gradient(180deg, #ffffff, rgb(255 255 255 / 0.88));
+  --bead-edge: inset 0 1px 0 #ffffff, inset 0 -2px 4px rgb(70 56 120 / 0.06), 0 0 0 0.5px rgb(38 28 74 / 0.08), 0 2px 9px rgb(40 30 80 / 0.18);
+  /* 按著的時候變成一片透明的厚玻璃：看得到後面的字，邊緣一圈亮 */
+  --bead-held: rgb(255 255 255 / 0.32);
+  --bead-held-edge: inset 0 1px 1px #ffffff, inset 0 -1px 1px rgb(255 255 255 / 0.9), inset 0 0 8px rgb(255 255 255 / 0.75), 0 0 0 0.75px rgb(38 28 74 / 0.14),
+    0 8px 22px rgb(40 30 80 / 0.22);
   --scrim: rgb(24 20 40 / 0.18);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* 面板打開：快速出發、很長的尾巴 */
   --ease-glass: cubic-bezier(0.34, 1.3, 0.5, 1); /* 鏡片、側邊欄伸縮：一點點回彈 */
@@ -232,6 +247,16 @@
   --lens-edge: inset 0 1px 0 rgb(255 255 255 / 0.35);
   --lens-ink: #ffffff;
   --knob: rgb(255 255 255 / 0.16);
+  --well: rgb(255 255 255 / 0.07);
+  --well-edge: inset 0 1px 3px rgb(0 0 0 / 0.45), inset 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 0 rgb(255 255 255 / 0.07);
+  --clear: linear-gradient(180deg, rgb(255 255 255 / 0.17), rgb(255 255 255 / 0.07));
+  --clear-edge: inset 0 1px 0.5px rgb(255 255 255 / 0.42), inset 0 -1px 0.5px rgb(255 255 255 / 0.16), inset 0 0 0 0.5px rgb(255 255 255 / 0.14),
+    0 3px 10px rgb(0 0 0 / 0.3);
+  --bead: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.15));
+  --bead-edge: inset 0 1px 0.5px rgb(255 255 255 / 0.5), inset 0 -1px 0.5px rgb(255 255 255 / 0.18), 0 2px 8px rgb(0 0 0 / 0.35);
+  --bead-held: rgb(255 255 255 / 0.1);
+  --bead-held-edge: inset 0 1px 1px rgb(255 255 255 / 0.65), inset 0 -1px 1px rgb(255 255 255 / 0.4), inset 0 0 8px rgb(255 255 255 / 0.2),
+    0 8px 22px rgb(0 0 0 / 0.45);
   --scrim: rgb(0 0 0 / 0.4);
   --xmas-frost: rgb(111 179 148 / 0.14);
   --xmas-snow: #eef2f0;
@@ -975,7 +1000,11 @@ a.entry:active {
   white-space: nowrap;
 }
 
+/* 主要按鈕：有顏色的玻璃。--tint 是玻璃的顏色（手機版換成墨色，見 mobile-app.css） */
 .btn {
+  --tint: var(--brand);
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -984,15 +1013,31 @@ a.entry:active {
   border-radius: 999px;
   padding: 10px 22px;
   font-weight: 700;
-  background: var(--brand);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 88%, #fff), var(--tint) 46%, color-mix(in srgb, var(--tint) 93%, #fff));
   color: var(--on-brand);
-  transition: transform var(--dur-1) var(--ease-out), opacity var(--dur-1), background var(--dur-1);
+  box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.55), inset 0 -1px 0.5px rgb(255 255 255 / 0.28), inset 0 -8px 12px -8px rgb(255 255 255 / 0.4),
+    0 0 0 0.5px color-mix(in srgb, var(--tint) 60%, transparent), 0 6px 16px -4px color-mix(in srgb, var(--tint) 42%, transparent);
+  transition: transform 0.32s var(--ease-glass), opacity var(--dur-1), box-shadow var(--dur-1) var(--ease-out);
 }
-.btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--brand) 86%, var(--ink));
+/* 滑鼠／手指底下的亮光（src/utils/glassLight.js 給 --gx/--gy 和 .is-lit），在字的下面 */
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(80px circle at var(--gx, 50%) var(--gy, 50%), var(--btn-glow, rgb(255 255 255 / 0.42)), transparent 72%);
+  opacity: 0;
+  transition: opacity 0.32s ease;
 }
+.btn.is-lit:not(:disabled)::after {
+  opacity: 1;
+}
+/* 按下去：玻璃被壓扁一點（左右寬、上下矮），放開彈回來 */
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.985, 0.94);
+  transition-duration: 0.12s;
 }
 .btn:disabled {
   opacity: 0.4;
@@ -1023,13 +1068,21 @@ a.entry:active {
   from { opacity: 0; }
 }
 
-.btn--ghost {
-  background: transparent;
+/* 次要按鈕：透明的玻璃。--ghost 字是紫色，--plain 字是灰色 */
+.btn--ghost,
+.btn--plain {
+  --btn-glow: rgb(var(--brand-rgb) / 0.13);
+  background: var(--clear);
   color: var(--brand);
-  box-shadow: inset 0 0 0 1px var(--brand);
+  box-shadow: var(--clear-edge);
 }
-.btn--ghost:hover:not(:disabled) {
-  background: var(--brand-soft);
+.btn--plain {
+  color: var(--ink-2);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn--plain:hover:not(:disabled) {
+    color: var(--ink);
+  }
 }
 
 /* 提示：左邊一條細線，不用色塊 */
@@ -1061,20 +1114,26 @@ a.entry:active {
   gap: 16px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
 }
+/* 輸入框：凹進去的玻璃。單行是藥丸，多行的圓角小一點 */
 .input,
 .select,
 .textarea {
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--well);
+  box-shadow: var(--well-edge);
   font: inherit;
   color: inherit;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: box-shadow 0.2s ease, background-color 0.2s ease;
 }
-.textarea {
+.textarea,
+textarea.input {
   min-height: 180px;
+  padding: 14px 18px;
+  border-radius: 22px;
   resize: vertical;
   line-height: 1.7;
 }
@@ -1082,8 +1141,8 @@ a.entry:active {
 .select:focus,
 .textarea:focus {
   outline: none;
-  border-color: var(--brand);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent);
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--brand), 0 0 0 6px color-mix(in srgb, var(--brand) 18%, transparent);
 }
 .check {
   display: inline-flex;
@@ -1098,8 +1157,8 @@ a.entry:active {
   gap: 8px 20px;
 }
 .form-error {
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
+  padding: 10px 18px;
+  border-radius: 22px;
   background: var(--surface-2);
   font-size: 0.875rem;
 }
@@ -1107,17 +1166,7 @@ a.entry:active {
   flex: 1;
 }
 
-/* 危險操作（刪除）：不用紅色，紅色在全站代表「考試」 */
-.btn--plain {
-  background: transparent;
-  color: var(--ink-2);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.btn--plain:hover:not(:disabled) {
-  background: transparent;
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
-}
+/* 危險操作（刪除）用 .btn--plain，不用紅色：紅色在全站代表「考試」 */
 .btn--sm {
   padding: 6px 14px;
   font-size: 0.875rem;
@@ -1674,8 +1723,8 @@ input[type='checkbox']:not(.switch) {
   height: 20px;
   margin: 0;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--line-strong);
-  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong), inset 0 2px 3px rgb(38 28 74 / 0.1);
+  background: var(--well);
   cursor: pointer;
   vertical-align: middle;
   transition: box-shadow var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
@@ -1698,7 +1747,7 @@ input[type='checkbox']:not(.switch):active {
 }
 input[type='checkbox']:not(.switch):checked {
   background: var(--brand);
-  box-shadow: inset 0 0 0 1.5px var(--brand);
+  box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.55), inset 0 -4px 6px -4px rgb(255 255 255 / 0.45), 0 2px 6px color-mix(in srgb, var(--brand) 35%, transparent);
 }
 input[type='checkbox']:not(.switch):checked::after {
   clip-path: inset(0 0 0 0);
@@ -1712,50 +1761,6 @@ input[type='checkbox']:disabled {
   cursor: default;
 }
 
-.switch {
-  --sw-w: 46px;
-  --sw-h: 28px;
-  --sw-pad: 3px;
-  --sw-knob: calc(var(--sw-h) - var(--sw-pad) * 2);
-  flex: none;
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  width: var(--sw-w);
-  height: var(--sw-h);
-  margin: 0;
-  border-radius: 999px;
-  background: var(--line-strong);
-  cursor: pointer;
-  transition: background var(--dur-2) var(--ease-out);
-}
-.switch::after {
-  content: '';
-  position: absolute;
-  top: var(--sw-pad);
-  left: var(--sw-pad);
-  width: var(--sw-knob);
-  height: var(--sw-knob);
-  border-radius: 999px;
-  background: var(--bg);
-  transition: transform var(--dur-2) var(--ease-spring), width var(--dur-1) var(--ease-out);
-}
-.switch:active::after {
-  width: calc(var(--sw-knob) + 6px);
-}
-.switch:checked {
-  background: var(--brand);
-}
-.switch:checked::after {
-  transform: translateX(calc(var(--sw-w) - var(--sw-knob) - var(--sw-pad) * 2));
-}
-.switch:checked:active::after {
-  transform: translateX(calc(var(--sw-w) - var(--sw-knob) - var(--sw-pad) * 2 - 6px));
-}
-.switch:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
 :root[data-motion='reduce'] .switch,
 :root[data-motion='reduce'] .switch::after,
 :root[data-motion='reduce'] input[type='checkbox']::after {
@@ -1879,7 +1884,8 @@ details[open] > :not(summary) {
   transform: scale(0.96);
 }
 
-/* 分段切換（月曆／清單、公告分類、競賽、後台分頁）：一條玻璃膠囊，選到的是裡面一顆白色小膠囊 */
+/* 選項控制列（月曆／清單、公告分類、競賽、星期、後台分頁）：全站同一種藥丸。
+ * 底是凹進去的玻璃，選到的是裡面浮起來的一顆；按著可以左右滑，放開就選那一格（src/utils/glassLens.js） */
 .segmented,
 .pill-seg,
 .seg,
@@ -1889,14 +1895,23 @@ details[open] > :not(summary) {
   gap: 0;
   max-width: 100%;
   padding: 4px;
-  border: 1px solid var(--glass-border);
-  border-radius: 22px;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: blur(16px) saturate(180%);
-  box-shadow: var(--glass-shadow);
+  border: 0;
+  border-radius: 999px;
+  background: var(--well);
+  box-shadow: var(--well-edge);
   overflow-x: auto;
   scrollbar-width: none;
+}
+/* 放得下的時候：按著變大的鏡片可以稍微凸出來，而且可以按著滑（上下捲頁面照常） */
+.lens-fit {
+  overflow: visible;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* 選項多到換行：兩排以上就不是一顆藥丸了，圓角配合裡面的格子 */
+.is-wrapped {
+  border-radius: 24px;
 }
 .segmented button,
 .pill-seg button,
@@ -1909,14 +1924,14 @@ details[open] > :not(summary) {
   margin: 0;
   padding: 0 16px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink-2);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
-  transition: background-color 0.24s var(--ease-out), color 0.2s ease, box-shadow 0.24s var(--ease-out), transform 0.16s var(--ease-out);
+  transition: background-color 0.24s var(--ease-out), color 0.2s ease, transform 0.16s var(--ease-out);
 }
 .segmented button:active,
 .pill-seg button:active,
@@ -1932,20 +1947,15 @@ details[open] > :not(summary) {
     color: var(--ink);
   }
 }
-.segmented button[aria-selected='true'],
-.pill-seg button[aria-pressed='true'],
-.seg button[aria-checked='true'],
+:is(.segmented, .pill-seg, .seg) button:is([aria-selected='true'], [aria-pressed='true'], [aria-checked='true']),
 .chip[aria-pressed='true'] {
   border-bottom: 0;
-  background: var(--knob);
+  background: var(--bead);
   color: var(--ink);
   font-weight: 700;
-  box-shadow: 0 2px 8px rgb(40 30 80 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  box-shadow: var(--bead-edge);
 }
-:root[data-theme='dark'] :is(.segmented button[aria-selected='true'], .pill-seg button[aria-pressed='true'], .seg button[aria-checked='true'], .chip[aria-pressed='true']) {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
-}
-/* 鏡片：選到的那格底下的白色玻璃，換選項時帶回彈滑過去（src/utils/glassLens.js 算位置） */
+/* 鏡片：選到的那格底下浮起來的玻璃，換選項時帶回彈滑過去（src/utils/glassLens.js 算位置） */
 .has-lens::before {
   content: '';
   position: absolute;
@@ -1954,25 +1964,42 @@ details[open] > :not(summary) {
   z-index: 0;
   width: var(--lens-w);
   height: var(--lens-h);
-  border-radius: 18px;
-  background: var(--knob);
-  box-shadow: 0 2px 8px rgb(40 30 80 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  border-radius: 999px;
+  background: var(--bead);
+  box-shadow: var(--bead-edge);
   transform: translate(var(--lens-x), var(--lens-y));
   pointer-events: none;
 }
-:root[data-theme='dark'] .has-lens::before {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2);
-}
 .lens-ready::before {
-  transition: transform 460ms cubic-bezier(0.34, 1.36, 0.5, 1), width 460ms cubic-bezier(0.34, 1.36, 0.5, 1);
+  transition: transform 460ms cubic-bezier(0.34, 1.36, 0.5, 1), width 460ms cubic-bezier(0.34, 1.36, 0.5, 1), scale 320ms var(--ease-glass);
 }
-.has-lens > :is([aria-selected='true'], [aria-pressed='true'], [aria-checked='true']) {
+/* 按著：鏡片浮到字的上面，變大、變透明，跟著手指走 */
+.is-held::before {
+  z-index: 2;
+  background: var(--bead-held);
+  box-shadow: var(--bead-held-edge);
+  scale: 1.08 1.22;
+}
+.is-dragging::before {
+  transition: transform 90ms linear, width 200ms var(--ease-out), scale 320ms var(--ease-glass);
+}
+.is-dragging {
+  cursor: grabbing;
+}
+.is-dragging button {
+  transform: none !important;
+  pointer-events: none;
+}
+:is(.segmented, .pill-seg, .seg, .chips).has-lens > :is([aria-selected='true'], [aria-pressed='true'], [aria-checked='true']) {
   background: transparent;
   box-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .lens-ready::before {
     transition: none;
+  }
+  .is-held::before {
+    scale: none;
   }
 }
 
@@ -2073,44 +2100,45 @@ details[open] > :not(summary) {
   gap: 14px;
 }
 
-/* 開關（全站同一種）：膠囊底、白色圓鈕，切換時圓鈕帶一點回彈 */
+/* 開關（全站同一種）：凹進去的玻璃軌道，裡面一顆橫的膠囊。按著的時候膠囊變大、變透明，放開再彈回去 */
 input.switch {
   appearance: none;
   -webkit-appearance: none;
   flex: none;
   position: relative;
-  width: 52px;
+  width: 58px;
   height: 32px;
   margin: 0;
   border: 0;
   border-radius: 999px;
-  background: var(--line-strong);
+  background: rgb(96 88 128 / 0.22);
+  box-shadow: inset 0 1px 3px rgb(38 28 74 / 0.18), inset 0 0 0 0.5px rgb(38 28 74 / 0.1);
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background-color 0.24s ease;
 }
 input.switch::after {
   content: '';
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 26px;
+  width: 34px;
   height: 26px;
-  border-radius: 50%;
+  border-radius: 999px;
   background: #fff;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
-  transition: transform 360ms cubic-bezier(0.34, 1.36, 0.5, 1), width 0.16s ease;
+  box-shadow: inset 0 -2px 3px rgb(38 28 74 / 0.06), 0 0 0 0.5px rgb(0 0 0 / 0.04), 0 2px 7px rgb(0 0 0 / 0.2);
+  transition: transform 420ms var(--ease-glass), scale 320ms var(--ease-glass), background-color 0.16s ease, box-shadow 0.16s ease;
 }
 input.switch:checked {
   background: var(--brand);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.2), inset 0 -6px 10px -6px rgb(255 255 255 / 0.4);
 }
 input.switch:checked::after {
-  transform: translateX(20px);
+  transform: translateX(18px);
 }
-input.switch:active::after {
-  width: 30px;
-}
-input.switch:checked:active::after {
-  transform: translateX(16px);
+input.switch:active:not(:disabled)::after {
+  scale: 1.22 1.3;
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: inset 0 1px 1px #fff, inset 0 -1px 1px rgb(255 255 255 / 0.9), inset 0 0 7px rgb(255 255 255 / 0.8), 0 0 0 0.5px rgb(38 28 74 / 0.16), 0 6px 16px rgb(0 0 0 / 0.22);
 }
 input.switch:disabled {
   opacity: 0.5;
@@ -2119,11 +2147,6 @@ input.switch:disabled {
 input.switch:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
-}
-@media (prefers-reduced-motion: reduce) {
-  input.switch::after {
-    transition: none;
-  }
 }
 
 /* ---------- 彩蛋遊戲：玻璃外框（ESC 膠囊、分數卡、說明卡、底部控制列） ---------- */
@@ -2165,19 +2188,10 @@ input.switch:focus-visible {
 }
 .egg .egg-restart {
   justify-self: start;
-  min-height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--brand);
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 160ms var(--ease-out);
 }
-.egg .egg-restart:active {
-  transform: scale(0.97);
+/* 標題列：不用粗線，靠留白分開 */
+.egg > .egg-top {
+  border-bottom: 0;
 }
 @media (max-width: 899.98px) {
   .egg .egg-restart {
@@ -2213,6 +2227,13 @@ input.switch:focus-visible {
   --solid-shadow: 0 10px 30px rgb(0 0 0 / 0.16);
   --hover-glass: rgb(255 255 255 / 0.72);
   --hover-glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 1px rgb(30 20 60 / 0.06), 0 6px 18px rgb(40 30 80 / 0.1);
+}
+:root[data-theme='dark'] .btn--ghost,
+:root[data-theme='dark'] .btn--plain {
+  --btn-glow: rgb(255 255 255 / 0.18);
+}
+:root[data-theme='dark'] input.switch:not(:checked) {
+  background: rgb(255 255 255 / 0.16);
 }
 :root[data-theme='dark'] {
   --glass-rim: linear-gradient(160deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.08) 30%, rgb(255 255 255 / 0) 55%, rgb(255 255 255 / 0.2));
