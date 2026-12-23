@@ -101,6 +101,10 @@ export function homeward() {
   setOrigin(seen ? r.left + r.width / 2 : innerWidth / 2, seen ? Math.min(innerHeight, Math.max(0, r.top + r.height / 2)) : innerHeight / 2)
   if (seen && r.width < 260 && !reducedMotion()) home.animate([{ transform: 'scale(0.86)' }, { transform: 'scale(1.1)', offset: 0.45 }, { transform: 'none' }], { duration: 420, delay: 330, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
   home = null
+  // 縮回去的時候捲軸先不要跑出來，畫面才不會往旁邊跳一下
+  const c = document.documentElement.classList
+  c.add('egg-leaving')
+  setTimeout(() => c.remove('egg-leaving'), 440)
 }
 export function cancel() {
   if (!trip) return
@@ -116,6 +120,8 @@ function setOrigin(x, y) {
   const s = document.documentElement.style
   s.setProperty('--egg-x', `${x}px`)
   s.setProperty('--egg-y', `${y}px`)
+  // 圓要多大才蓋得滿：到最遠那個角
+  s.setProperty('--egg-r', `${Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)))}px`)
 }
 
 function frame() {

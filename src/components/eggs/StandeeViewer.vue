@@ -229,7 +229,7 @@ function front() {
     clip-path: circle(0 at var(--egg-x, 50%) var(--egg-y, 50%));
   }
   to {
-    clip-path: circle(150% at var(--egg-x, 50%) var(--egg-y, 50%));
+    clip-path: circle(var(--egg-r, 150%) at var(--egg-x, 50%) var(--egg-y, 50%));
   }
 }
 .egg-top,

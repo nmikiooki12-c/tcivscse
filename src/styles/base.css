@@ -1757,12 +1757,15 @@ body:has(.found) .guide-hint {
 }
 /* 關掉遊戲：畫面縮回當初被按的地方（src/eggs/portal.js 的 homeward 會更新位置） */
 .egg.egg.egg-leave-active {
-  animation: egg-out 0.44s cubic-bezier(0.6, 0, 0.2, 1) both;
+  animation: egg-out 0.42s cubic-bezier(0.5, 0.1, 0.2, 1) both;
   pointer-events: none;
+}
+html.egg-leaving {
+  overflow: hidden !important;
 }
 @keyframes egg-out {
   from {
-    clip-path: circle(120% at var(--egg-x, 50%) var(--egg-y, 50%));
+    clip-path: circle(var(--egg-r, 150%) at var(--egg-x, 50%) var(--egg-y, 50%));
   }
   to {
     clip-path: circle(0 at var(--egg-x, 50%) var(--egg-y, 50%));

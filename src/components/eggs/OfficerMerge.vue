@@ -764,7 +764,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
     clip-path: circle(0 at 50% 30%);
   }
   to {
-    clip-path: circle(150% at 50% 30%);
+    clip-path: circle(var(--egg-r, 150%) at 50% 30%);
   }
 }
 .egg-top {
