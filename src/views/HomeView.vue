@@ -446,7 +446,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             </p>
             <div v-if="heroProgress != null" v-tip="progressTip" class="m-progress">
               <span class="m-progress-text"><span>{{ semester.label }}</span><b class="num">{{ Math.round(heroProgress * 100) }}%</b></span>
-              <span class="m-progress-bar" aria-hidden="true"><span :style="{ transform: `scaleX(${heroProgress})` }"></span></span>
+              <span class="m-progress-bar" aria-hidden="true"><span :style="{ width: `${heroProgress * 100}%` }"></span></span>
             </div>
             <!-- 其他選的倒數 -->
             <ul v-if="others.length" class="cd-more" aria-label="其他倒數">
@@ -1734,20 +1734,19 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .m-progress-bar {
   display: block;
-  height: 14px;
-  padding: 3px;
+  height: 12px;
   border-radius: 999px;
-  background: var(--well);
-  box-shadow: var(--well-edge);
+  background: rgb(var(--brand-rgb) / 0.09);
 }
 .m-progress-bar > span {
   position: relative;
   display: block;
   height: 100%;
-  overflow: hidden;
+  min-width: 12px;
   border-radius: 999px;
-  /* 玻璃管裡的液體：上緣一道反光 */
-  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 55%, #fff), var(--brand) 55%, color-mix(in srgb, var(--brand) 86%, #fff));
+  /* 一片平的有色玻璃：越靠近今天顏色越濃，亮邊只在左上和右下 */
+  background: linear-gradient(90deg, rgb(var(--brand-rgb) / 0.32), var(--brand));
+  box-shadow: inset 1.25px 1.25px 0.75px -0.5px rgb(255 255 255 / 0.75), inset -1.5px -1.25px 0.75px -0.5px rgb(255 255 255 / 0.7), 6px 5px 14px -5px rgb(var(--brand-rgb) / 0.5);
   transform-origin: left;
   animation: m-grow 1.2s var(--ease-out) 0.3s backwards;
 }

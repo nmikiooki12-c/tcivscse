@@ -687,8 +687,8 @@ const pad3 = (n) => String(n).padStart(3, '0')
 .dpad button {
   border: 0;
   border-radius: 50%;
-  background: var(--clear);
-  box-shadow: var(--clear-edge);
+  background: var(--bead);
+  box-shadow: var(--bead-edge);
   color: var(--ink-2);
   font-size: 0.875rem;
   cursor: pointer;
