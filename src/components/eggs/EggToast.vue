@@ -207,6 +207,24 @@ onBeforeUnmount(() => {
   z-index: 1200;
   pointer-events: none;
 }
+/* 蛋是透明的，後面的字會透過來：出現的這幾秒先把頁面淡掉，放進蛋盒再還給它（不擋點擊） */
+.found::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  animation: found-veil 2.7s linear both;
+}
+@keyframes found-veil {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  82% {
+    opacity: 0.84;
+  }
+}
 /* 名字不要叫 hero：會吃到頁首（base.css）的白底 */
 /* 蛋要飛在蛋盒前面，才看得到它跳進去 */
 .drop {
@@ -289,5 +307,10 @@ onBeforeUnmount(() => {
 .found-leave-to {
   opacity: 0;
   transform: translateY(16px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .found::before {
+    content: none;
+  }
 }
 </style>
