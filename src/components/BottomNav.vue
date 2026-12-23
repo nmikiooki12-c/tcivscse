@@ -23,6 +23,7 @@ const tabs = [
   { key: 'sig', to: '/sig', label: '共學社群' }
 ]
 
+const drag = ref(null) // { x: 鏡片左邊的位置, i: 手指下面的分頁 }
 const isHome = computed(() => route.path === '/')
 // /news/:id 也算在「公告」；後台等其他頁面沒有對應的分頁，鏡片就收起來
 const routeIndex = computed(() => tabs.findIndex((t) => route.path.startsWith(t.to)))
@@ -67,7 +68,6 @@ watch(activeIndex, (now, before) => {
 // 往下捲縮起來、往上捲展開。沒有目前分頁（首頁、後台…）就不縮，不然會縮成一顆空的圓
 // 按著玻璃條左右滑：鏡片變大跟著手指，經過的 icon 亮起來，放開就到那一頁（跟網站上的選項列同一個動作）
 const bar = ref(null)
-const drag = ref(null) // { x: 鏡片左邊的位置, i: 手指下面的分頁 }
 let hold = null
 let swallow = false
 function dragStart(e) {
