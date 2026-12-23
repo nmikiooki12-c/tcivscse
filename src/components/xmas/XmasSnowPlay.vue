@@ -28,7 +28,7 @@ function readColors() {
 function fit() {
   const w = host.value.clientWidth
   const wide = w > 640
-  const head = wide ? 104 : 88
+  const head = wide ? 110 : 94
   if (!w || (w === size.w && head === size.head)) return
   size = { w, head }
   const dpr = Math.min(devicePixelRatio || 1, 2)
@@ -40,7 +40,7 @@ function fit() {
   ctx = c.getContext('2d')
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   snow = createSnow({ w, head, radius: wide ? 32 : 30, big: wide ? 18 : 15, reduced: reducedMotion(), onEvent: (e) => buzz(e === 'snowman' ? 'good' : 'tap') })
-  snow.seed(w * 0.8, wide ? 13 : 11, wide ? 150 : 90)
+  snow.seed(w * 0.8, wide ? 15 : 13, wide ? 170 : 110)
   paint()
 }
 function paint() {

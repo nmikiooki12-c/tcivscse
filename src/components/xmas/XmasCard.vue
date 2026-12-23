@@ -37,7 +37,7 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 12px;
-  margin-top: 60px;
+  margin-top: 74px;
   padding: 30px 22px 20px;
   border-radius: 30px;
   color: #fff;
@@ -155,7 +155,7 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
 
 @media (min-width: 900px) {
   .xmas-card {
-    margin-top: 72px;
+    margin-top: 88px;
     padding: 28px 36px 26px;
     border-radius: 32px;
     gap: 32px;
