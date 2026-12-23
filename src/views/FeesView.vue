@@ -142,7 +142,7 @@ const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
                 :class="[i === 0 || i === chart.pts.length - 1 ? 'pt-end' : 'pt', { 'is-hot': i === hover }]"
               />
             </svg>
-            <div class="hits" @pointerleave="hover = -1">
+            <div class="hits">
               <span
                 v-for="(c, i) in cols"
                 :key="i"
@@ -152,10 +152,8 @@ const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
                 role="img"
                 :aria-label="`${pointTip(i).title}，之後剩 ${signedMoney(rows[i].running)}`"
                 :style="c"
-                @pointerenter="hover = i"
-                @focus="hover = i"
-                @blur="hover = -1"
-                @click="hover = i"
+                @tipon="hover = i"
+                @tipoff="hover = -1"
               ></span>
             </div>
             <span class="trend-tag start num" :style="{ top: `${(chart.pts[0][1] / H) * 100}%` }">{{ signedMoney(chart.first) }}</span>

@@ -41,10 +41,10 @@ const pages = [
   { to: '/awards', label: '競賽成績', desc: '工科賽、技能競賽', icon: 'trophy' },
   { to: '/fees', label: '科費收支', desc: '收了多少、花在哪', icon: 'coins' },
   { to: '/message', label: '想對科學會說的話', desc: '建議、想辦的事', icon: 'message' },
-  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、證照', icon: 'chip' },
-  { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事', icon: 'list' },
-  { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師', icon: 'cap' },
-  { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站', icon: 'link' }
+  { to: '/more#department', label: '科系簡介', desc: '學什麼、課程、證照', icon: 'book' },
+  { to: '/more#freshman', label: '新生專區', desc: '剛進資訊科先做這幾件事', icon: 'home' },
+  { to: '/more#teachers', label: '教師團隊', desc: '資訊科的老師', icon: 'users' },
+  { to: '/more#links', label: '常用連結', desc: '學校網站、學習網站', icon: 'arrow' }
 ]
 
 const mainPages = [

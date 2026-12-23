@@ -2380,10 +2380,17 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   list-style: none;
 }
 .periods-bar li {
+  position: relative;
   flex: 1;
   height: 6px;
   border-radius: 99px;
   background: var(--line);
+}
+/* 條很細，上下多留一點好按 */
+.periods-bar li::after {
+  content: '';
+  position: absolute;
+  inset: -18px -2px;
 }
 .periods-bar li.is-past {
   background: color-mix(in srgb, var(--brand) 45%, var(--surface));

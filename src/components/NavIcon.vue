@@ -1,6 +1,6 @@
 <script setup>
-// 導覽列（側邊欄、手機底部列、通知鈴鐺）的 icon：跟 AppIcon 同一套形狀，但不會自己「畫」出來
-import { DOTS, ICONS } from '@/constants/icons'
+// 側邊欄的 icon：跟全站同一套（src/constants/icons.js），只有線條，不填色；目前這頁靠淡紫鏡片標示
+import { ICONS } from '@/constants/icons'
 defineProps({ name: { type: String, required: true }, size: { type: [Number, String], default: 24 } })
 </script>
 
@@ -19,7 +19,6 @@ defineProps({ name: { type: String, required: true }, size: { type: [Number, Str
     focusable="false"
   >
     <path :d="ICONS[name]" />
-    <circle v-for="(d, i) in DOTS[name]" :key="i" class="ico-dot" :cx="d[0]" :cy="d[1]" :r="d[2]" />
   </svg>
 </template>
 

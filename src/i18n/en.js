@@ -28,6 +28,7 @@ export const EN = {
   聖誕快樂: 'Merry Christmas',
   '★ 聖誕快樂': '★ Merry Christmas',
   怎麼玩: 'How to play',
+  再點一次打開: 'Tap again to open',
   把下面的禮物拖到格子上放下: 'Drag a gift from below onto the grid',
   把下面的禮物拖到格子上: 'Drag a gift onto the grid',
   來包禮物: 'Wrap gifts',

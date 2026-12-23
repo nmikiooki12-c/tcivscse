@@ -39,7 +39,7 @@ const main = computed(() => [
 const dept = [
   { to: '/awards', label: '競賽成績', icon: 'trophy' },
   { to: '/fees', label: '科費收支', icon: 'coins' },
-  { to: '/more', label: '關於資訊科', icon: 'chip' },
+  { to: '/more', label: '關於資訊科', icon: 'book' },
   { to: '/message', label: '想對科學會說的話', icon: 'message' }
 ]
 const isActive = (to) => (to === '/' ? route.path === '/' : route.path.startsWith(to))
@@ -496,8 +496,7 @@ kbd {
 .search :deep(svg) {
   flex: none;
 }
-.rail :deep(.app-icon path),
-.rail :deep(.app-icon .ico-dot) {
+.rail :deep(.app-icon path) {
   animation: none !important;
   stroke-dashoffset: 0 !important;
 }

@@ -5,6 +5,9 @@ import { tip } from '@/directives/tip'
 
 const box = ref(null)
 const pos = ref({ x: 0, y: 0 })
+// 第一次出現直接到位，之後換格才用滑的
+const placed = ref(false)
+watch(() => tip.on, (v) => v || (placed.value = false))
 // 放在滑鼠右上方；快超出畫面就換到左邊、下面
 function fit() {
   const el = box.value
@@ -17,6 +20,7 @@ function fit() {
   let y = tip.y - h - gap
   if (y < 8) y = tip.y + gap + 8
   pos.value = { x: Math.max(8, x), y }
+  if (!placed.value) requestAnimationFrame(() => (placed.value = tip.on))
 }
 watch(() => [tip.on, tip.x, tip.y, tip.data], () => tip.on && nextTick(fit), { flush: 'post' })
 </script>
@@ -24,7 +28,7 @@ watch(() => [tip.on, tip.x, tip.y, tip.data], () => tip.on && nextTick(fit), { f
 <template>
   <Teleport to="body">
     <Transition name="ctip">
-      <div v-if="tip.on && tip.data" ref="box" class="ctip" role="tooltip" :style="{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }">
+      <div v-if="tip.on && tip.data" ref="box" class="ctip" :class="{ 'is-touch': tip.touch && placed }" role="tooltip" :style="{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }">
         <div class="ctip-in">
           <p class="ctip-title">{{ tip.data.title }}</p>
           <dl v-if="tip.data.rows?.length" class="ctip-rows">
@@ -34,6 +38,7 @@ watch(() => [tip.on, tip.x, tip.y, tip.data], () => tip.on && nextTick(fit), { f
             </div>
           </dl>
           <p v-if="tip.data.note" class="ctip-note">{{ tip.data.note }}</p>
+          <p v-if="tip.link" class="ctip-go">再點一次打開</p>
         </div>
       </div>
     </Transition>
@@ -41,6 +46,11 @@ watch(() => [tip.on, tip.x, tip.y, tip.data], () => tip.on && nextTick(fit), { f
 </template>
 
 <style>
+/* 手指按住圖表時不要選到字 */
+[data-tip] {
+  -webkit-user-select: none;
+  user-select: none;
+}
 .ctip {
   position: fixed;
   top: 0;
@@ -48,6 +58,14 @@ watch(() => [tip.on, tip.x, tip.y, tip.data], () => tip.on && nextTick(fit), { f
   z-index: 400;
   max-width: min(280px, calc(100vw - 16px));
   pointer-events: none;
+}
+.ctip.is-touch {
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ctip.is-touch {
+    transition: none;
+  }
 }
 .ctip-in {
   padding: 11px 14px 12px;
@@ -86,6 +104,11 @@ watch(() => [tip.on, tip.x, tip.y, tip.data], () => tip.on && nextTick(fit), { f
   font-size: 0.75rem;
   line-height: 1.5;
   color: rgb(255 255 255 / 0.68);
+}
+.ctip-go {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 .ctip-enter-active .ctip-in {
   transition: opacity 120ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
