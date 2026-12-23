@@ -32,14 +32,15 @@ const el = (cls, parent) => {
 /**
  * from：頁面上那個元素；kind：變成什麼（SIZE 的名字）；open：怎麼打開遊戲（可以是 App.vue 認得的遊戲名字）
  * spot { x, y, w, h, style }：不是整個元素，只從它的一塊跳出來（團體照上手指的位置）
+ * back：關掉遊戲時縮回哪裡（沒寫就是 from）。從「拿起來看」的蛋進遊戲時，要縮回蛋盒裡那一格
  */
-export function launch(open, from, kind, spot) {
+export function launch(open, from, kind, spot, back = from) {
   if (typeof open === 'string') {
     const name = open
     open = () => window.dispatchEvent(new CustomEvent('egg-game', { detail: name }))
   }
   cancel()
-  home = from
+  home = back
   const r = spot ? { left: spot.x - spot.w / 2, top: spot.y - spot.h / 2, width: spot.w, height: spot.h } : from?.getBoundingClientRect?.()
   if (reducedMotion() || !r?.width) {
     setOrigin(innerWidth / 2, innerHeight / 2)

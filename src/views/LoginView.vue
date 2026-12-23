@@ -57,9 +57,10 @@ const myWeek = computed(() => {
 
 // 課表桌布。預覽網址加 ?wall=C305201（班級代碼）不用登入就能看
 const wallOpen = ref(false)
-// 預覽網址 ?eggs=1：看彩蛋和排行榜的樣子（假資料）
-const boardDemo = canForce() && new URLSearchParams(location.search).get('eggs') === '1'
-if (boardDemo) setTimeout(() => (found.value = { snake: new Date().toISOString(), merge: new Date().toISOString() }), 1500)
+// 預覽網址 ?eggs=1：看彩蛋和排行榜的樣子（假資料，兩顆）；?eggs=5 是五顆、?eggs=12 全部找到
+const demoEggs = canForce() ? Math.min(EGGS.length, Number(new URLSearchParams(location.search).get('eggs')) || 0) : 0
+const boardDemo = demoEggs > 0
+if (boardDemo) setTimeout(() => (found.value = Object.fromEntries(EGGS.slice(0, Math.max(2, demoEggs)).map((e, i) => [e.id, new Date(Date.now() - (12 - i) * 7e7).toISOString()]))), 1500)
 const wallDemo = canForce() ? new URLSearchParams(location.search).get('wall') : ''
 if (wallDemo) import('@/data/timetable.json').then((m) => ((timetable.value = m.default), (wallOpen.value = true)))
 const wallClass = computed(() => (wallDemo ? timetable.value?.classes?.[wallDemo] : null))

@@ -99,6 +99,7 @@
 
 ## 彩蛋
 - 清單、解鎖紀錄、全站觸發在 `src/eggs/index.js`；解鎖呼叫 `unlock('id')`。2026-12-14 起紀錄依帳號記在 `users/{uid}/eggs/{id}`（at = 伺服器時間，只能新增），沒登入不記錄；舊的 localStorage `cse-eggs` 已作廢。新增彩蛋時 `firestore.rules` 的彩蛋 id 清單要一起加
+- 「我的帳號」的蛋盒：找到的蛋點了拿起來轉著看（`EggHold.vue`＋`src/eggs/three/hold3d.js`，2026-12-24），遊戲從那裡再玩。預覽網址 `/login?eggs=1`（兩顆）到 `?eggs=12`（全部）看假資料
 - 網頁上不寫觸發方式，HANDOVER、CHANGELOG 也不寫；終端機 `eggs` 看進度、`eggs hint` 給提示
 - 聖誕節、新年的特別裝飾和彩蛋之後再做（還沒上線）
 
