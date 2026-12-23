@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import PageHero from '@/components/PageHero.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import GoogleMark from '@/components/GoogleMark.vue'
 import { useFees, totalsOf, formatMoney, signedMoney, withRunning } from '@/stores/fees'
 import { useAuth } from '@/stores/auth'
 import { formatDate, schoolYear } from '@/utils/date'
@@ -97,7 +98,7 @@ const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
     <div class="sheet">
       <section v-if="status === 'guest'" class="glass gcard">
         <p class="notice">用學校帳號登入才看得到科費收支。</p>
-        <RouterLink to="/login" class="btn">用學校帳號登入</RouterLink>
+        <RouterLink to="/login" class="btn"><GoogleMark />用學校帳號登入</RouterLink>
       </section>
 
       <section v-else-if="status === 'other'" class="glass gcard">

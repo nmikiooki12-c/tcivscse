@@ -859,8 +859,6 @@ export const EN = {
   '用學校帳號登入，就可以直接留言給科學會。': 'Sign in with your school account to leave a message for the council.',
   實習課: 'Lab',
   學科: 'Lecture',
-  '在教室上的學科': 'Lectures',
-  '在實驗室做的實習課': 'Lab courses',
   '點一下棋盤繼續': 'Tap the board to continue',
   '找不到這個頁面': 'Page not found',
   '看 IG 幹介': 'See IG intro',

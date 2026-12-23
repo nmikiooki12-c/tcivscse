@@ -423,7 +423,8 @@ html.m-app.has-install-bar {
 }
 
 /* ---------- 共學社群：「可以用了」的模組、即將推出 ---------- */
-:root.m-app .live {
+:root.m-app .live,
+:root.m-app .verdict-card {
   margin: 0 0 12px;
   padding: 20px;
   border: 1px solid var(--glass-border);

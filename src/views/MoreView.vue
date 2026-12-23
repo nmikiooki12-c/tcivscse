@@ -41,11 +41,11 @@ function jump(id) {
 }
 
 const departmentIntro = computed(() => content.value.intro)
-// 同一年級分成教室上的學科、實驗室動手做的實習課
+// 同一年級分成學科、實習課
 const courseGroups = (list) =>
   [
-    { label: '在教室上的學科', items: list.filter((c) => !c.includes('實習')) },
-    { label: '在實驗室做的實習課', items: list.filter((c) => c.includes('實習')) }
+    { label: '學科', items: list.filter((c) => !c.includes('實習')) },
+    { label: '實習課', items: list.filter((c) => c.includes('實習')) }
   ].filter((g) => g.items.length)
 const totalCourses = curriculum.reduce((n, y) => n + y.courses.length, 0)
 // 步驟的連結：預設內容是 action: { label, to|href }，後台存的是 linkLabel、link（/開頭是站內頁面）
