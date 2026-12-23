@@ -21,7 +21,7 @@ const tabs = [
   { key: 'science', label: '臺灣國際科展' }
 ]
 const tab = computed(() => (tabs.some((t) => t.key === route.query.tab) ? route.query.tab : 'craft'))
-const rally = combo(6, 3500, () => openEgg('hockey'))
+const rally = combo(6, 5000, () => openEgg('hockey'))
 function setTab(key) {
   if (key !== tab.value) rally()
   router.replace({ query: { ...route.query, tab: key === 'craft' ? undefined : key, cat: undefined } })

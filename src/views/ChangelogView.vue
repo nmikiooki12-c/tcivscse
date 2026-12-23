@@ -13,7 +13,7 @@ import { isOpen } from '@/constants/beta'
 import { openEgg } from '@/eggs'
 import { combo } from '@/eggs/combo'
 
-const tapVersion = combo(7, 4000, () => openEgg('tower'))
+const tapVersion = combo(7, 5000, () => openEgg('tower'))
 
 const BETA_PDF = '/docs/beta-changelog.pdf'
 const launched = isOpen()
