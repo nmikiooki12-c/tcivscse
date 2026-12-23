@@ -22,6 +22,7 @@ const site = [
   { to: '/news', label: '公告' },
   { to: '/council', label: '科學會' },
   { to: '/sig', label: '共學社群' },
+  { to: '/signup', label: '活動報名' },
   { to: '/awards', label: '競賽成績' },
   { to: '/fees', label: '科費收支' },
   { to: '/message', label: '想對科學會說的話' },

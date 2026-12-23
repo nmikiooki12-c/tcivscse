@@ -26,6 +26,7 @@ const PAGES = [
   { label: '公告', to: '/news', icon: 'megaphone', hint: '' },
   { label: '科學會', to: '/council', icon: 'users', hint: '科幹、活動紀錄' },
   { label: '共學社群', to: '/sig', icon: 'code', hint: '程式、讀書' },
+  { label: '活動報名', to: '/signup', icon: 'calendar', hint: '科集會、比賽、營隊' },
   { label: '競賽成績', to: '/awards', icon: 'trophy', hint: '工科賽、技能競賽、科展' },
   { label: '科費收支', to: '/fees', icon: 'coins', hint: '收了多少、花在哪' },
   { label: '關於資訊科', to: '/more', icon: 'cap', hint: '科系簡介、新生、老師、連結' },

@@ -19,6 +19,7 @@ import {
 } from '@/utils/date'
 import { sortAnnouncements } from '@/utils/announcements'
 import RollingNumber from '@/components/RollingNumber.vue'
+import SignupNow from '@/components/SignupNow.vue'
 import TickerBand from '@/components/TickerBand.vue'
 import ScrollStatement from '@/components/ScrollStatement.vue'
 import TimelineCard from '@/components/TimelineCard.vue'
@@ -622,6 +623,9 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     </header>
 
     <TickerBand v-if="!isHidden('ticker')" :items="ticker" />
+
+    <!-- 有開放報名的活動才出現 -->
+    <SignupNow />
 
     <!-- 共學社群：放在首頁上面，解題系統用科網帳號就能登入 -->
     <section v-if="!isHidden('sig')" class="band sig-band" aria-labelledby="sig-title">

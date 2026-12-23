@@ -37,6 +37,7 @@ const main = computed(() => [
   ...(isOfficer.value ? [{ to: '/admin', label: '後台', icon: 'admin' }] : [])
 ])
 const dept = [
+  { to: '/signup', label: '活動報名', icon: 'users' },
   { to: '/awards', label: '競賽成績', icon: 'trophy' },
   { to: '/fees', label: '科費收支', icon: 'coins' },
   { to: '/more', label: '關於資訊科', icon: 'book' },

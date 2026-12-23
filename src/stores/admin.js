@@ -23,6 +23,7 @@ import {
 import { db } from '@/firebase'
 import { useAuth } from './auth'
 import { BOARDS, boardYear } from './scores'
+import { removeEverywhere } from './signups'
 
 /** 把 Firebase 的錯誤轉成看得懂的中文 */
 export function errorMessage(err) {
@@ -62,6 +63,10 @@ export const LOG_ACTIONS = {
   'event.delete': '刪除行事曆',
   'activity.save': '儲存活動紀錄',
   'activity.delete': '刪除活動紀錄',
+  'signup.save': '儲存活動報名',
+  'signup.delete': '刪除活動報名',
+  'signup.remove': '從報名名單拿掉',
+  'signup.export': '匯出報名名單',
   'control.save': '改網站開關',
   'settings.save': '改統測日期／IG',
   'officer.save': '儲存科幹',
@@ -411,6 +416,7 @@ export async function getUserDetail(uid) {
  * 他之後再登入會重新同意條款、變回學生。回報、留言不會一起刪。
  */
 export async function deleteUserData(uid, email = '') {
+  await removeEverywhere(uid) // 活動報名的名單
   const eggs = await getDocs(collection(db, 'users', uid, 'eggs'))
   const batch = writeBatch(db)
   eggs.forEach((e) => batch.delete(e.ref))
