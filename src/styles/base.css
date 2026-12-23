@@ -1700,7 +1700,7 @@ body::after {
   height: 106px;
   margin: calc(-53px - var(--z) * 2.4px) 0 0 -53px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--brand) calc(70% - var(--z) * 5%), #ffffff);
+  background: color-mix(in srgb, color-mix(in srgb, var(--egg-slab, var(--brand)) calc(100% - var(--z) * 3%), #ffffff), #000000 calc(24% - var(--z) * 3%));
   transform: scaleY(0.5) rotate(45deg);
 }
 .is-slab .ply:last-child {
