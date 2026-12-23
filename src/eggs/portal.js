@@ -13,7 +13,7 @@ import { buzz } from '@/utils/haptics'
 export const flying = ref(false)
 
 const LEAP = 640 // 跳起來到中間
-const GLIDE = 480 // 飛到定位
+const GLIDE = 560 // 飛到定位
 const OPEN_AT = 0.42 // 跳到這裡時打開遊戲
 const SIZE = { ball: 84, puck: 92, slab: 150, snake: 84, face: 84, gift: 76, board: 132 }
 const BOARD_TALL = 1.815 // 立牌的高 ÷ 寬
@@ -124,12 +124,13 @@ function frame() {
   t.raf = requestAnimationFrame(frame)
   const now = performance.now()
   const k = Math.min(1, (now - t.t0) / LEAP)
-  const hover = { x: innerWidth / 2, y: innerHeight * 0.5 }
-  let x = mix(t.a.x, hover.x, ease(k))
-  let y = mix(t.a.y, hover.y, k) - 4 * Math.min(190, 60 + t.a.y * 0.35) * k * (1 - k)
+  const mid = { x: innerWidth / 2, y: innerHeight * 0.5 }
+  let x = mix(t.a.x, mid.x, ease(k))
+  let y = mix(t.a.y, mid.y, k) - 4 * Math.min(190, 60 + t.a.y * 0.35) * k * (1 - k)
   let sx = mix(t.a.s, 1, Math.min(1, k * 1.5))
   let sy = sx
   let spin = k * 300
+  let round = k // 翻一圈翻到哪裡，1 = 正面
   // 剛離開頁面時拉長，像從紙上拔起來
   const pull = Math.max(0, 1 - Math.abs(k - 0.12) / 0.12) * 0.22
   if (k >= OPEN_AT && !t.opened) {
@@ -141,32 +142,41 @@ function frame() {
     if (!t.landAt) t.landAt = now
     const wait = now - t.landAt
     const beat = (wait % 620) / 620
-    const lift = 4 * beat * (1 - beat)
-    y -= lift * 34
+    y -= 4 * beat * (1 - beat) * 34
     const squash = Math.max(0, 1 - Math.min(beat, 1 - beat) / 0.1) * 0.12
     sx *= 1 + squash
     sy *= 1 - squash
     spin += wait * 0.3
-    // 載入畫面還沒收起來就先等，不然會飛到看不到的地方
-    if (t.goal && !document.documentElement.classList.contains('is-loading')) {
-      if (!t.flyAt) (t.flyAt = now), (t.b = { x, y, sx, sy })
-      const g = t.goal()
+  }
+  // 遊戲好了就直接過去，不用先停下來：帶著現在的速度，一條曲線滑到定位。
+  // 載入畫面還沒收起來就先等，不然會飛到看不到的地方
+  if (t.goal && k >= 0.6 && !document.documentElement.classList.contains('is-loading')) {
+    const g = t.goal()
+    if (!g && t.flyAt) return land(t)
+    if (g && !t.flyAt) Object.assign(t, { flyAt: now, b: { x, y, sx, sy, spin, round }, vx: ((x - t.x) / (now - t.at || 16)) * GLIDE, vy: ((y - t.y) / (now - t.at || 16)) * GLIDE })
+    if (g) {
       const q = Math.min(1, (now - t.flyAt) / GLIDE)
-      if (g) {
-        const e = ease(q)
-        x = mix(t.b.x, g.x, e)
-        y = mix(t.b.y, g.y, e) - 4 * 26 * e * (1 - e)
-        sx = mix(t.b.sx, g.w / t.size, e)
-        sy = mix(t.b.sy, (g.h ?? g.w) / (t.kind === 'slab' ? t.size * 0.62 : t.kind === 'board' ? t.size * BOARD_TALL : t.size), e)
-      }
-      if (q >= 1 || !g) return land(t)
+      const e = q * q * (3 - 2 * q)
+      const go = q * (1 - q) * (1 - q) // 起飛時的速度，慢慢用完
+      x = mix(t.b.x, g.x, e) + t.vx * go
+      y = mix(t.b.y, g.y, e) + t.vy * go
+      sx = mix(t.b.sx, g.w / t.size, e)
+      sy = mix(t.b.sy, (g.h ?? g.w) / (t.kind === 'slab' ? t.size * 0.62 : t.kind === 'board' ? t.size * BOARD_TALL : t.size), e)
+      spin = t.b.spin + 260 * (1 - (1 - q) * (1 - q))
+      round = mix(t.b.round, 1, 1 - (1 - q) * (1 - q))
+      if (q >= 1) return land(t)
     }
   }
+  Object.assign(t, { x, y, at: now })
+  const turn = (1 - ease(round)) * -360
+  const skin = t.body.firstChild.style
   t.box.style.transform = `translate(${x}px, ${y}px)`
-  t.body.style.transform = `scale(${sx * (1 - pull)}, ${sy * (1 + pull)})`
-  if (t.kind === 'ball') t.body.firstChild.style.transform = `rotate(${spin}deg)`
-  // 其他有正反面的：跳起來轉一圈，落下時剛好是正的
-  else if (t.kind !== 'slab' && t.kind !== 'puck') t.body.firstChild.style.transform = t.kind === 'board' ? `rotateY(${(1 - ease(k)) * -360}deg)` : `rotate(${(1 - ease(k)) * -360}deg)`
+  // 冰球像丟硬幣一樣翻一圈
+  t.body.style.transform = `scale(${sx * (1 - pull)}, ${sy * (1 + pull) * (t.kind === 'puck' ? 0.12 + 0.88 * Math.abs(Math.cos((turn * Math.PI) / 360)) : 1)})`
+  if (t.kind === 'ball') skin.transform = `rotate(${spin}deg)`
+  else if (t.kind === 'slab') t.body.style.setProperty('--turn', `${turn / 2}deg`)
+  else if (t.kind === 'board') skin.transform = `rotateY(${turn}deg)`
+  else if (t.kind !== 'puck') skin.transform = `rotate(${turn}deg)`
   t.body.style.opacity = Math.min(1, k * 5)
   t.skin.style.opacity = Math.max(0, 1 - k * 4)
   t.skin.style.transform = `scale(${1 + k * 0.6})`
