@@ -43,7 +43,7 @@ const dept = [
   { to: '/more', label: '關於資訊科', icon: 'book' },
   { to: '/message', label: '想對科學會說的話', icon: 'message' }
 ]
-const isActive = (to) => (to === '/' ? route.path === '/' : route.path.startsWith(to))
+const isActive = (to) => (to === '/' ? route.path === '/' : `${route.path}/`.startsWith(`${to}/`))
 
 const sub = computed(() => {
   if (!isSignedIn.value) return '登入看自己的課表'

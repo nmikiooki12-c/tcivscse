@@ -47,13 +47,17 @@ async function set(want) {
       <p class="facts"><span>{{ dayText }}</span><span v-if="item.place">{{ item.place }}</span></p>
       <p v-if="item.note" class="note">{{ item.note }}</p>
 
-      <div v-if="seats" class="seats" aria-hidden="true">
-        <i v-for="n in seats" :key="n" :class="{ 'is-taken': n <= item.count, 'is-mine': st === 'joined' && n === item.count }"></i>
+      <div v-if="seats" class="room">
+        <div class="seats" aria-hidden="true">
+          <i v-for="n in seats" :key="n" :class="{ 'is-taken': n <= item.count, 'is-mine': st === 'joined' && n === item.count }"></i>
+        </div>
+        <p class="count num"><b>{{ left }}</b><span>{{ left ? '個位子' : '都滿了' }}</span></p>
       </div>
       <div class="foot">
         <p class="left num">
-          <b>{{ st === 'joined' ? '你報名了' : seatText }}</b>
-          <span>{{ st === 'joined' ? seatText : st === 'closed' ? '報名已經截止' : closeText }}</span>
+          <b v-if="st === 'joined'">你報名了</b>
+          <b v-else-if="!seats">{{ seatText }}</b>
+          <span>{{ st === 'closed' ? '報名已經截止' : closeText }}</span>
         </p>
         <button v-if="st === 'open'" type="button" class="btn" :disabled="busy" :aria-busy="busy" @click="set(true)">{{ busy ? '報名中…' : '我要報名' }}</button>
         <button v-else-if="st === 'joined' && canCancel(item)" type="button" class="btn btn--plain" :disabled="busy" :aria-busy="busy" @click="set(false)">取消報名</button>
@@ -118,24 +122,40 @@ async function set(want) {
   white-space: pre-line;
 }
 /* 座位：坐了人的是深色玻璃珠，空的是透明的，自己的是主題色 */
-.seats {
+.room {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: 460px;
+  align-items: center;
+  gap: 24px;
   margin-top: 18px;
 }
+/* 一排 10 個，好數 */
+.seats {
+  display: grid;
+  grid-template-columns: repeat(10, 16px);
+  gap: 7px;
+}
 .seats i {
-  width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--clear);
-  box-shadow: var(--clear-edge);
+  background: rgb(var(--brand-rgb) / 0.16);
   transition: background-color 0.3s ease;
 }
 .seats .is-taken {
   background: var(--pick);
-  box-shadow: var(--rim);
+}
+.count {
+  display: grid;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.count b {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ink);
 }
 .seats .is-mine {
   background: var(--brand);
@@ -147,8 +167,8 @@ async function set(want) {
     opacity: 0;
   }
 }
-.is-closed .seats,
-.is-full .seats {
+.is-closed .room,
+.is-full .room {
   opacity: 0.55;
 }
 .foot {
@@ -172,6 +192,20 @@ async function set(want) {
 }
 .is-joined .left b {
   color: var(--brand);
+}
+@media (min-width: 900px) {
+  .seats {
+    grid-template-columns: repeat(20, 16px);
+  }
+}
+@media (max-width: 359.98px) {
+  .seats {
+    grid-template-columns: repeat(10, 13px);
+    gap: 5px;
+  }
+  .seats i {
+    height: 13px;
+  }
 }
 @media (max-width: 560px) {
   .signup {

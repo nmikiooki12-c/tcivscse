@@ -26,7 +26,7 @@ const tabs = [
 const drag = ref(null) // { x: 鏡片左邊的位置, i: 手指下面的分頁 }
 const isHome = computed(() => route.path === '/')
 // /news/:id 也算在「公告」；後台等其他頁面沒有對應的分頁，鏡片就收起來
-const routeIndex = computed(() => tabs.findIndex((t) => route.path.startsWith(t.to)))
+const routeIndex = computed(() => tabs.findIndex((t) => `${route.path}/`.startsWith(`${t.to}/`)))
 // 點了就先亮起來，不等新頁面載入完
 const pendingIndex = ref(-1)
 let pendingTimer = 0
