@@ -162,6 +162,7 @@ function frame() {
       y = mix(t.b.y, g.y, e) + t.vy * go
       sx = mix(t.b.sx, g.w / t.size, e)
       sy = mix(t.b.sy, (g.h ?? g.w) / (t.kind === 'slab' ? t.size * 0.62 : t.kind === 'board' ? t.size * BOARD_TALL : t.size), e)
+      if (t.kind === 'slab') y += 10 * sy * e // 替身是從底往上疊的，中心要往下移一點
       spin = t.b.spin + 260 * (1 - (1 - q) * (1 - q))
       round = mix(t.b.round, 1, 1 - (1 - q) * (1 - q))
       if (q >= 1) return land(t)

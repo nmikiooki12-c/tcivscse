@@ -64,6 +64,7 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
     const r = Math.min(0.2, w / 2.2, d / 2.2)
     const g = new Mesh(new RoundedBoxGeometry(w, FH - 0.05, d, stage.lite ? 1 : 5, r), mat)
     g.castShadow = g.receiveShadow = true
+    g.userData.w = (w + d) / 2
     g.userData.layer = 10 + level // 沒有 WebGL 時：由下往上畫
     g.position.set(slab.x * S, 0, slab.z * S)
     return g
@@ -263,7 +264,8 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
   }
 
   // 45 度看過去，樓板的寬是對角線
-  const spot = () => mover && screenSpot(camera, canvas, mover.position, mover.geometry.parameters.width * 1.41, mover.geometry.parameters.depth * 0.72 + FH)
+  // 大小要自己記：RoundedBoxGeometry 的 parameters 一律是 1
+  const spot = () => mover && screenSpot(camera, canvas, mover.position, mover.userData.w * 1.41, mover.userData.w * 0.72 + FH)
 
   return { render, react, reset, spot, setColors, dispose: stage.dispose }
 }

@@ -117,7 +117,7 @@ export function createRoll3D(canvas, { reduced = false, xmas = false, gold = fal
     shellMat.attenuationColor.copy(tint).lerp(white, 0.55)
     shellMat.userData.plain = 0.3
     swirlMats[0].color.copy(brand)
-    swirlMats[1].color.copy(xmas ? cssColor('--xmas-gold') : brand.clone().lerp(white, 0.55))
+    swirlMats[1].color.copy(cssColor('--egg-b', '#e3a53a')) // 跟蛋裡面那顆、跳過來的替身同一個顏色
     // 十二顆彩蛋都找到的人：金色的彈珠
     if (gold) {
       const au = cssColor('--egg-gold', '#ecc25a')

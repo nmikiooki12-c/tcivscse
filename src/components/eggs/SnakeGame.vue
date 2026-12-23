@@ -237,6 +237,8 @@ function draw(t) {
     ctx.stroke()
   }
 
+  if (flying.value) return // 蛇頭還在飛過來
+
   // 吃到的地方：一圈細線往外散開、變淡（0.45 秒）
   if (eatenPos && !reduced && age < 0.45) {
     const p = age / 0.45
@@ -392,10 +394,14 @@ async function go2d(e) {
   console.warn('3D 畫面開不起來，改用平面版', e)
   if (gone) return
   stage = null
-  cancel()
   mode.value = '2d'
   await nextTick()
   resize()
+  arrive(() => {
+    const r = canvas.value?.getBoundingClientRect()
+    const k = r && r.width / COLS
+    return r && { x: r.left + (snake[0].x + 0.5) * k, y: r.top + (snake[0].y + 0.5) * k, w: k }
+  })
 }
 onMounted(() => {
   unlock('snake')
