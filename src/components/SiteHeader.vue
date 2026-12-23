@@ -78,7 +78,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   <header class="site-header" :class="{ 'is-scrolled': scrolled, 'is-home': route.path === '/' }">
     <div class="inner">
       <span class="brand-wrap">
-        <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁" data-cursor="首頁">
+        <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁">
           <span class="mark"><LogoMark :size="34" /></span>
         </RouterLink>
         <XmasHat v-if="xmasOn" class="hat" />
@@ -98,12 +98,12 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
       </nav>
 
       <!-- 搜尋（電腦版；1100px 以上在側邊欄） -->
-      <button type="button" class="bell-btn search-btn desktop-only" aria-label="搜尋" aria-keyshortcuts="/" data-cursor="搜尋" @click="openSearch()">
+      <button type="button" class="bell-btn search-btn desktop-only" aria-label="搜尋" aria-keyshortcuts="/" @click="openSearch()">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path :d="ICONS.search" /></svg>
       </button>
 
       <!-- 解題系統（另一組做的外部網站，跟科網同一個帳號），從哪一頁都能直接去 -->
-      <a :href="OJ_URL" target="_blank" rel="noopener" class="oj" data-cursor="開啟解題系統 ↗">
+      <a :href="OJ_URL" target="_blank" rel="noopener" class="oj">
         <span class="oj-full">解題系統</span><span class="oj-short">OJ</span>
         <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7" /></svg>
       </a>
@@ -115,7 +115,6 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         :class="{ 'is-ringing': ringing }"
         :aria-label="unreadCount ? `通知，${unreadCount} 則還沒讀` : '通知'"
         :aria-expanded="notifOpen"
-        data-cursor="通知"
         @click="notifOpen = true"
       >
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
@@ -134,7 +133,6 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
         class="avatar-btn"
         :aria-expanded="menuOpen"
         :aria-label="isSignedIn ? `${authState.user.displayName}：打開選單` : '打開選單（登入、資訊科的其他頁面）'"
-        :data-cursor="isSignedIn ? '我的帳號' : '選單'"
         @click="menuOpen = true"
       >
         <UserAvatar

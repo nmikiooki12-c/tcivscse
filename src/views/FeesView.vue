@@ -244,10 +244,6 @@ const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
-  background: linear-gradient(180deg, var(--ink-3), var(--ink));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
 .sum-row {
   display: grid;

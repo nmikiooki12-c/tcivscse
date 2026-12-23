@@ -630,7 +630,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
   <div class="egg" role="dialog" aria-modal="true" aria-label="科幹合成">
     <header class="egg-top">
       <span class="egg-tag">TCIVS / CSE <b>—</b> MERGE.EXE<template v-if="term">・第 {{ term }} 屆</template></span>
-      <button class="egg-close" aria-label="關閉" data-cursor="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
+      <button class="egg-close" aria-label="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
     </header>
 
     <div class="egg-body">

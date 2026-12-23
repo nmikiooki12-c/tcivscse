@@ -113,7 +113,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
               :class="`tone-${f.tone}`"
               :style="{ '--i': f.idx, '--row': f.row, '--w': `${f.width}px` }"
             >
-              <RouterLink to="/calendar" class="flag-link" data-cursor="行事曆">
+              <RouterLink to="/calendar" class="flag-link">
                 <span class="flag-days num">
                   <template v-if="f.count.state === 'future'"><b>{{ f.count.days }}</b>天後</template>
                   <template v-else>{{ f.count.text }}</template>

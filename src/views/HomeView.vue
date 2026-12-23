@@ -165,7 +165,7 @@ const FAKE_HOLIDAY = canForce() && new URLSearchParams(location.search).get('hol
 const isHolidayToday = computed(() => FAKE_HOLIDAY || todayEvents.value.some((e) => e.type === 'holiday'))
 const bell = computed(() => bellStatus(now.value, { isHoliday: isHolidayToday.value, bell: content.value.bell.items }))
 // 電腦版「今天」卡：上面一行小字（現在上課／現在下課），明天有什麼事
-const bellKicker = computed(() => ({ slot: bell.value.slot?.kind === 'class' ? '現在上課' : '現在', gap: '現在下課', before: '還沒上課' })[bell.value.state] || '')
+const bellKicker = computed(() => ({ slot: bell.value.slot?.kind === 'class' ? '現在上課' : '現在', gap: '現在下課' })[bell.value.state] || '')
 const tomorrowEvents = computed(() => {
   const d = new Date(today.value)
   d.setDate(d.getDate() + 1)
@@ -253,14 +253,14 @@ const bellText = computed(() => {
     }
   }
   if (next && b.state === 'gap') return { big: '下課', small: `${b.left} 分鐘後${b.next.label}：${next.subject}（${b.next.start}）` }
-  if (next && b.state === 'before') return { big: '還沒上課', small: `${b.left} 分鐘後${b.next.label}：${next.subject}` }
+  if (next && b.state === 'before') return { big: '還沒上課', small: `${b.next.start} ${b.next.label}：${next.subject}` }
   switch (b.state) {
     case 'weekend':
       return { big: `星期${WEEKDAYS[now.value.getDay()]}`, small: '今天不用上課' }
     case 'holiday':
       return { big: '今天放假', small: `${todayEvents.value.find((e) => e.type === 'holiday')?.title || '國定假日'}・不用照課表上課` }
     case 'before':
-      return { big: '還沒上課', small: `${b.left} 分鐘後${b.next.label}` }
+      return { big: '還沒上課', small: `${b.next.start} ${b.next.label}${b.left <= 60 ? `・還有 ${b.left} 分鐘` : ''}` }
     case 'slot':
       return {
         big: b.slot.label,
@@ -381,12 +381,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             class="countdown lg scroll-drift"
             :class="{ 'is-link': hero.date }"
             aria-labelledby="exam-label"
-            :data-cursor="hero.date ? '看這天' : undefined"
             @click="onHeroClick"
           >
             <div class="cd-head">
               <h1 id="exam-label" class="exam-label">{{ heroLabel }}</h1>
-              <button type="button" class="cd-edit" aria-label="調整倒數" title="調整倒數" data-cursor="調整倒數" @click.stop="pickerOpen = true">
+              <button type="button" class="cd-edit" aria-label="調整倒數" title="調整倒數" @click.stop="pickerOpen = true">
                 <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
                 <span class="cd-edit-text" aria-hidden="true">換一個倒數</span>
               </button>
@@ -416,7 +415,6 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 :role="c.date ? 'link' : undefined"
                 :tabindex="c.date ? 0 : undefined"
                 :aria-label="c.date ? `${c.title}，${c.text}，在行事曆看這天` : undefined"
-                :data-cursor="c.date ? '看這天' : undefined"
                 @click="openDay(c.date)"
                 @keydown.enter="openDay(c.date)"
               >
@@ -436,7 +434,6 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 role="link"
                 tabindex="0"
                 :aria-label="`${c.title}，${c.text}，在行事曆看這天`"
-                data-cursor="看這天"
                 @click="openDay(c.date)"
                 @keydown.enter="openDay(c.date)"
               >
@@ -481,7 +478,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 <li v-for="l in myLessons" :key="l.period" v-tip="lessonTip(l)" :class="lessonState(l) && `is-${lessonState(l)}`"></li>
               </ol>
             </div>
-            <RouterLink v-if="myLessons" :to="{ path: '/login', hash: '#tt-title' }" class="section-link tt-link" data-cursor="我的課表">看整週課表</RouterLink>
+            <RouterLink v-if="myLessons" :to="{ path: '/login', hash: '#tt-title' }" class="section-link tt-link">看整週課表</RouterLink>
             <ol v-if="dayTrack" class="day-track num" aria-hidden="true">
               <li v-for="s in dayTrack" :key="s.key" v-tip="s.tip" :class="{ 'is-now': s.now, 'is-break': !s.no }" :style="{ flexGrow: s.len }">
                 <span class="day-track-bar"><span :style="{ transform: `scaleX(${s.done})` }"></span></span>
@@ -542,7 +539,6 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               :to="{ path: '/calendar', query: { d: ymd(d.key) } }"
               class="wday"
               :class="{ 'is-today': d.isToday, 'is-past': d.isPast, 'is-weekend': d.isWeekend }"
-              data-cursor="看這天"
             >
               <span class="wday-head num"><b>{{ d.date }}</b>{{ d.weekday }}</span>
               <span v-for="e in d.list.slice(0, 2)" :key="e.id" class="wday-ev" :class="{ 'is-cont': e.cont }">
@@ -573,11 +569,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
           <h2 id="sig-title" class="display">解題系統上線了，<br />用科網帳號就能登入</h2>
           <p class="sig-lead">資訊科自己的程式解題網站：C、C++、Python、JavaScript 線上作答，送出馬上知道對不對。學校 Google 帳號登入，不用註冊。</p>
           <div class="sig-actions">
-            <a :href="ojUrl" target="_blank" rel="noopener" class="btn" data-cursor="開啟 ↗">開始解題</a>
-            <RouterLink :to="{ path: '/sig', hash: '#oj-guide' }" class="btn btn--plain" data-cursor="教學">第一次用？看教學</RouterLink>
+            <a :href="ojUrl" target="_blank" rel="noopener" class="btn">開始解題</a>
+            <RouterLink :to="{ path: '/sig', hash: '#oj-guide' }" class="btn btn--plain">第一次用？看教學</RouterLink>
           </div>
         </div>
-        <RouterLink v-reveal="120" to="/sig" class="sig-modules" data-cursor="共學社群">
+        <RouterLink v-reveal="120" to="/sig" class="sig-modules">
           <span v-for="m in SIG_MODULES" :key="m.id" class="sig-module">
             <span class="sig-name">{{ m.label }}</span>
             <span class="sig-state" :class="{ 'is-live': safeUrl(m.url) }">{{ safeUrl(m.url) ? '可以用了' : '即將推出' }}</span>
@@ -606,7 +602,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 
         <ol v-if="upcoming.length" class="entries entries--ruled">
           <li v-for="(e, i) in upcoming" :key="e.id" v-reveal="i * 70">
-            <RouterLink to="/calendar" class="entry" :class="`tone-${e.tone}`" data-cursor="行事曆">
+            <RouterLink to="/calendar" class="entry" :class="`tone-${e.tone}`">
               <span class="entry-meta num">
                 <span class="entry-type"><span class="dot" :class="`dot--${e.tone}`"></span>{{ EVENT_TYPES[e.type].label }}</span>
                 <span>{{ formatRange(e.start, e.end) }}</span>
@@ -639,7 +635,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
         <p v-else-if="!latestNews.length" class="empty">目前沒有公告</p>
         <ul v-else class="entries entries--ruled news-list">
           <li v-for="(a, i) in latestNews" :key="a.id" v-reveal="i * 70">
-            <RouterLink :to="`/news/${a.id}`" class="entry" data-cursor="閱讀">
+            <RouterLink :to="`/news/${a.id}`" class="entry">
               <span class="entry-meta num">
                 <span v-if="a.pinned" class="pin"><AppIcon name="pin" :size="13" />置頂</span>
                 <span class="tag" :class="categoryTone(a.category) && `tag--${categoryTone(a.category)}`">{{ a.category }}</span>
@@ -667,7 +663,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
         </div>
         <ul class="team">
           <li v-for="(o, i) in team" :key="o.id" v-reveal="(i % 6) * 50">
-            <RouterLink :to="`/council/${o.id}`" class="member" data-cursor="認識">
+            <RouterLink :to="`/council/${o.id}`" class="member">
               <img v-if="o.photo" :src="o.photo" :alt="o.name" class="face" loading="lazy" data-morph />
               <span v-else class="face face--initial" aria-hidden="true">{{ o.name.slice(-2) }}</span>
               <span class="member-text">
@@ -1684,32 +1680,13 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   height: 100%;
   overflow: hidden;
   border-radius: 999px;
-  /* 淡紫到紫的漸層；長完之後每隔幾秒有一道光從左掃到右 */
-  background: linear-gradient(90deg, var(--brand-light), var(--brand));
+  background: var(--brand);
   transform-origin: left;
   animation: m-grow 1.2s var(--ease-out) 0.3s backwards;
-}
-.m-progress-bar > span::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent);
-  transform: translateX(-120%);
-  animation: m-shine 3.6s var(--ease-in-out) 1.6s infinite;
 }
 @keyframes m-grow {
   from {
     transform: scaleX(0);
-  }
-}
-@keyframes m-shine {
-  0% {
-    transform: translateX(-120%);
-  }
-  45%,
-  100% {
-    transform: translateX(260%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2372,6 +2349,9 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   }
   :root:not(.m-app) .duo .news-layout {
     display: block;
+  }
+  :root:not(.m-app) .duo .news-intro {
+    position: static; /* 在卡片裡不跟著捲，不然會蓋到下面的公告 */
   }
   :root:not(.m-app) .duo .entries--ruled {
     border-top: 0;

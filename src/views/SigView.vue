@@ -33,7 +33,7 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
           <li v-for="p in m.points" :key="p">{{ p }}</li>
         </ul>
         <div class="live-actions">
-          <a :href="safeUrl(m.url)" target="_blank" rel="noopener" class="btn live-go" data-cursor="開啟 ↗">
+          <a :href="safeUrl(m.url)" target="_blank" rel="noopener" class="btn live-go">
             {{ m.id === 'oj' ? '開始解題' : `前往${m.label}` }}<span aria-hidden="true">↗</span>
           </a>
           <a v-if="m.id === 'oj'" href="#oj-guide" class="btn btn--plain">第一次用？看教學</a>
@@ -64,7 +64,7 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
       <section id="oj-guide" v-reveal class="section">
         <div class="section-head">
           <h2 class="section-title">解題系統怎麼用</h2>
-          <a :href="ojUrl" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題</a>
+          <a :href="ojUrl" target="_blank" rel="noopener" class="section-link">開始解題</a>
         </div>
         <ol class="steps">
           <li v-for="(s, i) in sig.steps" :key="i">

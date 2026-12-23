@@ -177,7 +177,7 @@ function noteSwipe() {
           <p v-else-if="!currentOfficers.length" class="empty">科幹資料還沒建立</p>
           <ul v-else class="officer-list">
             <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="(i % 8) * 40">
-              <RouterLink :to="`/council/${o.id}`" class="officer" data-cursor="認識">
+              <RouterLink :to="`/council/${o.id}`" class="officer">
                 <img v-if="o.photo" :src="o.photo" alt="" class="avatar" loading="lazy" data-morph />
                 <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(0, 1) }}</span>
                 <span class="officer-text">
@@ -204,7 +204,7 @@ function noteSwipe() {
             </h3>
             <ul class="entries">
               <li v-for="(a, i) in g.list" :key="a.id" v-reveal="(i % 6) * 50">
-                <RouterLink :to="`/council/activities/${a.id}`" class="entry" data-cursor="看活動">
+                <RouterLink :to="`/council/activities/${a.id}`" class="entry">
                   <span class="entry-meta num">
                     <span class="entry-type"><span class="dot dot--activity"></span>活動</span>
                     <span>{{ formatDate(a.start) }}</span>
@@ -242,7 +242,7 @@ function noteSwipe() {
             </h3>
             <ul class="past-grid">
               <li v-for="(p, i) in t.posts" :key="p.postUrl" v-reveal="(i % 4) * 60">
-                <a :href="p.postUrl" target="_blank" rel="noopener" class="past" data-cursor="看幹介 ↗">
+                <a :href="p.postUrl" target="_blank" rel="noopener" class="past">
                   <span class="past-img"><img :src="p.image" :alt="`${p.position} ${p.names.join('、')}的幹介`" loading="lazy" /></span>
                   <span class="past-pos">{{ p.position }}</span>
                   <span class="past-names">{{ p.names.join('・') }}</span>

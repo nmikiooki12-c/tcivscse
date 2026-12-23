@@ -200,6 +200,8 @@ const pills = computed(() => {
   opacity: 0.6;
 }
 .tl-link {
+  position: relative;
+  z-index: 1; /* 蓋住後面幾天往下拉的細線 */
   display: inline-flex;
   align-items: center;
   gap: 7px;

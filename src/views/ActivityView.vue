@@ -82,7 +82,7 @@ function back() {
   <main class="page">
     <PageHero :title="item ? item.title : '活動紀錄'">
       <template #top>
-        <button class="hero-btn back" data-cursor="返回" @click="back"><AppIcon name="chevron-left" :size="18" />活動紀錄</button>
+        <button class="hero-btn back" @click="back"><AppIcon name="chevron-left" :size="18" />活動紀錄</button>
       </template>
       <p v-if="item" class="hero-lead num">{{ when }}</p>
     </PageHero>

@@ -273,7 +273,7 @@ const skillCounts = computed(() => {
         </div>
         <p class="source">
           資料整理自
-          <a :href="COMPETITION_SOURCES.craft" target="_blank" rel="noopener" data-cursor="開啟 ↗">資訊科官網・工科技藝競賽</a>
+          <a :href="COMPETITION_SOURCES.craft" target="_blank" rel="noopener">資訊科官網・工科技藝競賽</a>
           ，有錯誤請告訴科學會。
         </p>
       </div>
@@ -292,7 +292,7 @@ const skillCounts = computed(() => {
         </section>
         <p class="source">
           資料整理自
-          <a :href="COMPETITION_SOURCES.scienceFair" target="_blank" rel="noopener" data-cursor="開啟 ↗">臺中高工・榮譽紅榜</a>
+          <a :href="COMPETITION_SOURCES.scienceFair" target="_blank" rel="noopener">臺中高工・榮譽紅榜</a>
           ，有錯誤或缺漏請告訴科學會。
         </p>
       </div>
@@ -332,7 +332,7 @@ const skillCounts = computed(() => {
         </section>
         <p class="source">
           資料整理自
-          <a :href="COMPETITION_SOURCES.skills" target="_blank" rel="noopener" data-cursor="開啟 ↗">資訊科官網・全國技能競賽</a>
+          <a :href="COMPETITION_SOURCES.skills" target="_blank" rel="noopener">資訊科官網・全國技能競賽</a>
           （第 {{ editionText }} 屆），有錯誤或缺漏請告訴科學會。
         </p>
       </div>

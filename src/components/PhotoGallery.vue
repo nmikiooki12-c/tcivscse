@@ -85,7 +85,7 @@ function onUp(e) {
     <div class="gallery-top">
       <p class="gallery-title">{{ title }}</p>
       <span class="gallery-count num">{{ index + 1 }} / {{ count }}</span>
-      <button type="button" class="gallery-close" data-cursor="關閉" @click="emit('close')">
+      <button type="button" class="gallery-close" @click="emit('close')">
         <span>關閉</span><span class="gallery-x" aria-hidden="true">✕</span>
       </button>
     </div>
@@ -99,10 +99,10 @@ function onUp(e) {
     </div>
 
     <div v-if="count > 1" class="gallery-nav">
-      <button type="button" class="gallery-arrow" aria-label="上一張" data-cursor="上一張" @click="go(-1)">
+      <button type="button" class="gallery-arrow" aria-label="上一張" @click="go(-1)">
         <AppIcon name="chevron-left" :size="22" />
       </button>
-      <button type="button" class="gallery-arrow" aria-label="下一張" data-cursor="下一張" @click="go(1)">
+      <button type="button" class="gallery-arrow" aria-label="下一張" @click="go(1)">
         <AppIcon name="chevron-right" :size="22" />
       </button>
     </div>
