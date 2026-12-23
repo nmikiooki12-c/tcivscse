@@ -900,6 +900,11 @@ onBeforeUnmount(() => {
 .piece .mini {
   animation: g-deal 320ms cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--k) * 60ms) both;
 }
+/* 禮物還在飛：三個先藏著，落地了再一起彈出來 */
+.tray.away .mini {
+  animation: none;
+  opacity: 0;
+}
 @keyframes g-deal {
   from {
     opacity: 0;
