@@ -216,18 +216,27 @@ onBeforeUnmount(() => {
   width: 144px;
   margin: -92px 0 0 -72px;
   transform-origin: 50% 88%;
-  filter: drop-shadow(0 18px 22px rgb(20 14 44 / 0.28));
   will-change: transform;
+}
+/* 蛋的影子：畫一塊就好，不用 filter（裡面的 3D 每一格都在動，手機會一直重算） */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 34% -14% -16%;
+  background: radial-gradient(closest-side, rgb(20 14 44 / 0.3), rgb(20 14 44 / 0.12) 55%, transparent);
+}
+.hero .egg-art {
+  position: relative;
 }
 .hero canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0;
+  visibility: hidden;
 }
 .hero canvas.live {
-  opacity: 1;
+  visibility: visible;
 }
 .box {
   position: absolute;
