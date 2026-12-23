@@ -54,7 +54,10 @@ function nearest(g, s, x, y, max) {
  */
 export function snap(g, s, x, y, prev = null) {
   const { w, h } = sizeOf(s)
-  if (x < -1 || y < -1 || x > N - w + 1 || y > N - h + 1) return null
+  if (x < -1.2 || y < -1.2 || x > N - w + 1.2 || y > N - h + 1.2) return null
+  // 超出邊邊一點點當作貼著邊
+  x = Math.max(0, Math.min(N - w, x))
+  y = Math.max(0, Math.min(N - h, y))
   const best = nearest(g, s, x, y, 0.95)
   if (best) {
     if (prev?.ok && prev.a !== best.a && fit(g, s, prev.a) && Math.hypot((prev.a % N) - x, Math.floor(prev.a / N) - y) < best.d + 0.14) return prev
