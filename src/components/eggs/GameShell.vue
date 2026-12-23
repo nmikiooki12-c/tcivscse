@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
   align-items: baseline;
   column-gap: 14px;
 }
-.egg-score > .label:first-child {
+.egg-score > :deep(.label:first-child) {
   grid-column: 1 / -1;
 }
 .label {
@@ -264,6 +264,7 @@ onBeforeUnmount(() => {
   letter-spacing: -0.01em;
 }
 .egg-msg :deep(span) {
+  text-wrap: balance;
   color: var(--ink-2);
   font-size: 0.9375rem;
 }

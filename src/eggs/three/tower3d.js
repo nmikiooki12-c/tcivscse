@@ -44,6 +44,7 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
   const nowMat = glassMaterial({ thickness: 0.8, ior: 1.36, core: 0.7, edge: 1, glow: 0.8 }) // 正在移動的那塊最濃
   const plateMat = new MeshStandardMaterial({ roughness: 0.5 })
   const coreMat = new MeshStandardMaterial({ roughness: 0.6 })
+  plateMat.userData.flatHide = coreMat.userData.flatHide = true // 沒有 WebGL 時玻璃不透明，裡面不用畫
   const box = new BoxGeometry(1, 1, 1)
 
   /** 一層樓。w、d 是規則裡的大小 */
