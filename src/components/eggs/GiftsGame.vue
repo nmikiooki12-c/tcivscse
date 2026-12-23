@@ -116,9 +116,10 @@ function roll(to) {
   const start = shown
   const put = (v) => (el.textContent = shown = v)
   if (reducedMotion() || to <= start) return put(to)
-  const t0 = performance.now()
+  let t0 = 0
   const ms = Math.min(700, 220 + (to - start) * 5)
   const step = (t) => {
+    t0 ||= t
     const p = Math.min(1, (t - t0) / ms)
     put(Math.round(start + (to - start) * (1 - (1 - p) ** 3)))
     if (p < 1) rollRaf = requestAnimationFrame(step)
@@ -359,7 +360,7 @@ const cells = computed(() =>
   grid.value.map((v, i) => {
     const glow = ghost.value.lines.has(i)
     if (v >= 0) return { cls: ['gift', { landed: landed.value.has(i), glow }], style: { ...giftVars(v), '--row': N - 1 - Math.floor(i / N) } }
-    if (ghost.value.set.has(i)) return { cls: ghost.value.ok ? ['ghost', { glow }] : 'ghost bad', style: giftVars(ghost.value.c) }
+    if (ghost.value.set.has(i)) return { cls: ghost.value.ok ? ['gift ghost', { glow }] : 'bad', style: giftVars(ghost.value.c) }
     return { cls: '', style: null }
   })
 )
@@ -728,10 +729,11 @@ onBeforeUnmount(() => {
     transform: translateY(4%) scale(1.06, 0.88);
   }
 }
+/* 會落在這裡：半透明的同一個禮物（白色的禮物也看得到）；放不下是紅的 */
 .cell.ghost {
-  background: color-mix(in srgb, var(--b) 52%, transparent);
+  opacity: 0.5;
 }
-.cell.ghost.bad {
+.cell.bad {
   background: color-mix(in srgb, var(--xmas-red) 26%, transparent);
 }
 .pop {
