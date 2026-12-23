@@ -177,7 +177,7 @@ function noteSwipe() {
           <div class="section-head term-head">
             <h2 v-if="shownTerm" class="section-title">第 {{ shownTerm }} 屆科幹<span class="head-note num">{{ shownCount }} 位</span></h2>
             <h2 v-else class="section-title">科幹介紹</h2>
-            <div v-if="terms.length > 1" class="segmented" role="tablist" aria-label="選一屆">
+            <div v-if="terms.length > 1 && (past || officersStatus !== 'loading')" class="segmented" role="tablist" aria-label="選一屆">
               <button v-for="t in terms" :key="t" type="button" role="tab" class="num" :aria-selected="t === shownTerm" @click="setTerm(t)">
                 {{ t }}<template v-if="t === currentTerm"> 本屆</template>
               </button>
@@ -343,16 +343,6 @@ function noteSwipe() {
   padding: 0 6px;
   translate: -50% 0;
 }
-.shots::before {
-  content: '';
-  position: absolute;
-  inset: 10px 0;
-  z-index: -1;
-  border-radius: 999px;
-  background: rgb(20 20 24 / 0.32);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  backdrop-filter: blur(12px) saturate(160%);
-}
 .shots button {
   display: grid;
   place-items: center;
@@ -369,7 +359,9 @@ function noteSwipe() {
   height: 4px;
   border-radius: 999px;
   background: #fff;
-  opacity: 0.4;
+  /* 直接放在照片上，靠一圈淡影子和照片分開，不墊底色 */
+  box-shadow: 0 0 1px rgb(0 0 0 / 0.5), 0 1px 6px rgb(0 0 0 / 0.45);
+  opacity: 0.55;
   transition: opacity 0.24s ease;
 }
 .shots button[aria-pressed='true']::before {
@@ -427,6 +419,7 @@ function noteSwipe() {
 /* 標題在左、選屆別在右；手機放不下就換到下一行 */
 .term-head {
   align-items: center;
+  min-height: 48px; /* 屆別列載入後才出現，先留好高度 */
   margin-bottom: 12px;
 }
 .term-head .head-note {
