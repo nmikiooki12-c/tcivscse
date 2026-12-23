@@ -1,7 +1,9 @@
 // 從頁面跳進遊戲：被按的那個東西自己跳出來、變成遊戲裡的東西，飛到它在 3D 畫面裡的位置，再換成真的。
-//   行事曆的今天 → 彈珠；版本號 → 一層樓板；選項列的白色膠囊 → 冰球
+//   行事曆的今天 → 彈珠；版本號 → 一層樓板；選項列的白色膠囊 → 冰球；載入畫面的 logo → 蛇頭；
+//   團體照 → 一顆科幹；聖誕樹 → 一份禮物；教師卡片 → 立牌。「我的帳號」的蛋盒：蛋打開，裡面跳出同一個東西
 // launch() 由觸發的頁面叫：先把替身放在原地跳起來，跳到一半打開遊戲（畫面從替身的位置圓形展開）。
 // arrive() 由 useGame3D 叫：3D 好了，給它「真的那個東西現在在螢幕哪裡」，替身飛過去、淡掉。
+// homeward() 由 <Transition name="egg"> 叫：關掉遊戲時畫面縮回當初被按的地方，那個東西再彈一下。
 // 還在下載 3D 的時候替身會在中間輕輕彈，等於載入動畫。「減少動態效果」：不放替身，直接開。
 import { ref } from 'vue'
 import { reducedMotion } from '@/utils/motion'
@@ -13,8 +15,10 @@ export const flying = ref(false)
 const LEAP = 640 // 跳起來到中間
 const GLIDE = 480 // 飛到定位
 const OPEN_AT = 0.42 // 跳到這裡時打開遊戲
-const SIZE = { ball: 84, puck: 92, slab: 150 }
+const SIZE = { ball: 84, puck: 92, slab: 150, snake: 84, face: 84, gift: 76, board: 132 }
+const BOARD_TALL = 1.815 // 立牌的高 ÷ 寬
 let trip = null
+let home = null // 從哪裡跳出來的，關掉時縮回去
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const mix = (a, b, t) => a + (b - a) * t
@@ -25,11 +29,18 @@ const el = (cls, parent) => {
   return n
 }
 
-/** name：遊戲；from：頁面上那個元素；kind：ball | puck | slab */
-export function launch(name, from, kind) {
-  const open = () => window.dispatchEvent(new CustomEvent('egg-game', { detail: name }))
+/**
+ * from：頁面上那個元素；kind：變成什麼（SIZE 的名字）；open：怎麼打開遊戲（可以是 App.vue 認得的遊戲名字）
+ * spot { x, y, w, h, style }：不是整個元素，只從它的一塊跳出來（團體照上手指的位置）
+ */
+export function launch(open, from, kind, spot) {
+  if (typeof open === 'string') {
+    const name = open
+    open = () => window.dispatchEvent(new CustomEvent('egg-game', { detail: name }))
+  }
   cancel()
-  const r = from?.getBoundingClientRect?.()
+  home = from
+  const r = spot ? { left: spot.x - spot.w / 2, top: spot.y - spot.h / 2, width: spot.w, height: spot.h } : from?.getBoundingClientRect?.()
   if (reducedMotion() || !r?.width) {
     setOrigin(innerWidth / 2, innerHeight / 2)
     return open()
@@ -42,13 +53,27 @@ export function launch(name, from, kind) {
   else el('skin', body)
   // 起飛的樣子跟原本一樣（顏色、字），跳起來的時候褪掉
   const skin = el('from', box)
-  skin.textContent = from.textContent.trim()
-  Object.assign(skin.style, { width: `${r.width}px`, height: `${r.height}px`, margin: `${-r.height / 2}px 0 0 ${-r.width / 2}px`, color: css.color, font: css.font, background: css.backgroundColor, borderRadius: css.borderRadius })
+  Object.assign(skin.style, { width: `${r.width}px`, height: `${r.height}px`, margin: `${-r.height / 2}px 0 0 ${-r.width / 2}px` })
+  const whole = !from.children.length || from.classList.contains('egg-art')
+  if (spot) Object.assign(skin.style, spot.style)
+  else if (from.classList.contains('egg-art')) skin.appendChild(from.cloneNode())
+  else if (whole) {
+    skin.textContent = from.textContent.trim()
+    Object.assign(skin.style, { color: css.color, font: css.font, background: css.backgroundColor, borderRadius: css.borderRadius })
+  }
   document.body.appendChild(box)
-  const kept = from.style.visibility
-  from.style.visibility = 'hidden'
+  // 簡單的東西（一個字、一顆蛋）整個跳走；圖形比較複雜的（logo、聖誕樹）自己縮進去
+  let restore = () => {}
+  if (!spot && whole) {
+    const kept = from.style.visibility
+    from.style.visibility = 'hidden'
+    restore = () => (from.style.visibility = kept)
+  } else if (!spot) {
+    const a = from.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(0.35)', opacity: 0 }], { duration: 200, easing: 'cubic-bezier(0.4, 0, 0.8, 1)', fill: 'forwards' })
+    restore = () => a.cancel()
+  }
   const size = SIZE[kind]
-  trip = { box, body, skin, kind, size, from, kept, open, opened: false, t0: performance.now(), a: { x: r.left + r.width / 2, y: r.top + r.height / 2, s: Math.min(r.height * 1.1, size) / size }, goal: null, raf: 0 }
+  trip = { box, body, skin, kind, size, restore, open, opened: false, t0: performance.now(), a: { x: r.left + r.width / 2, y: r.top + r.height / 2, s: Math.min(r.height * 1.1, size) / size }, goal: null, raf: 0 }
   flying.value = true
   buzz('good')
   frame()
@@ -60,13 +85,30 @@ export function launch(name, from, kind) {
 export function arrive(goal) {
   if (trip) trip.goal = goal
 }
+/** 替身換上照片（科幹合成：這一局第一顆是誰） */
+export function dress(url) {
+  const skin = trip?.body.firstChild
+  if (!skin || !url) return
+  const img = new Image()
+  img.alt = ''
+  img.src = url
+  img.decode().then(() => (skin.appendChild(img), img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }))).catch(() => {})
+}
+/** 關掉遊戲：畫面縮回原本那個東西的位置；它已經不在了就縮到中間 */
+export function homeward() {
+  const r = home?.isConnected && home.getBoundingClientRect()
+  const seen = r && r.width && r.bottom > 0 && r.top < innerHeight
+  setOrigin(seen ? r.left + r.width / 2 : innerWidth / 2, seen ? Math.min(innerHeight, Math.max(0, r.top + r.height / 2)) : innerHeight / 2)
+  if (seen && r.width < 260 && !reducedMotion()) home.animate([{ transform: 'scale(0.86)' }, { transform: 'scale(1.1)', offset: 0.45 }, { transform: 'none' }], { duration: 420, delay: 330, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+  home = null
+}
 export function cancel() {
   if (!trip) return
   const t = trip
   trip = null
   cancelAnimationFrame(t.raf)
   clearTimeout(t.quit)
-  t.from.style.visibility = t.kept
+  t.restore()
   t.box.remove()
   flying.value = false
 }
@@ -105,7 +147,8 @@ function frame() {
     sx *= 1 + squash
     sy *= 1 - squash
     spin += wait * 0.3
-    if (t.goal) {
+    // 載入畫面還沒收起來就先等，不然會飛到看不到的地方
+    if (t.goal && !document.documentElement.classList.contains('is-loading')) {
       if (!t.flyAt) (t.flyAt = now), (t.b = { x, y, sx, sy })
       const g = t.goal()
       const q = Math.min(1, (now - t.flyAt) / GLIDE)
@@ -114,7 +157,7 @@ function frame() {
         x = mix(t.b.x, g.x, e)
         y = mix(t.b.y, g.y, e) - 4 * 26 * e * (1 - e)
         sx = mix(t.b.sx, g.w / t.size, e)
-        sy = mix(t.b.sy, (t.kind === 'ball' ? g.w : g.h) / (t.kind === 'slab' ? t.size * 0.62 : t.size), e)
+        sy = mix(t.b.sy, (g.h ?? g.w) / (t.kind === 'slab' ? t.size * 0.62 : t.kind === 'board' ? t.size * BOARD_TALL : t.size), e)
       }
       if (q >= 1 || !g) return land(t)
     }
@@ -122,6 +165,8 @@ function frame() {
   t.box.style.transform = `translate(${x}px, ${y}px)`
   t.body.style.transform = `scale(${sx * (1 - pull)}, ${sy * (1 + pull)})`
   if (t.kind === 'ball') t.body.firstChild.style.transform = `rotate(${spin}deg)`
+  // 其他有正反面的：跳起來轉一圈，落下時剛好是正的
+  else if (t.kind !== 'slab' && t.kind !== 'puck') t.body.firstChild.style.transform = t.kind === 'board' ? `rotateY(${(1 - ease(k)) * -360}deg)` : `rotate(${(1 - ease(k)) * -360}deg)`
   t.body.style.opacity = Math.min(1, k * 5)
   t.skin.style.opacity = Math.max(0, 1 - k * 4)
   t.skin.style.transform = `scale(${1 + k * 0.6})`
@@ -130,7 +175,7 @@ function land(t) {
   trip = null
   cancelAnimationFrame(t.raf)
   clearTimeout(t.quit)
-  t.from.style.visibility = t.kept
+  t.restore()
   flying.value = false
   buzz('tap')
   t.box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out' }).finished.finally(() => t.box.remove())

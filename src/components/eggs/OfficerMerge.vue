@@ -11,6 +11,7 @@ import { pushRecord } from '@/stores/scores'
 import GameBoard from './GameBoard.vue'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useEggStage } from '@/eggs/stage'
+import { arrive, cancel, dress, flying } from '@/eggs/portal'
 import { unlock } from '@/eggs'
 import { buzz, tapFeel } from '@/utils/haptics'
 import { xmasOn } from '@/constants/xmas'
@@ -436,7 +437,7 @@ function draw(now) {
   ctx.restore()
 
   // 手上這顆＋落點導引線（紫色＝你現在操作的位置）
-  if (!over.value && levels.value.length) {
+  if (!over.value && levels.value.length && !flying.value) {
     const r = levels.value[current].r
     const x = clamp(aimX, r, W - r)
     const ready = now >= canDropAt
@@ -620,7 +621,23 @@ onMounted(() => {
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
   frame = requestAnimationFrame(loop)
 })
+// 從團體照（或蛋盒）跳過來的那顆：換上這一局第一位科幹的照片，飛到手上那顆的位置
+watch(
+  () => canvas.value && levels.value.length,
+  (n) => {
+    if (!n || !flying.value) return
+    const l = levels.value[current]
+    dress(l.photo)
+    arrive(() => {
+      const c = canvas.value?.getBoundingClientRect()
+      const k = c && c.width / W
+      return c && { x: c.left + clamp(aimX, l.r, W - l.r) * k, y: c.top + (DANGER - l.r - 6) * k, w: l.r * 2 * k }
+    })
+  },
+  { flush: 'post', immediate: true }
+)
 onBeforeUnmount(() => {
+  cancel()
   cancelAnimationFrame(frame)
   document.documentElement.style.overflow = prevOverflow
   window.removeEventListener('keydown', onKey)

@@ -4,6 +4,7 @@
 // 側面、背面是白色珍珠板，後面有一支撐腳。three.js 只在打開這個彩蛋時才下載。
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useEggStage } from '@/eggs/stage'
+import { arrive, cancel, flying } from '@/eggs/portal'
 import POINTS from '@/eggs/standee-points.json'
 import { unlock } from '@/eggs'
 
@@ -25,6 +26,7 @@ onMounted(async () => {
   spinning.value = !reduce
   try {
     const THREE = await import('three')
+    const { screenSpot } = await import('@/eggs/three/stage3d')
     const { OrbitControls } = await import('three/examples/jsm/controls/OrbitControls.js')
     if (!host.value) return
     const el = host.value
@@ -42,7 +44,10 @@ onMounted(async () => {
     const scene = new THREE.Scene()
     const [w, h] = size()
     const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100)
-    camera.position.set(1.7, 1.25, 3.4)
+    // 從教師卡片跳過來：先從正面看，接上之後鏡頭再繞到旁邊
+    const side = new THREE.Vector3(1.7, 1.25, 3.4)
+    let swing = flying.value ? 0 : 1
+    camera.position.set(...(flying.value ? [0, 0.9, 3.8] : side))
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
@@ -115,6 +120,16 @@ onMounted(async () => {
     let raf = 0
     const loop = () => {
       raf = requestAnimationFrame(loop)
+      standee.visible = strut.visible = !flying.value
+      if (!flying.value && swing < 1) {
+        swing = Math.min(1, swing + 1 / 60)
+        const e = swing * swing * (3 - 2 * swing)
+        const a = Math.atan2(side.x, side.z) * e
+        const far = 3.8 + (Math.hypot(side.x, side.z) - 3.8) * e
+        camera.position.set(Math.sin(a) * far, 0.9 + (side.y - 0.9) * e, Math.cos(a) * far)
+      }
+      controls.enabled = swing >= 1
+      controls.autoRotate = spinning.value && swing >= 1
       controls.update()
       renderer.render(scene, camera)
     }
@@ -139,6 +154,7 @@ onMounted(async () => {
       }
     }
     ready.value = true
+    arrive(() => screenSpot(camera, el, new THREE.Vector3(0, sy / 2, DEPTH / 2), sx, sy))
     cleanup = () => {
       cancelAnimationFrame(raf)
       ro.disconnect()
@@ -152,13 +168,15 @@ onMounted(async () => {
     }
   } catch (err) {
     console.error(err)
+    cancel()
     failed.value = true
   }
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
-  cleanup()
+  cancel()
+  setTimeout(cleanup, 600) // 畫面縮回去之後再收
 })
 
 function onKey(e) {
@@ -208,8 +226,10 @@ function front() {
 }
 @keyframes egg-in {
   from {
-    opacity: 0;
-    transform: translateY(16px);
+    clip-path: circle(0 at var(--egg-x, 50%) var(--egg-y, 50%));
+  }
+  to {
+    clip-path: circle(150% at var(--egg-x, 50%) var(--egg-y, 50%));
   }
 }
 .egg-top,

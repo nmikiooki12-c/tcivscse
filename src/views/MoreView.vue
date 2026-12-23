@@ -1,4 +1,5 @@
 <script setup>
+import { launch, homeward } from '@/eggs/portal'
 import { DEPT_SITE } from '@/constants/dept'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -19,11 +20,11 @@ const { content } = useSiteContent()
 const { teachers, retired, usingDefault } = useTeachers()
 const headTeacher = computed(() => teachers.value.find((t) => t.title === '科主任')?.name ?? '')
 
-// 彩蛋（3D 模型只有觸發時才下載）
+// 彩蛋（3D 模型只有觸發時才下載）；卡片縮起來，變成立牌跳出來
 const StandeeViewer = defineAsyncComponent(() => import('@/components/eggs/StandeeViewer.vue'))
 const standee = ref(useRoute().query.play === 'standee' && isFound('standee')) // 找到過的人從「我的帳號」的彩蛋再看
-function teacherTap(t) {
-  if (t.title === '科主任') standee.value = true
+function teacherTap(t, e) {
+  if (t.title === '科主任' && !standee.value) launch(() => (standee.value = true), e.currentTarget, 'board')
 }
 
 // 目錄：電腦版在左邊跟著捲、手機版是最上面一排字。只放這一頁的段落；
@@ -205,7 +206,7 @@ const freshmanSteps = computed(() =>
         <span v-else class="part-note">讀取中…</span>
       </div>
       <ul class="teachers">
-        <li v-for="t in teachers" :key="t.id" class="teacher" @click="teacherTap(t)">
+        <li v-for="t in teachers" :key="t.id" class="teacher" @click="teacherTap(t, $event)">
           <img v-if="t.photo" :src="t.photo" :alt="t.name" class="teacher-photo" loading="lazy" />
           <div>
             <p class="teacher-name">{{ t.name }}<span class="teacher-title">{{ t.title }}</span></p>
@@ -251,7 +252,7 @@ const freshmanSteps = computed(() =>
     </div>
     </div>
     </div>
-    <StandeeViewer v-if="standee" @close="standee = false" />
+    <Transition name="egg" @before-leave="homeward"><StandeeViewer v-if="standee" @close="standee = false" /></Transition>
   </main>
 </template>
 <style scoped>

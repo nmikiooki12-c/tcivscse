@@ -1,7 +1,8 @@
 // 玻璃滾球的 3D 畫面（規則在 games/rollLogic.js，操作在 RollGame.vue）。
 // 球是一顆彈珠：透明玻璃裡面有一片扭轉的彩帶，滾起來才看得出在轉。磚從前面浮上來、滾過去就掉下去。
 // 整條路往遠處彎下去，像滾在一顆很大的球上；彎只是畫面，規則裡的路是直的。
-import { BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, BoxGeometry, Quaternion, SphereGeometry, Vector3 } from 'three'
+import { Color, DoubleSide, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, BoxGeometry, Quaternion, SphereGeometry, Vector3 } from 'three'
+import { swirl } from './charms'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { clamp, createStageOrFlat, cssColor, damp, glassMaterial, glassTone, isDark, pageColor, screenSpot } from './stage3d'
 import { BLOCK, CELL, COLS, R, ROW, blockX, colX } from '../games/rollLogic'
@@ -266,23 +267,4 @@ export function createRoll3D(canvas, { reduced = false, xmas = false, gold = fal
   const spot = () => screenSpot(camera, canvas, ball.position, R * 2)
 
   return { render, spot, setColors, dispose: stage.dispose }
-}
-
-/** 彈珠裡扭轉的彩帶：中間寬、兩頭收尖 */
-function swirl(r, start, n) {
-  const pos = []
-  const idx = []
-  for (let i = 0; i <= n; i++) {
-    const t = i / n
-    const y = (t * 2 - 1) * r
-    const w = Math.sqrt(Math.max(0, r * r - y * y)) * 0.92
-    const a = start + t * Math.PI * 1.5
-    for (const s of [-1, 0, 1]) pos.push(Math.cos(a) * w * s, y, Math.sin(a) * w * s)
-    if (i < n) for (const o of [0, 1]) idx.push(i * 3 + o, i * 3 + 3 + o, i * 3 + 1 + o, i * 3 + 1 + o, i * 3 + 3 + o, i * 3 + 4 + o)
-  }
-  const g = new BufferGeometry()
-  g.setAttribute('position', new Float32BufferAttribute(pos, 3))
-  g.setIndex(idx)
-  g.computeVertexNormals()
-  return g
 }

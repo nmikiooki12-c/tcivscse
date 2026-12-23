@@ -5,6 +5,7 @@
 // 每吃 5 顆會出現一顆加分水晶（+3 分），6 秒內沒吃到就不見。
 // 操作：方向鍵／WASD、手機在棋盤上滑；空白鍵暫停；Esc 關閉。最高分記在 localStorage。
 import { nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
+import { arrive, cancel, flying } from '@/eggs/portal'
 import { useEggStage } from '@/eggs/stage'
 import { unlock } from '@/eggs'
 import { buzz, tapFeel } from '@/utils/haptics'
@@ -318,6 +319,7 @@ function draw3d(now) {
   try {
     stage.render({
       now,
+      away: flying.value,
       state: state.value,
       snake,
       prev,
@@ -380,6 +382,7 @@ async function start3d() {
     if (gone) return
     stage = createSnake3D(canvas3d.value, { reduced, xmas: xmasOn.value })
     mode.value = '3d'
+    arrive(() => stage?.spot())
   } catch (e) {
     go2d(e)
   }
@@ -389,6 +392,7 @@ async function go2d(e) {
   console.warn('3D 畫面開不起來，改用平面版', e)
   if (gone) return
   stage = null
+  cancel()
   mode.value = '2d'
   await nextTick()
   resize()
@@ -411,8 +415,9 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   gone = true
+  cancel()
   cancelAnimationFrame(frame)
-  stage?.dispose()
+  setTimeout(() => stage?.dispose(), 600) // 畫面縮回去之後再收
   document.removeEventListener('visibilitychange', onHide)
   document.documentElement.style.overflow = prevOverflow
   window.removeEventListener('keydown', onKey)
@@ -448,7 +453,7 @@ const pad3 = (n) => String(n).padStart(3, '0')
         <canvas v-if="mode === '2d'" ref="canvas" class="egg-canvas"></canvas>
         <canvas v-else ref="canvas3d" class="egg-canvas" :class="{ 'is-on': mode === '3d' }"></canvas>
         <Transition name="card">
-          <div v-if="state !== 'playing' && mode !== 'loading'" :key="state" class="egg-msg" :class="`is-${state}`">
+          <div v-if="state !== 'playing' && mode !== 'loading' && !flying" :key="state" class="egg-msg" :class="`is-${state}`">
             <template v-if="state === 'ready'">
               <strong>貪吃蛇</strong>
               <span>{{ touch ? '在棋盤上滑動轉彎' : '按方向鍵出發，空白鍵暫停' }}</span>
@@ -514,10 +519,10 @@ const pad3 = (n) => String(n).padStart(3, '0')
 }
 @keyframes egg-in {
   from {
-    clip-path: circle(0 at 50% 50%);
+    clip-path: circle(0 at var(--egg-x, 50%) var(--egg-y, 50%));
   }
   to {
-    clip-path: circle(150% at 50% 50%);
+    clip-path: circle(150% at var(--egg-x, 50%) var(--egg-y, 50%));
   }
 }
 .egg-top {

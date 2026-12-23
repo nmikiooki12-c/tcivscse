@@ -1,4 +1,5 @@
 <script setup>
+import { launch, homeward } from '@/eggs/portal'
 import { canForce } from '@/utils/mobileApp'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -71,6 +72,8 @@ function go(step) {
 
 let startX = 0
 let startY = 0
+let lastX = 0 // 最後一次放開的位置
+let lastY = 0
 let tracking = false
 function onDown(e) {
   if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -80,6 +83,8 @@ function onDown(e) {
 }
 function onUp(e) {
   if (!tracking) return
+  lastX = e.clientX
+  lastY = e.clientY
   tracking = false
   const dx = e.clientX - startX
   const dy = e.clientY - startY
@@ -107,8 +112,19 @@ function noteSwipe() {
   while (swipes.length && t - swipes[0] > 8000) swipes.shift()
   if (swipes.length >= 6 && !merging.value) {
     swipes.length = 0
-    merging.value = true
+    popOut()
   }
+}
+// 照片上手指的那一塊被拔起來，變成一顆科幹掉進遊戲
+function popOut() {
+  const frame = document.querySelector('.group-frame')
+  const img = frame?.querySelector('.group-img')
+  const r = frame?.getBoundingClientRect()
+  const s = 88
+  const x = Math.min(r.right - s / 2, Math.max(r.left + s / 2, lastX || r.left + r.width / 2))
+  const y = Math.min(r.bottom - s / 2, Math.max(r.top + s / 2, lastY || r.top + r.height / 2))
+  const style = { borderRadius: '50%', background: `url("${img.currentSrc || img.src}") ${r.left - (x - s / 2)}px ${r.top - (y - s / 2)}px / ${r.width}px ${r.height}px` }
+  launch(() => (merging.value = true), frame, 'face', { x, y, w: s, h: s, style })
 }
 </script>
 
@@ -262,7 +278,7 @@ function noteSwipe() {
 
       </Transition>
     </div>
-    <OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" :loading="officersStatus === 'loading'" :preview-win="previewWin" @close="merging = false" />
+    <Transition name="egg" @before-leave="homeward"><OfficerMerge v-if="merging" :officers="currentOfficers" :term="currentTerm" :loading="officersStatus === 'loading'" :preview-win="previewWin" @close="merging = false" /></Transition>
   </main>
 </template>
 

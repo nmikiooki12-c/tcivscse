@@ -5,25 +5,22 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { EGGS, found, setTermMode, termMode } from '@/eggs'
+import { launch } from '@/eggs/portal'
 import EggArt from './EggArt.vue'
 import LeaderBoard from './LeaderBoard.vue'
 import { BOARDS, canSee } from '@/stores/scores'
 
 const router = useRouter()
-// 找到過的遊戲可以直接從這裡再玩，不用再走一次隱藏的入口
-const openGame = (name) => {
-  for (const k of ['--egg-x', '--egg-y']) document.documentElement.style.removeProperty(k)
-  window.dispatchEvent(new CustomEvent('egg-game', { detail: name }))
-}
+// 找到過的遊戲可以直接從這裡再玩，不用再走一次隱藏的入口：蛋跳起來，變成那個遊戲裡的東西
 const ending = () => window.dispatchEvent(new Event('egg-finale'))
 const PLAY = {
-  snake: () => window.dispatchEvent(new Event('snake-egg')),
-  merge: () => router.push('/council?play=merge'),
-  matrix: () => openGame('tower'),
-  sudo: () => openGame('hockey'),
-  teapot: () => openGame('roll'),
+  snake: (egg) => window.dispatchEvent(new CustomEvent('snake-egg', { detail: { from: egg } })),
+  merge: (egg) => launch(() => router.push('/council?play=merge'), egg, 'face'),
+  matrix: (egg) => launch('tower', egg, 'slab'),
+  sudo: (egg) => launch('hockey', egg, 'puck'),
+  teapot: (egg) => launch('roll', egg, 'ball'),
   breakout: () => router.push('/404'),
-  standee: () => router.push('/more?play=standee'),
+  standee: (egg) => launch(() => router.push('/more?play=standee'), egg, 'board'),
   konami: () => setTermMode(!termMode.value)
 }
 const best = (key) => {
@@ -54,7 +51,7 @@ const count = computed(() => list.value.filter((e) => e.got).length)
     </div>
     <ol class="tray">
       <li v-for="e in list" :key="e.id">
-        <component :is="e.got && PLAY[e.id] ? 'button' : 'span'" class="cell" :type="e.got && PLAY[e.id] ? 'button' : undefined" @click="e.got && PLAY[e.id]?.()">
+        <component :is="e.got && PLAY[e.id] ? 'button' : 'span'" class="cell" :type="e.got && PLAY[e.id] ? 'button' : undefined" @click="e.got && PLAY[e.id]?.($event.currentTarget.querySelector('.egg-art'))">
           <span class="art"><EggArt :id="e.id" :got="e.got" /></span>
           <span class="name" :class="{ 'sr-only': !e.got }">{{ e.got ? e.name : '還沒找到' }}</span>
           <span v-if="e.got && PLAY[e.id]" class="go num">{{ note(e.id) }}</span>

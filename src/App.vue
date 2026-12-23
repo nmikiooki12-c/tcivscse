@@ -1,4 +1,5 @@
 <script setup>
+import { launch, homeward } from '@/eggs/portal'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import SiteHeader from './components/SiteHeader.vue'
 import SideNav from './components/SideNav.vue'
@@ -58,8 +59,14 @@ const gate = computed(() => {
 const SnakeGame = defineAsyncComponent(() => import('./components/eggs/SnakeGame.vue'))
 // 預覽網址加 ?game=snake／gifts／tower／hockey／roll 直接打開遊戲（正式站沒有）
 const previewGame = canForce() ? new URLSearchParams(location.search).get('game') : null
-const snake = ref(!!window.__snakeEgg || previewGame === 'snake')
-const openSnake = () => (snake.value = true)
+const snake = ref(previewGame === 'snake')
+// logo（聖誕版是那棵樹）縮成蛇頭跳出來；從終端機、「我的帳號」打開的，detail.from 是被按的那個東西
+const openSnake = (e) => {
+  if (snake.value) return
+  const from = e?.detail?.from ?? [...document.querySelectorAll('#splash .sp-tree, #splash .sp-mark')].find((el) => el.getBoundingClientRect().width)
+  launch(() => (snake.value = true), from, 'snake')
+}
+if (window.__snakeEgg) onMounted(openSnake)
 window.addEventListener('snake-egg', openSnake)
 onBeforeUnmount(() => window.removeEventListener('snake-egg', openSnake))
 // 藏在頁面裡的三個遊戲：疊大樓、桌上曲棍球、玻璃滾球（送出 egg-game 事件，detail 是名字）
@@ -81,7 +88,7 @@ onBeforeUnmount(() => window.removeEventListener('egg-finale', openFinale))
 // 聖誕版（12/23–12/25）的 GIFTS.EXE：點 logo 上的聖誕帽打開（src/constants/xmas.js 的 openGifts）
 const GiftsGame = defineAsyncComponent(() => import('./components/eggs/GiftsGame.vue'))
 const gifts = ref(previewGame === 'gifts')
-const openGiftsGame = () => (gifts.value = xmasOn.value)
+const openGiftsGame = (e) => xmasOn.value && !gifts.value && launch(() => (gifts.value = true), e.detail?.from, 'gift')
 window.addEventListener('gifts-egg', openGiftsGame)
 onBeforeUnmount(() => window.removeEventListener('gifts-egg', openGiftsGame))
 function closeSnake() {
@@ -106,10 +113,10 @@ function closeSnake() {
   </RouterView>
   <SiteFooter />
   <BottomNav />
-  <SnakeGame v-if="snake" @close="closeSnake" />
-  <component :is="EGG_GAMES[eggGame]" v-if="eggGame" @close="eggGame = ''" />
+  <Transition name="egg" @before-leave="homeward"><SnakeGame v-if="snake" @close="closeSnake" /></Transition>
+  <Transition name="egg" @before-leave="homeward"><component :is="EGG_GAMES[eggGame]" v-if="eggGame" @close="eggGame = ''" /></Transition>
   <EggFinale v-if="finale" @close="finale = false" />
-  <GiftsGame v-if="gifts && xmasOn" @close="gifts = false" />
+  <Transition name="egg" @before-leave="homeward"><GiftsGame v-if="gifts && xmasOn" @close="gifts = false" /></Transition>
   <XmasSnow v-if="xmasOn" />
   <CursorFollower />
   <SelectionToolbar />

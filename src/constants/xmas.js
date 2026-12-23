@@ -58,8 +58,8 @@ export function xmasDayKey() {
 }
 
 /** 打開 GIFTS.EXE（App.vue 接） */
-export function openGifts() {
-  window.dispatchEvent(new Event('gifts-egg'))
+export function openGifts(e) {
+  window.dispatchEvent(new CustomEvent('gifts-egg', { detail: { from: e?.currentTarget } }))
 }
 
 let started = false

@@ -1,8 +1,8 @@
 // 十二顆都找到的結局（EggFinale.vue）：十二顆玻璃蛋從底下的蛋盒升起來排成一圈，越轉越快、收到中間，合成一顆金蛋。
 // 金蛋要自己敲：敲第一下、第二下裂縫越長，第三下打開。蛋殼的裂縫是鋸齒，上下兩半用同一條鋸齒切開，所以合起來剛剛好。
-import { BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from 'three'
+import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, Quaternion, SphereGeometry, Vector3 } from 'three'
 import { clamp, createStageOrFlat, cssColor, damp, easeOutBack, glassMaterial, isDark, pageColor } from './stage3d'
-import { paintMarks } from '../shells'
+import { charmMaterials, eggR, eggY, makeCharm, paintCharms, shellGeometry } from './charms'
 
 const RING = 2.55 // 一圈的半徑
 const RISE = 1.5 // 升起來花幾秒
@@ -10,48 +10,10 @@ const HOLD = 0.55 // 排好停一下
 const WHIRL = 1.7 // 轉著收進去
 export const MERGE = RISE + HOLD + WHIRL
 
-// 蛋的側面：v = 0 底、1 頂；最胖的地方在下半部
-const half = 0.62
-const tall = 1.62
-const yOf = (v) => -Math.cos(v * Math.PI) * (tall / 2)
-const rOf = (v) => {
-  const s = Math.sin(v * Math.PI)
-  const y = -Math.cos(v * Math.PI)
-  return half * s * (1 - 0.19 * y - 0.05 * y * y)
-}
 const TEETH = 9
 const crackAt = (a) => {
   const k = ((a / (Math.PI * 2)) * TEETH) % 1
   return 0.56 + (Math.abs(k - 0.5) * 4 - 1) * 0.042 + Math.sin(a * 2 + 1) * 0.012
-}
-/** 蛋殼的一段：從 from(角度) 到 to(角度) */
-function shellGeometry(from, to, seg = 72, rows = 26, scale = 1) {
-  const pos = []
-  const uv = []
-  const idx = []
-  for (let j = 0; j <= rows; j++)
-    for (let i = 0; i <= seg; i++) {
-      const a = (i / seg) * Math.PI * 2
-      const v = from(a) + (to(a) - from(a)) * (j / rows)
-      const r = rOf(v) * scale
-      pos.push(Math.sin(a) * r, yOf(v) * scale, Math.cos(a) * r)
-      uv.push(i / seg, v)
-    }
-  const w = seg + 1
-  for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) idx.push(j * w + i, j * w + i + 1, (j + 1) * w + i, (j + 1) * w + i, j * w + i + 1, (j + 1) * w + i + 1)
-  const g = new BufferGeometry()
-  g.setAttribute('position', new Float32BufferAttribute(pos, 3))
-  g.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-  g.setIndex(idx)
-  g.computeVertexNormals()
-  // 頭尾接起來的那條線，兩邊的方向要一樣
-  const n = g.attributes.normal
-  for (let j = 0; j <= rows; j++) {
-    const p = new Vector3().fromBufferAttribute(n, j * w).add(new Vector3().fromBufferAttribute(n, j * w + seg)).normalize()
-    n.setXYZ(j * w, p.x, p.y, p.z)
-    n.setXYZ(j * w + seg, p.x, p.y, p.z)
-  }
-  return g
 }
 /** 裂縫：貼在殼外面的一條細帶子，從正面往兩邊長 */
 function crackGeometry(seg = TEETH * 8) {
@@ -63,8 +25,8 @@ function crackGeometry(seg = TEETH * 8) {
     const v = crackAt((a + Math.PI * 2) % (Math.PI * 2))
     const wide = 0.011 * (1 - Math.abs(a) / (Math.PI * 1.25))
     for (const d of [-wide, wide]) {
-      const r = rOf(v + d) * 1.006
-      pos.push(Math.sin(a) * r, yOf(v + d) * 1.006, Math.cos(a) * r)
+      const r = eggR(v + d) * 1.006
+      pos.push(Math.sin(a) * r, eggY(v + d) * 1.006, Math.cos(a) * r)
     }
   })
   for (let i = 0; i < order.length - 2; i++) {
@@ -91,29 +53,19 @@ export function createFinale3D(canvas, { ids, reduced = false } = {}) {
   const q = new Quaternion()
   const v3 = new Vector3()
 
-  // ---------- 十二顆：裡面是畫了花紋的蛋，外面包一層透明玻璃 ----------
-  const inner = shellGeometry(zero, full, lite ? 16 : 40, lite ? 10 : 22, 0.88)
-  const outer = shellGeometry(zero, full, lite ? 16 : 48, lite ? 10 : 26)
-  const glass = glassMaterial({ thickness: 0.18, ior: 1.24, core: 0.04, edge: 2.2, glow: 0.25 })
-  glass.userData.flatHide = true
+  // ---------- 十二顆：透明玻璃，裡面封著各自的小東西 ----------
+  const outer = shellGeometry(zero, full, lite ? 16 : 56, lite ? 10 : 30)
+  const glass = glassMaterial({ thickness: 0.16, ior: 1.22, core: 0.03, edge: 1.7, glow: 0.35 })
+  glass.userData.flat = 0.24
+  const paints = charmMaterials()
   const eggs = ids.map((id, i) => {
-    const c = document.createElement('canvas')
-    c.width = 512
-    c.height = 330
-    const map = new CanvasTexture(c)
-    map.colorSpace = SRGBColorSpace
-    map.anisotropy = 8
-    const mat = new MeshPhysicalMaterial({ map: lite ? null : map, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.15 })
     const g = new Group()
-    const core = new Mesh(inner, mat)
-    core.castShadow = true
-    core.userData.layer = 3
+    const charm = makeCharm(id, paints, lite)
     const coat = new Mesh(outer, glass)
     coat.userData.layer = 3.2
-    core.rotation.y = coat.rotation.y = -Math.PI / 2 // 花紋的正中間朝前
-    g.add(core, coat)
+    g.add(charm, coat)
     scene.add(g)
-    return { id, g, c, map, mat, a: (i / ids.length) * Math.PI * 2 }
+    return { id, g, charm, a: (i / ids.length) * Math.PI * 2 }
   })
 
   // ---------- 金蛋：上下兩半 ----------
@@ -166,29 +118,9 @@ export function createFinale3D(canvas, { ids, reduced = false } = {}) {
     const white = new Color('#ffffff')
     const brand = cssColor('--brand')
     const b = cssColor('--egg-b', '#e3a53a')
-    const paper = brand.clone().lerp(white, d ? 0.78 : 0.84)
-    const css = (c) => `#${c.getHexString(SRGBColorSpace)}`
-    const ink = { a: css(brand), b: css(b), c: css(cssColor('--egg-c', '#2b2735')) }
-    for (const e of eggs) {
-      const g = e.c.getContext('2d')
-      g.setTransform(1, 0, 0, 1, 0, 0)
-      g.fillStyle = css(paper)
-      g.fillRect(0, 0, 512, 330)
-      // 前後各畫一次；貼到蛋上左右會被拉開，先壓窄一點
-      for (const x of [0, 256]) {
-        g.setTransform(1.86, 0, 0, 2.58, x + 35, 0)
-        g.save()
-        g.beginPath()
-        g.rect(-18, 0, 136, 128)
-        g.clip()
-        paintMarks(g, e.id, ink)
-        g.restore()
-      }
-      e.map.needsUpdate = true
-      if (lite) e.mat.color.copy(eggs.indexOf(e) % 2 ? b : brand).lerp(paper, 0.35) // 平面版沒有貼圖：兩種顏色輪流
-    }
+    paintCharms(paints, brand, b)
     glass.color.copy(white)
-    glass.attenuationColor.copy(white)
+    glass.attenuationColor.copy(brand).lerp(white, d ? 0.62 : 0.55)
     const au = cssColor('--egg-gold', '#ecc25a')
     goldMat.color.copy(au)
     goldMat.attenuationColor.copy(au)
@@ -238,10 +170,12 @@ export function createFinale3D(canvas, { ids, reduced = false } = {}) {
       const y = Math.cos(a) * r
       e.g.visible = !merged && k > 0
       e.g.position.set(x * rise + (1 - rise) * ((i % 6) - 2.5) * 0.5, y0 + (y - y0) * rise, 0.4 * Math.sin(i) * (1 - k))
-      // 尖的那頭朝外，像時鐘的刻度；排好之後輕輕晃
+      // 每一顆都站著，裡面的東西才看得懂；排好之後輕輕晃
       const sway = Math.sin(t * 2.2 + i * 0.7) * 0.05 * (1 - spinT)
-      e.g.rotation.set(0, (1 - k) * 5 + inward * 5, -a * k * easeInOut(clamp((t - 0.5) / 1, 0, 1)) + sway)
+      e.g.rotation.set(0, (1 - k) * 5 + inward * 5, sway)
       e.g.scale.setScalar(0.72 * (1 - inward * 0.35))
+      // 裡面的小東西：升起來的時候跟著轉，排好剛好轉到正面，收進去再越轉越快
+      e.charm.rotation.y = -(1 - k) * 9 + (reduced ? 0 : Math.sin(t * 1.3 + i) * 0.18 * k) + inward * 9
     })
     if (!merged && t >= MERGE) {
       merged = true
@@ -289,4 +223,3 @@ export function createFinale3D(canvas, { ids, reduced = false } = {}) {
   }
   return { render, setColors, knock, dispose: stage.dispose }
 }
-const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)

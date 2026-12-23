@@ -8,6 +8,7 @@
 //   拖的時候位置直接寫在元素上（每一幀一次），不經過 Vue，64 格不用跟著重畫，手機才跟得上手指。
 // 消掉的禮物是另外一層（leaving），盤面當下就清空，所以不用等動畫播完就能放下一個。
 // 不算進彩蛋收集（只有聖誕節三天玩得到，算進去的話平常永遠集不滿）。
+import { arrive, cancel, flying } from '@/eggs/portal'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useEggStage } from '@/eggs/stage'
 import { buzz, tick } from '@/utils/haptics'
@@ -393,8 +394,14 @@ onMounted(() => {
   prevOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'
   window.addEventListener('keydown', onKey)
+  // 從聖誕樹跳過來的那份禮物：落到這一輪的第一個，三個再一起彈出來
+  arrive(() => {
+    const r = document.querySelector('.tray .piece')?.getBoundingClientRect()
+    return r?.width && { x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.min(r.width, r.height) * 0.5 }
+  })
 })
 onBeforeUnmount(() => {
+  cancel()
   document.documentElement.style.overflow = prevOverflow
   window.removeEventListener('keydown', onKey)
   release()
@@ -465,7 +472,7 @@ onBeforeUnmount(() => {
           <template v-else-if="sel != null && !held">點格子放下</template>
           <template v-else-if="!moved">把下面的禮物拖到格子上</template>
         </p>
-        <div class="tray glass" role="radiogroup" aria-label="這一輪的三個禮物">
+        <div class="tray glass" :class="{ away: flying }" role="radiogroup" aria-label="這一輪的三個禮物">
           <template v-for="(t, k) in trayView" :key="`${dealNo}-${k}`">
             <span v-if="!t" class="slot"></span>
             <button
@@ -531,10 +538,10 @@ onBeforeUnmount(() => {
 }
 @keyframes egg-in {
   from {
-    clip-path: circle(0 at 50% 50%);
+    clip-path: circle(0 at var(--egg-x, 50%) var(--egg-y, 50%));
   }
   to {
-    clip-path: circle(150% at 50% 50%);
+    clip-path: circle(150% at var(--egg-x, 50%) var(--egg-y, 50%));
   }
 }
 .egg-top {

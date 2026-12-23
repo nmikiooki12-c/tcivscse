@@ -1,5 +1,5 @@
 <script setup>
-// 找到彩蛋：一顆玻璃蛋從上面掉下來、站穩、晃兩下，底下升起一盒十二顆的蛋盒，蛋跳進自己的那一格，旁邊的蛋跟著震一下。
+// 找到彩蛋：一顆玻璃蛋從上面掉下來，裡面的小東西跟著轉，底下升起一盒十二顆的蛋盒，蛋跳進自己的那一格，旁邊的蛋跟著震一下。
 // 一眼就知道找到哪一顆、還差幾顆。畫面不擋（背後的頁面照樣能點），點蛋盒就收起來。
 // - 遊戲開著的時候不出來，關掉遊戲才把蛋帶回來（src/eggs/stage.js 記有沒有遊戲開著）
 // - 一次只出現一顆，連續找到就排隊；第十二顆放進去之後接著播結局（EggFinale.vue）
@@ -17,9 +17,12 @@ const current = ref(null)
 const landed = ref(false)
 const hero = ref(null)
 const box = ref(null)
+const canvas = ref(null)
+const live = ref(false) // 3D 的小東西畫出來了
 const queue = []
 let timers = []
 let run = 0
+let born = 0
 
 const left = computed(() => (current.value ? current.value.total - current.value.count : 0))
 const slots = computed(() => {
@@ -41,6 +44,73 @@ function next() {
 }
 watch(playing, (n) => !n && setTimeout(next, 420))
 
+// 掉下來 → 彈兩下 → 晃到停 → 蹲一下跳進蛋盒：整段先照重力算好，一格一格交給瀏覽器播，中間不會有接縫
+const LAND = 0.4
+const LEAP = 1.95
+const FLY = 0.56
+function motion(fall, to, arc) {
+  const frames = []
+  const spring = (t, at, a) => (t < at ? 0 : a * Math.exp(-(t - at) * 9) * Math.cos((t - at) * 24))
+  // 三段落下：第一段從畫面上面，後兩段是彈起來的高度
+  const hops = [[0, LAND, fall], [LAND, 0.36, 40], [LAND + 0.36, 0.2, 11]]
+  const end = LEAP + FLY
+  for (let t = 0; t < end; t += 1 / 60) {
+    let y = 0
+    if (t < LAND) y = -fall * (1 - (t / LAND) ** 2)
+    else for (const [at, long, high] of hops.slice(1)) if (t >= at && t < at + long) y = -4 * high * ((t - at) / long) * (1 - (t - at) / long)
+    let sq = spring(t, LAND, 0.17) + spring(t, LAND + 0.36, 0.07) + spring(t, LAND + 0.56, 0.03)
+    const r = t < LAND ? -22 * (1 - t / LAND) : 11 * Math.exp(-(t - LAND) * 1.7) * Math.sin((t - LAND) * 11)
+    let x = t < LAND ? 0 : r * 0.5 // 底是圓的，晃的時候會跟著滾
+    let turn = r
+    let k = 1
+    const crouch = (t - (LEAP - 0.2)) / 0.2
+    if (crouch > 0 && crouch < 1) sq += Math.sin(crouch * Math.PI * 0.5) * 0.13
+    if (t >= LEAP) {
+      const q = (t - LEAP) / FLY
+      const e = q * q * (3 - 2 * q) * 0.35 + q * 0.65
+      x = to.x * e
+      y = to.y * e - 4 * arc * e * (1 - e)
+      turn = 360 * e * Math.sign(to.x || 1)
+      k = 1 + (to.k - 1) * e
+      sq = 0.13 * Math.cos(Math.min(1, q * 5) * Math.PI) * Math.max(0, 1 - q * 2.4)
+    }
+    frames.push({ transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${turn.toFixed(2)}deg) scale(${(k * (1 + sq * 0.8)).toFixed(4)}, ${(k * (1 - sq)).toFixed(4)})` })
+  }
+  frames.push({ transform: `translate(${to.x}px, ${to.y}px) rotate(${360 * Math.sign(to.x || 1)}deg) scale(${to.k})` })
+  return [frames, { duration: end * 1000, easing: 'linear', fill: 'forwards' }]
+}
+
+// 蛋裡面的小東西換成真的 3D：落地時轉起來、晃一晃，跳之前剛好轉回正面。沒下載到、沒有 WebGL 就用圖
+let charm = null
+async function load3d(id) {
+  try {
+    const { createEgg3D } = await import('@/eggs/three/egg3d')
+    if (id !== run || !canvas.value) return
+    const c = createEgg3D(canvas.value, current.value.egg.id)
+    if (performance.now() - born > 1500) return c.dispose()
+    charm = c
+    c.render(0)
+    live.value = true
+    c.spin(performance.now() - born < 700 ? 17 : 11)
+    let last = performance.now()
+    const loop = () => {
+      if (charm !== c) return
+      const now = performance.now()
+      c.render((now - last) / 1000)
+      last = now
+      requestAnimationFrame(loop)
+    }
+    loop()
+  } catch (e) {
+    console.warn('蛋裡面用圖就好', e)
+  }
+}
+function drop3d() {
+  charm?.dispose()
+  charm = null
+  live.value = false
+}
+
 async function play() {
   const id = ++run
   const el = hero.value
@@ -52,37 +122,22 @@ async function play() {
     landed.value = true
     return later(done, 4200)
   }
+  born = performance.now()
   // 蛋盒還沒開始動，先量好那一格在哪裡
   const s = slot.getBoundingClientRect()
   const h = el.getBoundingClientRect()
-  const to = { x: s.left + s.width / 2 - (h.left + h.width / 2), y: s.top + s.height / 2 - (h.top + h.height / 2), k: s.width / h.width }
-  b.animate([{ opacity: 0, transform: 'translateY(48px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 620, easing: OUT, fill: 'backwards' })
-  // 掉下來：碰到地板壓扁一下、彈一下、站穩
-  const drop = -(h.top + h.height + 40)
-  el.animate(
-    [
-      { transform: `translateY(${drop}px) rotate(-24deg)`, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
-      { transform: 'translateY(0) rotate(0) scale(1.14, 0.84)', offset: 0.42, easing: OUT },
-      { transform: 'translateY(-34px) rotate(5deg) scale(0.96, 1.05)', offset: 0.68, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
-      { transform: 'translateY(0) rotate(0) scale(1.06, 0.93)', offset: 0.88, easing: OUT },
-      { transform: 'none' }
-    ],
-    { duration: 860 }
-  )
-  later(() => buzz('tap'), 360)
-  // 晃兩下
-  el.animate([0, -10, 8, -6, 4, 0].map((r) => ({ transform: `rotate(${r}deg)`, easing: 'ease-in-out' })), { duration: 640, delay: 940 })
-  // 跳進蛋盒：弧線，先蹲一下
-  const n = 14
-  const path = Array.from({ length: n + 1 }, (_, i) => {
-    const t = i / n
-    const up = -4 * Math.min(120, h.top * 0.5) * t * (1 - t)
-    return { transform: `translate(${to.x * t}px, ${to.y * t + up}px) rotate(${360 * t * Math.sign(to.x || 1)}deg) scale(${1 + (to.k - 1) * t})` }
-  })
-  const jump = el.animate(path, { duration: 560, delay: 1720, easing: 'cubic-bezier(0.45, 0, 0.6, 1)', fill: 'forwards' })
+  const k = s.width / h.width
+  // 轉的中心在蛋的下面一點，縮小之後要對準格子的底
+  const to = { x: s.left + s.width / 2 - (h.left + h.width / 2), y: s.top + s.height * 0.88 - (h.top + h.height * 0.88), k }
+  b.animate([{ opacity: 0, transform: 'translateY(48px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 700, easing: OUT, fill: 'backwards' })
+  const jump = el.animate(...motion(h.top + h.height + 40, to, Math.min(120, h.top * 0.5)))
+  later(() => (buzz('tap'), charm?.jolt(3.4, 2.2)), LAND * 1000)
+  later(() => charm?.jolt(1.2, -1.4), (LAND + 0.36) * 1000)
+  load3d(id)
   await jump.finished.catch(() => {})
   if (id !== run || !current.value) return
   el.style.display = 'none'
+  drop3d()
   landed.value = true
   buzz('good')
   // 旁邊的蛋被震一下：離得越近跳得越高
@@ -104,6 +159,7 @@ function close() {
   run++
   timers.forEach(clearTimeout)
   timers = []
+  drop3d()
   current.value = null
 }
 onMounted(() => {
@@ -125,7 +181,10 @@ onBeforeUnmount(() => {
 <template>
   <Transition name="found" @after-leave="next">
     <div v-if="current" :key="current.key" class="found" aria-live="polite">
-      <span ref="hero" class="hero" aria-hidden="true"><EggArt :id="current.egg.id" /></span>
+      <span ref="hero" class="hero" aria-hidden="true">
+        <canvas ref="canvas" :class="{ live }"></canvas>
+        <EggArt :id="live ? 'none' : current.egg.id" />
+      </span>
       <button ref="box" type="button" class="box" @click="done">
         <span class="text">
           <strong>{{ current.egg.name }}</strong>
@@ -154,11 +213,21 @@ onBeforeUnmount(() => {
   z-index: 1;
   left: 50%;
   top: 40%;
-  width: 132px;
-  margin: -84px 0 0 -66px;
+  width: 144px;
+  margin: -92px 0 0 -72px;
   transform-origin: 50% 88%;
   filter: drop-shadow(0 18px 22px rgb(20 14 44 / 0.28));
   will-change: transform;
+}
+.hero canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.hero canvas.live {
+  opacity: 1;
 }
 .box {
   position: absolute;

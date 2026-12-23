@@ -46,7 +46,8 @@ export function useGame3D(load, frame) {
     cancel()
     cancelAnimationFrame(raf)
     mo?.disconnect()
-    view?.dispose()
+    // 關掉時畫面還會縮回去半秒，等它縮完再收
+    setTimeout(() => view?.dispose(), 600)
   })
   return { mode, view: () => view }
 }
