@@ -1,6 +1,8 @@
 // 版本日誌：直接讀 CHANGELOG.md（只有一份來源），整理成一版一版給 /changelog 頁用。
 // 標題格式：「## 2026-12-15（五十三）標題」→ v0.53；以後也可以直接寫版本號「## 2026-12-21（v1.0.0）正式上線」。
 // 「## 2026-12-13 之前」是最早的一段，當成 v0.0.0。版本號都整理成「主.次.修正」三段（v0.53 → v0.53.0）。
+// 有前後對比圖的版本加一行「- [對比 v1.2.0] home 首頁、calendar 行事曆」：前面是要比的舊版本，後面是圖檔代號和名稱，
+// 圖放在 public/images/changelog/<版本>/<代號>-{before,after}{,-phone}.webp（src/components/BeforeAfter.vue 顯示）。
 // 每一條前面可以加類別：「- [新增] …」「- [改進] …」「- [修正] …」「- [移除] …」，頁面上會變成小標籤。
 import raw from '../../CHANGELOG.md?raw'
 import { BETA, launchSim, isOpen } from '@/constants/beta'
@@ -87,6 +89,12 @@ export function parseChangelog(text = raw) {
       continue
     }
     const body = t.replace(/^-\s+/, '')
+    const c = body.match(/^\[對比\s+(v[\d.]+)\]\s*(.+)$/)
+    if (c) {
+      const pages = c[2].split('、').map((x) => x.trim().match(/^(\S+)\s+(.+)$/)).filter(Boolean)
+      cur.compare = { from: semver(c[1]), pages: pages.map(([, id, name]) => ({ id, name })) }
+      continue
+    }
     const k = body.match(/^\[(新增|改進|修正|移除)\]\s*/)
     cur.items.push(Object.assign(inline(k ? body.slice(k[0].length) : body), { kind: k?.[1] ?? '' }))
   }

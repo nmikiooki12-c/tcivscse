@@ -107,8 +107,7 @@ function go(n) {
     </article>
 
     <div v-else-if="items.length" class="notif-list">
-    <div class="filters" role="tablist" aria-label="通知分類">
-      <span class="filter-knob" aria-hidden="true" :style="{ transform: `translateX(${filterIndex * 100}%)` }"></span>
+    <div class="seg filters" role="tablist" aria-label="通知分類">
       <button
         v-for="f in FILTERS"
         :key="f.id"
@@ -172,43 +171,14 @@ function go(n) {
   display: grid;
   gap: 6px;
 }
-/* 分類：玻璃膠囊裡一顆白色小膠囊，換分類時帶一點回彈滑過去 */
+/* 分類：跟全站的選項列同一種藥丸，四格一樣寬 */
 .filters {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 4px;
-  border-radius: 20px;
-  background: rgb(0 0 0 / 0.05);
-}
-:root[data-theme='dark'] .filters {
-  background: rgb(255 255 255 / 0.06);
-}
-.filter-knob {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: calc((100% - 8px) / 4);
-  height: calc(100% - 8px);
-  border-radius: 16px;
-  background: var(--knob);
-  box-shadow: 0 2px 8px rgb(40 30 80 / 0.12);
-  transition: transform 380ms var(--ease-glass);
 }
 .filters button {
-  position: relative;
-  height: 32px;
-  border: 0;
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
+  padding: 0 4px;
   font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-.filters button[aria-selected='true'] {
-  color: var(--ink);
-  font-weight: 700;
 }
 .notifs {
   list-style: none;
@@ -357,9 +327,6 @@ function go(n) {
   .notif-full,
   .notifs > li {
     animation: none;
-  }
-  .filter-knob {
-    transition: none;
   }
 }
 .empty {

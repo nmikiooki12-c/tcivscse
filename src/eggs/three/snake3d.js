@@ -21,7 +21,7 @@ import {
   TorusGeometry,
   Vector3
 } from 'three'
-import { clamp, createStage, cssColor, damp, drawTexture, easeOutBack, fitDistance, isDark, makeHat, slabGeometry } from './stage3d'
+import { clamp, createStage, cssColor, damp, drawTexture, easeOutBack, fitDistance, glassMaterial, glassTone, isDark, makeHat, pageColor, rimGeometry, seeThrough, slabGeometry } from './stage3d'
 
 export const N = 17
 const HALF = N / 2
@@ -43,21 +43,18 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
   slab.receiveShadow = true
   scene.add(slab)
   // 棋盤格：一格一格淡淡交錯，看得出要走幾格
-  const topMat = new MeshStandardMaterial({ transparent: true, roughness: 0.6 })
+  const topMat = seeThrough(new MeshStandardMaterial({ roughness: 0.6 }))
   const top = new Mesh(new PlaneGeometry(N, N), topMat)
   top.rotation.x = -Math.PI / 2
   top.position.y = 0.002
   top.receiveShadow = true
+  top.renderOrder = 1
   scene.add(top)
-  // 四邊的玻璃牆
-  const wallMat = new MeshPhysicalMaterial({ transparent: true, opacity: 0.32, roughness: 0.08, clearcoat: 1, depthWrite: false })
-  for (let i = 0; i < 4; i++) {
-    const m = new Mesh(slabGeometry(N + 0.62, 0.3, 0.62, 0.14, 0.06), wallMat)
-    const a = (i * Math.PI) / 2
-    m.rotation.y = a
-    m.position.set(Math.sin(a) * (HALF + 0.16), 0.6, Math.cos(a) * (HALF + 0.16))
-    scene.add(m)
-  }
+  // 圍一圈厚玻璃框，跟網站上玻璃面板的亮邊同一個樣子
+  const wallMat = glassMaterial({ thickness: 0.9, ior: 1.5 })
+  const wall = new Mesh(rimGeometry(N + 1.3, N + 1.3, 0.62, 0.72, 1.7, 0.2), wallMat)
+  wall.position.y = -0.02
+  scene.add(wall)
   // 棋盤落在網頁上的影子
   // （畫好的柔邊影子，不用真的陰影：真的會很長、在畫布邊緣被切斷）
   const groundTex = drawTexture(256, (c, s) => {
@@ -67,14 +64,16 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
     c.roundRect(s * 0.14, s * 0.14, s * 0.72, s * 0.72, s * 0.06)
     c.fill()
   })
-  const groundMat = new MeshBasicMaterial({ map: groundTex, transparent: true, depthWrite: false })
+  const groundMat = seeThrough(new MeshBasicMaterial({ map: groundTex }))
   const ground = new Mesh(new PlaneGeometry(N * 1.5, N * 1.5), groundMat)
   ground.rotation.x = -Math.PI / 2
+  ground.renderOrder = -1
   ground.position.set(0.3, -1.5, 0.7)
   scene.add(ground)
 
   // ---------- 蛇 ----------
-  const bodyMat = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 })
+  // 有顏色的玻璃管：看得到後面的格子被折過去
+  const bodyMat = glassMaterial({ vertexColors: true, thickness: 0.9, ior: 1.42, core: 0.5, edge: 1.1, glow: 0.5 })
   let cap = 0 // 幾圈
   const bodyGeo = new BufferGeometry()
   function reserve(rings) {
@@ -107,7 +106,7 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
   scene.add(body)
 
   const head = new Group()
-  const headMat = new MeshPhysicalMaterial({ roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.1 })
+  const headMat = new MeshPhysicalMaterial({ roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3 })
   const skull = new Mesh(new SphereGeometry(0.5, 32, 24), headMat)
   skull.scale.set(0.96, 0.8, 1.14)
   skull.castShadow = true
@@ -136,10 +135,12 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
 
   // ---------- 食物：logo 底下那顆圓點；聖誕版是掛在樹上的玻璃球 ----------
   const food = new Group()
+  // 透明的玻璃珠，中間包著那顆圓點
   const foodMat = new MeshPhysicalMaterial({ roughness: 0.18, clearcoat: 1 })
-  const dot = new Mesh(new SphereGeometry(0.36, 28, 20), foodMat)
+  const dot = new Mesh(new SphereGeometry(0.25, 28, 20), foodMat)
   dot.castShadow = true
-  food.add(dot)
+  const shellMat = glassMaterial({ thickness: 0.12, ior: 1.3, core: 0.05, edge: 1.6, glow: 0.6 })
+  food.add(dot, new Mesh(new SphereGeometry(0.43, 36, 26), shellMat))
   if (xmas) {
     const gold = new MeshStandardMaterial({ color: cssColor('--xmas-gold', '#c8a15a'), metalness: 0.85, roughness: 0.3 })
     const cap = new Mesh(new CylinderGeometry(0.1, 0.1, 0.1, 16), gold)
@@ -152,7 +153,7 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
 
   // 加分水晶：外圈慢慢縮，縮完就不見
   const bonus = new Group()
-  const gemMat = new MeshPhysicalMaterial({ roughness: 0.05, clearcoat: 1, flatShading: true })
+  const gemMat = glassMaterial({ thickness: 0.8, depth: 0.7, ior: 1.7, dispersion: 6, flatShading: true })
   const gem = new Mesh(new IcosahedronGeometry(0.4, 0), gemMat)
   gem.castShadow = true
   const ringMat = new MeshStandardMaterial({ transparent: true, opacity: 0.8, depthWrite: false })
@@ -172,7 +173,7 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
   let bitAt = 0
   scene.add(bits)
   const BEADS = 90
-  const beadMat = new MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 })
+  const beadMat = glassMaterial({ thickness: 0.9, ior: 1.42, core: 0.5, edge: 1.1, glow: 0.5 })
   const beads = new InstancedMesh(new SphereGeometry(R, 20, 16), beadMat, BEADS)
   beads.castShadow = beads.receiveShadow = true
   beads.frustumCulled = false
@@ -187,19 +188,30 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
   let bad = new Color()
   function setColors() {
     const d = isDark()
-    ink.copy(cssColor('--ink'))
+    scene.background = pageColor(canvas)
     brand.copy(cssColor('--brand'))
+    // 整條是同一種顏色的玻璃：頭最濃，越往尾巴越淡、越透
+    ink.copy(brand).lerp(new Color('#ffffff'), 0.42)
+    // 聖誕版的松綠比較暗，調亮、染濃一點才看得出是綠的
+    if (xmas) ink.copy(glassTone(brand.clone()))
+    bodyMat.userData.core.value = beadMat.userData.core.value = xmas ? 0.92 : 0.5
     bad = cssColor('--exam')
     headBase = brand.clone()
     slabMat.color.copy(d ? new Color('#26262c') : new Color('#ffffff'))
-    wallMat.color.copy(d ? new Color('#8d8b9c') : new Color('#ffffff'))
-    wallMat.opacity = d ? 0.2 : 0.45
-    foodMat.color.copy(xmas ? cssColor('--xmas-red') : d ? ink : ink.clone())
-    gemMat.color.copy(brand)
+    wallMat.color.set('#ffffff')
+    wallMat.attenuationColor.copy(xmas ? ink : brand).lerp(new Color('#ffffff'), 0.7)
+    wallMat.attenuationDistance = 2.2
+    wallMat.userData.plain = 0.45
+    shellMat.userData.plain = 0.35
+    foodMat.color.copy(xmas ? cssColor('--xmas-red') : cssColor('--ink'))
+    gemMat.attenuationColor.copy(xmas ? ink : brand)
     gemMat.emissive = brand.clone()
-    gemMat.emissiveIntensity = d ? 0.35 : 0.15
+    gemMat.emissiveIntensity = d ? 0.3 : 0.12
     ringMat.color.copy(brand)
-    beadMat.color.copy(ink)
+    // 黑底：玻璃後面是暗的，自己發一點光才看得清楚蛇在哪
+    for (const m of [bodyMat, beadMat]) (m.emissive = brand.clone()), (m.emissiveIntensity = d ? 0.3 : 0.05)
+    shellMat.attenuationColor.copy(d ? new Color('#ffffff') : brand).lerp(new Color('#ffffff'), 0.5)
+    beadMat.color.copy(brand).lerp(ink, 0.5)
     groundMat.opacity = d ? 0.6 : 0.2
     stage.hemi.intensity = d ? 0.5 : 0.9
     sun.intensity = d ? 2.4 : 2.1
@@ -292,7 +304,7 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
       if (left < 0.12) r *= Math.sqrt(clamp(left / 0.12, 0, 1)) // 尾巴尖端收圓
       const g = s - wave
       if (!reduced && wave < total + 2) r += 0.13 * Math.exp(-g * g * 1.6)
-      col.copy(brand).lerp(ink, clamp((s - 0.5) / 2.2, 0, 1))
+      col.copy(brand).lerp(ink, clamp((s - 0.5) / Math.max(6, total), 0, 1))
       for (let q = 0; q < SIDES; q++) {
         const t = (q / SIDES) * Math.PI * 2
         const c = Math.cos(t)

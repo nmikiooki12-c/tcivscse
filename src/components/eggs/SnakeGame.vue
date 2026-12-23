@@ -175,7 +175,8 @@ function readColors() {
   const cs = getComputedStyle(document.documentElement)
   const v = (n) => cs.getPropertyValue(n).trim()
   stage?.setColors()
-  colors = { ink: v('--ink'), ink3: v('--ink-3'), line: v('--line-strong'), brand: v('--brand'), bg: v('--bg'), bad: v('--exam') }
+  const isDark = document.documentElement.dataset.theme === 'dark'
+  colors = { ink: v('--ink'), ink3: v('--ink-3'), line: v('--line-strong'), brand: v('--brand'), bg: v('--bg'), bad: v('--exam'), tube: isDark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.42)' }
 }
 
 function resize() {
@@ -249,23 +250,25 @@ function draw(t) {
     const p = prev[i] ?? s
     return { x: p.x + (s.x - p.x) * k, y: p.y + (s.y - p.y) * k }
   })
-  // 身體：相鄰兩節之間補一塊，連成一條；撞到之後整條慢慢變淡
+  // 身體連成一條；撞到之後整條慢慢變淡
   const dead = state.value === 'over' ? Math.min(1, (performance.now() - diedAt) / 600) : 0
   ctx.globalAlpha = 1 - dead * 0.6
-  ctx.fillStyle = colors.ink
-  for (let i = pos.length - 1; i >= 1; i--) {
-    const a = pos[i]
-    const b = pos[i - 1]
-    const x0 = Math.min(a.x, b.x) * cell + pad
-    const y0 = Math.min(a.y, b.y) * cell + pad
-    const x1 = (Math.max(a.x, b.x) + 1) * cell - pad
-    const y1 = (Math.max(a.y, b.y) + 1) * cell - pad
-    roundRect(ctx, x0, y0, x1 - x0, y1 - y0, cell * 0.18)
+  // 一條紫色的玻璃管：底色、上緣一道反光
+  ctx.lineCap = ctx.lineJoin = 'round'
+  const tube = (width, dy, style) => {
+    ctx.lineWidth = width
+    ctx.strokeStyle = style
+    ctx.beginPath()
+    pos.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo']((p.x + 0.5) * cell, (p.y + 0.5) * cell + dy))
+    ctx.stroke()
   }
+  tube(cell - pad * 2, 0, colors.brand)
+  tube(cell - pad * 2 - cell * 0.12, 0, colors.tube)
+  tube(cell * 0.12, -cell * 0.2, 'rgba(255,255,255,0.65)')
   // 頭：紫色，前面一條小縫當眼睛，朝著前進方向（撞到變紅）
   const h = pos[0]
   ctx.fillStyle = state.value === 'over' ? colors.bad || colors.brand : colors.brand
-  roundRect(ctx, h.x * cell + pad * 0.6, h.y * cell + pad * 0.6, cell - pad * 1.2, cell - pad * 1.2, cell * 0.22)
+  roundRect(ctx, h.x * cell + pad * 0.6, h.y * cell + pad * 0.6, cell - pad * 1.2, cell - pad * 1.2, cell * 0.42)
   ctx.fillStyle = colors.bg
   const cx = (h.x + 0.5) * cell
   const cy = (h.y + 0.5) * cell
@@ -419,7 +422,7 @@ const pad3 = (n) => String(n).padStart(3, '0')
   <div class="egg" role="dialog" aria-modal="true" aria-label="貪吃蛇">
     <header class="egg-top">
       <span class="egg-tag">TCIVS / CSE <b>—</b> SNAKE.EXE</span>
-      <button class="egg-close" aria-label="關閉" data-cursor="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
+      <button class="egg-close" aria-label="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
     </header>
 
     <div class="egg-body">
@@ -472,7 +475,7 @@ const pad3 = (n) => String(n).padStart(3, '0')
           </ul>
         </div>
         <div class="egg-card pad-card">
-          <button type="button" class="go" @click="primary">{{ state === 'playing' ? '暫停' : state === 'over' ? '再玩' : '開始' }}</button>
+          <button type="button" class="btn go" @click="primary">{{ state === 'playing' ? '暫停' : state === 'over' ? '再玩' : '開始' }}</button>
           <div class="dpad" aria-label="方向">
             <button type="button" class="up" aria-label="上" @click="turn(0, -1)">▲</button>
             <button type="button" class="left" aria-label="左" @click="turn(-1, 0)">◀</button>
@@ -511,7 +514,6 @@ const pad3 = (n) => String(n).padStart(3, '0')
   align-items: center;
   justify-content: space-between;
   padding-bottom: 14px;
-  border-bottom: 2px solid var(--ink);
 }
 .egg-tag {
   font-family: var(--font-mono);
@@ -665,39 +667,37 @@ const pad3 = (n) => String(n).padStart(3, '0')
   justify-content: space-between;
   gap: 16px;
 }
+/* 圓的玻璃大按鈕，旁邊一個凹下去的圓盤，四個方向是盤子裡的玻璃鍵 */
 .go {
-  width: 88px;
-  height: 88px;
-  border: 0;
-  border-radius: 26px;
-  background: var(--brand);
-  color: #fff;
-  font: inherit;
+  width: 92px;
+  height: 92px;
+  padding: 0;
   font-weight: 800;
   font-size: 1.0625rem;
-  cursor: pointer;
-  transition: transform 160ms var(--ease-out);
 }
 .dpad {
   display: grid;
   grid-template: repeat(3, 48px) / repeat(3, 48px);
-  gap: 4px;
+  gap: 2px;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--well);
+  box-shadow: var(--well-edge);
 }
 .dpad button {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
+  border: 0;
+  border-radius: 50%;
+  background: var(--bead);
+  box-shadow: var(--bead-edge);
   color: var(--ink-2);
   font-size: 0.875rem;
   cursor: pointer;
-  transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  transition: transform 0.28s var(--ease-glass), color 0.16s ease;
 }
 .dpad button:active {
-  background: var(--surface-2, var(--line));
-}
-.go:active,
-.dpad button:active {
-  transform: scale(0.94);
+  color: var(--brand);
+  transform: scale(0.9);
+  transition-duration: 0.1s;
 }
 .dpad .up { grid-area: 1 / 2; }
 .dpad .left { grid-area: 2 / 1; }

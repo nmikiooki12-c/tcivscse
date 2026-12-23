@@ -177,7 +177,6 @@ html.m-app.has-install-bar {
 }
 :root.m-app .hero-lead {
   margin-top: 6px;
-  padding: 0 4px;
   font-size: 0.875rem;
   color: var(--ink-2);
 }
@@ -300,31 +299,18 @@ html.m-app.has-install-bar {
   color: var(--ink-2);
 }
 
-/* ---------- 按鈕：主要按鈕黑色膠囊，次要淺灰 ---------- */
+/* ---------- 按鈕：主要按鈕是墨色的玻璃（黑底換成白玻璃），次要是透明玻璃 ---------- */
 :root.m-app .btn {
+  --tint: var(--ink);
   min-height: 44px;
   padding: 10px 20px;
-  background: var(--ink);
   color: var(--bg);
 }
 :root.m-app[data-theme='dark'] .btn {
   color: #111114;
 }
-:root.m-app .btn:hover:not(:disabled) {
-  background: var(--ink);
-}
-:root.m-app .btn--plain,
-:root.m-app .btn--ghost {
-  background: var(--tile);
-  color: var(--ink);
-  border: 0;
-}
-:root.m-app .btn--plain:hover:not(:disabled),
-:root.m-app .btn--ghost:hover:not(:disabled) {
-  background: var(--tile);
-}
-/* 黑底：上面那條把按鈕字改成深色是給白色主要按鈕用的，次要按鈕要換回淺色字，不然看不到 */
-:root.m-app[data-theme='dark'] :is(.btn--plain, .btn--ghost) {
+:root.m-app .btn:is(.btn--plain, .btn--ghost),
+:root.m-app[data-theme='dark'] .btn:is(.btn--plain, .btn--ghost) {
   color: var(--ink);
 }
 :root.m-app .btn--sm {
@@ -339,14 +325,6 @@ html.m-app.has-install-bar {
 }
 :root.m-app .segmented button {
   flex: 1 0 auto;
-}
-
-/* ---------- 輸入框 ---------- */
-:root.m-app .input,
-:root.m-app input[type='search'],
-:root.m-app select.input,
-:root.m-app textarea.input {
-  border-radius: 16px;
 }
 
 /* ---------- 頁尾：深色，上面圓角接住內容 ---------- */
@@ -379,7 +357,7 @@ html.m-app.has-install-bar {
   border-radius: 50%;
   background: var(--glass-bg-strong);
 }
-/* 手機行事曆上方：一排就好，左邊月曆／清單，右邊訂閱，置中對齊；顏色說明上面的月份摘要已經有色點，這裡收掉 */
+/* 手機行事曆上方：一排就好，左邊月曆／清單，右邊訂閱，置中對齊 */
 :root.m-app .toolbar {
   flex-wrap: nowrap;
   align-items: center;
@@ -388,9 +366,6 @@ html.m-app.has-install-bar {
 :root.m-app .toolbar-end {
   flex-wrap: nowrap;
   gap: 8px;
-}
-:root.m-app .toolbar .legend {
-  display: none;
 }
 :root.m-app .toolbar .sub-btn {
   margin-bottom: 0;
@@ -423,7 +398,8 @@ html.m-app.has-install-bar {
 }
 
 /* ---------- 共學社群：「可以用了」的模組、即將推出 ---------- */
-:root.m-app .live {
+:root.m-app .live,
+:root.m-app .verdict-card {
   margin: 0 0 12px;
   padding: 20px;
   border: 1px solid var(--glass-border);

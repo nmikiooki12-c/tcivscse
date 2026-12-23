@@ -164,7 +164,7 @@ async function submit() {
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: 22px;
 }
 .shot img {
   display: block;
@@ -191,7 +191,7 @@ async function submit() {
   width: 96px;
   height: 96px;
   border: 1px dashed var(--line-strong);
-  border-radius: 14px;
+  border-radius: 22px;
   color: var(--ink-2);
   font-size: 0.875rem;
   cursor: pointer;

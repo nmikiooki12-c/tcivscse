@@ -95,7 +95,7 @@ async function save() {
         <!-- 只在預覽裡顯示：鎖定畫面的時鐘會在哪裡，存下來的圖沒有 -->
         <span class="clock num" :style="{ color: style.ink }" aria-hidden="true">8:00</span>
       </div>
-      <div class="picks" role="radiogroup" aria-label="顏色">
+      <div class="seg picks" role="radiogroup" aria-label="顏色">
         <button
           v-for="s in styles"
           :key="s.id"
@@ -158,47 +158,29 @@ async function save() {
   text-align: center;
   opacity: 0.9;
 }
+/* 顏色：跟全站的選項列同一種藥丸，每格前面一個色塊 */
 .picks {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
+  justify-self: center;
 }
-.pick {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  min-width: 64px;
-  padding: 8px 6px;
-  border: 0;
-  border-radius: 16px;
-  background: none;
-  color: var(--ink-3);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  transition: transform 160ms var(--ease-out), color 160ms ease;
-}
-.pick:active {
-  transform: scale(0.96);
+.picks .pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 10px;
 }
 .swatch {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.4), 0 0 0 1px var(--line-strong);
 }
 .swatch i {
-  width: 12px;
-  height: 18px;
-  border-radius: 5px;
-}
-.pick[aria-checked='true'] {
-  color: var(--ink);
-}
-.pick[aria-checked='true'] .swatch {
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand);
+  width: 8px;
+  height: 12px;
+  border-radius: 4px;
 }
 .note {
   font-size: 0.875rem;

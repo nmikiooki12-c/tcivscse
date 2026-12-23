@@ -63,7 +63,7 @@ const COMMANDS = {
       const n = foundCount()
       if (sub === 'hint') {
         const left = EGGS.filter((e) => !found.value[e.id])
-        if (!left.length) return print('全部都找到了，你比做網站的人還熟 🏆', 'ok')
+        if (!left.length) return print('全部都找到了，你比做網站的人還熟', 'ok')
         return print(`提示：${left[Math.floor(Math.random() * left.length)].hint}`, 'ok')
       }
       if (!eggsSignedIn.value) print('還沒登入：找到的彩蛋不會記錄，登入後找到的才算在你的帳號', 'dim')
@@ -116,7 +116,7 @@ const COMMANDS = {
     run() {
       const list = sortAnnouncements(announcements.value).slice(0, 5)
       if (!list.length) return print('目前沒有公告', 'dim')
-      for (const a of list) print(`${a.pinned ? '📌' : '  '} ${formatDate(a.createdAt)}  ${a.title}`, 'out', { to: `/news/${a.id}` })
+      for (const a of list) print(`${a.pinned ? ' *' : '  '} ${formatDate(a.createdAt)}  ${a.title}`, 'out', { to: `/news/${a.id}` })
       print('（點標題可以打開）', 'dim')
     }
   },
@@ -203,7 +203,7 @@ const COMMANDS = {
     hidden: true,
     run() {
       print('[sudo] guest 的密碼：********', 'dim')
-      print('guest 不在 sudoers 名單裡。這件事會被回報給科學會 🙂', 'err')
+      print('guest 不在 sudoers 名單裡。這件事會被回報給科學會', 'err')
       unlock('sudo')
     }
   },
@@ -234,7 +234,7 @@ const COMMANDS = {
     hidden: true,
     run([word]) {
       if (word !== 'cse2027') return print('unlock: 密碼不對', 'err')
-      print(unlock('secret') ? '🔓 解開了！你很適合讀資訊科' : '已經解開過了', 'ok')
+      print(unlock('secret') ? '解開了！你很適合讀資訊科' : '已經解開過了', 'ok')
     }
   },
   matrix: {

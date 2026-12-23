@@ -157,26 +157,48 @@ function draw(now) {
     const x = ox + b.c * size
     const y = oy + b.r * size
     if (b.alive) {
-      ctx.fillStyle = colors.ink
-      ctx.fillRect(x + gap / 2, y + gap / 2, size - gap, size - gap)
+      // 一塊紫色的厚玻璃：中間透、邊緣深，上緣一道反光
+      const s = size - gap
+      const r = s * 0.28
+      ctx.fillStyle = colors.brand
+      ctx.globalAlpha = 0.42
+      ctx.beginPath()
+      ctx.roundRect(x + gap / 2, y + gap / 2, s, s, r)
+      ctx.fill()
+      ctx.globalAlpha = 0.85
+      ctx.strokeStyle = colors.brand
+      ctx.lineWidth = Math.max(1, s * 0.05)
+      ctx.stroke()
+      ctx.globalAlpha = 0.9
+      ctx.strokeStyle = '#ffffff'
+      ctx.lineCap = 'round'
+      ctx.lineWidth = Math.max(1, s * 0.055)
+      ctx.beginPath()
+      ctx.moveTo(x + gap / 2 + r, y + gap / 2 + s * 0.14)
+      ctx.lineTo(x + gap / 2 + s - r, y + gap / 2 + s * 0.14)
+      ctx.stroke()
+      ctx.globalAlpha = 1
     } else if (b.hit && now - b.hit < 400) {
       // 敲掉的瞬間：外框散開淡出
       const t = (now - b.hit) / 400
-      ctx.strokeStyle = colors.ink3
+      ctx.strokeStyle = colors.brand
+      ctx.lineWidth = 1
       ctx.globalAlpha = 1 - t
       const g = t * size * 0.4
-      ctx.strokeRect(x - g + gap / 2, y - g + gap / 2, size - gap + g * 2, size - gap + g * 2)
+      ctx.beginPath()
+      ctx.roundRect(x - g + gap / 2, y - g + gap / 2, size - gap + g * 2, size - gap + g * 2, size * 0.28 + g)
+      ctx.stroke()
       ctx.globalAlpha = 1
     }
   }
   if (cleared.value) return
   // 擋板與球
   const py = H - size * 0.9
-  ctx.fillStyle = colors.ink
-  ctx.beginPath()
-  ctx.roundRect(paddle.x - paddle.w / 2, py, paddle.w, Math.max(5, size * 0.22), 3)
-  ctx.fill()
   ctx.fillStyle = colors.brand
+  ctx.beginPath()
+  ctx.roundRect(paddle.x - paddle.w / 2, py, paddle.w, Math.max(5, size * 0.22), 99)
+  ctx.fill()
+  ctx.fillStyle = colors.ink
   ctx.beginPath()
   ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2)
   ctx.fill()

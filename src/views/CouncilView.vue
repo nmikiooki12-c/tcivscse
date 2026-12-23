@@ -133,7 +133,7 @@ function noteSwipe() {
           <figcaption class="group-cap">
             <span class="group-term num">{{ currentTerm || '115' }}</span>
             <span class="group-label">
-              <span class="mono">TCIVS / CSE STAFF</span>
+              <span class="mono">台中高工</span>
               <strong>資訊科學會</strong>
             </span>
           </figcaption>
@@ -177,7 +177,7 @@ function noteSwipe() {
           <p v-else-if="!currentOfficers.length" class="empty">科幹資料還沒建立</p>
           <ul v-else class="officer-list">
             <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="(i % 8) * 40">
-              <RouterLink :to="`/council/${o.id}`" class="officer" data-cursor="認識">
+              <RouterLink :to="`/council/${o.id}`" class="officer">
                 <img v-if="o.photo" :src="o.photo" alt="" class="avatar" loading="lazy" data-morph />
                 <span v-else class="avatar avatar--initial" aria-hidden="true">{{ o.name.slice(0, 1) }}</span>
                 <span class="officer-text">
@@ -204,14 +204,14 @@ function noteSwipe() {
             </h3>
             <ul class="entries">
               <li v-for="(a, i) in g.list" :key="a.id" v-reveal="(i % 6) * 50">
-                <RouterLink :to="`/council/activities/${a.id}`" class="entry" data-cursor="看活動">
+                <RouterLink :to="`/council/activities/${a.id}`" class="entry">
                   <span class="entry-meta num">
                     <span class="entry-type"><span class="dot dot--activity"></span>活動</span>
                     <span>{{ formatDate(a.start) }}</span>
                   </span>
                   <span class="entry-title">{{ a.title }}</span>
                   <span v-if="a.note" class="entry-sub record-note">{{ a.note }}</span>
-                  <span class="entry-aside"><span class="entry-go" aria-hidden="true">→</span></span>
+                  
                 </RouterLink>
                 <RouterLink
                   v-if="a.photo"
@@ -242,7 +242,7 @@ function noteSwipe() {
             </h3>
             <ul class="past-grid">
               <li v-for="(p, i) in t.posts" :key="p.postUrl" v-reveal="(i % 4) * 60">
-                <a :href="p.postUrl" target="_blank" rel="noopener" class="past" data-cursor="看幹介 ↗">
+                <a :href="p.postUrl" target="_blank" rel="noopener" class="past">
                   <span class="past-img"><img :src="p.image" :alt="`${p.position} ${p.names.join('、')}的幹介`" loading="lazy" /></span>
                   <span class="past-pos">{{ p.position }}</span>
                   <span class="past-names">{{ p.names.join('・') }}</span>
@@ -321,7 +321,7 @@ function noteSwipe() {
   padding-bottom: 4px;
 }
 .group-label .mono {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.6875rem;
   letter-spacing: 0.12em;
   color: var(--on-hero-2);
@@ -434,12 +434,12 @@ function noteSwipe() {
   margin: 0;
   padding: 6px;
   gap: 6px;
-  border-radius: 22px;
+  border-radius: 999px;
 }
 .thumb {
   width: 56px;
   height: 36px;
-  border-radius: 14px;
+  border-radius: 999px;
   overflow: hidden;
   opacity: 0.7;
 }
@@ -470,7 +470,7 @@ function noteSwipe() {
     left: 12px;
     gap: 8px;
     padding: 8px 14px 8px 12px;
-    border-radius: 18px;
+    border-radius: 999px;
   }
   .group-term {
     font-size: 2rem;
@@ -482,12 +482,12 @@ function noteSwipe() {
     right: 12px;
     padding: 4px;
     gap: 4px;
-    border-radius: 16px;
+    border-radius: 999px;
   }
   .thumb {
     width: 40px;
     height: 28px;
-    border-radius: 11px;
+    border-radius: 999px;
   }
 }
 @media (min-width: 900px) {
@@ -521,7 +521,7 @@ function noteSwipe() {
 }
 .tab-count {
   margin-left: 6px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--ink-3);
@@ -637,7 +637,7 @@ function noteSwipe() {
   padding: 6px 12px;
   background: var(--night);
   color: var(--band-fg);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
 }
 @media (hover: hover) {
@@ -673,7 +673,7 @@ function noteSwipe() {
 }
 .year-count {
   margin-left: auto;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--ink-3);
@@ -724,7 +724,7 @@ function noteSwipe() {
   transition: filter var(--dur-2) var(--ease-out), transform var(--dur-3) var(--ease-out);
 }
 .past-pos {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: var(--ink-3);
 }

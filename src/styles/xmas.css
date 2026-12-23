@@ -12,6 +12,13 @@ html.xmas {
   --lens-edge: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(30 77 58 / 0.12);
   --lens-ink: var(--xmas-pine);
 }
+/* 平的透明玻璃（選項列、次要按鈕）平常底色帶一點紫，聖誕這幾天換成松綠灰 */
+html.xmas:not([data-theme='dark']) {
+  --clear: rgb(30 77 58 / 0.08);
+  --clear-edge: inset 1px 1px 0.5px -0.5px #ffffff, inset -1px -1px 0.5px -0.5px #ffffff, 0 5px 14px -7px rgb(20 52 39 / 0.18);
+  --bar-edge: inset 1.25px 1.25px 0.75px -0.5px #ffffff, inset -1.25px -1.25px 0.75px -0.5px #ffffff, 0 0 0 0.5px rgb(30 77 58 / 0.1), 0 10px 28px -6px rgb(20 52 39 / 0.18);
+  --pick: rgb(30 77 58 / 0.1);
+}
 html.xmas[data-theme='dark'] {
   --brand: #6fb394;
   --brand-light: #9ccdb5;
@@ -31,7 +38,7 @@ html.xmas .m-progress-bar > span {
 html.xmas .m-progress-bar > span::after {
   display: none;
 }
-html.xmas .wday.is-today::before {
+html.xmas .week-grid .wday.is-today::before {
   background: repeating-linear-gradient(-45deg, var(--brand) 0 6px, var(--brand-light) 6px 12px);
 }
 

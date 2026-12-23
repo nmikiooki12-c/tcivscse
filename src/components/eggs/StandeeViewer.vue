@@ -176,7 +176,7 @@ function front() {
   <div class="egg" role="dialog" aria-modal="true" aria-label="主任立牌">
     <header class="egg-top">
       <span class="egg-tag">TCIVS / CSE <b>—</b> STANDEE.3D</span>
-      <button class="egg-close" aria-label="關閉" data-cursor="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
+      <button class="egg-close" aria-label="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
     </header>
     <div ref="host" class="stage" data-cursor="拖曳旋轉">
       <p v-if="failed" class="stage-msg">這台裝置顯示不了 3D</p>
@@ -185,8 +185,8 @@ function front() {
     <footer class="egg-foot">
       <span class="hint">拖曳旋轉・滾輪或兩指縮放</span>
       <span class="ctrl">
-        <button type="button" class="pill" :aria-pressed="spinning" :disabled="!ready" @click="toggleSpin">自動旋轉</button>
-        <button type="button" class="pill" :disabled="!ready" @click="front">正面</button>
+        <button type="button" class="btn btn--sm" :class="{ 'btn--plain': !spinning }" :aria-pressed="spinning" :disabled="!ready" @click="toggleSpin">自動旋轉</button>
+        <button type="button" class="btn btn--sm btn--plain" :disabled="!ready" @click="front">正面</button>
       </span>
     </footer>
   </div>
@@ -284,22 +284,6 @@ function front() {
 .ctrl {
   display: flex;
   gap: 8px;
-}
-.pill {
-  height: 34px;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-.pill[aria-pressed='true'] {
-  border-color: var(--brand);
-  background: var(--brand);
-  color: var(--on-brand);
 }
 @media (prefers-reduced-motion: reduce) {
   .egg {

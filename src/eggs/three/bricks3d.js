@@ -16,7 +16,7 @@ import {
   Vector3
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { clamp, createStage, cssColor, damp, easeOutBack, isDark } from './stage3d'
+import { clamp, createStage, cssColor, damp, easeOutBack, glassMaterial, glassTone, isDark, pageColor, seeThrough } from './stage3d'
 
 const TRAIL = 14
 
@@ -26,15 +26,17 @@ export function createBricks3D(canvas, { count, xmas = false }) {
   sun.shadow.bias = -0.002
   sun.shadow.normalBias = 1
 
-  const mat = new MeshPhysicalMaterial({ roughness: 0.34, clearcoat: 0.9, clearcoatRoughness: 0.18 })
-  const bricks = new InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 3, 0.13), mat, count)
+  // 一塊一塊有顏色的厚玻璃：看得到後面的影子被折過去
+  const mat = glassMaterial({ thickness: 0.9, ior: 1.42, roughness: 0.05, core: 0.42, edge: 1.1, glow: 0.55 })
+  const bricks = new InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 5, 0.24), mat, count)
   bricks.castShadow = bricks.receiveShadow = true
   bricks.frustumCulled = false
   scene.add(bricks)
-  const wall = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ opacity: 0.14 }))
+  const wall = new Mesh(new PlaneGeometry(1, 1), seeThrough(new ShadowMaterial({ opacity: 0.14 })))
+  wall.renderOrder = -1
   wall.receiveShadow = true
   scene.add(wall)
-  const ballMat = new MeshPhysicalMaterial({ roughness: 0.15, clearcoat: 1 })
+  const ballMat = new MeshPhysicalMaterial({ roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.3 })
   const ball = new Mesh(new SphereGeometry(1, 28, 20), ballMat)
   ball.castShadow = true
   scene.add(ball)
@@ -43,7 +45,7 @@ export function createBricks3D(canvas, { count, xmas = false }) {
   trail.frustumCulled = false
   scene.add(trail)
   const trailPts = []
-  const barMat = new MeshPhysicalMaterial({ roughness: 0.25, clearcoat: 1 })
+  const barMat = glassMaterial({ thickness: 0.8, ior: 1.42, core: 0.5, edge: 1.1, glow: 0.5 })
   let bar = null
 
   const body = Array.from({ length: count }, () => ({
@@ -57,13 +59,20 @@ export function createBricks3D(canvas, { count, xmas = false }) {
 
   function setColors() {
     const d = isDark()
+    scene.background = pageColor(canvas.parentElement ?? canvas)
+    const tint = xmas ? glassTone(cssColor('--brand')) : cssColor('--brand')
     const ink = cssColor('--ink')
-    const pair = xmas ? [cssColor('--xmas-pine'), cssColor('--xmas-red')] : null
-    for (let i = 0; i < count; i++) bricks.setColorAt(i, pair ? pair[body[i].col >= 6 && body[i].col <= 10 ? 1 : 0] : ink)
+    const pair = xmas ? [glassTone(cssColor('--xmas-pine')), glassTone(cssColor('--xmas-red'))] : null
+    for (let i = 0; i < count; i++) bricks.setColorAt(i, pair ? pair[body[i].col >= 6 && body[i].col <= 10 ? 1 : 0] : tint)
     if (bricks.instanceColor) bricks.instanceColor.needsUpdate = true
-    ballMat.color.copy(cssColor('--brand'))
-    trailMat.color.copy(cssColor('--brand'))
-    barMat.color.copy(ink)
+    // 玻璃磚是紫色的，球換成墨色才看得清楚
+    ballMat.color.copy(ink)
+    trailMat.color.copy(ink)
+    barMat.color.copy(tint)
+    mat.userData.core.value = barMat.userData.core.value = xmas ? 0.92 : 0.46
+    if (!xmas) mat.emissive = tint.clone() // 聖誕版有紅有綠，不能都發同一種光
+    mat.emissiveIntensity = barMat.emissiveIntensity = d ? 0.25 : 0.04
+    barMat.emissive = tint.clone()
     wall.material.opacity = d ? 0.45 : 0.14
     sun.intensity = d ? 2 : 2.4
     stage.hemi.intensity = d ? 0.5 : 0.9

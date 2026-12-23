@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import PageHero from '@/components/PageHero.vue'
 import { publicReleases as releases, currentVersion } from '@/utils/changelog'
 import { SOURCE_URL } from '@/constants/source'
+import BeforeAfter from '@/components/BeforeAfter.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { isOpen } from '@/constants/beta'
 
@@ -20,6 +21,17 @@ const FIRST = 12
 const showAll = ref(false)
 const shown = computed(() => (showAll.value ? list : list.slice(0, FIRST)))
 const updates = list.filter((r) => r.n > 0 || !r.version.startsWith('v0.')).length
+// 同一類的放在一起，順序固定：沒分類的說明、新增、改進、修正，其他類別照出現順序排最後
+const ORDER = ['', '新增', '改進', '修正']
+const groups = (items) => {
+  const m = new Map(ORDER.map((k) => [k, []]))
+  for (const it of items) {
+    const k = it.kind || ''
+    if (!m.has(k)) m.set(k, [])
+    m.get(k).push(it)
+  }
+  return [...m].filter(([, v]) => v.length).map(([kind, v]) => ({ kind, items: v }))
+}
 const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日')
 </script>
 
@@ -42,29 +54,34 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
           <span class="src-host">GitHub ↗</span>
         </a>
       </section>
-      <section v-for="(r, i) in shown" :id="r.version" :key="r.version" class="glass gcard rel" :aria-label="r.version">
-        <div class="rel-head">
-          <p class="rel-meta num">
-            <span class="ver">{{ r.version }}</span>
+      <!-- 整份日誌是一張表：左邊版本和日期，右邊按新增／改進／修正分組，不用每一行都貼標籤 -->
+      <div class="glass gcard log">
+        <section v-for="(r, i) in shown" :id="r.version" :key="r.version" class="rel" :aria-label="r.version">
+          <p class="rel-meta">
+            <span class="ver num">{{ r.version }}</span>
+            <span class="rel-date num">{{ r.n === 0 ? `${fmt(r.date)}以前` : fmt(r.date) }}</span>
             <span v-if="i === 0" class="now">{{ r.version === currentVersion ? '目前版本' : '最新' }}</span>
-            <span class="rel-date">{{ r.n === 0 ? `${fmt(r.date)}以前` : `${fmt(r.date)}發布` }}</span>
           </p>
-          <h2 v-if="r.title" class="rel-title">{{ r.title }}</h2>
-        </div>
-        <ul class="rel-items">
-          <li v-for="(item, j) in r.items" :key="j">
-            <span v-if="item.kind" class="kind" :class="`kind--${item.kind}`">{{ item.kind }}</span>
-            <template v-for="(seg, k) in item" :key="k">
-              <strong v-if="seg.t === 'b'">{{ seg.v }}</strong>
-              <code v-else-if="seg.t === 'code'">{{ seg.v }}</code>
-              <template v-else>{{ seg.v }}</template>
-            </template>
-          </li>
-        </ul>
-      </section>
+          <div class="rel-body">
+            <h2 v-if="r.title" class="rel-title">{{ r.title }}</h2>
+            <BeforeAfter v-if="r.compare" :from="r.compare.from" :to="r.version" :pages="r.compare.pages" />
+            <div v-for="g in groups(r.items)" :key="g.kind" class="grp" :class="{ 'grp--plain': !g.kind }">
+              <h3 v-if="g.kind" class="kind">{{ g.kind }}</h3>
+              <ul class="rel-items">
+                <li v-for="(item, j) in g.items" :key="j">
+                  <template v-for="(seg, k) in item" :key="k">
+                    <strong v-if="seg.t === 'b'">{{ seg.v }}</strong>
+                    <code v-else-if="seg.t === 'code'">{{ seg.v }}</code>
+                    <template v-else>{{ seg.v }}</template>
+                  </template>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </div>
       <section v-if="launched" id="beta" class="glass gcard betadoc" aria-label="內測更新日誌">
         <div class="betadoc-text">
-          <p class="betadoc-kicker num">v0.x・內部測試</p>
           <h2 class="rel-title">內測更新日誌</h2>
           <p class="betadoc-lead">內部測試期間的 <strong class="num">{{ betaUpdates }}</strong> 次更新，整理成一份正式文件（PDF，黑白可列印）。</p>
         </div>
@@ -91,12 +108,6 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
 }
 .betadoc-text {
   flex: 1 1 320px;
-}
-.betadoc-kicker {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  color: var(--ink-3);
 }
 .betadoc-lead {
   margin: 6px 0 0;
@@ -144,67 +155,86 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
   color: var(--ink-3);
 }
 .rel {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 0 32px;
+  padding: 28px 0;
   scroll-margin-top: 80px;
+}
+.rel:first-child {
+  padding-top: 4px;
+}
+.rel:last-child {
+  padding-bottom: 4px;
+}
+.rel + .rel {
+  border-top: 1px solid var(--line);
 }
 .rel-meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
+  flex-direction: column;
+  gap: 2px;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 .ver {
-  font-family: var(--font-mono);
+  font-size: 1.375rem;
   font-weight: 700;
+  line-height: 1.3;
   color: var(--ink);
 }
 .now {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--brand);
-  color: #fff;
-  font-size: 0.75rem;
   font-weight: 700;
+  color: var(--brand);
 }
 .rel-title {
-  margin: 6px 0 0;
-  font-size: 1.125rem;
+  margin: 0;
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.45;
   text-wrap: balance;
 }
+.grp {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr);
+  gap: 0 16px;
+  max-width: 760px;
+  margin-top: 16px;
+}
+.grp:lang(en) {
+  grid-template-columns: 5em minmax(0, 1fr);
+}
+.grp.grp--plain {
+  grid-template-columns: minmax(0, 1fr);
+}
 .kind {
-  display: inline-block;
-  margin-right: 8px;
-  padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  font-size: 0.75rem;
+  margin: 0;
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 1.6;
-  color: var(--ink-2);
-  vertical-align: 1px;
-}
-.kind--新增 {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--brand) 14%, transparent);
-  color: var(--brand);
-}
-.kind--修正 {
-  border-color: transparent;
-  background: color-mix(in srgb, #e5484d 12%, transparent);
-  color: #c2272d;
+  line-height: 1.7;
+  color: var(--ink);
 }
 .rel-items {
   display: grid;
   gap: 8px;
-  max-width: 820px;
-  margin: 10px 0 0;
-  padding-left: 1.2em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   line-height: 1.7;
   color: var(--ink-2);
+}
+@media (max-width: 720px) {
+  .rel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 24px 0;
+  }
+  .rel-meta {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
 }
 .rel-items strong {
   color: var(--ink);

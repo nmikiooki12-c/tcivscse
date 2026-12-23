@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
 }
 .count {
   padding: 0 10px 0 12px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: var(--on-hero-2);
 }

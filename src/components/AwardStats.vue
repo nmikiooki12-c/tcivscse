@@ -1,14 +1,15 @@
 <script setup>
-// 競賽成績分頁最上面的統計：三個算出來的數字（比例、次數、中位數…），下面一張圖。
-//   kpis：[{ label, value, unit, prefix?, note?, accent? }]（accent 的數字用紫色）
-//   dist：名次分布，一列一個職類 [{ label, total, side, segs: [{ kind, n }] }]，每段寬度＝占這一列的百分比
-//   columns：每一屆一組直條 [{ label, sub, values: [n, n] }]，values 的順序跟 legend 一樣
-// 進到畫面時數字從 0 數上去、長條長出來；「減少動態效果」時直接顯示。
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+// 競賽成績分頁最上面：一句結論（數字放在句子裡），下面一張圖。滑鼠移到圖上看得到是誰、幾人次。
+//   lead：[{ t: 文字, n?: 這段是數字 }]；sub：結論下面補充的一句
+//   dist：名次分布，一列一個職類 [{ label, total, side, segs: [{ kind, n, who }] }]，每段寬度＝占這一列的百分比
+//   columns：每一屆一組直條 [{ label, sub, values: [n, n], who }]，values 的順序跟 legend 一樣
+// 進到畫面時長條長出來；「減少動態效果」時直接顯示。
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { reducedMotion } from '@/utils/motion'
 
 const props = defineProps({
-  kpis: { type: Array, required: true },
+  lead: { type: Array, required: true },
+  sub: { type: String, default: '' },
   title: { type: String, default: '' },
   dist: { type: Array, default: null },
   columns: { type: Array, default: null },
@@ -19,37 +20,17 @@ const props = defineProps({
 
 const root = ref(null)
 const shown = ref(false)
-const shownValues = ref(props.kpis.map(() => 0))
 let io = null
-let raf = 0
-
-function countUp() {
-  const target = props.kpis.map((k) => Number(k.value) || 0)
-  if (reducedMotion()) {
-    shownValues.value = target
-    return
-  }
-  const t0 = performance.now()
-  const step = (t) => {
-    const p = Math.min(1, (t - t0) / 900)
-    const e = 1 - Math.pow(1 - p, 3)
-    shownValues.value = target.map((v) => (Number.isInteger(v) ? Math.round(v * e) : Math.round(v * e * 10) / 10))
-    if (p < 1) raf = requestAnimationFrame(step)
-  }
-  raf = requestAnimationFrame(step)
-}
 
 onMounted(() => {
   if (!('IntersectionObserver' in window) || reducedMotion()) {
     shown.value = true
-    countUp()
     return
   }
   io = new IntersectionObserver(
     (list) => {
       if (list.some((e) => e.isIntersecting)) {
         shown.value = true
-        countUp()
         io.disconnect()
       }
     },
@@ -57,17 +38,7 @@ onMounted(() => {
   )
   io.observe(root.value)
 })
-onBeforeUnmount(() => {
-  io?.disconnect()
-  cancelAnimationFrame(raf)
-})
-// 後台改了資料，數字直接換成新的
-watch(
-  () => props.kpis.map((k) => k.value).join(),
-  () => {
-    if (shown.value) shownValues.value = props.kpis.map((k) => Number(k.value) || 0)
-  }
-)
+onBeforeUnmount(() => io?.disconnect())
 
 const rows = computed(() =>
   (props.dist ?? []).map((r) => {
@@ -77,21 +48,20 @@ const rows = computed(() =>
 )
 const colMax = computed(() => Math.max(1, ...(props.columns ?? []).flatMap((c) => c.values)))
 const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? ''
+// 名單太長就只列前面幾個
+const names = (who, n = 5) => (who?.length ? who.slice(0, n).join('、') + (who.length > n ? ` 等 ${who.length} 位` : '') : '')
+const segTip = (r, s) => ({ title: `${r.label}・${segLabel(s.kind)}`, rows: [['人次', `${s.n}`], ['占這個職類', `${s.p}%`]], note: names(s.who) })
+const colTip = (c) => ({
+  title: `第 ${c.label} 屆${c.sub ? `（${c.sub} 學年度）` : ''}`,
+  rows: c.values.map((v, j) => [props.legend[j]?.label ?? '', `${v} 人次`, `col--${props.legend[j]?.kind}`]),
+  note: c.who
+})
 </script>
 
 <template>
   <div ref="root" class="stats" :class="{ 'is-in': shown }">
-    <dl class="kpis">
-      <div v-for="(k, i) in kpis" :key="k.label" class="kpi" :class="{ 'kpi--accent': k.accent }">
-        <dt class="kpi-label">{{ k.label }}</dt>
-        <dd class="kpi-value">
-          <span v-if="k.prefix" class="kpi-unit">{{ k.prefix }}</span>
-          <span class="num">{{ shownValues[i] }}</span>
-          <span class="kpi-unit">{{ k.unit }}</span>
-        </dd>
-        <dd v-if="k.note" class="kpi-note">{{ k.note }}</dd>
-      </div>
-    </dl>
+    <p class="lead"><template v-for="(x, i) in lead" :key="i"><b v-if="x.n" class="num">{{ x.t }}</b><template v-else>{{ x.t }}</template></template></p>
+    <p v-if="sub" class="lead-sub">{{ sub }}</p>
 
     <figure class="chart">
       <figcaption v-if="title" class="chart-title">{{ title }}</figcaption>
@@ -109,7 +79,7 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
               class="piece"
               :class="`piece--${s.kind}`"
               :style="{ flexGrow: s.n, '--d': `${j * 70}ms` }"
-              :title="`${segLabel(s.kind)}：${s.n} 人次（${s.p}%）`"
+              v-tip="segTip(r, s)"
             >
               <i v-if="s.p >= 9" class="piece-p num">{{ s.p }}%</i>
             </span>
@@ -119,8 +89,8 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
       </div>
 
       <!-- 每一屆的直條 -->
-      <div v-if="columns?.length" class="cols" role="img" :aria-label="title">
-        <div v-for="(c, i) in columns" :key="c.label" class="col-group">
+      <div v-if="columns?.length" class="cols" role="group" :aria-label="title">
+        <div v-for="(c, i) in columns" :key="c.label" v-tip="colTip(c)" class="col-group" tabindex="0" :aria-label="`第 ${c.label} 屆：` + c.values.map((v, j) => `${legend[j]?.label} ${v} 人次`).join('、')">
           <div class="col-bars">
             <span
               v-for="(v, j) in c.values"
@@ -128,7 +98,6 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
               class="col"
               :class="`col--${legend[j]?.kind}`"
               :style="{ height: `${(v / colMax) * 100}%`, '--d': `${i * 60 + j * 30}ms` }"
-              :title="`第 ${c.label} 屆${legend[j]?.label ?? ''}：${v} 人次`"
             >
               <i class="col-v num">{{ v }}</i>
             </span>
@@ -153,49 +122,29 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
   border-top: 2px solid var(--ink);
 }
 
-/* ---------- 三個數字 ---------- */
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 0;
+/* ---------- 一句結論 ---------- */
+.lead {
+  max-width: 26em;
+  padding-top: 18px;
+  font-size: clamp(1.25rem, 2.6vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+  text-wrap: balance;
 }
-.kpi {
-  padding: 16px 16px 18px;
-  border-left: 1px solid var(--line);
-}
-.kpi:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.kpi-label {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--ink-3);
-}
-.kpi-value {
-  margin: 6px 0 0;
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 600;
+.lead b {
+  padding: 0 0.08em;
+  font-size: 1.35em;
+  font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.02em;
   color: var(--ink);
 }
-.kpi--accent .kpi-value {
-  color: var(--brand);
-}
-.kpi-unit {
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0;
+.lead-sub {
+  margin-top: 8px;
+  padding-bottom: 22px;
+  font-size: 0.9375rem;
   color: var(--ink-2);
-}
-.kpi-note {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: var(--ink-3);
 }
 
 /* ---------- 圖 ---------- */
@@ -241,7 +190,22 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
 .dist-bar {
   display: flex;
   gap: 2px;
-  height: 30px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+/* 一條玻璃：每一段上緣亮、下緣有反光 */
+.piece {
+  box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.5), inset 0 9px 10px -8px rgb(255 255 255 / 0.4), inset 0 -8px 10px -8px rgb(255 255 255 / 0.32);
+}
+/* 滑鼠停在哪一段，其他段退後 */
+.piece,
+.col {
+  cursor: default;
+}
+.dist-bar:has(.is-tipped) .piece:not(.is-tipped),
+.cols:has(.is-tipped) .col-group:not(.is-tipped) .col {
+  opacity: 0.32;
 }
 .piece {
   position: relative;
@@ -252,7 +216,7 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
   justify-content: center;
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 0.7s var(--ease-out) var(--d, 0ms);
+  transition: transform 0.7s var(--ease-out) var(--d, 0ms), opacity 0.16s ease;
 }
 .is-in .piece {
   transform: scaleX(1);
@@ -269,7 +233,7 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
   opacity: 1;
 }
 .piece--first {
-  background: linear-gradient(135deg, var(--brand-light), var(--brand) 55%);
+  background: var(--brand);
 }
 .piece--first .piece-p,
 .piece--top .piece-p {
@@ -318,7 +282,9 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
   min-height: 2px;
   transform: scaleY(0);
   transform-origin: bottom;
-  transition: transform 0.7s var(--ease-out) var(--d, 0ms);
+  border-radius: 999px 999px 2px 2px;
+  box-shadow: inset 1px 1px 0.5px rgb(255 255 255 / 0.5), inset 5px 0 6px -5px rgb(255 255 255 / 0.5);
+  transition: transform 0.7s var(--ease-out) var(--d, 0ms), opacity 0.16s ease;
 }
 .is-in .col {
   transform: scaleY(1);
@@ -334,7 +300,7 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
   color: var(--ink-2);
 }
 .col--national {
-  background: linear-gradient(180deg, var(--brand-light), var(--brand) 70%);
+  background: var(--brand);
 }
 .col--national .col-v {
   color: var(--brand);
@@ -377,6 +343,7 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
 .key {
   width: 12px;
   height: 12px;
+  border-radius: 4px;
 }
 .caption {
   margin: 8px 0 0;
@@ -385,22 +352,6 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
 }
 
 @media (max-width: 899px) {
-  .kpi {
-    padding: 14px 10px 16px;
-  }
-  .kpi-label {
-    font-size: 11px;
-  }
-  .kpi-value {
-    font-size: 1.75rem;
-  }
-  .kpi-unit {
-    font-size: 12px;
-  }
-  .kpi-note {
-    font-size: 11px;
-    line-height: 1.4;
-  }
   .dist-row {
     grid-template-columns: 1fr auto;
     gap: 6px 10px;
@@ -429,8 +380,8 @@ const segLabel = (kind) => props.legend.find((l) => l.kind === kind)?.label ?? '
   border-radius: var(--card-radius);
   background: var(--surface);
 }
-.m-app .kpi:first-child {
-  padding-left: 0;
+.m-app .lead {
+  padding-top: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

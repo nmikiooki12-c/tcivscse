@@ -6,12 +6,14 @@
 //   - 往下捲時膠囊縮成一顆圓，只留目前這頁的 icon；往上捲或點它就展開回來
 // 電腦（有滑鼠）不顯示，用側邊欄。
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import LogoMark from '@/components/LogoMark.vue'
 import { xmasOn } from '@/constants/xmas'
 import XmasSnowCap from '@/components/xmas/XmasSnowCap.vue'
+import { tapFeel, tick } from '@/utils/haptics'
 
 const route = useRoute()
+const router = useRouter()
 
 // icon 是自己畫的線條（24×24，線寬 1.8，圓角端點），跟電腦版側邊欄同一套形狀
 const tabs = [
@@ -21,6 +23,7 @@ const tabs = [
   { key: 'sig', to: '/sig', label: '共學社群' }
 ]
 
+const drag = ref(null) // { x: 鏡片左邊的位置, i: 手指下面的分頁 }
 const isHome = computed(() => route.path === '/')
 // /news/:id 也算在「公告」；後台等其他頁面沒有對應的分頁，鏡片就收起來
 const routeIndex = computed(() => tabs.findIndex((t) => route.path.startsWith(t.to)))
@@ -28,6 +31,10 @@ const routeIndex = computed(() => tabs.findIndex((t) => route.path.startsWith(t.
 const pendingIndex = ref(-1)
 let pendingTimer = 0
 function press(i, e) {
+  if (swallow) {
+    e.preventDefault()
+    return
+  }
   // 縮成一顆圓的時候，點它是「展開」，不是換頁
   if (collapsed.value) {
     e.preventDefault()
@@ -46,7 +53,7 @@ watch(
     collapsed.value = false
   }
 )
-const activeIndex = computed(() => (pendingIndex.value >= 0 ? pendingIndex.value : routeIndex.value))
+const activeIndex = computed(() => (drag.value ? drag.value.i : pendingIndex.value >= 0 ? pendingIndex.value : routeIndex.value))
 // 鏡片換位置時像一滴水：滑動中被拉長、壓扁一點，停下來再彈回圓（液態玻璃的「流動感」）
 const moving = ref(false)
 let moveTimer = 0
@@ -59,6 +66,47 @@ watch(activeIndex, (now, before) => {
 })
 
 // 往下捲縮起來、往上捲展開。沒有目前分頁（首頁、後台…）就不縮，不然會縮成一顆空的圓
+// 按著玻璃條左右滑：鏡片變大跟著手指，經過的 icon 亮起來，放開就到那一頁（跟網站上的選項列同一個動作）
+const bar = ref(null)
+let hold = null
+let swallow = false
+function dragStart(e) {
+  swallow = false
+  if (!e.isPrimary || e.button > 0 || collapsed.value) return
+  hold = { id: e.pointerId, x: e.clientX, y: e.clientY }
+}
+function dragMove(e) {
+  if (!hold || e.pointerId !== hold.id) return
+  if (!drag.value) {
+    const dx = Math.abs(e.clientX - hold.x)
+    if (dx < 8 || dx < Math.abs(e.clientY - hold.y)) return
+    try {
+      bar.value.setPointerCapture(hold.id)
+    } catch {}
+  }
+  const r = bar.value.getBoundingClientRect()
+  const w = r.width / tabs.length
+  const x = Math.min(r.width - w / 2 + 6, Math.max(w / 2 - 6, e.clientX - r.left))
+  const i = Math.min(tabs.length - 1, Math.max(0, Math.floor(x / w)))
+  if (drag.value && drag.value.i !== i) tick()
+  drag.value = { x: x - w / 2, i }
+}
+function dragEnd(e) {
+  if (!hold || e.pointerId !== hold.id) return
+  hold = null
+  const d = drag.value
+  drag.value = null
+  if (!d) return
+  swallow = true // 放開後瀏覽器補的那個「點」不算
+  setTimeout(() => (swallow = false), 80)
+  if (e.type !== 'pointerup' || d.i === routeIndex.value) return
+  tapFeel()
+  pendingIndex.value = d.i
+  clearTimeout(pendingTimer)
+  pendingTimer = setTimeout(() => (pendingIndex.value = -1), 3000)
+  router.push(tabs[d.i].to)
+}
+
 const collapsed = ref(false)
 let lastY = 0
 function onScroll() {
@@ -81,12 +129,21 @@ onBeforeUnmount(() => {
 
 <template>
   <nav class="bottom-nav" :class="{ 'is-collapsed': collapsed }" aria-label="主要導覽">
-    <div class="pill glass">
+    <div
+      ref="bar"
+      class="pill glass"
+      :class="{ 'is-dragging': drag }"
+      @pointerdown="dragStart"
+      @pointermove="dragMove"
+      @pointerup="dragEnd"
+      @pointercancel="dragEnd"
+      @dragstart.prevent
+    >
       <span
         class="lens"
         :class="{ 'is-on': activeIndex >= 0, 'is-moving': moving }"
         aria-hidden="true"
-        :style="{ '--i': collapsed ? 0 : Math.max(activeIndex, 0) }"
+        :style="{ '--i': collapsed ? 0 : Math.max(activeIndex, 0), transform: drag ? `translateX(${drag.x}px)` : null }"
       ></span>
       <RouterLink
         v-for="(tab, i) in tabs"
@@ -168,6 +225,18 @@ onBeforeUnmount(() => {
 }
 .lens.is-on {
   opacity: 1;
+}
+/* 按著滑：鏡片變成一片透明的厚玻璃，浮在 icon 上面 */
+.pill {
+  touch-action: pan-y;
+}
+.is-dragging .lens {
+  z-index: 2;
+  scale: 1.1 1.12;
+  background: var(--bead-held);
+  box-shadow: var(--bead-held-edge);
+  animation: none;
+  transition: transform 80ms linear, scale 0.3s var(--ease-glass), opacity 0.2s ease;
 }
 .lens.is-moving {
   animation: lens-flow 480ms var(--ease-out);

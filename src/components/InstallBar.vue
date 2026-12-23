@@ -35,7 +35,7 @@ onBeforeUnmount(() => window.removeEventListener('cse-install-help', onHelp))
         <span class="txt">
           <b>{{ isMobileApp ? '加到主畫面' : '安裝科網' }}</b><span class="sub">，{{ isMobileApp ? '像 App 一樣一點就開' : '像 App 一樣從桌面打開' }}</span>
         </span>
-        <button type="button" class="go" :aria-expanded="mode === 'prompt' ? undefined : help" @click="go">
+        <button type="button" class="btn btn--sm go" :aria-expanded="mode === 'prompt' ? undefined : help" @click="go">
           {{ mode === 'prompt' ? '安裝' : help ? '收起' : '怎麼加' }}
         </button>
       </div>
@@ -68,46 +68,7 @@ onBeforeUnmount(() => window.removeEventListener('cse-install-help', onHelp))
   display: none;
 }
 .install-bar:not(.is-desk) .go {
-  min-height: 34px;
-  padding: 0 14px;
-}
-.install-bar.is-desk {
-  left: auto;
-  right: 24px;
-  bottom: 24px;
-  max-width: 380px;
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-}
-.ico {
   flex: none;
-  color: var(--brand);
-}
-.txt {
-  flex: 1;
-  min-width: 0;
-}
-.sub {
-  color: var(--ink-2);
-}
-.go {
-  flex: none;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--brand);
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  transition: transform 160ms var(--ease-out);
-}
-.go:active {
-  transform: var(--glass-press);
 }
 .steps {
   margin: 4px 8px 8px 28px;

@@ -111,7 +111,7 @@ async function copy() {
   margin-bottom: 8px;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 22px;
+  border-radius: 999px;
   color: var(--ink);
   font-size: 0.875rem;
   font-weight: 600;
@@ -167,8 +167,9 @@ async function copy() {
 .sub-url {
   margin: 16px 0 0;
   padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--surface-2);
+  border-radius: 20px;
+  background: var(--well);
+  box-shadow: var(--well-edge);
   font-size: 0.8125rem;
   word-break: break-all;
 }

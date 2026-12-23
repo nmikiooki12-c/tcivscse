@@ -630,7 +630,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
   <div class="egg" role="dialog" aria-modal="true" aria-label="科幹合成">
     <header class="egg-top">
       <span class="egg-tag">TCIVS / CSE <b>—</b> MERGE.EXE<template v-if="term">・第 {{ term }} 屆</template></span>
-      <button class="egg-close" aria-label="關閉" data-cursor="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
+      <button class="egg-close" aria-label="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
     </header>
 
     <div class="egg-body">
@@ -649,8 +649,8 @@ const pad4 = (n) => String(n).padStart(4, '0')
           <span class="next-name">{{ levels[nextLevel].position }} {{ levels[nextLevel].name }}</span>
         </div>
         <p class="egg-help">移動瞄準、點一下放開。兩位一樣的科幹碰在一起，會合成下一位、變大一號。每拿 {{ SHAKE_EVERY }} 分可以搖一次容器（S 鍵）。</p>
-        <button type="button" class="egg-restart" @click="restart">重新開始</button>
-        <button v-if="score >= SHAKE_EVERY && !over" type="button" class="egg-shake" :disabled="shakes <= 0" @click="shake">
+        <button type="button" class="btn egg-restart" @click="restart">重新開始</button>
+        <button v-if="score >= SHAKE_EVERY && !over" type="button" class="btn btn--plain btn--sm egg-shake" :disabled="shakes <= 0" @click="shake">
           搖晃容器<span class="num">×{{ Math.max(0, shakes) }}</span>
         </button>
       </aside>
@@ -894,28 +894,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
   75% { transform: translateX(2px); }
 }
 .egg-shake {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   justify-self: start;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.16s var(--ease-out), opacity var(--dur-1);
-}
-.egg-shake:active {
-  transform: scale(0.97);
-}
-.egg-shake:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 .egg-snow {
   position: absolute;
