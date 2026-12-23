@@ -99,7 +99,7 @@ const day = ref(dayList.value.includes(todayDow) ? todayDow : 1)
 .tt-table tbody th {
   width: 2.2em;
   color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-weight: 500;
 }
 .tt-table .is-today {
@@ -173,7 +173,7 @@ const day = ref(dayList.value.includes(todayDow) ? todayDow : 1)
 }
 .tt-no {
   color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
 }
 .tt-empty {
   color: var(--ink-3);

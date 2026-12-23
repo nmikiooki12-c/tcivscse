@@ -71,12 +71,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* 跟頁面同底色的一條，類型顏色只留在小圓點和天數（深色留給「今天」的現在那一塊） */
+/* 黑底白字的一條帶子（深色模式是深灰底），類型顏色只留在小圓點和天數 */
 .ticker {
   position: relative;
   z-index: 1;
   overflow: hidden;
-  color: var(--ink);
+  background: var(--band-bg);
+  color: var(--band-fg);
   border-block: 1px solid var(--line-strong);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
@@ -102,10 +103,11 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .dot {
-  flex: none;
+  box-shadow: 0 0 0 2px var(--band-bg);
 }
+/* 深底上類型色要亮一點才看得清楚：用深色模式那組（在淺色模式的黑底上） */
 .days {
-  color: var(--tone);
+  color: color-mix(in srgb, var(--tone) 72%, var(--band-fg));
 }
 .sep {
   margin-left: 12px;
@@ -116,9 +118,8 @@ onBeforeUnmount(() => {
 /* 手機 App 版：跟上下的卡片同寬、圓角，分隔只靠每則前面的小圓點 */
 .ticker.is-app {
   margin: 8px 16px;
-  border: 1px solid var(--glass-border);
+  border: 0;
   border-radius: 999px;
-  background: var(--glass-bg-strong);
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -134,5 +135,12 @@ onBeforeUnmount(() => {
 }
 .is-app .sep {
   display: none;
+}
+/* 黑底時跟其他卡片一樣是深灰，不再跟背景混在一起 */
+:root[data-theme='dark'] .ticker.is-app {
+  background: var(--surface);
+  color: var(--ink);
+  --band-bg: var(--surface);
+  --band-fg: var(--ink);
 }
 </style>

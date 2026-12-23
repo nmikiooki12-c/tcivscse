@@ -30,7 +30,7 @@ const groups = computed(() => [
       <h3 :id="`lg-${g.id}`" class="lg-title">{{ g.title }}</h3>
       <ul class="lg-list">
         <li v-for="l in g.items" :key="l.url">
-          <a :href="safeUrl(l.url)" target="_blank" rel="noopener" class="lg-row">
+          <a :href="safeUrl(l.url)" target="_blank" rel="noopener" class="lg-row" data-cursor="開啟 ↗">
             <span class="lg-text">
               <span class="lg-label">{{ l.label }}</span>
               <span v-if="l.note" class="lg-note">{{ l.note }}</span>

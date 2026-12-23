@@ -23,16 +23,17 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
     </PageHero>
 
     <div class="sheet">
-      <!-- 能用的先講：一片玻璃，左邊是解題系統和開始的按鈕，右邊是「結果怎麼看」 -->
+      <!-- 能用的先講：解題系統放最上面，一個大按鈕直接開始；右邊一片玻璃是「結果怎麼看」 -->
       <div class="sig-top">
       <section v-for="m in liveModules" :id="m.id" :key="m.id" v-reveal class="live">
+        <span class="state-kicker">可以用了</span>
         <h2 class="live-title">{{ m.label }}<span v-if="m.tag" class="live-alias">{{ m.tag }}</span></h2>
         <p class="live-lead">{{ m.lead }}</p>
         <ul class="points">
           <li v-for="p in m.points" :key="p">{{ p }}</li>
         </ul>
         <div class="live-actions">
-          <a :href="safeUrl(m.url)" target="_blank" rel="noopener" class="btn live-go">
+          <a :href="safeUrl(m.url)" target="_blank" rel="noopener" class="btn live-go" data-cursor="開啟 ↗">
             {{ m.id === 'oj' ? '開始解題' : `前往${m.label}` }}<span aria-hidden="true">↗</span>
           </a>
           <a v-if="m.id === 'oj'" href="#oj-guide" class="btn btn--plain">第一次用？看教學</a>
@@ -63,7 +64,7 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
       <section id="oj-guide" v-reveal class="section">
         <div class="section-head">
           <h2 class="section-title">解題系統怎麼用</h2>
-          <a :href="ojUrl" target="_blank" rel="noopener" class="section-link">開始解題</a>
+          <a :href="ojUrl" target="_blank" rel="noopener" class="section-link" data-cursor="開啟 ↗">開始解題</a>
         </div>
         <ol class="steps">
           <li v-for="(s, i) in sig.steps" :key="i">
@@ -119,9 +120,16 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   font-size: 1rem;
   font-weight: 800;
 }
-/* 結果怎麼看：代碼直接用各自的顏色寫，不加底色 */
+/* 結果怎麼看：一片玻璃卡，代碼用各自的顏色小標籤（2026-12-17 新版 UI） */
 .verdict-card {
-  padding: 28px 0 8px;
+  margin: 16px 0 0;
+  padding: 22px 24px;
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-shadow);
 }
 .verdict-head {
   margin: 0;
@@ -145,14 +153,18 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   border-bottom: 0;
 }
 .verdict-code {
-  color: var(--ink);
+  padding: 3px 0;
+  border-radius: 8px;
+  background: var(--brand-soft);
+  color: var(--lens-ink);
   font-family: var(--font-mono);
-  font-size: 1rem;
+  font-size: 0.8125rem;
   font-weight: 700;
+  text-align: center;
 }
-.v--ac .verdict-code { color: var(--activity); }
-.v--wa .verdict-code { color: var(--exam); }
-.v--tle .verdict-code { color: var(--holiday); }
+.v--ac .verdict-code { background: var(--activity-soft); color: var(--activity); }
+.v--wa .verdict-code { background: var(--exam-soft); color: var(--exam); }
+.v--tle .verdict-code { background: var(--holiday-soft); color: var(--holiday); }
 .verdict-label {
   font-size: 0.875rem;
 }
@@ -160,12 +172,33 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   color: var(--ink-2);
   font-size: 0.8125rem;
 }
+.state-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--activity-soft);
+  color: var(--activity);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.state-kicker::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
 @media (min-width: 900px) {
   :root:not(.m-app) .sig-top {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    gap: 48px;
-    padding: 34px 38px;
+    gap: 24px;
+    align-items: start;
+  }
+  :root:not(.m-app) .live {
+    padding: 28px 30px;
     border: 1px solid var(--glass-border);
     border-radius: 32px;
     background: var(--glass-bg);
@@ -173,48 +206,69 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
     backdrop-filter: blur(16px) saturate(180%);
     box-shadow: var(--glass-shadow);
   }
-  :root:not(.m-app) .live {
-    padding: 0;
-    border-bottom: 0;
-  }
   :root:not(.m-app) .live-title {
-    margin-top: 0;
-    font-size: 2.5rem;
+    margin-top: 14px;
+    font-size: 2.25rem;
   }
   :root:not(.m-app) .verdict-card {
-    align-self: center;
-    padding: 0 0 0 40px;
-    border-left: 1px solid var(--line);
+    margin: 0;
   }
-  /* 還在做的、教學、常見問題：左邊都是同一欄寬的名稱，右邊說明，整頁對齊同一條線 */
+  /* 即將推出：兩張虛線框 */
   :root:not(.m-app) .soon-list {
-    margin: 28px 0 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 24px 0 8px;
   }
   :root:not(.m-app) .soon-item {
-    grid-template-columns: 17em minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name state' 'lead state';
+    padding: 18px 22px;
+    border: 1.5px dashed var(--line-strong);
+    border-radius: 24px;
   }
-  :root:not(.m-app) .soon-lead {
-    font-size: 0.9375rem;
-    color: var(--ink-2);
+  :root:not(.m-app) .soon-name { grid-area: name; font-size: 1rem; }
+  :root:not(.m-app) .soon-lead { grid-area: lead; white-space: normal; font-size: 0.8125rem; color: var(--ink-2); }
+  :root:not(.m-app) .soon-state { grid-area: state; align-self: center; }
+  /* 教學五步：一排五張淺灰小卡，數字是黑色圓 */
+  :root:not(.m-app) .steps {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
   }
   :root:not(.m-app) .steps li {
-    grid-template-columns: 2em calc(15em - 12px) minmax(0, 1fr);
-    align-items: baseline;
-    padding: 16px 0;
+    display: block;
+    padding: 16px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--surface-2);
   }
   :root:not(.m-app) .step-no {
-    grid-row: auto;
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-bottom: 10px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.8125rem;
   }
-  :root:not(.m-app) .faq > div {
+  :root:not(.m-app) .step-title {
+    display: block;
+    font-size: 0.875rem;
+  }
+  :root:not(.m-app) .step-text {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.75rem;
+    color: var(--ink-2);
+  }
+  :root:not(.m-app) .faq {
     display: grid;
-    grid-template-columns: 17em minmax(0, 1fr);
-    column-gap: 14px;
-    align-items: baseline;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  :root:not(.m-app) .faq dt {
-    margin-top: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
   }
 }
 .faq dt {
@@ -298,7 +352,8 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   color: var(--ink-3);
 }
 .soon-state {
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -308,8 +363,18 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   padding: 0;
 }
 .points li {
-  padding: 12px 0;
+  position: relative;
+  padding: 12px 0 12px 22px;
   border-bottom: 1px solid var(--line);
   color: var(--ink-2);
+}
+.points li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 1.35em;
+  width: 8px;
+  height: 1.5px;
+  background: var(--ink-3);
 }
 </style>

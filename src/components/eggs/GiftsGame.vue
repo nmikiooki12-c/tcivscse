@@ -319,7 +319,7 @@ onBeforeUnmount(() => {
   <div class="egg" role="dialog" aria-modal="true" aria-label="GIFTS.EXE 包禮物">
     <header class="egg-top">
       <span class="egg-tag">TCIVS / CSE <b>—</b> GIFTS.EXE <span class="today">・{{ dayText }} 今日題目</span></span>
-      <button class="egg-close glass" aria-label="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
+      <button class="egg-close glass" aria-label="關閉" data-cursor="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
     </header>
 
     <div class="egg-body">

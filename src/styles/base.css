@@ -687,7 +687,7 @@ button {
 }
 .entry-meta {
   grid-area: meta;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   letter-spacing: -0.01em;
   display: flex;
   flex-wrap: wrap;
@@ -1028,9 +1028,6 @@ a.entry:active {
   color: var(--brand);
   box-shadow: inset 0 0 0 1px var(--brand);
 }
-.btn--ghost:hover:not(:disabled) {
-  background: var(--brand-soft);
-}
 
 /* 提示：左邊一條細線，不用色塊 */
 .notice {
@@ -1101,6 +1098,7 @@ a.entry:active {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
+  border-left: 3px solid var(--ink);
   font-size: 0.875rem;
 }
 .spacer {
@@ -1114,7 +1112,6 @@ a.entry:active {
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .btn--plain:hover:not(:disabled) {
-  background: transparent;
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--ink);
 }
@@ -1774,7 +1771,7 @@ input[type='checkbox']:disabled {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -1983,7 +1980,7 @@ details[open] > :not(summary) {
   align-items: center;
   gap: 12px;
   margin-bottom: 18px;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--ink-2);
 }

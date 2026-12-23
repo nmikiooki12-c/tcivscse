@@ -39,6 +39,7 @@ function onKey(ev, e) {
         :role="pinnable ? 'button' : undefined"
         :tabindex="pinnable ? 0 : undefined"
         :aria-label="pinnable ? `${e.title}：看詳細、設定首頁倒數` : undefined"
+        :data-cursor="pinnable ? '首頁倒數' : undefined"
         @click="pick(e)"
         @keydown.enter="onKey($event, e)"
         @keydown.space="onKey($event, e)"

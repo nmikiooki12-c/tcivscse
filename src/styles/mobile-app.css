@@ -177,6 +177,7 @@ html.m-app.has-install-bar {
 }
 :root.m-app .hero-lead {
   margin-top: 6px;
+  padding: 0 4px;
   font-size: 0.875rem;
   color: var(--ink-2);
 }
@@ -378,7 +379,7 @@ html.m-app.has-install-bar {
   border-radius: 50%;
   background: var(--glass-bg-strong);
 }
-/* 手機行事曆上方：一排就好，左邊月曆／清單，右邊訂閱，置中對齊 */
+/* 手機行事曆上方：一排就好，左邊月曆／清單，右邊訂閱，置中對齊；顏色說明上面的月份摘要已經有色點，這裡收掉 */
 :root.m-app .toolbar {
   flex-wrap: nowrap;
   align-items: center;
@@ -387,6 +388,9 @@ html.m-app.has-install-bar {
 :root.m-app .toolbar-end {
   flex-wrap: nowrap;
   gap: 8px;
+}
+:root.m-app .toolbar .legend {
+  display: none;
 }
 :root.m-app .toolbar .sub-btn {
   margin-bottom: 0;
@@ -419,8 +423,7 @@ html.m-app.has-install-bar {
 }
 
 /* ---------- 共學社群：「可以用了」的模組、即將推出 ---------- */
-:root.m-app .live,
-:root.m-app .verdict-card {
+:root.m-app .live {
   margin: 0 0 12px;
   padding: 20px;
   border: 1px solid var(--glass-border);

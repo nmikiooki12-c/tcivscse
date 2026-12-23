@@ -210,8 +210,8 @@ async function changeRole(user, role) {
 /* 只有一位管理員：粗線開頭的提醒（不用卡片框） */
 .admin-warn {
   margin: 8px 0 16px;
-  padding: 12px 0;
-  border-block: 1px solid var(--line);
+  padding: 12px 0 12px 16px;
+  border-left: 3px solid var(--brand);
 }
 .admin-warn-title {
   font-weight: 800;

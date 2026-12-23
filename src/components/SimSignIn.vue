@@ -47,7 +47,7 @@ const { state } = useAuth()
   font-weight: 800;
 }
 .acct-mail {
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-size: 0.8125rem;
   color: var(--ink-2);
   overflow-wrap: anywhere;

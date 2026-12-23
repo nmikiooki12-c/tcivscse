@@ -134,7 +134,7 @@ const site = [
 }
 .foot-name {
   margin-top: 14px;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   letter-spacing: 0.06em;
   color: rgb(255 255 255 / 0.6);
@@ -185,6 +185,6 @@ const site = [
 }
 .foot-ver {
   margin-left: auto;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
 }
 </style>
