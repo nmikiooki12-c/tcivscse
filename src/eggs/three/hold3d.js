@@ -2,7 +2,7 @@
 // 裡面的小東西沒有黏在殼上：轉起來會慢半拍跟上，停下來會再晃一下；「隱藏檔案」那顆只有一顆珠子，會在裡面滾。
 // 鏡頭、燈光、玻璃跟蛋圖（public/images/eggs）同一套，所以圖飛到定位之後換成 3D，看起來是同一顆。
 // 畫布是整個畫面，蛋站在 frame（畫面上那一格，100 × 128）裡；放大時不會被切掉。
-import { Color, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PlaneGeometry, Quaternion, ShadowMaterial, SphereGeometry, Vector3 } from 'three'
+import { Color, DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PlaneGeometry, Quaternion, SphereGeometry, Vector3 } from 'three'
 import { clamp, createStageOrFlat, cssColor, damp, drawTexture, easeOutBack, glassMaterial, isDark, pageColor, seeThrough } from './stage3d'
 import { CHARM_Y, charmMaterials, eggCamera, eggR, eggY, makeCharm, paintCharms, shellGeometry } from './charms'
 
@@ -12,13 +12,16 @@ const X = new Vector3(1, 0, 0)
 const Y = new Vector3(0, 1, 0)
 const Z = new Vector3(0, 0, 1)
 const RING = Array.from({ length: 25 }, (_, i) => [eggR(i / 24), eggY(i / 24)])
-/** 蛋歪了多少（弧度）的時候，最低的地方離中心多遠：蛋才會貼著地面滾，不會陷下去 */
-const support = (tilt) => {
-  const s = Math.abs(Math.sin(tilt))
+/** 蛋歪了多少（弧度）的時候，碰到地面的那一點：離中心多低、往歪的那邊多遠。蛋才會貼著地面滾，影子也跟得上 */
+const touch = { low: 0, along: 0 }
+function support(tilt) {
+  const s = Math.sin(tilt)
   const c = Math.cos(tilt)
-  let low = 0
-  for (const [r, y] of RING) low = Math.min(low, y * c - r * s)
-  return low
+  touch.low = 0
+  for (const [r, y] of RING) {
+    const h = y * c - r * s
+    if (h < touch.low) Object.assign(touch, { low: h, along: y * s + r * c })
+  }
 }
 
 export function createHold3D(canvas, { id, reduced = false }) {
@@ -71,14 +74,12 @@ export function createHold3D(canvas, { id, reduced = false }) {
     scene.add(m)
     return m
   }
-  // 蛋踩著的影子、光穿過玻璃在地上聚成的一塊顏色、裡面小東西的影子（會跟著轉）
+  // 蛋踩著的影子、光穿過玻璃在地上聚成的一塊顏色
   const footMat = seeThrough(new MeshBasicMaterial({ map: soft, opacity: 0.3 }))
   const foot = plate(footMat, 1.25, 1.1, 0.001, 1)
   const lightMat = seeThrough(new MeshBasicMaterial({ map: glow, opacity: 0.5 }))
   const pool = plate(lightMat, 1.5, 1.3, 0.003, 2)
   pool.visible = !lite
-  const castMat = seeThrough(new ShadowMaterial({ opacity: 0.16 }))
-  plate(castMat, 7, 7, 0.004, 3).receiveShadow = true
 
   // ---------- 裡面的東西 ----------
   let charm = null
@@ -123,7 +124,6 @@ export function createHold3D(canvas, { id, reduced = false }) {
     lightMat.color.copy(what === 'gold' ? au : brand).lerp(white, d ? 0.1 : 0.45)
     lightMat.opacity = d ? 0.3 : 0.5
     footMat.opacity = d ? 0.75 : 0.3
-    castMat.opacity = d ? 0.4 : 0.16
   }
   setColors()
 
@@ -197,12 +197,13 @@ export function createHold3D(canvas, { id, reduced = false }) {
   function pose() {
     q.setFromAxisAngle(X, pitch).multiply(q2.setFromAxisAngle(Z, lean))
     up.copy(Y).applyQuaternion(q)
-    const low = support(Math.acos(clamp(up.y, -1, 1)))
-    egg.position.set(-Math.sin(lean) * 0.35, FLOOR - low, Math.sin(pitch) * 0.3)
+    support(Math.acos(clamp(up.y, -1, 1)))
+    egg.position.set(-Math.sin(lean) * 0.35, FLOOR - touch.low, Math.sin(pitch) * 0.3)
     egg.quaternion.copy(q).multiply(q2.setFromAxisAngle(Y, yaw))
     // 影子跟著碰到地面的那一點
-    foot.position.x = pool.position.x = egg.position.x + up.x * 0.35
-    foot.position.z = pool.position.z = egg.position.z + up.z * 0.35
+    const away = touch.along / Math.max(0.001, Math.hypot(up.x, up.z))
+    foot.position.x = pool.position.x = egg.position.x + up.x * away
+    foot.position.z = pool.position.z = egg.position.z + up.z * away
     pool.position.x += 0.12
     const flat = 1 + (1 - Math.abs(up.y)) * 0.35
     foot.scale.set(flat, flat, 1)
