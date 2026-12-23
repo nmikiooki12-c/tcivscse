@@ -124,7 +124,7 @@ function noteSwipe() {
     </PageHero>
 
     <div class="sheet">
-      <!-- 團體照：照片上不放字（屆別頁名下面就有），只在下緣留一個小小的切換 -->
+      <!-- 團體照：照片上什麼都不放（屆別頁名下面就有），切換在照片下面 -->
       <figure v-reveal class="group">
         <div
           class="group-frame"
@@ -313,7 +313,7 @@ function noteSwipe() {
 }
 
 /* ---------- 新版 UI 設計稿（電腦版設計，手機照同一套縮小） ----------
- * 「想對科學會說的話」是頁名右邊的一顆玻璃膠囊；團體照圓角，照片上只有下緣中間的切換。 */
+ * 「想對科學會說的話」是頁名右邊的一顆玻璃膠囊；團體照圓角，照片上什麼都不放，切換在下面。 */
 .msg-link {
   min-height: 44px;
   margin: 0;
@@ -333,15 +333,11 @@ function noteSwipe() {
 .group-frame {
   border-radius: 28px;
 }
-/* 切換：一小條玻璃上三條短線，亮的是現在這張。看起來 24px 高，按得到的範圍有 44px */
+/* 切換：照片下面三條短線，深的是現在這張。看起來很細，按得到的範圍有 44px */
 .shots {
-  position: absolute;
-  left: 50%;
-  bottom: 6px;
-  z-index: 1;
   display: flex;
-  padding: 0 6px;
-  translate: -50% 0;
+  justify-content: center;
+  margin: -2px 0 -24px;
 }
 .shots button {
   display: grid;
@@ -358,10 +354,8 @@ function noteSwipe() {
   width: 32px;
   height: 4px;
   border-radius: 999px;
-  background: #fff;
-  /* 直接放在照片上，靠一圈淡影子和照片分開，不墊底色 */
-  box-shadow: 0 0 1px rgb(0 0 0 / 0.5), 0 1px 6px rgb(0 0 0 / 0.45);
-  opacity: 0.55;
+  background: var(--ink);
+  opacity: 0.18;
   transition: opacity 0.24s ease;
 }
 .shots button[aria-pressed='true']::before {
@@ -369,7 +363,7 @@ function noteSwipe() {
 }
 @media (hover: hover) and (pointer: fine) {
   .shots button:hover::before {
-    opacity: 0.8;
+    opacity: 0.45;
   }
   .shots button[aria-pressed='true']:hover::before {
     opacity: 1;
