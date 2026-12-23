@@ -679,7 +679,7 @@ service cloud.firestore {
       allow create: if (isSchool() || (cseOnly() && isStaff() && notBanned()))
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt', 'termsVersion', 'termsAt'])
-        && request.resource.data.termsVersion == '2026-12-23'
+        && request.resource.data.termsVersion == '2026-12-24'
         && request.resource.data.termsAt == request.time
         && request.resource.data.role == 'student'
         && request.resource.data.email == request.auth.token.email
@@ -697,8 +697,8 @@ service cloud.firestore {
               || request.resource.data.lastSeen == request.time)
           // 條款更新後重新同意：版本只能是現在的版本（跟 src/constants/terms.js 一樣），時間是伺服器時間
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['termsVersion', 'termsAt'])
-              || (resource.data.get('termsVersion', '') != '2026-12-23'
-                  && request.resource.data.termsVersion == '2026-12-23' && request.resource.data.termsAt == request.time))
+              || (resource.data.get('termsVersion', '') != '2026-12-24'
+                  && request.resource.data.termsVersion == '2026-12-24' && request.resource.data.termsAt == request.time))
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
           // Google 帳號的大頭貼網址（登入時自己記一份，讓管理員在後台看得到大家的頭貼）：只能是 Google 的 https 網址
@@ -741,6 +741,21 @@ service cloud.firestore {
       // 清除帳號資料（2026-12-19）：只有管理員、不能刪自己。只刪網站上的資料，學校 Google 帳號還在，
       // 他之後再登入會重新同意條款、變回 student
       allow delete: if isAdmin() && request.auth.uid != uid;
+
+      // 手機推播（2026-12-23）：開了「手機通知」的裝置，token 是 Google 給的裝置代碼（src/utils/push.js）。
+      // 自己只能管自己的；管理員能列出和刪除是清除帳號資料用的。發送程式用服務帳號，不受規則限制
+      match /push/{deviceId} {
+        allow get, list: if isSchool() && (request.auth.uid == uid || isAdmin());
+        allow create, update: if isSchool()
+          && request.auth.uid == uid
+          && exists(myUserPath())
+          && deviceId.matches('^[a-f0-9]{32}$')
+          && request.resource.data.keys().hasOnly(['token', 'at'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 600
+          && request.resource.data.at == request.time;
+        allow delete: if (isSchoolAccount() && request.auth.uid == uid) || isAdmin();
+      }
 
       // 彩蛋解鎖紀錄：users/{uid}/eggs/{彩蛋 id}，at = 解鎖時間（伺服器時間）。2026-12-14 起改成依帳號記，
       // 一個彩蛋一份文件、只能新增，不能改、不能刪（避免改時間或刷紀錄）。
@@ -800,6 +815,13 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
       allow read: if isAdmin();
       allow delete: if false;
+    }
+
+    // ---------- 手機推播送過的（2026-12-23） ----------
+    // 發送程式（scripts/send-push.mjs）記每一則送了幾台，後台「通知」顯示用；網站上沒有人能寫
+    match /pushLog/{id} {
+      allow get, list: if isAdmin();
+      allow write: if false;
     }
 
     // ---------- 小遊戲排行榜（2026-12-23） ----------

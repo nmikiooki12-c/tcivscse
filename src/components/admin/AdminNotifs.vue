@@ -104,7 +104,7 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 
 <template>
   <section>
-    <p class="muted lead">發通知給大家：會出現在鈴鐺（手機右上角、電腦側欄下方），看過可以標已讀。新公告不用在這裡發，鈴鐺會自動列出來。</p>
+    <p class="muted lead">發通知給大家：會出現在鈴鐺（手機右上角、電腦側欄下方），看過可以標已讀。開了手機通知的人，手機也會在 10 到 20 分鐘內跳出來（早上 7 點到晚上 11 點）。新公告不用在這裡發，鈴鐺和手機都會自動通知。</p>
 
     <form class="admin-form" @submit.prevent="send">
       <div class="field">
@@ -168,7 +168,7 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
     <ul v-else class="admin-list">
       <li v-for="n in sent" :key="n.id" class="admin-item">
         <div class="admin-main">
-          <p class="admin-meta">{{ when(n.createdAt) }}・{{ KIND_LABEL[n.kind] }}・給 {{ n.audLabel || `${n.count} 個對象` }}</p>
+          <p class="admin-meta">{{ when(n.createdAt) }}・{{ KIND_LABEL[n.kind] }}・給 {{ n.audLabel || `${n.count} 個對象` }}{{ n.pushed === null ? '' : `・手機推播 ${n.pushed} 台` }}</p>
           <p class="n-title">{{ n.title }}</p>
           <p v-if="n.body" class="admin-meta">{{ n.body }}</p>
         </div>

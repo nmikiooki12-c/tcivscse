@@ -15,6 +15,7 @@ import { betaBlock } from '@/utils/betaAccess'
 import { BETA, launchSim } from '@/constants/beta'
 import { TERMS_VERSION } from '@/constants/terms'
 import { ACCESS_CONTACT, effectiveAccess } from '@/constants/access'
+import { disablePush, renewPush } from '@/utils/push'
 
 // 這裡的檢查只影響畫面，真正的權限一律由 firestore.rules 決定。
 const state = reactive({
@@ -129,6 +130,7 @@ async function ensureUserDoc(user) {
   const snap = await getDoc(doc(db, 'users', user.uid))
   state.needsTerms = !snap.exists()
   state.termsUpdate = snap.exists() && snap.data()?.termsVersion !== TERMS_VERSION
+  if (snap.exists() && !state.termsUpdate) renewPush(user.uid)
 }
 
 /** 同意使用條款並建立帳號：role 固定是 student，記下同意的條款版本和時間（規則也會檢查） */
@@ -354,6 +356,7 @@ export async function signOut() {
   }
   if (!isFirebaseReady) return
   state.error = ''
+  await disablePush() // 要在登出前，登出後就刪不掉自己的裝置代碼
   await firebaseSignOut(auth)
 }
 

@@ -412,8 +412,10 @@ export async function getUserDetail(uid) {
  */
 export async function deleteUserData(uid, email = '') {
   const eggs = await getDocs(collection(db, 'users', uid, 'eggs'))
+  const devices = await getDocs(collection(db, 'users', uid, 'push'))
   const batch = writeBatch(db)
   eggs.forEach((e) => batch.delete(e.ref))
+  devices.forEach((e) => batch.delete(e.ref))
   batch.delete(doc(db, 'betaBlocked', uid))
   batch.delete(doc(db, 'adminNotes', uid))
   // 排行榜從 115 學年度開始，舊學年的也一起刪
@@ -571,7 +573,11 @@ export function resetContent(section) {
 
 // ---------- 通知（notifications，只有 admin 能發、能刪；見 src/stores/notifications.js） ----------
 export async function listNotifications() {
-  const snap = await getDocs(collection(db, 'notifications'))
+  const [snap, log] = await Promise.all([
+    getDocs(collection(db, 'notifications')),
+    getDocs(collection(db, 'pushLog')).catch(() => null) // 推播紀錄讀不到也不影響列表
+  ])
+  const pushed = new Map(log?.docs.map((s) => [s.id, s.data().sent]) ?? [])
   return snap.docs
     .map((s) => {
       const d = s.data()
@@ -583,6 +589,7 @@ export async function listNotifications() {
         audLabel: d.audLabel ?? '',
         count: Array.isArray(d.aud) ? d.aud.length : 0,
         link: d.link ?? '',
+        pushed: pushed.get(`n-${s.id}`) ?? null, // 手機推播送到幾台
         createdAt: d.createdAt?.toDate?.() ?? null
       }
     })
