@@ -177,7 +177,6 @@ html.m-app.has-install-bar {
 }
 :root.m-app .hero-lead {
   margin-top: 6px;
-  padding: 0 4px;
   font-size: 0.875rem;
   color: var(--ink-2);
 }
