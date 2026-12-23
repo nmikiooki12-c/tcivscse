@@ -191,6 +191,8 @@ export function createFinale3D(canvas, { ids, reduced = false } = {}) {
     const au = cssColor('--egg-gold', '#ecc25a')
     goldMat.color.copy(au)
     goldMat.attenuationColor.copy(au)
+    goldMat.emissive.copy(au)
+    goldMat.emissiveIntensity = d ? 0.42 : 0.04 // 深色底：玻璃後面是黑的，自己要有一點光
     goldMat.userData.flat = 0.92
     pearlMat.color.copy(au).lerp(white, 0.12)
     bitMat.color.copy(au)
