@@ -1,4 +1,4 @@
-// 小遊戲排行榜（2026-12-23）：貪吃蛇、科幹合成。
+// 小遊戲排行榜（2026-12-23）：貪吃蛇、科幹合成、疊大樓、倒咖啡。
 // - 資料：boards/{遊戲}-{學年度}/scores/{uid} = { score, name, cls, at }，一人一份，分數只能往上；每個學年度重新開始
 // - 要自己按「放上去」才會上榜，之後破紀錄自動更新，隨時可以拿掉。沒按的人，分數只在自己的裝置
 // - 只有登入的資訊科成員看得到（規則 isCseMember）；名字只留頭尾（王○明）＋班級，不放頭像和信箱
@@ -13,7 +13,9 @@ import { canForce } from '@/utils/mobileApp'
 
 export const BOARDS = [
   { id: 'snake', name: '貪吃蛇', bestKey: 'egg-snake-best', max: 600 },
-  { id: 'merge', name: '科幹合成', bestKey: 'egg-merge-best', max: 10000 }
+  { id: 'merge', name: '科幹合成', bestKey: 'egg-merge-best', max: 10000 },
+  { id: 'tower', name: '疊大樓', bestKey: 'egg-tower-best', max: 1000, unit: '層', egg: 'matrix' }, // egg：對應哪個彩蛋（跟 id 不一樣才寫）
+  { id: 'coffee', name: '倒咖啡', bestKey: 'egg-coffee-best', max: 5000, egg: 'teapot' }
 ]
 export const TOP = 10
 export const boardYear = () => schoolYear()
@@ -32,7 +34,7 @@ export function localBest(id) {
   } catch {
     /* 無痕模式讀不到就當沒有 */
   }
-  return n || (isDemo.value ? { snake: 52, merge: 1204 }[id] : 0) // 預覽時還沒玩過也給一個分數，看得到放上去的樣子
+  return n || (isDemo.value ? { snake: 52, merge: 1204, tower: 41, coffee: 36 }[id] : 0) // 預覽時還沒玩過也給一個分數，看得到放上去的樣子
 }
 
 /** 王小明 → 王○明、王明 → 王○、歐陽小明 → 歐○○明；不是中文名字就寫「同學」 */
@@ -92,7 +94,9 @@ export async function pushRecord(id, score) {
 const demoMine = {}
 const DEMO = {
   snake: [['林○宇', 'C305301', 87], ['陳○安', 'C305202', 74], ['張○', 'C305102', 61], ['黃○翔', 'C305301', 55], ['吳○恩', 'C305201', 48], ['李○○傑', 'C305302', 41], ['許○庭', 'C305101', 33], ['蔡○睿', 'C305202', 27]],
-  merge: [['陳○安', 'C305202', 2380], ['周○廷', 'C305302', 1965], ['林○宇', 'C305301', 1710], ['郭○', 'C305101', 1322], ['吳○恩', 'C305201', 1104], ['鄭○豪', 'C305102', 870], ['許○庭', 'C305101', 655]]
+  merge: [['陳○安', 'C305202', 2380], ['周○廷', 'C305302', 1965], ['林○宇', 'C305301', 1710], ['郭○', 'C305101', 1322], ['吳○恩', 'C305201', 1104], ['鄭○豪', 'C305102', 870], ['許○庭', 'C305101', 655]],
+  tower: [['黃○翔', 'C305301', 88], ['林○宇', 'C305301', 71], ['張○', 'C305102', 57], ['陳○安', 'C305202', 46], ['蔡○睿', 'C305202', 38], ['吳○恩', 'C305201', 25]],
+  coffee: [['許○庭', 'C305101', 94], ['陳○安', 'C305202', 72], ['李○○傑', 'C305302', 51], ['吳○恩', 'C305201', 33], ['郭○', 'C305101', 21]]
 }
 function demoBoard(id) {
   const mine = id in demoMine ? { uid: 'me', ...myCard.value, score: demoMine[id] } : null

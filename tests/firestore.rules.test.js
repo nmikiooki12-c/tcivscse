@@ -1546,6 +1546,10 @@ describe('細分科幹權限、操作紀錄、清除帳號、限時封鎖（2026
     await assertFails(setDoc(mine('csePupil'), row({ at: now() })))
     await assertFails(setDoc(mine('csePupil'), row({ email: 'x' })))
     await assertFails(setDoc(mine('csePupil', 'chess-115'), row()))
+    await assertFails(setDoc(mine('csePupil', 'tower-115'), row({ score: 1001 })))
+    await assertSucceeds(setDoc(mine('csePupil', 'tower-115'), row({ score: 101 })))
+    await assertFails(setDoc(mine('csePupil', 'coffee-115'), row({ score: 5001 })))
+    await assertSucceeds(setDoc(mine('csePupil', 'coffee-115'), row({ score: 60 })))
     await assertSucceeds(setDoc(mine('csePupil', 'merge-115'), row({ score: 2400, name: '歐○○明', cls: '' })))
 
     await testEnv.withSecurityRulesDisabled((c) =>

@@ -70,7 +70,9 @@ function remove(r) {
   if (asking.value !== r.uid) return (asking.value = r.uid)
   run(() => removeFromBoard(props.game, r.uid))
 }
-const unit = computed(() => BOARDS.find((b) => b.id === props.game)?.name)
+const def = computed(() => BOARDS.find((b) => b.id === props.game))
+const unit = computed(() => def.value?.name)
+const u = computed(() => def.value?.unit ?? '分') // 疊大樓算「層」
 </script>
 
 <template>
@@ -90,16 +92,16 @@ const unit = computed(() => BOARDS.find((b) => b.id === props.game)?.name)
 
     <template v-if="!loading && canJoin">
       <div v-if="!mine && best" class="lb-foot">
-        <button type="button" class="btn" :disabled="busy" @click="join">把 {{ best.toLocaleString() }} 分放上去</button>
+        <button type="button" class="btn" :disabled="busy" @click="join">把 {{ best.toLocaleString() }} {{ u }}放上去</button>
         <p class="lb-note">會顯示「{{ card }}」，登入的資訊科成員才看得到。之後破紀錄會自動更新，也可以隨時拿掉。</p>
       </div>
       <p v-else-if="!mine" class="lb-note">玩一局有分數之後，就可以放上來。</p>
       <div v-else class="lb-foot is-in">
         <p class="lb-note">
           <template v-if="place">你現在第 {{ rankOf(mine) }} 名。</template>
-          <template v-else>你的成績 {{ mine.score.toLocaleString() }} 分，再 {{ gap }} 分就進前 {{ TOP }}。</template>
+          <template v-else>你的成績 {{ mine.score.toLocaleString() }} {{ u }}，再 {{ gap }} {{ u }}就進前 {{ TOP }}。</template>
         </p>
-        <button v-if="newer" type="button" class="btn btn--sm" :disabled="busy" @click="join">更新成 {{ best.toLocaleString() }} 分</button>
+        <button v-if="newer" type="button" class="btn btn--sm" :disabled="busy" @click="join">更新成 {{ best.toLocaleString() }} {{ u }}</button>
         <button type="button" class="btn btn--sm btn--plain" :disabled="busy" @click="leave">拿掉我的成績</button>
       </div>
     </template>

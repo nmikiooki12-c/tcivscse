@@ -7,6 +7,7 @@
 // - 以前存在這台裝置 localStorage 'cse-eggs' 的紀錄不再使用，載入時清掉。
 // - 解鎖時送出 'egg-unlocked' 事件，EggToast 會跳出提示；終端機的 eggs 指令可以看收集進度。
 // - 網頁上不寫出彩蛋怎麼觸發；hint 只在終端機打 eggs hint 時，隨機給一個還沒找到的提示。
+// - 2026-12-23：代碼雨、權限不足、418 改成遊戲（疊大樓、桌上曲棍球、倒咖啡），id 沿用舊的，找到過的人紀錄還在。
 // - 新增彩蛋：在 EGGS 加一筆，firestore.rules 的彩蛋 id 清單也要加，觸發的地方呼叫 unlock('id')。
 import { ref, watch } from 'vue'
 import { collection, doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore'
@@ -21,9 +22,9 @@ export const EGGS = [
   { id: 'console', name: '開發者', hint: '按 F12，打開開發者工具的主控台' },
   { id: 'breakout', name: '打磚塊', hint: '迷路的時候，把那個 404 敲掉' },
   { id: 'secret', name: '隱藏檔案', hint: 'ls 沒有列出全部的檔案' },
-  { id: 'sudo', name: '權限不足', hint: '在終端機裡假裝自己是管理員' },
-  { id: 'matrix', name: '代碼雨', hint: '終端機裡有一個電影名字的指令' },
-  { id: 'teapot', name: '418', hint: '叫終端機泡杯咖啡' },
+  { id: 'sudo', name: '桌上曲棍球', hint: '在終端機裡假裝自己是管理員，會有人出來擋你' },
+  { id: 'matrix', name: '疊大樓', hint: '後進先出的那種資料結構，用英文打進終端機' },
+  { id: 'teapot', name: '倒咖啡', hint: '叫終端機泡杯咖啡' },
   { id: 'night', name: '夜貓子', hint: '凌晨還在逛科網' },
   { id: 'standee', name: '立牌', hint: '教師團隊裡，帶頭的那一位好像可以點' },
   { id: 'lin', name: '林居利', hint: '科幹合成，合到最大的那位之後，還有一位' }
