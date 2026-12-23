@@ -57,7 +57,18 @@ onBeforeUnmount(() => window.removeEventListener('cse-install-help', onHelp))
   font-size: 0.8125rem;
 }
 .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-height: 34px;
+}
+.ico {
+  flex: none;
+  color: var(--brand);
+}
+.txt {
+  flex: 1;
+  min-width: 0;
 }
 .go {
   flex: none;
