@@ -107,7 +107,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
     <div class="profile-wrap">
       <div class="profile-top">
-        <button class="back glass" @click="back"><AppIcon name="chevron-left" :size="16" />科學會</button>
+        <button class="back glass" data-cursor="返回" @click="back"><AppIcon name="chevron-left" :size="16" />科學會</button>
         <span v-if="sameTerm.length > 1" class="profile-count num">
           <b>{{ pad(index + 1) }}</b> / {{ pad(sameTerm.length) }}<span class="key-hint">← → 鍵換人</span>
         </span>
@@ -135,15 +135,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <span v-else :key="officer.id" class="stage-initial" aria-hidden="true">{{ officer.name.slice(0, 1) }}</span>
           </span>
           <figcaption class="stage-bar">
-            <a v-if="officer.postUrl" :href="officer.postUrl" target="_blank" rel="noopener" class="ig glass">
+            <a v-if="officer.postUrl" :href="officer.postUrl" target="_blank" rel="noopener" class="ig glass" data-cursor="開啟 ↗">
               看 IG 幹介<AppIcon name="external" :size="16" />
             </a>
             <span v-else class="ig ig--none glass">幹介貼文還沒發</span>
             <nav v-if="prev && next" class="pager" aria-label="同屆的上一位、下一位">
-              <RouterLink :to="`/council/${prev.id}`" replace class="pager-btn glass" :aria-label="`上一位：${prev.position} ${prev.name}`">
+              <RouterLink :to="`/council/${prev.id}`" replace class="pager-btn glass" :aria-label="`上一位：${prev.position} ${prev.name}`" data-cursor="上一位">
                 <AppIcon name="chevron-left" :size="20" />
               </RouterLink>
-              <RouterLink :to="`/council/${next.id}`" replace class="pager-btn glass" :aria-label="`下一位：${next.position} ${next.name}`">
+              <RouterLink :to="`/council/${next.id}`" replace class="pager-btn glass" :aria-label="`下一位：${next.position} ${next.name}`" data-cursor="下一位">
                 <AppIcon name="chevron-right" :size="20" />
               </RouterLink>
             </nav>
@@ -219,7 +219,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   transform: var(--glass-press, scale(0.97));
 }
 .profile-count {
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-size: 0.8125rem;
   letter-spacing: 0.04em;
   color: var(--ink-3);
@@ -265,7 +265,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   align-content: end;
 }
 .intro-kicker {
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-size: 0.8125rem;
   letter-spacing: 0.04em;
   color: var(--ink-3);
@@ -447,7 +447,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   font-weight: 800;
 }
 .roster-note {
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--ink-3);
 }

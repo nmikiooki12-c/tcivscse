@@ -70,12 +70,6 @@ const craftByCat = computed(() =>
   })
 )
 
-// 一段名次裡有誰：「114 王小明」，新的在前
-const seg = (kind, rows, test) => {
-  const list = rows.filter(test)
-  return { kind, n: list.length, who: list.map((r) => `${r.year} ${r.name}`) }
-}
-
 // 工科技藝競賽最上面的統計：前三名率、冠軍、名次中位數，下面是各職類的名次分布（百分比）
 const craftStats = computed(() => {
   const all = craftAll.value
@@ -84,19 +78,22 @@ const craftStats = computed(() => {
   const best = craftByCat.value.slice().sort((a, b) => b.firsts - a.firsts)[0]
   const years = all.map((e) => e.year)
   return {
-    lead: [{ t: '出賽 ' }, { t: all.length, n: true }, { t: ' 人次，' }, { t: top3, n: true }, { t: ' 次進前三名，其中 ' }, { t: all.filter((e) => e.rank === 1).length, n: true }, { t: ' 次是冠軍' }],
-    sub: `前三名率 ${pct(top3, all.length)}%，名次中位數是第 ${median(ranked)} 名。${best?.firsts ? `${best.cat}拿過最多冠軍（${best.firsts} 次）。` : ''}`,
+    kpis: [
+      { label: '前三名率', value: pct(top3, all.length), unit: '%', note: `${all.length} 人次裡 ${top3} 次`, accent: true },
+      { label: '冠軍', value: all.filter((e) => e.rank === 1).length, unit: '次', note: best?.firsts ? `${best.cat} ${best.firsts} 次` : '' },
+      { label: '名次中位數', value: median(ranked), unit: '名', prefix: '第', note: `有名次的 ${ranked.length} 人次` }
+    ],
     title: '各職類的名次分布',
     dist: craftByCat.value.map((c) => ({
       label: c.cat,
       total: c.rows.length,
       side: `前三名 ${pct(c.top3, c.rows.length)}%`,
       segs: [
-        seg('first', c.rows, (r) => r.rank === 1),
-        seg('top', c.rows, (r) => isTop(r.rank) && r.rank > 1),
-        seg('mid', c.rows, (r) => typeof r.rank === 'number' && r.rank > 3 && r.rank <= 10),
-        seg('low', c.rows, (r) => typeof r.rank === 'number' && r.rank > 10),
-        seg('other', c.rows, (r) => typeof r.rank !== 'number')
+        { kind: 'first', n: c.firsts },
+        { kind: 'top', n: c.top3 - c.firsts },
+        { kind: 'mid', n: c.rows.filter((r) => typeof r.rank === 'number' && r.rank > 3 && r.rank <= 10).length },
+        { kind: 'low', n: c.rows.filter((r) => typeof r.rank === 'number' && r.rank > 10).length },
+        { kind: 'other', n: c.rows.filter((r) => typeof r.rank !== 'number').length }
       ]
     })),
     legend: [
@@ -167,16 +164,18 @@ const skillStats = computed(() => {
   const missing = []
   for (let e = eds[0]; e < eds[eds.length - 1]; e++) if (!eds.includes(e)) missing.push(e)
   return {
-    lead: [{ t: eds.length, n: true }, { t: ' 屆得獎 ' }, { t: all.length, n: true }, { t: ' 人次，全國賽前三名 ' }, { t: nat.filter((e) => isTop(e.rank)).length, n: true }, { t: ' 人次' }],
-    sub: `分區賽得獎的有 ${pct(regTop, reg.length)}% 是前三名，平均每屆 ${avg} 人次得獎。`,
+    kpis: [
+      { label: '全國賽前三名', value: nat.filter((e) => isTop(e.rank)).length, unit: '人次', note: `全國賽得獎 ${nat.length} 人次`, accent: true },
+      { label: '分區賽前三名率', value: pct(regTop, reg.length), unit: '%', note: `${reg.length} 人次裡 ${regTop} 次` },
+      { label: '平均每屆得獎', value: avg, unit: '人次', note: `${eds.length} 屆的資料` }
+    ],
     title: '每一屆的得獎人次',
     columns: eds.map((ed) => {
       const rows = all.filter((e) => e.edition === ed)
       return {
         label: `${ed}`,
         sub: `${rows[0]?.year ?? ''}`,
-        values: [rows.filter((e) => e.stage !== 'national').length, rows.filter((e) => e.stage === 'national').length],
-        who: `前三名 ${rows.filter((e) => isTop(e.rank)).length} 人次`
+        values: [rows.filter((e) => e.stage !== 'national').length, rows.filter((e) => e.stage === 'national').length]
       }
     }),
     legend: [
@@ -273,7 +272,7 @@ const skillCounts = computed(() => {
         </div>
         <p class="source">
           資料整理自
-          <a :href="COMPETITION_SOURCES.craft" target="_blank" rel="noopener">資訊科官網・工科技藝競賽</a>
+          <a :href="COMPETITION_SOURCES.craft" target="_blank" rel="noopener" data-cursor="開啟 ↗">資訊科官網・工科技藝競賽</a>
           ，有錯誤請告訴科學會。
         </p>
       </div>
@@ -292,7 +291,7 @@ const skillCounts = computed(() => {
         </section>
         <p class="source">
           資料整理自
-          <a :href="COMPETITION_SOURCES.scienceFair" target="_blank" rel="noopener">臺中高工・榮譽紅榜</a>
+          <a :href="COMPETITION_SOURCES.scienceFair" target="_blank" rel="noopener" data-cursor="開啟 ↗">臺中高工・榮譽紅榜</a>
           ，有錯誤或缺漏請告訴科學會。
         </p>
       </div>
@@ -332,7 +331,7 @@ const skillCounts = computed(() => {
         </section>
         <p class="source">
           資料整理自
-          <a :href="COMPETITION_SOURCES.skills" target="_blank" rel="noopener">資訊科官網・全國技能競賽</a>
+          <a :href="COMPETITION_SOURCES.skills" target="_blank" rel="noopener" data-cursor="開啟 ↗">資訊科官網・全國技能競賽</a>
           （第 {{ editionText }} 屆），有錯誤或缺漏請告訴科學會。
         </p>
       </div>
@@ -343,7 +342,7 @@ const skillCounts = computed(() => {
 
 <style scoped>
 .head-note {
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-size: 0.8125rem;
   color: var(--ink-3);
 }
@@ -430,7 +429,7 @@ const skillCounts = computed(() => {
   justify-self: start;
 }
 .chip-n {
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   opacity: 0.6;
 }

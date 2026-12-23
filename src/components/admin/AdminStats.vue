@@ -75,18 +75,9 @@ const last14 = computed(() => {
   const map = Object.fromEntries(views.value.map((v) => [v.day, v.n]))
   return Array.from({ length: 14 }, (_, i) => {
     const key = dayKey(Date.now() - (13 - i) * DAY)
-    return { key, n: map[key] ?? 0, week: '日一二三四五六'[new Date(Number(key.slice(0, 4)), Number(key.slice(4, 6)) - 1, Number(key.slice(6))).getDay()], label: `${Number(key.slice(4, 6))}/${Number(key.slice(6))}`, today: key === today }
+    return { key, n: map[key] ?? 0, label: `${Number(key.slice(4, 6))}/${Number(key.slice(6))}`, today: key === today }
   })
 })
-const dayTip = (d, i) => {
-  const before = last14.value[i - 1]?.n
-  const diff = before == null ? null : d.n - before
-  return {
-    title: d.today ? `今天（${d.label}）` : `${d.label}（${d.week}）`,
-    rows: [['瀏覽', `${d.n} 次`], ...(diff == null || d.today ? [] : [['跟前一天比', diff === 0 ? '一樣' : `${diff > 0 ? '多' : '少'} ${Math.abs(diff)} 次`]])],
-    note: d.today ? '今天還沒結束' : ''
-  }
-}
 const maxDay = computed(() => Math.max(1, ...last14.value.map((d) => d.n)))
 const avg7 = computed(() => Math.round(last14.value.slice(7).reduce((s, d) => s + d.n, 0) / 7))
 
@@ -228,7 +219,7 @@ async function exportCsv(x) {
     <!-- 先講結論：現在幾個人在看、今天和累計瀏覽 -->
     <div class="kpis">
       <div class="kpi">
-        <p class="kpi-label">現在在線</p>
+        <p class="kpi-label"><span class="dot" aria-hidden="true" />現在在線</p>
         <p class="kpi-num num">{{ live ? live.total : '—' }}<span class="unit">人</span></p>
         <p class="kpi-sub">{{ live ? `登入 ${live.signedIn}・訪客 ${live.total - live.signedIn}` : '讀不到即時人數' }}</p>
       </div>
@@ -246,7 +237,7 @@ async function exportCsv(x) {
 
     <h3 class="section-title">最近 14 天瀏覽次數</h3>
     <div class="bars" role="img" :aria-label="`最近 14 天瀏覽次數，今天 ${todayViews} 次`">
-      <div v-for="(d, i) in last14" :key="d.key" v-tip="dayTip(d, i)" class="bar-col" :class="{ today: d.today }">
+      <div v-for="d in last14" :key="d.key" class="bar-col" :class="{ today: d.today }" :title="`${d.label}：${d.n} 次`">
         <span class="bar-n num">{{ d.n || '' }}</span>
         <span class="bar" :style="{ height: `${Math.max(2, (d.n / maxDay) * 100)}%` }" />
         <span class="bar-day num">{{ d.today ? '今天' : d.label }}</span>
@@ -368,12 +359,6 @@ async function exportCsv(x) {
 }
 .today .bar {
   background: var(--brand);
-}
-.bar-col {
-  transition: opacity 0.16s ease;
-}
-.bars:has(.is-tipped) .bar-col:not(.is-tipped) {
-  opacity: 0.4;
 }
 .bar-n {
   font-size: 0.6875rem;

@@ -419,7 +419,7 @@ const pad3 = (n) => String(n).padStart(3, '0')
   <div class="egg" role="dialog" aria-modal="true" aria-label="貪吃蛇">
     <header class="egg-top">
       <span class="egg-tag">TCIVS / CSE <b>—</b> SNAKE.EXE</span>
-      <button class="egg-close" aria-label="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
+      <button class="egg-close" aria-label="關閉" data-cursor="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
     </header>
 
     <div class="egg-body">

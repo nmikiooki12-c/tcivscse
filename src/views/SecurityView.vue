@@ -3,7 +3,6 @@
 // 用學校帳號登入才能從網站送（存在 securityReports，只有 admin 看得到、同一個帳號 10 分鐘一則）；
 // 沒有學校帳號、或登不進來的人寄信給 SECURITY.CONTACT。原則和信箱在 src/constants/security.js。
 import { computed, ref, watch } from 'vue'
-import GoogleMark from '@/components/GoogleMark.vue'
 import { useRoute } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import FeedbackForm from '@/components/FeedbackForm.vue'
@@ -92,7 +91,7 @@ async function submit() {
 
         <template v-if="!isSignedIn">
           <p class="lead">用學校帳號登入，就可以直接在這裡送出，只有網站管理員看得到。</p>
-          <button class="btn" type="button" :disabled="!state.ready || state.busy" @click="signIn"><GoogleMark />用學校帳號登入</button>
+          <button class="btn" type="button" :disabled="!state.ready || state.busy" @click="signIn">用學校帳號登入</button>
           <p class="muted alt">沒有學校帳號，或是登不進來：寄信到 <a :href="`mailto:${SECURITY.CONTACT}`" class="num">{{ SECURITY.CONTACT }}</a>，主旨寫「科網資安回報」。</p>
         </template>
 

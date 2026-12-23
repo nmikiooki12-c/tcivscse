@@ -50,7 +50,7 @@ function showDept() {
 
     <TransitionGroup v-if="filter === DEPT" tag="ul" name="row" class="entries entries--ruled news-list">
       <li v-for="(n, i) in dept" :key="n.id" :style="{ '--i': i }">
-        <a :href="n.url" target="_blank" rel="noopener" class="entry">
+        <a :href="n.url" target="_blank" rel="noopener" class="entry" data-cursor="官網 ↗">
           <span class="entry-meta num">{{ n.date.replaceAll('-', '/') }}</span>
           <span class="entry-title">{{ n.title }}</span>
           <span class="entry-aside"><AppIcon name="external" :size="16" class="entry-go" /></span>
@@ -68,11 +68,11 @@ function showDept() {
     <section v-if="filter === '全部' && deptPreview.length" v-reveal class="section">
       <div class="section-head">
         <h2 class="section-title">資訊科官網消息</h2>
-        <button class="head-link" @click="showDept">全部 {{ dept.length }} 則 →</button>
+        <button class="head-link" data-cursor="看全部" @click="showDept">全部 {{ dept.length }} 則 →</button>
       </div>
       <ul class="entries">
         <li v-for="(n, i) in deptPreview" :key="n.id" v-reveal="i * 50">
-          <a :href="n.url" target="_blank" rel="noopener" class="entry">
+          <a :href="n.url" target="_blank" rel="noopener" class="entry" data-cursor="官網 ↗">
             <span class="entry-meta num">{{ n.date.replaceAll('-', '/') }}</span>
             <span class="entry-title">{{ n.title }}</span>
             <span class="entry-aside"><AppIcon name="external" :size="16" class="entry-go" /></span>
@@ -94,7 +94,7 @@ function showDept() {
   padding: 0;
   border: 0;
   background: none;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-size: 0.8125rem;
   color: var(--ink-3);
   transition: color var(--dur-1);

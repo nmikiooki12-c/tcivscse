@@ -69,7 +69,7 @@ const shown = computed(() => (open.value ? props.rows : recent.value))
 }
 .ar-lead {
   grid-area: lead;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
   font-size: 0.8125rem;
   color: var(--ink-3);
 }
