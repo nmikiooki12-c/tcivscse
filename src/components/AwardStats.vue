@@ -190,13 +190,13 @@ const colTip = (c) => ({
 .dist-bar {
   display: flex;
   gap: 2px;
-  height: 30px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 999px;
 }
-.piece:first-child {
-  border-radius: 8px 2px 2px 8px;
-}
-.piece:last-child {
-  border-radius: 2px 8px 8px 2px;
+/* 一條玻璃：每一段上緣亮、下緣有反光 */
+.piece {
+  box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.5), inset 0 9px 10px -8px rgb(255 255 255 / 0.4), inset 0 -8px 10px -8px rgb(255 255 255 / 0.32);
 }
 /* 滑鼠停在哪一段，其他段退後 */
 .piece,
@@ -282,7 +282,8 @@ const colTip = (c) => ({
   min-height: 2px;
   transform: scaleY(0);
   transform-origin: bottom;
-  border-radius: 5px 5px 1px 1px;
+  border-radius: 999px 999px 2px 2px;
+  box-shadow: inset 1px 1px 0.5px rgb(255 255 255 / 0.5), inset 5px 0 6px -5px rgb(255 255 255 / 0.5);
   transition: transform 0.7s var(--ease-out) var(--d, 0ms), opacity 0.16s ease;
 }
 .is-in .col {

@@ -1277,6 +1277,12 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     column-gap: 10px;
     padding: 12px 0;
   }
+  /* 今天的節次條：窄視窗也佔滿整行 */
+  .bell .day-track {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-top: 12px;
+  }
   .bell::before {
     content: '今天';
     grid-row: 1 / span 2;
@@ -1728,10 +1734,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 }
 .m-progress-bar {
   display: block;
-  height: 8px;
+  height: 14px;
+  padding: 3px;
   border-radius: 999px;
-  background: var(--track);
-  overflow: hidden;
+  background: var(--well);
+  box-shadow: var(--well-edge);
 }
 .m-progress-bar > span {
   position: relative;
@@ -1739,7 +1746,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   height: 100%;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--brand);
+  /* 玻璃管裡的液體：上緣一道反光 */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 55%, #fff), var(--brand) 55%, color-mix(in srgb, var(--brand) 86%, #fff));
   transform-origin: left;
   animation: m-grow 1.2s var(--ease-out) 0.3s backwards;
 }
@@ -2172,7 +2180,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     margin: -4px 0;
     padding: 0 14px;
     border-radius: 999px;
-    background: var(--brand-soft, color-mix(in srgb, var(--brand) 12%, transparent));
+    background: var(--clear);
+    box-shadow: var(--clear-edge);
     color: var(--brand);
     font-size: 0.8125rem;
     font-weight: 700;

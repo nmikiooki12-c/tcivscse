@@ -276,7 +276,7 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
   padding: 14px 18px;
   border: 0;
   border-radius: 22px;
-  background: var(--well);
+  background: color-mix(in srgb, var(--well) 55%, transparent);
   box-shadow: var(--well-edge);
   color: var(--ink);
   font: inherit;
