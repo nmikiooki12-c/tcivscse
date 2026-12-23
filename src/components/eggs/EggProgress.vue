@@ -56,7 +56,7 @@ const count = computed(() => list.value.filter((e) => e.got).length)
       <li v-for="e in list" :key="e.id">
         <component :is="e.got && PLAY[e.id] ? 'button' : 'span'" class="cell" :type="e.got && PLAY[e.id] ? 'button' : undefined" @click="e.got && PLAY[e.id]?.()">
           <span class="art"><EggArt :id="e.id" :got="e.got" /></span>
-          <span class="name">{{ e.got ? e.name : '還沒找到' }}</span>
+          <span class="name" :class="{ 'sr-only': !e.got }">{{ e.got ? e.name : '還沒找到' }}</span>
           <span v-if="e.got && PLAY[e.id]" class="go num">{{ note(e.id) }}</span>
         </component>
       </li>
@@ -89,7 +89,8 @@ const count = computed(() => list.value.filter((e) => e.got).length)
 .tray {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 22px 8px;
+  gap: 20px 8px;
+  align-items: start;
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
@@ -123,12 +124,6 @@ button.cell:active .art {
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.35;
-}
-span.cell:has(.blank) {
-  color: var(--ink-3);
-}
-span.cell:has(.blank) .name {
-  font-weight: 500;
 }
 .go {
   font-size: 0.8125rem;
