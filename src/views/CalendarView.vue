@@ -300,7 +300,7 @@ const listGroups = computed(() => {
             <li v-for="f in following" :key="f.id">
               <button type="button" class="after-row" @click="goDay(f.start)">
                 <span class="after-date num">{{ f.md }}</span>
-                <span class="after-name"><span class="dot" :class="`dot--${f.tone}`"></span>{{ f.title }}</span>
+                <span class="after-name"><span class="dot" :class="`dot--${f.tone}`"></span><span>{{ f.title }}</span></span>
                 <span class="after-days num">{{ f.text }}</span>
               </button>
             </li>
@@ -862,14 +862,16 @@ const listGroups = computed(() => {
   color: var(--ink-3);
 }
 .after-name {
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr);
+  gap: 9px;
+  align-items: baseline;
   font-weight: 600;
 }
 .after-name .dot {
-  display: inline-block;
   width: 7px;
   height: 7px;
-  margin-right: 8px;
-  vertical-align: 0.08em;
+  transform: translateY(-2px);
 }
 @media (hover: hover) and (pointer: fine) {
   .after-row:hover {

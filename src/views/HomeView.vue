@@ -462,9 +462,16 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               <p v-if="bellKicker && !isMobileApp" class="bell-kicker">{{ bellKicker }}</p>
               <p class="bell-big">{{ bellText.big }}</p>
               <p class="bell-small num">{{ bellText.small }}</p>
-              <span v-if="bell.progress != null" class="bell-bar" aria-hidden="true">
+              <span v-if="bell.progress != null && !dayTrack" class="bell-bar" aria-hidden="true">
                 <span :style="{ transform: `scaleX(${bell.progress})` }"></span>
               </span>
+              <!-- 還沒登入：今天的節次跟「現在」放在同一塊，看得出今天走到哪裡 -->
+              <ol v-if="dayTrack" class="day-track num" aria-hidden="true">
+                <li v-for="s in dayTrack" :key="s.key" v-tip="s.tip" :class="{ 'is-now': s.now, 'is-break': !s.no }" :style="{ flexGrow: s.len }">
+                  <span class="day-track-bar"><span :style="{ transform: `scaleX(${s.done})` }"></span></span>
+                  <span class="day-track-no">{{ s.name }}</span>
+                </li>
+              </ol>
             </div>
             <!-- 登入的同學：今天自己班的課（手機收起來，點開才看） -->
             <details v-if="myLessons" class="lessons" :open="!isPhone">
@@ -488,12 +495,6 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               </ol>
             </div>
             <RouterLink v-if="myLessons" :to="{ path: '/login', hash: '#tt-title' }" class="section-link tt-link">看整週課表</RouterLink>
-            <ol v-if="dayTrack" class="day-track num" aria-hidden="true">
-              <li v-for="s in dayTrack" :key="s.key" v-tip="s.tip" :class="{ 'is-now': s.now, 'is-break': !s.no }" :style="{ flexGrow: s.len }">
-                <span class="day-track-bar"><span :style="{ transform: `scaleX(${s.done})` }"></span></span>
-                <span class="day-track-no">{{ s.name }}</span>
-              </li>
-            </ol>
             <!-- 手機版下面「這週」的清單第一個就是今天，不重複列 -->
             <ul v-if="todayEvents.length && (!isMobileApp || isHidden('week'))" class="today-list">
               <li v-for="e in todayEvents" :key="e.id">
@@ -2213,13 +2214,31 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     display: flex;
     flex: 1 0 auto;
     flex-direction: column;
-    justify-content: flex-end;
     margin-top: 14px;
     padding: 22px 24px 22px;
     border-radius: 22px;
     background: var(--solid-bg);
     color: var(--solid-ink);
     box-shadow: var(--solid-shadow);
+  }
+  :root:not(.m-app) .bell .day-track {
+    margin: auto 0 0;
+    padding-top: 40px;
+  }
+  .bell .day-track-bar {
+    background: color-mix(in srgb, var(--solid-ink) 18%, transparent);
+  }
+  .bell .day-track-bar span {
+    background: color-mix(in srgb, var(--solid-ink) 60%, transparent);
+  }
+  .bell .day-track .is-now .day-track-bar span {
+    background: color-mix(in srgb, var(--brand) 60%, var(--solid-ink));
+  }
+  .bell .day-track-no {
+    color: var(--solid-sub);
+  }
+  .bell .day-track .is-now .day-track-no {
+    color: var(--solid-ink);
   }
   :root:not(.m-app) .bell-kicker {
     margin-bottom: 4px;

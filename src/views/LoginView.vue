@@ -717,6 +717,11 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
     margin: 0;
     padding-top: 16px;
   }
+  .is-guest .prefs .gcard-title {
+    font-size: 1.375rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
 }
 /* 設定 */
 .prefs > :last-child {
