@@ -47,6 +47,7 @@
 - `views/{yyyymmdd}`：每天（台灣時間）打開網站的次數 n，訪客也能記但只能替今天 +1；`presence/{sid}`：即時人數，每個分頁每 2 分鐘寫一次 at（伺服器時間）和 u（有沒有登入），不記是誰。都在 `src/utils/traffic.js`，只在正式網址記；只有 admin 讀得到（後台「數據」）
 - `betaBlocked/{uid}`：email, reason（other 不是資訊科／late 名單確定後才登入）, at。內測期間被擋的人登入時網站自己記一筆（只能記自己），只有 admin 讀得到，後台學生名單「內測被擋」用。判斷條件在 `src/utils/betaAccess.js`
 - `notifications/{id}`：通知（右上角鈴鐺）。title（≤60）, body（≤500）, kind（notice 一般／important 重要／event 活動／exam 考試／system 系統）, aud（收件對象代碼清單，最多 300：'all'、'staff' 老師、'role:officer'、'role:admin'、'u:{uid}'；後台選班級時在發送當下換成那班每個人的 u:uid）, audLabel（後台看的說明）, link（站內網址，可空）, createdAt, by。只有 admin 能發、能刪，不能改；每個人只讀得到 aud 有自己的（查詢用 array-contains-any，不用複合索引）。一則一份文件、不替每個人複製，已讀記在自己的 `users/{uid}`：notifReadAt（全部已讀的時間）、notifRead（之後一則一則讀過的 id，最多 100 個，例如 'n:{id}'、'a:{公告 id}'）。新公告直接從公告併進鈴鐺，不另外存。程式在 `src/stores/notifications.js`、`src/components/NotifPanel.vue`，後台「通知」分頁 `src/components/admin/AdminNotifs.vue`
+- `users/{uid}/push/{裝置 id}`：開了手機通知的裝置（token, at），自己登記、關掉或登出就刪（`src/utils/push.js`、開關 `src/components/PushRow.vue`、接收 `public/push-sw.js`）；`pushLog/{a-公告 id／n-通知 id}`：送過的推播（at, sent），只有發送程式寫、admin 讀。發送在 `.github/workflows/push.yml` → `scripts/send-push.mjs`（測試 `tests/send-push.test.js`），設定方法見 HANDOVER.md「手機推播」
 - `fees/{id}`：科費帳本一筆。term（學年度，例如 "115"）, seq（帳本順序，上期結餘是 0）, date（選填）, title（用途）, kind（opening 上期結餘／income 收入／expense 支出）, amount（整數，元）, note, updatedAt, updatedBy。來源是科學會的 Google 試算表（用途、餘額、收入、支出、結算），後台「科費收支」分頁可整份貼上匯入。只有校內帳號讀得到（/fees 頁沒登入只顯示登入按鈕），科幹以上能寫。程式裡不放任何金額
 
 ## 頁面

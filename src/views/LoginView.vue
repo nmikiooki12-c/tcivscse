@@ -11,6 +11,8 @@ import TeacherAsk from '@/components/TeacherAsk.vue'
 import WeekTimetable from '@/components/WeekTimetable.vue'
 import WallpaperSheet from '@/components/WallpaperSheet.vue'
 import { teacherWeek } from '@/utils/teacherTimetable'
+import PushRow from '@/components/PushRow.vue'
+import { pushDemo } from '@/utils/push'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { useAuth, signIn, setMyPhoto, updateMyProfile } from '@/stores/auth'
 import { askLogout } from '@/stores/authFx'
@@ -408,6 +410,8 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
           </div>
           <p v-if="prefsMsg" class="photo-msg" role="status">{{ prefsMsg }}</p>
         </details>
+
+        <div v-if="isSignedIn || pushDemo()" class="pref-row"><PushRow /></div>
 
         <div class="pref-row">
           <div class="pref-text">

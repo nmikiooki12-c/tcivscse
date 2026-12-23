@@ -4,6 +4,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppSheet from '@/components/AppSheet.vue'
+import PushRow from '@/components/PushRow.vue'
+import { pushSupport } from '@/utils/push'
 import AppIcon from '@/components/AppIcon.vue'
 import { useNotifications } from '@/stores/notifications'
 import { KIND_LABEL } from '@/constants/notifications'
@@ -140,6 +142,9 @@ function go(n) {
     </div>
     <p v-else-if="!isSignedIn" class="empty">用學校帳號登入後，科學會發的通知和新公告會出現在這裡。</p>
     <p v-else class="empty">最近沒有通知。科學會發的通知和新公告會出現在這裡。</p>
+
+    <!-- 還沒開手機通知的人在這裡就能開；收不到的瀏覽器不顯示 -->
+    <div v-if="isSignedIn && !current && pushSupport !== 'none'" class="notif-push"><PushRow /></div>
 
     <template v-if="current" #actions>
       <button type="button" class="btn btn--plain btn--sm" @click="current = null">
@@ -280,6 +285,11 @@ function go(n) {
 }
 .notif:active {
   transform: scale(0.98);
+}
+.notif-push {
+  margin-top: 14px;
+  padding: 14px 8px 4px;
+  border-top: 1px solid var(--line);
 }
 .notif-empty {
   display: grid;

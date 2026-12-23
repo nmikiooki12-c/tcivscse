@@ -170,6 +170,20 @@ push 到 main ─┬─▶ 規則測試 ─▶ 建置網站 ─▶ 部署到 tci
 - 已讀記在每個人自己的帳號（`users/{uid}` 的 notifReadAt、notifRead），沒登入的記在裝置上。一則通知只存一份文件，不管發給幾個人都只寫一筆
 - 鈴鐺只列最近 45 天、最多 40 則
 
+### 手機推播（2026-12-24 起）
+
+- 同學在「我的帳號 → 設定」或鈴鐺最下面打開「手機通知」，新公告和後台發的通知就會跳到手機。iPhone 要先加到主畫面、從主畫面打開（iOS 16.4 以上）
+- 發送是 GitHub Actions 的「手機推播」（`.github/workflows/push.yml` → `scripts/send-push.mjs`），早上 7 點到晚上 11 點每 10 分鐘看一次，GitHub 忙的時候會再晚一點。急的話到 Actions →「手機推播」→「Run workflow」馬上送
+- 每則只送一次，記在 `pushLog/{a-公告 id 或 n-通知 id}`；後台「通知」會顯示送到幾台。剛發就刪掉的公告不會送
+- repo 60 天沒有任何更新時，GitHub 會停掉排程，到 Actions 頁面按「Enable workflow」就好
+
+**第一次設定**（只要做一次，沒做之前不會送，其他功能照常）：
+
+1. 用 Firebase 擁有者的帳號打開 https://console.cloud.google.com/iam-admin/iam?project=tcivs-cse
+2. 找到 `github-action-…` 那個服務帳戶，按右邊的鉛筆
+3. 「新增其他角色」加兩個：**Cloud Datastore 使用者**（Cloud Datastore User）、**Firebase Cloud Messaging API 管理員**（Firebase Cloud Messaging API Admin）→ 儲存
+4. GitHub → Actions →「手機推播」→「Run workflow」跑一次，沒有黃色警告就好了
+
 ### 資安回報（2026-12-14 起，正式開放後也保留）
 
 - 頁尾「資安回報」（/security），原則和聯絡信箱在 `src/constants/security.js`；`public/.well-known/security.txt` 寫同一個信箱（`Expires` 到 2027 年底，之前要更新；換聯絡人時兩邊一起改）
