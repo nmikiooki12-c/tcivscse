@@ -84,7 +84,8 @@ export function makeCharm(id, m, lite = false) {
   holder.position.y = CHARM_Y
   const g = new Group()
   holder.add(g)
-  const q = lite ? 0.35 : 1
+  // lite：平面塗色版用的面數比較少（true，或自己給 0–1）
+  const q = lite === true ? 0.35 : lite || 1
   const n = (k) => Math.max(5, Math.round(k * q))
   const add = (geo, mat = m.main, x = 0, y = 0, z = 0) => {
     const o = new Mesh(geo, mat)

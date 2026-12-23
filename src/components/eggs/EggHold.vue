@@ -234,7 +234,6 @@ onBeforeUnmount(() => {
         :class="{ on: live, grabbing }"
         role="img"
         aria-label="可以拖著轉的彩蛋"
-        data-cursor="拖曳旋轉"
         @pointerdown="down"
         @pointermove="move"
         @pointerup="up"

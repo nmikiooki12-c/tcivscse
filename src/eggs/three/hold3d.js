@@ -32,7 +32,7 @@ export function createHold3D(canvas, { id, reduced = false }) {
   scene.add(egg)
   const full = () => 1
   const zero = () => 0
-  const geo = shellGeometry(zero, full, lite ? 24 : 96, lite ? 16 : 48)
+  const geo = shellGeometry(zero, full, lite ? 40 : 96, lite ? 28 : 48)
   const glass = glassMaterial({ thickness: 0.16, ior: 1.22, core: 0.03, edge: 1.7, glow: 0.35 })
   glass.userData.flat = 0.24
   const goldGlass = glassMaterial({ thickness: 0.5, ior: 1.3, depth: 2.4, core: 0.3, edge: 1.6, glow: 0.5, side: lite ? FrontSide : DoubleSide })
@@ -73,7 +73,7 @@ export function createHold3D(canvas, { id, reduced = false }) {
   }
   // 蛋踩著的影子、光穿過玻璃在地上聚成的一塊顏色、裡面小東西的影子（會跟著轉）
   const footMat = seeThrough(new MeshBasicMaterial({ map: soft, opacity: 0.3 }))
-  const foot = plate(footMat, 1.5, 1.5, 0.001, 1)
+  const foot = plate(footMat, 1.25, 1.1, 0.001, 1)
   const lightMat = seeThrough(new MeshBasicMaterial({ map: glow, opacity: 0.5 }))
   const pool = plate(lightMat, 1.5, 1.3, 0.003, 2)
   pool.visible = !lite
@@ -86,9 +86,9 @@ export function createHold3D(canvas, { id, reduced = false }) {
   let age = 9
   let what = ''
   function build(k) {
-    if (k !== 'gold') return makeCharm(k, paints, lite)
+    if (k !== 'gold') return makeCharm(k, paints, lite && 0.75) // 只有一顆，平面版也畫細一點
     const g = new Group()
-    const p = new Mesh(new SphereGeometry(0.33, lite ? 16 : 48, lite ? 12 : 32), pearlMat)
+    const p = new Mesh(new SphereGeometry(0.33, lite ? 32 : 48, lite ? 24 : 32), pearlMat)
     p.position.y = -0.16
     p.castShadow = true
     p.userData.layer = 3
