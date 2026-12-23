@@ -3,7 +3,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 export function useGame3D(load, frame) {
-  const mode = ref('loading') // loading | on | failed（沒有 WebGL 或下載失敗）
+  const mode = ref('loading') // loading | on | failed（下載失敗：斷線，或網站剛更新；沒有 WebGL 的話 stage3d 會改用平面版）
   let view = null
   let raf = 0
   let last = 0

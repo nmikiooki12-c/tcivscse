@@ -37,6 +37,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   document.removeEventListener('visibilitychange', onHide)
 })
+const reload = () => location.reload()
 </script>
 
 <template>
@@ -57,8 +58,9 @@ onBeforeUnmount(() => {
         <slot />
         <Transition name="card">
           <div v-if="mode === 'failed'" class="egg-msg is-over">
-            <strong>畫面開不起來</strong>
-            <span>這台裝置或瀏覽器沒辦法顯示 3D，換一台試試。</span>
+            <strong>畫面沒載入</strong>
+            <span>可能是網路斷了，或網站剛好更新，重新整理就好。</span>
+            <div class="acts"><button type="button" class="btn" @click="reload">重新整理</button></div>
           </div>
           <div v-else-if="state !== 'playing' && mode === 'on'" :key="state" class="egg-msg" :class="`is-${state}`">
             <slot name="msg" />
