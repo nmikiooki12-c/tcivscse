@@ -1010,6 +1010,7 @@ export const EN = {
   '往後 60 天排成一條，電腦版才有': 'The next 60 days in one strip (desktop only)',
   '接下來 30 天的清單，有時間軸時不重複列': 'A 30-day list, hidden when the timeline is on',
   '不登入也可以看整個網站。登入是為了讓首頁變成你們班的。': 'You can browse everything without signing in. Signing in makes the home page follow your class.',
+  '這週以後，30 天內有 ': 'After this week, within 30 days: ',
   '首頁會照': 'The home page uses ',
   '沒跳出 Google 視窗的話，請允許這個網站開啟彈出視窗。': 'If no Google window appears, allow pop-ups for this site.',
   '首頁直接寫你們班現在上什麼、下一節是什麼': "The home page shows your class's current and next lesson",
@@ -1049,6 +1050,7 @@ export const EN = {
 
 // 有數字的句子
 export const PATTERNS = [
+  [/^這週以後，30 天內有 (\d+) 件事$/, '$1 more events within 30 days'],
   [/^顯示 (\d+) 個，收起來 (\d+) 個$/, '$1 shown, $2 hidden'],
   [/^新生先做這 (\d+) 件事$/, 'New students: do these $1 things first'],
   [/^(.+)主任$/, 'Head: $1'],

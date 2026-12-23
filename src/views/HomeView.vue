@@ -73,10 +73,14 @@ const { prefs, isHidden } = usePrefs()
 
 // 倒數下面三列：這週以後的下一場考試、下一次放假、下一個活動。
 // 這週的事正下面那排就有，這裡從下星期一開始找，同一件事不會在同一個畫面出現兩次（這週那排收起來的話就從今天找）
+const afterWeek = computed(() => {
+  if (isHidden('week')) return null
+  const d = new Date(today.value)
+  d.setDate(d.getDate() + 7 - ((d.getDay() + 6) % 7))
+  return d
+})
 const chips = computed(() => {
-  const nextMonday = new Date(today.value)
-  nextMonday.setDate(nextMonday.getDate() + 7 - ((nextMonday.getDay() + 6) % 7))
-  const from = isHidden('week') ? null : nextMonday
+  const from = afterWeek.value
   return ['exam', 'holiday', 'activity']
     .map((t) => {
       const e = activeEvents.value.find((x) => x.type === t && (!from || x.start >= from))
@@ -337,13 +341,15 @@ const weekCount = computed(() => {
 })
 
 // ---------- 往下的區塊 ----------
+// 近期事項清單也從這週以後開始（這週的上面已經列了）
+const laterEvents = computed(() => activeEvents.value.filter((e) => !afterWeek.value || e.start >= afterWeek.value))
 const upcoming = computed(() =>
-  activeEvents.value.slice(0, 5).map((e) => ({ ...e, count: eventCountdown(e), tone: EVENT_TYPES[e.type].tone }))
+  laterEvents.value.slice(0, 5).map((e) => ({ ...e, count: eventCountdown(e), tone: EVENT_TYPES[e.type].tone }))
 )
 // 往後的事只列一種：電腦版有時間軸就不再列一次清單，手機版只有清單
 const showRail = computed(() => !isMobileApp.value && !isHidden('rail'))
 const showUpcoming = computed(() => !showRail.value && !isHidden('upcoming'))
-const within30 = computed(() => activeEvents.value.filter((e) => daysUntil(e.start) <= 30).length)
+const within30 = computed(() => laterEvents.value.filter((e) => daysUntil(e.start) <= 30).length)
 
 // 跑馬燈：接下來 8 件事
 const ticker = computed(() =>
@@ -355,7 +361,7 @@ const statement = computed(() => {
   const segs = []
   if (examDays.value > 0) segs.push({ text: '距離統測還有 ' }, { text: `${examDays.value}` }, { text: ' 天。' }, { br: true })
   const next = upcoming.value[0]
-  segs.push({ text: '接下來 30 天有 ' }, { text: `${within30.value}` }, { text: ' 件事' })
+  segs.push({ text: afterWeek.value ? '這週以後，30 天內有 ' : '接下來 30 天有 ' }, { text: `${within30.value}` }, { text: ' 件事' })
   if (next) {
     segs.push({ text: `，最近的是「${next.title}」，` }, { text: next.count.text, tone: next.tone }, { text: '。' })
   } else segs.push({ text: '。' })
@@ -603,7 +609,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
         <div v-reveal class="band-head">
           <div>
             <h2 id="upcoming-title" class="display">
-              接下來 30 天有 {{ within30 }} 件事
+              {{ afterWeek ? `這週以後，30 天內有 ${within30} 件事` : `接下來 30 天有 ${within30} 件事` }}
             </h2>
           </div>
           <RouterLink to="/calendar" class="section-link">看完整行事曆</RouterLink>
@@ -1909,12 +1915,12 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 .m-app .wday.is-today .wday-head b {
   color: var(--bg);
 }
-/* 黑底：今天那格不用刺眼的亮白塊，改紫色（紫色＝今天） */
-:root.m-app[data-theme='dark'] .wday.is-today {
+/* 今天那格用紫色（紫色＝今天），深色留給最上面「現在」那張卡 */
+.m-app .wday.is-today {
   background: var(--brand);
 }
-:root.m-app[data-theme='dark'] .wday.is-today :is(.wday-head, .wday-head b) {
-  color: #ffffff;
+.m-app .wday.is-today :is(.wday-head, .wday-head b) {
+  color: var(--on-brand);
 }
 .m-app .wday.is-today::before,
 .m-app .wday.is-today::after,

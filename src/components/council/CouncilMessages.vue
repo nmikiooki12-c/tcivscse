@@ -110,7 +110,7 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
           ref="box"
           v-model="text"
           class="field"
-          rows="8"
+          rows="5"
           :maxlength="MSG_MAX"
           aria-label="留言內容"
           placeholder="想說什麼，直接寫"
@@ -196,6 +196,9 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
   gap: 16px;
 }
 @media (min-width: 900px) {
+  .form .field {
+    min-height: 236px;
+  }
   .msg {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: 64px;
@@ -231,7 +234,7 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
   min-height: 48px;
   padding: 12px 0;
   border: 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--line-strong);
 }
 .idea {
   background: none;
@@ -269,7 +272,7 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 }
 .field {
   width: 100%;
-  min-height: 200px;
+  min-height: 150px;
   padding: 14px 16px;
   border: 1px solid var(--line-strong);
   border-radius: 20px;
