@@ -51,7 +51,7 @@ function onKey(e) {
             <h2>{{ title }}排行榜</h2>
             <button type="button" class="btn btn--sm btn--plain" @click="close">關閉</button>
           </header>
-          <LeaderBoard :game="game" :tick="tick" />
+          <div class="gb-body"><LeaderBoard :game="game" :tick="tick" /></div>
         </div>
       </div>
     </Transition>
@@ -71,8 +71,9 @@ function onKey(e) {
 .gb {
   position: relative;
   width: min(440px, 100%);
-  max-height: 100%;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 40px);
   padding: 20px;
   border: 1px solid var(--glass-border);
   border-radius: 32px;
@@ -88,6 +89,13 @@ header {
   gap: 12px;
   margin-bottom: 12px;
   padding-left: 12px;
+}
+.gb-body {
+  min-height: 0;
+  margin: 0 -20px -20px;
+  padding: 0 20px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 h2 {
   margin: 0;
