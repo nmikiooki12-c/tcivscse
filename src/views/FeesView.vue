@@ -471,8 +471,7 @@ const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
 .bar-track {
   height: 8px;
   border-radius: 4px;
-  --trk: var(--line-strong);
-  background: linear-gradient(var(--trk), var(--trk)) center / 100% 3px no-repeat;
+  background: var(--line);
   overflow: hidden;
 }
 .bar-track span {
@@ -482,7 +481,6 @@ const kindLabel = { opening: '結餘', income: '收入', expense: '支出' }
   background: var(--exam);
   transform-origin: left;
   animation: bar-in 700ms var(--ease-out) both;
-  box-shadow: var(--rim);
 }
 @keyframes bar-in {
   from {

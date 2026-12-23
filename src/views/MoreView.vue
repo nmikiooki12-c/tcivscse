@@ -697,8 +697,7 @@ const freshmanSteps = computed(() =>
   position: relative;
   height: 10px;
   border-radius: 99px;
-  --trk: var(--line-strong);
-  background: linear-gradient(var(--trk), var(--trk)) center / 100% 3px no-repeat;
+  background: var(--line);
 }
 .head-track > span {
   position: absolute;
@@ -706,7 +705,6 @@ const freshmanSteps = computed(() =>
   min-width: 10px;
   border-radius: inherit;
   background: color-mix(in srgb, var(--ink) 55%, var(--surface));
-  box-shadow: var(--rim);
 }
 .heads .is-now .head-track > span {
   background: var(--brand);

@@ -1055,8 +1055,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   display: block;
   height: 2px;
   margin-top: 14px;
-  --trk: var(--line-strong);
-  background: linear-gradient(var(--trk), var(--trk)) center / 100% 3px no-repeat;
+  background: var(--line);
   overflow: hidden;
 }
 .bell-bar > span {
@@ -1737,8 +1736,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   display: block;
   height: 12px;
   border-radius: 999px;
-  /* 還沒走到的只是一條細線，走過的才是浮在上面的玻璃（不做凹槽） */
-  background: linear-gradient(rgb(var(--brand-rgb) / 0.18), rgb(var(--brand-rgb) / 0.18)) center / 100% 3px no-repeat;
+  background: rgb(var(--brand-rgb) / 0.09);
 }
 .m-progress-bar > span {
   position: relative;
@@ -1747,8 +1745,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   min-width: 12px;
   border-radius: 999px;
   /* 一片平的有色玻璃：越靠近今天顏色越濃，亮邊只在左上和右下 */
-  background: linear-gradient(90deg, color-mix(in srgb, var(--brand) 34%, var(--surface)), var(--brand));
-  box-shadow: var(--rim), 6px 5px 14px -5px rgb(var(--brand-rgb) / 0.5);
+  background: linear-gradient(90deg, rgb(var(--brand-rgb) / 0.32), var(--brand));
+  box-shadow: inset 1.25px 1.25px 0.75px -0.5px rgb(255 255 255 / 0.75), inset -1.5px -1.25px 0.75px -0.5px rgb(255 255 255 / 0.7), 6px 5px 14px -5px rgb(var(--brand-rgb) / 0.5);
   transform-origin: left;
   animation: m-grow 1.2s var(--ease-out) 0.3s backwards;
 }
@@ -1888,7 +1886,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   --line: color-mix(in srgb, var(--brand) 22%, #2e2a38);
 }
 :root.m-app[data-theme='dark'] .bell-bar {
-  --trk: rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.12);
 }
 .m-app .bell-big {
   font-size: 1.375rem;
@@ -1897,7 +1895,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   height: 8px;
   margin-top: 12px;
   border-radius: 999px;
-  --trk: #34303f;
+  background: #34303f;
 }
 .m-app .bell-bar > span {
   border-radius: 999px;
@@ -2323,7 +2321,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     color: var(--solid-sub);
   }
   .bell .day-track-bar {
-    --trk: color-mix(in srgb, var(--solid-ink) 18%, transparent);
+    background: color-mix(in srgb, var(--solid-ink) 18%, transparent);
   }
   .bell .day-track-bar span {
     background: color-mix(in srgb, var(--solid-ink) 60%, transparent);
@@ -2350,7 +2348,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     color: var(--solid-sub);
   }
   :root:not(.m-app) .today .bell-bar {
-    --trk: color-mix(in srgb, var(--solid-ink) 22%, transparent);
+    background: color-mix(in srgb, var(--solid-ink) 22%, transparent);
     border-radius: 2px;
   }
   :root:not(.m-app) .today .bell-bar > span {
@@ -2587,8 +2585,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   height: 8px;
   overflow: hidden;
   border-radius: 99px;
-  --trk: var(--line-strong);
-  background: linear-gradient(var(--trk), var(--trk)) center / 100% 3px no-repeat;
+  background: var(--line);
 }
 .day-track-bar span {
   display: block;
@@ -2597,7 +2594,6 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   background: color-mix(in srgb, var(--brand) 45%, var(--surface));
   transform-origin: left;
   transition: transform 600ms cubic-bezier(0.23, 1, 0.32, 1);
-  box-shadow: var(--rim);
 }
 .day-track .is-now .day-track-bar span {
   background: var(--brand);
