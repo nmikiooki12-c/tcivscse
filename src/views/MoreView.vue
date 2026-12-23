@@ -715,4 +715,8 @@ const freshmanSteps = computed(() =>
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+/* 手機版底色是灰的，分隔線深一點才看得到 */
+.m-app .parts {
+  --line: color-mix(in srgb, var(--ink) 13%, transparent);
+}
 </style>

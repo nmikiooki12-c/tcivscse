@@ -1907,17 +1907,10 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 .m-app .wday.is-past {
   opacity: 0.5;
 }
-.m-app .wday.is-today {
-  background: var(--ink);
-  opacity: 1;
-}
-.m-app .wday.is-today .wday-head,
-.m-app .wday.is-today .wday-head b {
-  color: var(--bg);
-}
 /* 今天那格用紫色（紫色＝今天），深色留給最上面「現在」那張卡 */
 .m-app .wday.is-today {
   background: var(--brand);
+  opacity: 1;
 }
 .m-app .wday.is-today :is(.wday-head, .wday-head b) {
   color: var(--on-brand);
