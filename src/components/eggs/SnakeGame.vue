@@ -5,6 +5,7 @@
 // 每吃 5 顆會出現一顆加分水晶（+3 分），6 秒內沒吃到就不見。
 // 操作：方向鍵／WASD、手機在棋盤上滑；空白鍵暫停；Esc 關閉。最高分記在 localStorage。
 import { nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
+import { useEggStage } from '@/eggs/stage'
 import { unlock } from '@/eggs'
 import { buzz, tapFeel } from '@/utils/haptics'
 import { reducedMotion } from '@/utils/motion'
@@ -16,6 +17,7 @@ const emit = defineEmits(['close'])
 
 const COLS = 17
 const ROWS = 17
+useEggStage()
 const BEST_KEY = 'egg-snake-best'
 
 const canvas = ref(null) // 平面版（備用）

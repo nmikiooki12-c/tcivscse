@@ -12,7 +12,7 @@ import { WEEKDAYS, startOfDay, isSameDay, eventCoversDay, formatFullDate, eventC
 import { xmasOn } from '@/constants/xmas'
 import { reducedMotion } from '@/utils/motion'
 import { tapFeel } from '@/utils/haptics'
-import { openEgg } from '@/eggs'
+import { launch } from '@/eggs/portal'
 
 const { events, status } = useEvents()
 
@@ -77,11 +77,13 @@ function holdStart(e) {
   if (e.button > 0 || !e.isPrimary || !e.target.closest('.is-today')) return
   holdEnd()
   const { clientX, clientY } = e
+  // 今天那個圓點自己跳出來變成彈珠
+  const dot = [...e.target.closest('.is-today').querySelectorAll('.day-num, .wday-num')].find((n) => n.offsetWidth)
   holding.value = true
   holdTimer = setTimeout(() => {
     swipe = null
     holdEnd()
-    openEgg('roll')
+    launch('roll', dot, 'ball')
   }, 1000)
   holdFrom = { x: clientX, y: clientY }
 }

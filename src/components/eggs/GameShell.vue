@@ -3,6 +3,8 @@
 // 疊大樓、桌上曲棍球、玻璃滾球都用這個。手機：分數一列在上面，舞台吃掉剩下的高度。
 // 插槽：預設（舞台裡的東西）、score（換掉整個分數）、msg（說明／結果）、how（怎麼玩的 <li>）、side（右欄再加的東西）
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useEggStage } from '@/eggs/stage'
+import { flying } from '@/eggs/portal'
 
 defineProps({
   name: { type: String, required: true },
@@ -14,6 +16,7 @@ defineProps({
   mode: { type: String, required: true } // useGame3D 的 mode
 })
 const emit = defineEmits(['close', 'pause', 'key'])
+useEggStage()
 const bump = ref(false)
 defineExpose({
   /** 得分時數字跳一下 */
@@ -62,7 +65,7 @@ const reload = () => location.reload()
             <span>可能是網路斷了，或網站剛好更新，重新整理就好。</span>
             <div class="acts"><button type="button" class="btn" @click="reload">重新整理</button></div>
           </div>
-          <div v-else-if="state !== 'playing' && mode === 'on'" :key="state" class="egg-msg" :class="`is-${state}`">
+          <div v-else-if="state !== 'playing' && mode === 'on' && !flying" :key="state" class="egg-msg" :class="`is-${state}`">
             <slot name="msg" />
           </div>
         </Transition>
@@ -96,10 +99,10 @@ const reload = () => location.reload()
 }
 @keyframes egg-in {
   from {
-    clip-path: circle(0 at 50% 50%);
+    clip-path: circle(0 at var(--egg-x, 50%) var(--egg-y, 50%));
   }
   to {
-    clip-path: circle(150% at 50% 50%);
+    clip-path: circle(150% at var(--egg-x, 50%) var(--egg-y, 50%));
   }
 }
 .egg-top {

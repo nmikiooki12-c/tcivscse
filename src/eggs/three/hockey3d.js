@@ -3,7 +3,7 @@
 // 機器人的眼睛跟貪吃蛇一樣（白眼球、黑眼珠），會一直盯著球。
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, LatheGeometry, Matrix4, Mesh, InstancedMesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Plane, PlaneGeometry, PerspectiveCamera, Raycaster, SphereGeometry, Vector2, Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { clamp, createStageOrFlat, cssColor, damp, drawTexture, fitDistance, glassMaterial, glassTone, isDark, pageColor, softRim, seeThrough, softSlab } from './stage3d'
+import { clamp, createStageOrFlat, cssColor, damp, drawTexture, fitDistance, glassMaterial, glassTone, isDark, pageColor, softRim, seeThrough, softSlab, screenSpot } from './stage3d'
 import { GOAL, MALLET, PUCK, TL, TW } from '../games/hockeyLogic'
 
 const EDGE = 0.55 // 玻璃框多寬
@@ -276,6 +276,7 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
       if (e.type === 'hit' && e.power > 0.6) shake = Math.max(shake, 0.25)
     }
     const p = g.puck
+    puck.visible = !v.away
     // 過了球門線就往下掉
     const out = Math.abs(p.z) - TL - 0.1
     puck.position.set(p.x, 0.15 - (out > 0 ? out * 0.7 : 0), p.z)
@@ -343,7 +344,9 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
     stage.render()
   }
 
-  return { render, setColors, toTable, step, dispose: stage.dispose }
+  const spot = () => screenSpot(camera, canvas, puck.position, PUCK * 2, PUCK * 2 * Math.sin(0.7 + (EL - 0.7) * mode))
+
+  return { render, spot, setColors, toTable, step, dispose: stage.dispose }
 }
 
 /** 圓餅，邊緣是圓的（車出來的） */

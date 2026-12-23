@@ -8,6 +8,8 @@ html.xmas {
   --brand-soft: var(--xmas-frost);
   --brand-rgb: 30 77 58;
   --brand-ink: var(--xmas-pine);
+  --egg-b: var(--xmas-red);
+  --egg-c: var(--xmas-gold);
   --lens: rgb(30 77 58 / 0.12);
   --lens-edge: inset 1.25px 1.25px 0.75px -0.5px #ffffff, inset -1.25px -1.25px 0.75px -0.5px #ffffff, 0 6px 14px -8px rgb(var(--brand-rgb) / 0.55);
   --lens-ink: var(--xmas-pine);

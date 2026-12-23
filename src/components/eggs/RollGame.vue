@@ -3,13 +3,14 @@
 // 球自己往前滾、越滾越快，玩家只管左右；珠子吃滿一條會衝刺，擋路的玻璃直接撞碎。
 // 規則和關卡在 src/eggs/games/rollLogic.js，畫面在 three/roll3d.js。
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { unlock } from '@/eggs'
+import { EGGS, foundCount, unlock } from '@/eggs'
 import { buzz as shake } from '@/utils/haptics'
 import { reducedMotion } from '@/utils/motion'
 import { xmasOn } from '@/constants/xmas'
 import { pushRecord } from '@/stores/scores'
 import { CHARGE, EDGE, ROW, RUSH, autopilot, createRoll, stepRoll } from '@/eggs/games/rollLogic'
 import { useGame3D } from '@/eggs/three/useGame3D'
+import { flying } from '@/eggs/portal'
 import GameShell from './GameShell.vue'
 import GameBoard from './GameBoard.vue'
 
@@ -39,7 +40,7 @@ const buzz = (kind) => navigator.vibrate && shake(kind)
 const { mode } = useGame3D(
   async () => {
     const { createRoll3D } = await import('@/eggs/three/roll3d')
-    return createRoll3D(canvas.value, { reduced, xmas: xmasOn.value })
+    return createRoll3D(canvas.value, { reduced, xmas: xmasOn.value, gold: foundCount() === EGGS.length })
   },
   (dt, now, v) => {
     if (state.value === 'playing') {
@@ -60,7 +61,7 @@ const { mode } = useGame3D(
       stepRoll(g, dt * 0.7)
       if (g.over) g = createRoll()
     } else g.events = []
-    v.render(dt, now, { g, idle: state.value === 'ready' })
+    v.render(dt, now, { g, idle: state.value === 'ready', away: flying.value })
   }
 )
 const has = (...codes) => +codes.some((c) => keys.has(c))

@@ -1,13 +1,13 @@
 <script setup>
 // 競賽成績 /awards：資訊科選手在全國工科技藝競賽、全國技能競賽（依職類整理）、臺灣國際科展的成績。
 // 資料在後台「競賽成績」分頁改（content/awards）；沒改過就用 src/constants/competitions.js（整理自資訊科官網）。
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import AwardList from '@/components/AwardList.vue'
 import AwardStats from '@/components/AwardStats.vue'
 import { useAwards } from '@/stores/content'
-import { openEgg } from '@/eggs'
+import { launch } from '@/eggs/portal'
 import { combo } from '@/eggs/combo'
 import { CRAFT_CATEGORIES, SKILL_CATEGORIES, TEAM_CATEGORIES, COMPETITION_SOURCES } from '@/constants/competitions'
 
@@ -21,7 +21,7 @@ const tabs = [
   { key: 'science', label: '臺灣國際科展' }
 ]
 const tab = computed(() => (tabs.some((t) => t.key === route.query.tab) ? route.query.tab : 'craft'))
-const rally = combo(6, 5000, () => openEgg('hockey'))
+const rally = combo(6, 5000, () => nextTick(() => launch('hockey', document.querySelector('.awards-tabs [aria-selected="true"], .awards-tabs [aria-pressed="true"]'), 'puck')))
 function setTab(key) {
   if (key !== tab.value) rally()
   router.replace({ query: { ...route.query, tab: key === 'craft' ? undefined : key, cat: undefined } })

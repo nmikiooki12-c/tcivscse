@@ -10,10 +10,10 @@ import { SOURCE_URL } from '@/constants/source'
 import BeforeAfter from '@/components/BeforeAfter.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { isOpen } from '@/constants/beta'
-import { openEgg } from '@/eggs'
+import { launch } from '@/eggs/portal'
 import { combo } from '@/eggs/combo'
 
-const tapVersion = combo(7, 5000, () => openEgg('tower'))
+const tapVersion = combo(7, 5000, (e) => launch('tower', e.target, 'slab'))
 
 const BETA_PDF = '/docs/beta-changelog.pdf'
 const launched = isOpen()
@@ -62,7 +62,7 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
       <div class="glass gcard log">
         <section v-for="(r, i) in shown" :id="r.version" :key="r.version" class="rel" :aria-label="r.version">
           <p class="rel-meta">
-            <span class="ver num" @click="i === 0 && tapVersion()">{{ r.version }}</span>
+            <span class="ver num" @click="i === 0 && tapVersion($event)">{{ r.version }}</span>
             <span class="rel-date num">{{ r.n === 0 ? `${fmt(r.date)}以前` : fmt(r.date) }}</span>
             <span v-if="i === 0" class="now">{{ r.version === currentVersion ? '目前版本' : '最新' }}</span>
           </p>

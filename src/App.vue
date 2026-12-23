@@ -72,6 +72,12 @@ const eggGame = ref(previewGame in EGG_GAMES ? previewGame : '')
 const openEggGame = (e) => (eggGame.value = e.detail in EGG_GAMES ? e.detail : '')
 window.addEventListener('egg-game', openEggGame)
 onBeforeUnmount(() => window.removeEventListener('egg-game', openEggGame))
+// 十二顆彩蛋都找到的結局（EggToast 放好最後一顆之後，或「我的帳號」的蛋盒按「再看一次」）
+const EggFinale = defineAsyncComponent(() => import('./components/eggs/EggFinale.vue'))
+const finale = ref(previewGame === 'finale')
+const openFinale = () => (finale.value = true)
+window.addEventListener('egg-finale', openFinale)
+onBeforeUnmount(() => window.removeEventListener('egg-finale', openFinale))
 // 聖誕版（12/23–12/25）的 GIFTS.EXE：點 logo 上的聖誕帽打開（src/constants/xmas.js 的 openGifts）
 const GiftsGame = defineAsyncComponent(() => import('./components/eggs/GiftsGame.vue'))
 const gifts = ref(previewGame === 'gifts')
@@ -102,6 +108,7 @@ function closeSnake() {
   <BottomNav />
   <SnakeGame v-if="snake" @close="closeSnake" />
   <component :is="EGG_GAMES[eggGame]" v-if="eggGame" @close="eggGame = ''" />
+  <EggFinale v-if="finale" @close="finale = false" />
   <GiftsGame v-if="gifts && xmasOn" @close="gifts = false" />
   <XmasSnow v-if="xmasOn" />
   <CursorFollower />

@@ -24,6 +24,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci
+      # 會送到使用者瀏覽器的套件有高風險漏洞就擋下來（開發工具的不算）
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run test:rules
 
   preview:
@@ -40,6 +42,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run share-pages
+      # firebase 用 package-lock 鎖住的那一版（這一步拿得到部署金鑰，不要臨時抓最新版）
       # Firebase 的預覽網址有數量上限，滿了就開不了新的：先刪掉已經關閉（合併或放棄）的 PR 留下的預覽網址
       - name: 清掉已關閉 PR 的預覽網址
         env:
@@ -49,13 +52,13 @@ jobs:
           echo "$SA" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           open=" $(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number --jq '.[].number' | tr '\n' ' ') "
-          npx -y firebase-tools@latest hosting:channel:list --project tcivs-cse --json \
+          npx firebase hosting:channel:list --project tcivs-cse --json \
             | jq -r '.result.channels[]?.name' | sed 's#.*/channels/##' \
             | while read -r ch; do
                 n=$(echo "$ch" | sed -n 's/^pr\([0-9]*\)-.*/\1/p')
                 if [ -n "$n" ] && [[ "$open" != *" $n "* ]]; then
                   echo "刪掉 $ch"
-                  npx -y firebase-tools@latest hosting:channel:delete "$ch" --project tcivs-cse --force || true
+                  npx firebase hosting:channel:delete "$ch" --project tcivs-cse --force || true
                 fi
               done
           rm -f "$RUNNER_TEMP/sa.json"

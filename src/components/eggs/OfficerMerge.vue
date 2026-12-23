@@ -10,6 +10,7 @@
 import { pushRecord } from '@/stores/scores'
 import GameBoard from './GameBoard.vue'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { useEggStage } from '@/eggs/stage'
 import { unlock } from '@/eggs'
 import { buzz, tapFeel } from '@/utils/haptics'
 import { xmasOn } from '@/constants/xmas'
@@ -34,6 +35,7 @@ const floorY = () => (xmasOn.value ? H - SNOW : H)
 const DANGER = 96 // 虛線的高度：球的頂端停在這條線上面超過 3 秒就結束
 const SHAKE_EVERY = 200 // 每拿 200 分可以搖一次容器（最多存 3 次）
 const MAX_LEVELS = 11
+useEggStage()
 const BEST_KEY = 'egg-merge-best'
 // 個別科幹的球調小（乘上這個倍數），但一定比前一級大一點，合成起來還是越來越大
 const BALL_SCALE = { 曾子瑜: 0.85 }

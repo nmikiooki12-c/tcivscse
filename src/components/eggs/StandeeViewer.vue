@@ -3,9 +3,11 @@
 // 立牌的輪廓（standee-points.json，單位是公尺，腳底 y = 0）擠出成有厚度的板子，正面貼照片（public/images/eggs/standee.webp），
 // 側面、背面是白色珍珠板，後面有一支撐腳。three.js 只在打開這個彩蛋時才下載。
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useEggStage } from '@/eggs/stage'
 import POINTS from '@/eggs/standee-points.json'
 import { unlock } from '@/eggs'
 
+useEggStage()
 const emit = defineEmits(['close'])
 const host = ref(null)
 const spinning = ref(true)

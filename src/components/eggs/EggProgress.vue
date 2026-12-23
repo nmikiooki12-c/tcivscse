@@ -1,16 +1,21 @@
 <script setup>
 // 「我的帳號」裡的彩蛋收集進度：找到第一個之後才出現（沒找到的人不會知道有彩蛋）。
-// 一格一個彩蛋，找到的顯示名字，沒找到的是問號；提示一律叫人去首頁的終端機打 eggs hint。
+// 就是找到彩蛋時的那盒蛋：一格一顆，沒找到的是空的；遊戲的蛋點了再玩。提示一律叫人去首頁的終端機打 eggs hint。
+// 十二顆都找到：可以再看一次結局、存紀念卡。
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { EGGS, found, setTermMode, termMode } from '@/eggs'
-import AppIcon from '@/components/AppIcon.vue'
+import EggArt from './EggArt.vue'
 import LeaderBoard from './LeaderBoard.vue'
 import { BOARDS, canSee } from '@/stores/scores'
 
 const router = useRouter()
 // 找到過的遊戲可以直接從這裡再玩，不用再走一次隱藏的入口
-const openGame = (name) => window.dispatchEvent(new CustomEvent('egg-game', { detail: name }))
+const openGame = (name) => {
+  for (const k of ['--egg-x', '--egg-y']) document.documentElement.style.removeProperty(k)
+  window.dispatchEvent(new CustomEvent('egg-game', { detail: name }))
+}
+const ending = () => window.dispatchEvent(new Event('egg-finale'))
 const PLAY = {
   snake: () => window.dispatchEvent(new Event('snake-egg')),
   merge: () => router.push('/council?play=merge'),
@@ -31,6 +36,8 @@ const best = (key) => {
 const bests = { snake: best('egg-snake-best'), merge: best('egg-merge-best'), matrix: best('egg-tower-best'), sudo: best('egg-hockey-best'), teapot: best('egg-roll-best') }
 const bestText = (id) => (id === 'matrix' ? `最高 ${bests[id]} 層` : id === 'sudo' ? `過了 ${bests[id]} 關` : `最高 ${bests[id]} 分`)
 
+const note = (id) => (bests[id] ? bestText(id) : id === 'konami' ? '切換' : id === 'standee' ? '再看' : '再玩')
+
 const list = computed(() => EGGS.map((e, i) => ({ ...e, no: i + 1, got: !!found.value[e.id] })))
 // 排行榜：只列自己找到的遊戲（沒找到的不要先講出來）
 const boards = computed(() => (canSee.value ? BOARDS.filter((b) => found.value[b.egg ?? b.id]) : []))
@@ -45,26 +52,23 @@ const count = computed(() => list.value.filter((e) => e.got).length)
       <h2 id="eggs-title" class="gcard-title">彩蛋</h2>
       <span class="gcard-note">找到 <b class="num">{{ count }}</b>／{{ list.length }}</span>
     </div>
-    <div class="bar" role="progressbar" :aria-valuenow="count" aria-valuemin="0" :aria-valuemax="list.length">
-      <span :style="{ transform: `scaleX(${count / list.length})` }" />
-    </div>
-    <ol class="grid">
-      <li v-for="e in list" :key="e.id" :class="{ got: e.got }">
-        <button v-if="e.got && PLAY[e.id]" type="button" class="cell" @click="PLAY[e.id]()">
-          <span class="no num">{{ String(e.no).padStart(2, '0') }}</span>
-          <span class="name">{{ e.name }}</span>
-          <span class="go"><AppIcon name="chevron-right" :size="14" />{{ bests[e.id] ? bestText(e.id) : e.id === 'konami' ? '切換' : e.id === 'standee' ? '再看' : '再玩' }}</span>
-        </button>
-        <span v-else class="cell">
-          <span class="no num">{{ String(e.no).padStart(2, '0') }}</span>
-          <span class="name">{{ e.got ? e.name : '？' }}</span>
-        </span>
+    <ol class="tray">
+      <li v-for="e in list" :key="e.id">
+        <component :is="e.got && PLAY[e.id] ? 'button' : 'span'" class="cell" :type="e.got && PLAY[e.id] ? 'button' : undefined" @click="e.got && PLAY[e.id]?.()">
+          <span class="art"><EggArt :id="e.id" :got="e.got" /></span>
+          <span class="name">{{ e.got ? e.name : '還沒找到' }}</span>
+          <span v-if="e.got && PLAY[e.id]" class="go num">{{ note(e.id) }}</span>
+        </component>
       </li>
     </ol>
     <p v-if="count < list.length" class="hint">
       還有 {{ list.length - count }} 個沒找到。到首頁的<RouterLink :to="{ path: '/', hash: '#terminal' }">終端機</RouterLink>打 <code>eggs hint</code>，會給你一個提示。
     </p>
-    <p v-else class="hint">全部找到了。</p>
+    <div v-else class="full">
+      <span class="gold"><EggArt gold /></span>
+      <p>十二顆都找到了，玻璃滾球的彈珠是金色的。</p>
+      <button type="button" class="btn btn--ghost" @click="ending">看結局和紀念卡</button>
+    </div>
     <div v-if="board" class="boards">
       <div class="boards-head">
         <h3>排行榜</h3>
@@ -82,82 +86,69 @@ const count = computed(() => list.value.filter((e) => e.got).length)
 .gcard-note b {
   color: var(--brand);
 }
-.bar {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-.bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--brand);
-  transform-origin: left;
-  transition: transform 600ms var(--ease-out);
-}
-.grid {
+.tray {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 10px;
-  margin: 16px 0 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 8px;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
 .cell {
   display: grid;
+  justify-items: center;
   align-content: start;
-  gap: 4px;
   width: 100%;
-  height: 100%;
-  padding: 12px;
+  padding: 0;
   border: 0;
-  border-radius: inherit;
   background: none;
-  color: inherit;
-  text-align: left;
+  color: var(--ink);
+  text-align: center;
 }
-button.cell {
-  transition: transform 160ms var(--ease-out), background-color 160ms ease;
+.art {
+  width: min(56px, 72%);
+  margin-bottom: 8px;
+  transform-origin: 50% 90%;
+  transition: transform 260ms var(--ease-out);
 }
-button.cell:active {
-  transform: scale(0.97);
+button.cell:active .art {
+  transform: scale(1.08, 0.88);
 }
 @media (hover: hover) and (pointer: fine) {
-  button.cell:hover {
-    background: rgb(var(--brand-rgb) / 0.08);
+  button.cell:hover .art {
+    transform: translateY(-4px) rotate(-5deg);
   }
-}
-.go {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: -3px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--brand);
-}
-.grid li {
-  border-radius: 18px;
-  border: 1px solid transparent;
-  background: var(--clear);
-  color: var(--ink-3);
-}
-.grid li.got {
-  border: 1px solid var(--glass-border);
-  background: var(--brand-soft);
-  color: var(--ink);
-}
-.no {
-  font-size: 0.75rem;
-}
-.got .no {
-  color: var(--brand);
-  font-weight: 700;
 }
 .name {
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 1.35;
+}
+span.cell:has(.blank) {
+  color: var(--ink-3);
+}
+span.cell:has(.blank) .name {
+  font-weight: 500;
+}
+.go {
+  font-size: 0.8125rem;
+  color: var(--brand);
+}
+.full {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  margin-top: 22px;
+}
+.full p {
+  flex: 1 1 180px;
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+.gold {
+  width: 34px;
 }
 .boards {
   max-width: 600px;
@@ -180,7 +171,7 @@ button.cell:active {
   color: var(--ink-2);
 }
 .hint {
-  margin: 14px 0 0;
+  margin: 20px 0 0;
   font-size: 0.875rem;
   color: var(--ink-2);
 }
@@ -188,9 +179,9 @@ button.cell:active {
   color: var(--brand);
   font-weight: 600;
 }
-@media (prefers-reduced-motion: reduce) {
-  .bar span {
-    transition: none;
+@media (min-width: 640px) {
+  .tray {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 </style>

@@ -9,12 +9,14 @@
 // 消掉的禮物是另外一層（leaving），盤面當下就清空，所以不用等動畫播完就能放下一個。
 // 不算進彩蛋收集（只有聖誕節三天玩得到，算進去的話平常永遠集不滿）。
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useEggStage } from '@/eggs/stage'
 import { buzz, tick } from '@/utils/haptics'
 import { createConfetti } from '@/utils/confetti'
 import { reducedMotion } from '@/utils/motion'
 import { xmasDayKey } from '@/constants/xmas'
 import { KEEP, N, aim, at, canFit, dealFrom, drop, fullLines, sizeOf, snap } from '@/utils/giftsLogic'
 
+useEggStage()
 const emit = defineEmits(['close'])
 
 const BEST_KEY = 'egg-gifts-best'

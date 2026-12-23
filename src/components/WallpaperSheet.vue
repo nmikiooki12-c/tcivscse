@@ -2,6 +2,7 @@
 // 課表桌布：把自己班的課表存成鎖定畫面。從「我的帳號」→ 課表打開（src/views/LoginView.vue）。
 // 手機用系統的分享選單存到照片；不支援的瀏覽器直接下載 PNG。圖在自己的裝置上畫，不會上傳。
 import { computed, nextTick, ref, watch } from 'vue'
+import { savePng } from '@/utils/savePng'
 import AppSheet from '@/components/AppSheet.vue'
 import { useSiteContent } from '@/stores/content'
 import { theme } from '@/stores/theme'
@@ -66,19 +67,7 @@ async function save() {
   busy.value = true
   msg.value = ''
   try {
-    const blob = await new Promise((r) => canvas.value.toBlob(r, 'image/png'))
-    const file = new File([blob], `課表桌布-${props.title || '資訊科'}.png`, { type: 'image/png' })
-    const touch = matchMedia('(pointer: coarse)').matches
-    if (touch && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] })
-    } else {
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = file.name
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-      msg.value = '已經下載了，到手機的設定換成鎖定畫面就好。'
-    }
+    if ((await savePng(canvas.value, `課表桌布-${props.title || '資訊科'}.png`)) === 'downloaded') msg.value = '已經下載了，到手機的設定換成鎖定畫面就好。'
   } catch (e) {
     if (e?.name !== 'AbortError') msg.value = '存不起來，長按上面的圖也可以儲存。'
   } finally {

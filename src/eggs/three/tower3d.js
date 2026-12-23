@@ -3,7 +3,7 @@
 // 切掉的那塊往外滑、往下掉、淡掉（落下的感覺照 qnianjun 在 PR #61 的版本）。玻璃、燈光和底板跟貪吃蛇同一套。
 import { Color, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { clamp, createStageOrFlat, cssColor, damp, drawTexture, fitDistance, glassMaterial, glassTone, isDark, pageColor, softRim, seeThrough, softSlab } from './stage3d'
+import { clamp, createStageOrFlat, cssColor, damp, drawTexture, fitDistance, glassMaterial, glassTone, isDark, pageColor, softRim, seeThrough, softSlab, screenSpot } from './stage3d'
 import { FLOOR_H, floorsOf, offsetAt } from '../games/towerLogic'
 
 const S = 1 / 20 // 規則裡的 20 = 畫面的 1
@@ -200,6 +200,7 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
       }
     }
     if (mover) {
+      mover.visible = !v.away
       const top = game.slabs[n]
       const off = offsetAt(game, game.cur.t + v.alpha)
       const { axis } = game.cur
@@ -261,5 +262,8 @@ export function createTower3D(canvas, { reduced = false, xmas = false } = {}) {
     stage.render()
   }
 
-  return { render, react, reset, setColors, dispose: stage.dispose }
+  // 45 度看過去，樓板的寬是對角線
+  const spot = () => mover && screenSpot(camera, canvas, mover.position, mover.geometry.parameters.width * 1.41, mover.geometry.parameters.depth * 0.72 + FH)
+
+  return { render, react, reset, spot, setColors, dispose: stage.dispose }
 }
