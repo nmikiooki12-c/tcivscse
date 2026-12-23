@@ -56,12 +56,22 @@ const gate = computed(() => {
 // 彩蛋：載入畫面時點 logo（index.html 記在 window.__snakeEgg，並送出 snake-egg 事件）→ 貪吃蛇。
 // Vue 還沒載入完就點的話，掛載時看旗子；載入完之後點，聽事件。遊戲只有觸發時才下載。
 const SnakeGame = defineAsyncComponent(() => import('./components/eggs/SnakeGame.vue'))
-// 預覽網址加 ?game=snake／gifts 直接打開遊戲（正式站沒有）
+// 預覽網址加 ?game=snake／gifts／tower／hockey／roll 直接打開遊戲（正式站沒有）
 const previewGame = canForce() ? new URLSearchParams(location.search).get('game') : null
 const snake = ref(!!window.__snakeEgg || previewGame === 'snake')
 const openSnake = () => (snake.value = true)
 window.addEventListener('snake-egg', openSnake)
 onBeforeUnmount(() => window.removeEventListener('snake-egg', openSnake))
+// 藏在頁面裡的三個遊戲：疊大樓、桌上曲棍球、玻璃滾球（送出 egg-game 事件，detail 是名字）
+const EGG_GAMES = {
+  tower: defineAsyncComponent(() => import('./components/eggs/TowerGame.vue')),
+  hockey: defineAsyncComponent(() => import('./components/eggs/HockeyGame.vue')),
+  roll: defineAsyncComponent(() => import('./components/eggs/RollGame.vue'))
+}
+const eggGame = ref(previewGame in EGG_GAMES ? previewGame : '')
+const openEggGame = (e) => (eggGame.value = e.detail in EGG_GAMES ? e.detail : '')
+window.addEventListener('egg-game', openEggGame)
+onBeforeUnmount(() => window.removeEventListener('egg-game', openEggGame))
 // 聖誕版（12/23–12/25）的 GIFTS.EXE：點 logo 上的聖誕帽打開（src/constants/xmas.js 的 openGifts）
 const GiftsGame = defineAsyncComponent(() => import('./components/eggs/GiftsGame.vue'))
 const gifts = ref(previewGame === 'gifts')
@@ -91,6 +101,7 @@ function closeSnake() {
   <SiteFooter />
   <BottomNav />
   <SnakeGame v-if="snake" @close="closeSnake" />
+  <component :is="EGG_GAMES[eggGame]" v-if="eggGame" @close="eggGame = ''" />
   <GiftsGame v-if="gifts && xmasOn" @close="gifts = false" />
   <XmasSnow v-if="xmasOn" />
   <CursorFollower />

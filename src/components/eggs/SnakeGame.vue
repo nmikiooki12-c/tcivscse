@@ -603,6 +603,13 @@ const pad3 = (n) => String(n).padStart(3, '0')
   color: var(--ink-3);
 }
 @media (max-width: 899.98px) {
+  /* 棋盤吃掉剩下的高度：分數卡不會往上頂到 ESC，方向鍵也不會掉出畫面 */
+  .egg-body {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    align-content: stretch;
+    justify-content: stretch;
+    gap: 14px;
+  }
   .egg-score {
     grid-template-columns: auto 1fr;
     align-items: baseline;
@@ -648,6 +655,22 @@ const pad3 = (n) => String(n).padStart(3, '0')
   20% { transform: translateX(-6px); }
   45% { transform: translateX(5px); }
   70% { transform: translateX(-2px); }
+}
+@media (max-width: 899.98px) {
+  .egg-board {
+    align-self: center;
+    width: 100vw;
+    max-width: 640px;
+    min-width: 0;
+    height: 100%;
+    max-height: 100vw;
+    aspect-ratio: auto;
+  }
+  .egg-board.flat {
+    width: auto;
+    height: min(100%, 86vw);
+    aspect-ratio: 1;
+  }
 }
 @media (min-width: 900px) {
   .egg-board {

@@ -1,32 +1,7 @@
 // 3D 小遊戲共用的舞台：畫布、燈光、環境反光、影子、顏色跟著網站（黑底／白底、聖誕版）、手機跑不動時自動降解析度。
 // 只有打開遊戲（貪吃蛇、404）時才下載；這裡只 import 用得到的零件，打包時會把其他的拿掉。
-import {
-  CanvasTexture,
-  Color,
-  CustomBlending,
-  CylinderGeometry,
-  DirectionalLight,
-  ExtrudeGeometry,
-  Group,
-  HemisphereLight,
-  Mesh,
-  MeshPhysicalMaterial,
-  MeshStandardMaterial,
-  NeutralToneMapping,
-  OneFactor,
-  PCFSoftShadowMap,
-  PMREMGenerator,
-  Path,
-  PerspectiveCamera,
-  Scene,
-  Shape,
-  SphereGeometry,
-  SRGBColorSpace,
-  TorusGeometry,
-  Vector3,
-  WebGLRenderer,
-  ZeroFactor
-} from 'three'
+import { BufferGeometry, CanvasTexture, Color, CustomBlending, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Float32BufferAttribute, Group, HemisphereLight, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping, OneFactor, Path, PCFSoftShadowMap, PerspectiveCamera, PMREMGenerator, Scene, Shape, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3, WebGLRenderer, ZeroFactor } from 'three'
+import { createFlatStage } from './flatStage'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 /** 深色（松綠、酒紅）直接染玻璃會變成灰灰的，先調亮、調鮮再用。 */
@@ -79,6 +54,18 @@ export function glassMaterial({ thickness = 1, depth = 1, tint = '#ffffff', ior 
     sh.uniforms.uGlow = m.userData.glow
     sh.fragmentShader = sh.fragmentShader
       .replace('void main() {', 'uniform float uCore;\nuniform float uEdge;\nuniform float uGlow;\nvoid main() {')
+      // 輪廓最邊邊的法線會背對鏡頭，折射算出來是黑的一條線：把它轉回來一點
+      .replace(
+        '#include <clearcoat_normal_fragment_maps>',
+        `#include <clearcoat_normal_fragment_maps>
+        {
+          vec3 glassV = normalize(vViewPosition);
+          normal = normalize(normal + glassV * max(0.0, 0.06 - dot(normal, glassV)));
+          #ifdef USE_CLEARCOAT
+            clearcoatNormal = normalize(clearcoatNormal + glassV * max(0.0, 0.06 - dot(clearcoatNormal, glassV)));
+          #endif
+        }`
+      )
       .replace(
         '#include <transmission_fragment>',
         `#ifdef USE_TRANSMISSION
@@ -215,6 +202,16 @@ export function createStage(canvas, { fov = 30, shadow = 12, shadowSize = 1024, 
   return { renderer, scene, camera, sun, hemi, resize, pace, dispose, render: () => renderer.render(scene, camera), size: () => ({ w, h }) }
 }
 
+/** 有 WebGL 就用玻璃的舞台，沒有就用 2D 畫布的（貪吃蛇和 404 有自己的平面版，直接用 createStage） */
+export function createStageOrFlat(canvas, opts) {
+  try {
+    return createStage(canvas, opts)
+  } catch (e) {
+    console.warn('沒有 WebGL，改用平面塗色', e)
+    return createFlatStage(canvas, opts)
+  }
+}
+
 /** 相機要退多遠，這些點才會全部在畫面裡（pad：四周留多少，0.94 = 6%）。dir 是從目標看向相機的方向 */
 export function fitDistance(camera, dir, points, target, pad = 0.94) {
   const back = dir.clone().normalize()
@@ -274,6 +271,62 @@ export function rimGeometry(w, d, t, h, r, bevel = 0.14) {
   g.rotateX(-Math.PI / 2)
   g.translate(0, bevel, 0)
   return g
+}
+
+// 圓角長方形繞一圈：每個點記圓角的圓心和朝外的方向，直的邊就是兩個圓角之間那一格
+function loop(w, d, r, seg) {
+  const out = []
+  for (const [x, z, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]])
+    for (let i = 0; i <= seg; i++) {
+      const a = (a0 + i / seg) * (Math.PI / 2)
+      out.push([x * (w / 2 - r), z * (d / 2 - r), Math.cos(a), Math.sin(a)])
+    }
+  return out
+}
+// 剖面 [往外多少, 高度, 法線往外, 法線往上] 沿著 loop 掃一圈，法線直接算，轉角和倒角都是順的
+function sweep(path, r, profile, cap) {
+  const pos = []
+  const nor = []
+  const idx = []
+  const P = profile.length
+  for (const [cx, cz, nx, nz] of path)
+    for (const [o, y, no, ny] of profile) {
+      pos.push(cx + nx * (r + o), y, cz + nz * (r + o))
+      nor.push(nx * no, ny, nz * no)
+    }
+  const N = path.length
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < P - 1; j++) {
+      const a = i * P + j
+      const b = ((i + 1) % N) * P + j
+      idx.push(a, b, a + 1, b, b + 1, a + 1)
+    }
+  if (cap != null) {
+    pos.push(0, cap, 0)
+    nor.push(0, 1, 0)
+    for (let i = 0; i < N; i++) idx.push(N * P, ((i + 1) % N) * P, i * P)
+  }
+  const g = new BufferGeometry()
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new Float32BufferAttribute(nor, 3))
+  g.setIndex(idx)
+  return g
+}
+const arc = (o, y, b, a0, a1, n = 6) =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const a = a0 + ((a1 - a0) * i) / n
+    return [o + Math.cos(a) * b, y + Math.sin(a) * b, Math.cos(a), Math.sin(a)]
+  })
+/** 跟 slabGeometry 一樣的圓角板子（上面是 y = 0），側面和倒角是順的，沒有一格一格的面 */
+export function softSlab(w, d, h, r, b = 0.18, seg = 14) {
+  const q = Math.PI / 2
+  return sweep(loop(w, d, r, seg), r, [...arc(-b, -b, b, q, 0), ...arc(-b, -h + b, b, 0, -q)], 0)
+}
+/** 跟 rimGeometry 一樣的玻璃框（底是 y = 0），轉角是順的、沒有接縫 */
+export function softRim(w, d, t, h, r, b = 0.14, seg = 14) {
+  const q = Math.PI / 2
+  const p = [...arc(-b, b, b, -q, 0), ...arc(-b, h - b, b, 0, q), ...arc(-t + b, h - b, b, q, q * 2), ...arc(-t + b, b, b, q * 2, q * 3)]
+  return sweep(loop(w, d, r, seg), r, [...p, p[0]].reverse())
 }
 
 /** 畫出來的貼圖 */

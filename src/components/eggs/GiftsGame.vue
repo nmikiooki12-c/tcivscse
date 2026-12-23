@@ -548,8 +548,8 @@ onBeforeUnmount(() => {
 .egg-tag {
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
   color: var(--ink-3);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -564,23 +564,23 @@ onBeforeUnmount(() => {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   height: 44px;
-  padding: 0 18px;
+  padding: 0 14px;
   border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 0.9375rem;
+  font-size: 1.25rem;
+  line-height: 1;
   color: var(--ink);
 }
 .egg-close .key {
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--ink-3);
 }
 .label {
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.1em;
   color: var(--ink-3);
 }
 .label b {
@@ -614,8 +614,9 @@ onBeforeUnmount(() => {
 .big {
   margin-top: 4px;
   font-size: 5rem;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
 }
 .score-sub {
   display: flex;
@@ -1030,33 +1031,24 @@ onBeforeUnmount(() => {
 /* 手機和窄螢幕：分數一行、格子置中、三個禮物放在最下面；怎麼玩收起來（格子下面一行提示） */
 @media (max-width: 1023.98px) {
   .egg-body {
-    --cell: max(28px, min(64px, calc((100vw - 2 * var(--gutter) - 24px - 28px - 16px) / 8), calc((100dvh - 390px) / 8)));
+    --cell: max(28px, min(64px, calc((100vw - 2 * var(--gutter) - 24px - 28px - 16px) / 8), calc((100dvh - 440px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 8)));
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-    margin-top: 16px;
+    margin-top: 0;
   }
   .score {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .score::before,
-  .score::after {
-    display: none;
+    padding: 14px 18px;
+    border-radius: 24px;
   }
   .big {
-    font-size: 3rem;
+    font-size: 3.5rem;
   }
   .score-sub {
     flex-direction: column;
     gap: 0;
-    padding-bottom: 4px;
     text-align: right;
   }
   .restart {

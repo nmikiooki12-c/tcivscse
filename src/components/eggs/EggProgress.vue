@@ -10,9 +10,13 @@ import { BOARDS, canSee } from '@/stores/scores'
 
 const router = useRouter()
 // 找到過的遊戲可以直接從這裡再玩，不用再走一次隱藏的入口
+const openGame = (name) => window.dispatchEvent(new CustomEvent('egg-game', { detail: name }))
 const PLAY = {
   snake: () => window.dispatchEvent(new Event('snake-egg')),
   merge: () => router.push('/council?play=merge'),
+  matrix: () => openGame('tower'),
+  sudo: () => openGame('hockey'),
+  teapot: () => openGame('roll'),
   breakout: () => router.push('/404'),
   standee: () => router.push('/more?play=standee'),
   konami: () => setTermMode(!termMode.value)
@@ -24,11 +28,12 @@ const best = (key) => {
     return 0
   }
 }
-const bests = { snake: best('egg-snake-best'), merge: best('egg-merge-best') }
+const bests = { snake: best('egg-snake-best'), merge: best('egg-merge-best'), matrix: best('egg-tower-best'), sudo: best('egg-hockey-best'), teapot: best('egg-roll-best') }
+const bestText = (id) => (id === 'matrix' ? `最高 ${bests[id]} 層` : id === 'sudo' ? `過了 ${bests[id]} 關` : `最高 ${bests[id]} 分`)
 
 const list = computed(() => EGGS.map((e, i) => ({ ...e, no: i + 1, got: !!found.value[e.id] })))
 // 排行榜：只列自己找到的遊戲（沒找到的不要先講出來）
-const boards = computed(() => (canSee.value ? BOARDS.filter((b) => found.value[b.id]) : []))
+const boards = computed(() => (canSee.value ? BOARDS.filter((b) => found.value[b.egg ?? b.id]) : []))
 const picked = ref('')
 const board = computed(() => boards.value.find((b) => b.id === picked.value) ?? boards.value[0])
 const count = computed(() => list.value.filter((e) => e.got).length)
@@ -48,7 +53,7 @@ const count = computed(() => list.value.filter((e) => e.got).length)
         <button v-if="e.got && PLAY[e.id]" type="button" class="cell" @click="PLAY[e.id]()">
           <span class="no num">{{ String(e.no).padStart(2, '0') }}</span>
           <span class="name">{{ e.name }}</span>
-          <span class="go"><AppIcon name="chevron-right" :size="14" />{{ bests[e.id] ? `最高 ${bests[e.id]} 分` : e.id === 'konami' ? '切換' : e.id === 'standee' ? '再看' : '再玩' }}</span>
+          <span class="go"><AppIcon name="chevron-right" :size="14" />{{ bests[e.id] ? bestText(e.id) : e.id === 'konami' ? '切換' : e.id === 'standee' ? '再看' : '再玩' }}</span>
         </button>
         <span v-else class="cell">
           <span class="no num">{{ String(e.no).padStart(2, '0') }}</span>
