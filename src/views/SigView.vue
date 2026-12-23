@@ -23,10 +23,9 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
     </PageHero>
 
     <div class="sheet">
-      <!-- 能用的先講：解題系統放最上面，一個大按鈕直接開始；右邊一片玻璃是「結果怎麼看」 -->
+      <!-- 能用的先講：一片玻璃，左邊是解題系統和開始的按鈕，右邊是「結果怎麼看」 -->
       <div class="sig-top">
       <section v-for="m in liveModules" :id="m.id" :key="m.id" v-reveal class="live">
-        <span class="state-kicker">可以用了</span>
         <h2 class="live-title">{{ m.label }}<span v-if="m.tag" class="live-alias">{{ m.tag }}</span></h2>
         <p class="live-lead">{{ m.lead }}</p>
         <ul class="points">
@@ -120,16 +119,9 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   font-size: 1rem;
   font-weight: 800;
 }
-/* 結果怎麼看：一片玻璃卡，代碼用各自的顏色小標籤（2026-12-17 新版 UI） */
+/* 結果怎麼看：代碼直接用各自的顏色寫，不加底色 */
 .verdict-card {
-  margin: 16px 0 0;
-  padding: 22px 24px;
-  border: 1px solid var(--glass-border);
-  border-radius: 28px;
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: blur(16px) saturate(180%);
-  box-shadow: var(--glass-shadow);
+  padding: 28px 0 8px;
 }
 .verdict-head {
   margin: 0;
@@ -153,18 +145,14 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   border-bottom: 0;
 }
 .verdict-code {
-  padding: 3px 0;
-  border-radius: 8px;
-  background: var(--brand-soft);
-  color: var(--lens-ink);
+  color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 700;
-  text-align: center;
 }
-.v--ac .verdict-code { background: var(--activity-soft); color: var(--activity); }
-.v--wa .verdict-code { background: var(--exam-soft); color: var(--exam); }
-.v--tle .verdict-code { background: var(--holiday-soft); color: var(--holiday); }
+.v--ac .verdict-code { color: var(--activity); }
+.v--wa .verdict-code { color: var(--exam); }
+.v--tle .verdict-code { color: var(--holiday); }
 .verdict-label {
   font-size: 0.875rem;
 }
@@ -172,33 +160,12 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   color: var(--ink-2);
   font-size: 0.8125rem;
 }
-.state-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: 12px;
-  background: var(--activity-soft);
-  color: var(--activity);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.state-kicker::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
 @media (min-width: 900px) {
   :root:not(.m-app) .sig-top {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
-  }
-  :root:not(.m-app) .live {
-    padding: 28px 30px;
+    gap: 48px;
+    padding: 34px 38px;
     border: 1px solid var(--glass-border);
     border-radius: 32px;
     background: var(--glass-bg);
@@ -206,69 +173,48 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
     backdrop-filter: blur(16px) saturate(180%);
     box-shadow: var(--glass-shadow);
   }
+  :root:not(.m-app) .live {
+    padding: 0;
+    border-bottom: 0;
+  }
   :root:not(.m-app) .live-title {
-    margin-top: 14px;
-    font-size: 2.25rem;
+    margin-top: 0;
+    font-size: 2.5rem;
   }
   :root:not(.m-app) .verdict-card {
-    margin: 0;
+    align-self: center;
+    padding: 0 0 0 40px;
+    border-left: 1px solid var(--line);
   }
-  /* 即將推出：兩張虛線框 */
+  /* 還在做的、教學、常見問題：左邊都是同一欄寬的名稱，右邊說明，整頁對齊同一條線 */
   :root:not(.m-app) .soon-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    margin: 24px 0 8px;
+    margin: 28px 0 8px;
   }
   :root:not(.m-app) .soon-item {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'name state' 'lead state';
-    padding: 18px 22px;
-    border: 1.5px dashed var(--line-strong);
-    border-radius: 24px;
+    grid-template-columns: 17em minmax(0, 1fr) auto;
   }
-  :root:not(.m-app) .soon-name { grid-area: name; font-size: 1rem; }
-  :root:not(.m-app) .soon-lead { grid-area: lead; white-space: normal; font-size: 0.8125rem; color: var(--ink-2); }
-  :root:not(.m-app) .soon-state { grid-area: state; align-self: center; }
-  /* 教學五步：一排五張淺灰小卡，數字是黑色圓 */
-  :root:not(.m-app) .steps {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 16px;
-  }
-  :root:not(.m-app) .steps li {
-    display: block;
-    padding: 16px;
-    border: 0;
-    border-radius: 20px;
-    background: var(--surface-2);
-  }
-  :root:not(.m-app) .step-no {
-    display: inline-grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    margin-bottom: 10px;
-    border-radius: 50%;
-    background: var(--ink);
-    color: var(--bg);
-    font-size: 0.8125rem;
-  }
-  :root:not(.m-app) .step-title {
-    display: block;
-    font-size: 0.875rem;
-  }
-  :root:not(.m-app) .step-text {
-    display: block;
-    margin-top: 4px;
-    font-size: 0.75rem;
+  :root:not(.m-app) .soon-lead {
+    font-size: 0.9375rem;
     color: var(--ink-2);
   }
-  :root:not(.m-app) .faq {
+  :root:not(.m-app) .steps li {
+    grid-template-columns: 2em calc(15em - 12px) minmax(0, 1fr);
+    align-items: baseline;
+    padding: 16px 0;
+  }
+  :root:not(.m-app) .step-no {
+    grid-row: auto;
+  }
+  :root:not(.m-app) .faq > div {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: 17em minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: baseline;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  :root:not(.m-app) .faq dt {
+    margin-top: 0;
   }
 }
 .faq dt {
@@ -352,8 +298,7 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   color: var(--ink-3);
 }
 .soon-state {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -363,18 +308,8 @@ const soonModules = computed(() => SIG_MODULES.value.filter((m) => !safeUrl(m.ur
   padding: 0;
 }
 .points li {
-  position: relative;
-  padding: 12px 0 12px 22px;
+  padding: 12px 0;
   border-bottom: 1px solid var(--line);
   color: var(--ink-2);
-}
-.points li::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 1.35em;
-  width: 8px;
-  height: 1.5px;
-  background: var(--ink-3);
 }
 </style>

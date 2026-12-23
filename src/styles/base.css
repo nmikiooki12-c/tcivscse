@@ -687,7 +687,7 @@ button {
 }
 .entry-meta {
   grid-area: meta;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   display: flex;
   flex-wrap: wrap;
@@ -1101,7 +1101,6 @@ a.entry:active {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
-  border-left: 3px solid var(--ink);
   font-size: 0.875rem;
 }
 .spacer {
@@ -1794,7 +1793,7 @@ input[type='checkbox']:disabled {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -2003,7 +2002,7 @@ details[open] > :not(summary) {
   align-items: center;
   gap: 12px;
   margin-bottom: 18px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: var(--ink-2);
 }

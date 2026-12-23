@@ -146,7 +146,7 @@ async function decline() {
 }
 .who-mail {
   margin: 2px 0 0;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
   color: var(--ink-2);
   overflow-wrap: anywhere;

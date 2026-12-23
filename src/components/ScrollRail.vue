@@ -161,7 +161,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
   margin-top: 0;
 }
 .hint {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
   color: var(--ink-3);
   opacity: calc(1 - var(--p) * 4);
@@ -228,7 +228,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
   position: absolute;
   left: 4px;
   top: 30px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
@@ -247,7 +247,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
   position: absolute;
   left: 8px;
   top: 0;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--brand);

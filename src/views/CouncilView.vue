@@ -133,7 +133,7 @@ function noteSwipe() {
           <figcaption class="group-cap">
             <span class="group-term num">{{ currentTerm || '115' }}</span>
             <span class="group-label">
-              <span class="mono">TCIVS / CSE STAFF</span>
+              <span class="mono">台中高工</span>
               <strong>資訊科學會</strong>
             </span>
           </figcaption>
@@ -321,7 +321,7 @@ function noteSwipe() {
   padding-bottom: 4px;
 }
 .group-label .mono {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.6875rem;
   letter-spacing: 0.12em;
   color: var(--on-hero-2);
@@ -521,7 +521,7 @@ function noteSwipe() {
 }
 .tab-count {
   margin-left: 6px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--ink-3);
@@ -637,7 +637,7 @@ function noteSwipe() {
   padding: 6px 12px;
   background: var(--night);
   color: var(--band-fg);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
 }
 @media (hover: hover) {
@@ -673,7 +673,7 @@ function noteSwipe() {
 }
 .year-count {
   margin-left: auto;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--ink-3);
@@ -724,7 +724,7 @@ function noteSwipe() {
   transition: filter var(--dur-2) var(--ease-out), transform var(--dur-3) var(--ease-out);
 }
 .past-pos {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: var(--ink-3);
 }

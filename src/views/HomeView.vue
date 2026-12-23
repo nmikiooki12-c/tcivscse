@@ -734,7 +734,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   justify-content: space-between;
   gap: 12px;
   padding: 4px 0 0;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: var(--ink-2);
 }
@@ -970,7 +970,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   border-bottom: 0;
 }
 .clock {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.875rem;
   color: var(--ink-3);
 }
@@ -1112,7 +1112,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   font-size: 0.9375rem;
 }
 .lesson-no {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
   color: var(--ink-3);
 }
@@ -1221,7 +1221,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   .bell::before {
     content: '今天';
     grid-row: 1 / span 2;
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 0.75rem;
     color: var(--ink-3);
   }

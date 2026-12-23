@@ -603,7 +603,7 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
   align-items: baseline;
 }
 .fact-label {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: var(--ink-3);
 }

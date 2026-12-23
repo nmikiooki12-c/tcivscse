@@ -373,7 +373,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   box-shadow: 0 0 0 2px var(--bg);
   background: var(--ink);
   color: var(--bg);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.625rem;
   font-weight: 700;
   line-height: 17px;

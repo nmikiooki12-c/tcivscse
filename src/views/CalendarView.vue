@@ -574,10 +574,8 @@ const listGroups = computed(() => {
     gap: 3px;
     min-width: 0;
   }
-  /* 事項：左邊一條類型顏色的短線＋文字，不用色塊 */
+  /* 事項：一顆類型顏色的點＋文字，不用色塊 */
   .day-item {
-    padding-left: 7px;
-    border-left: 2px solid var(--tone);
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.5;
@@ -697,14 +695,13 @@ const listGroups = computed(() => {
   font-size: 0.6875rem;
   color: var(--ink-3);
 }
-/* 事項條：淡淡的類型底色＋左邊一條類型色；接續上一週／下一週的那一頭不留邊、不圓角 */
+/* 事項條：淡淡的類型底色＋開頭一顆類型色的點；從上一週接過來的那一頭不放點、不圓角 */
 .bar {
   z-index: 1;
   height: 22px;
   margin: 2px 6px;
   padding: 0 8px;
   border: 0;
-  border-left: 3px solid var(--tone);
   border-radius: 7px;
   background: var(--tone-soft);
   color: var(--ink);
@@ -719,9 +716,22 @@ const listGroups = computed(() => {
   cursor: pointer;
   transition: transform 0.16s var(--ease-out), filter 0.16s ease;
 }
+.bar::before,
+.day-item::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+  vertical-align: 0.1em;
+}
+.bar.cont-l::before {
+  display: none;
+}
 .bar.cont-l {
   margin-left: 0;
-  border-left: 0;
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }

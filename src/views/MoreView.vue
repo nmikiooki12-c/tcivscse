@@ -41,6 +41,12 @@ function jump(id) {
 }
 
 const departmentIntro = computed(() => content.value.intro)
+// 同一年級分成教室上的學科、實驗室動手做的實習課
+const courseGroups = (list) =>
+  [
+    { label: '在教室上的學科', items: list.filter((c) => !c.includes('實習')) },
+    { label: '在實驗室做的實習課', items: list.filter((c) => c.includes('實習')) }
+  ].filter((g) => g.items.length)
 const totalCourses = curriculum.reduce((n, y) => n + y.courses.length, 0)
 // 步驟的連結：預設內容是 action: { label, to|href }，後台存的是 linkLabel、link（/開頭是站內頁面）
 const freshmanSteps = computed(() =>
@@ -80,7 +86,7 @@ const freshmanSteps = computed(() =>
     </RouterLink>
 
     <nav class="more-nav" aria-label="這頁有什麼">
-      <a v-for="(d, i) in jumps" :key="d.id" :href="'#' + d.id" class="jump" @click.prevent="jump(d.id)"><span class="num">0{{ i + 1 }}</span>{{ d.title }}</a>
+      <a v-for="d in jumps" :key="d.id" :href="'#' + d.id" class="jump" @click.prevent="jump(d.id)">{{ d.title }}</a>
       <RouterLink to="/sig" class="jump">共學社群</RouterLink>
       <RouterLink to="/awards" class="jump">競賽成績</RouterLink>
     </nav>
@@ -100,14 +106,13 @@ const freshmanSteps = computed(() =>
 
     <section id="courses" v-reveal class="glass gcard">
       <div class="gcard-head"><h2 class="gcard-title">三年的專業課程</h2><span class="gcard-note num">{{ totalCourses }} 門</span></div>
-      <!-- 紫色和白色的課差在哪：一行說明，不然只看得到顏色不一樣 -->
-      <p class="cur-key"><span class="cur-course lab">實習課</span><span class="cur-course">學科</span>實習課在實驗室動手做，學科在教室上</p>
       <ol class="curriculum">
         <li v-for="y in curriculum" :key="y.year">
           <span class="cur-year">{{ y.year }}<span class="num">{{ y.courses.length }} 門</span></span>
-          <span class="cur-list">
-            <span v-for="c in y.courses" :key="c" class="cur-course" :class="{ lab: c.includes('實習') }">{{ c }}</span>
-          </span>
+          <template v-for="g in courseGroups(y.courses)" :key="g.label">
+            <span class="cur-kind">{{ g.label }}</span>
+            <ul class="cur-list"><li v-for="c in g.items" :key="c">{{ c }}</li></ul>
+          </template>
         </li>
       </ol>
       <p class="source">資料來源：<a :href="DEPT_SITE" target="_blank" rel="noopener">資訊科官網</a></p>
@@ -233,10 +238,6 @@ const freshmanSteps = computed(() =>
   text-decoration: none;
   transition: transform 160ms var(--ease-out), color 160ms ease;
 }
-.jump .num {
-  color: var(--brand);
-  font-size: 0.75rem;
-}
 .jump:active {
   transform: scale(0.97);
 }
@@ -348,7 +349,7 @@ const freshmanSteps = computed(() =>
 }
 
 .head-note {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: var(--ink-3);
 }
@@ -436,7 +437,7 @@ const freshmanSteps = computed(() =>
 }
 .mini-note {
   margin-left: 8px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.6875rem;
   font-weight: 400;
 }
@@ -452,60 +453,46 @@ const freshmanSteps = computed(() =>
 }
 
 
-/* 課程：一個年級一列，課名用細分隔排成一段，不用色塊標籤 */
+/* 課程：一個年級一欄，分學科和實習課兩段條列，不用色塊標籤 */
 .curriculum {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 28px 36px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.curriculum li {
+.curriculum > li {
   display: grid;
   align-content: start;
-  gap: 10px;
 }
 .cur-year {
   display: flex;
   align-items: baseline;
   gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 1.125rem;
   font-weight: 800;
 }
 .cur-year .num {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--ink-3);
 }
-.cur-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.cur-course {
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  font-size: 0.8125rem;
-  color: var(--ink-2);
-}
-.cur-course.lab {
-  border-color: transparent;
-  background: var(--brand-soft);
-  color: var(--brand);
-}
-.cur-key {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  margin: -4px 0 18px;
+.cur-kind {
+  margin-top: 14px;
   font-size: 0.8125rem;
   color: var(--ink-3);
 }
-.cur-key .cur-course {
-  padding: 2px 9px;
-  font-size: 0.75rem;
+.cur-list {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cur-list li {
+  padding: 5px 0;
+  font-weight: 600;
 }
 @media (max-width: 719.98px) {
   .curriculum {
@@ -566,7 +553,7 @@ const freshmanSteps = computed(() =>
 }
 .head-no,
 .head-years {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.6875rem;
   color: var(--ink-3);
 }

@@ -136,7 +136,7 @@ function back() {
 
 <style scoped>
 .head-note {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
   color: var(--ink-3);
 }

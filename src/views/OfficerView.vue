@@ -219,7 +219,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   transform: var(--glass-press, scale(0.97));
 }
 .profile-count {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
   letter-spacing: 0.04em;
   color: var(--ink-3);
@@ -265,7 +265,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   align-content: end;
 }
 .intro-kicker {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
   letter-spacing: 0.04em;
   color: var(--ink-3);
@@ -447,7 +447,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   font-weight: 800;
 }
 .roster-note {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: var(--ink-3);
 }
