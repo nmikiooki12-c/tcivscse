@@ -250,7 +250,7 @@ const COMMANDS = {
       if (!isFound('snake')) return print('snake: 還沒找到入口喔。提示：網站剛打開的時候', 'dim')
       print('→ 開啟貪吃蛇', 'ok')
       window.__snakeEgg = true
-      window.dispatchEvent(new Event('snake-egg'))
+      window.dispatchEvent(new CustomEvent('snake-egg', { detail: { from: document.activeElement } }))
     }
   },
   konami: {

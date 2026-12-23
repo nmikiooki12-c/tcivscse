@@ -21,7 +21,7 @@ import {
   TorusGeometry,
   Vector3
 } from 'three'
-import { clamp, createStage, cssColor, damp, drawTexture, easeOutBack, fitDistance, glassMaterial, glassTone, isDark, makeHat, pageColor, rimGeometry, seeThrough, slabGeometry } from './stage3d'
+import { clamp, createStage, cssColor, damp, drawTexture, easeOutBack, fitDistance, glassMaterial, glassTone, isDark, makeHat, pageColor, rimGeometry, seeThrough, slabGeometry, screenSpot } from './stage3d'
 
 export const N = 17
 const HALF = N / 2
@@ -277,8 +277,9 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
 
   const heading = { a: 0 }
   const col = new Color()
+  let grown = 1 // 身體長出多少
   function buildBody(now, eatenAt) {
-    const n = pts.length
+    const n = Math.max(2, Math.ceil(pts.length * grown))
     reserve(n + 2)
     const P = bodyGeo.attributes.position
     const Nn = bodyGeo.attributes.normal
@@ -399,6 +400,9 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
     stage.pace(ms)
 
     buildPath(v.snake, v.prev, v.k)
+    // 從載入畫面跳進來：頭還在飛的時候先不要畫，落地之後身體從頭後面長出來
+    head.visible = !v.away
+    grown = v.away ? 0 : reduced ? 1 : Math.min(1, grown + dt * 2.4)
     if (body.visible) buildBody(now, v.eatenAt)
 
     // 頭：往前進方向平順地轉過去；撞到變紅、往後仰
@@ -500,5 +504,7 @@ export function createSnake3D(canvas, { reduced = false, xmas = false } = {}) {
     stage.render()
   }
 
-  return { render, resize, setColors, burst: (c) => burst(at(c.x), at(c.y)), burstBig: (c) => burst(at(c.x), at(c.y), 30), shatter, restore, dispose: stage.dispose }
+  const spot = () => pts.length && screenSpot(camera, canvas, head.position, 1.28)
+
+  return { render, spot, resize, setColors, burst: (c) => burst(at(c.x), at(c.y)), burstBig: (c) => burst(at(c.x), at(c.y), 30), shatter, restore, dispose: stage.dispose }
 }

@@ -8,7 +8,7 @@
 // - 解鎖時送出 'egg-unlocked' 事件，EggToast 會跳出提示；終端機的 eggs 指令可以看收集進度。
 // - 網頁上不寫出彩蛋怎麼觸發；hint 只在終端機打 eggs hint 時，隨機給一個還沒找到的提示。
 // - 2026-12-23：代碼雨、權限不足、418 改成遊戲（疊大樓、桌上曲棍球、玻璃滾球），id 沿用舊的，找到過的人紀錄還在。
-//   觸發也從終端機搬到頁面上：版本日誌的版本號、競賽成績的選項列、行事曆的今天（各頁自己呼叫 openEgg）。
+//   觸發也從終端機搬到頁面上：版本日誌的版本號、競賽成績的選項列、行事曆的今天（各頁自己呼叫 portal.js 的 launch，被按的東西自己跳進遊戲）。
 // - 新增彩蛋：在 EGGS 加一筆，firestore.rules 的彩蛋 id 清單也要加，觸發的地方呼叫 unlock('id')。
 import { ref, watch } from 'vue'
 import { collection, doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore'
@@ -37,9 +37,6 @@ export const found = ref({})
 export const eggsSignedIn = ref(false)
 // 沒登入時這次找到的（只在記憶體）
 const sessionFound = new Set()
-
-/** 打開藏在頁面裡的遊戲（App.vue 聽 egg-game） */
-export const openEgg = (name) => window.dispatchEvent(new CustomEvent('egg-game', { detail: name }))
 
 /** 找到過沒（帳號裡有，或這次沒登入時找到過）：給終端機判斷能不能重玩 */
 export function isFound(id) {

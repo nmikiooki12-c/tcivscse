@@ -1,16 +1,17 @@
 // 玻璃滾球的 3D 畫面（規則在 games/rollLogic.js，操作在 RollGame.vue）。
 // 球是一顆彈珠：透明玻璃裡面有一片扭轉的彩帶，滾起來才看得出在轉。磚從前面浮上來、滾過去就掉下去。
 // 整條路往遠處彎下去，像滾在一顆很大的球上；彎只是畫面，規則裡的路是直的。
-import { BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, BoxGeometry, Quaternion, SphereGeometry, Vector3 } from 'three'
+import { Color, DoubleSide, Euler, Group, InstancedMesh, Matrix4, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, BoxGeometry, Quaternion, SphereGeometry, Vector3 } from 'three'
+import { swirl } from './charms'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { clamp, createStageOrFlat, cssColor, damp, glassMaterial, glassTone, isDark, pageColor } from './stage3d'
+import { clamp, createStageOrFlat, cssColor, damp, glassMaterial, glassTone, isDark, pageColor, screenSpot } from './stage3d'
 import { BLOCK, CELL, COLS, R, ROW, blockX, colX } from '../games/rollLogic'
 
 const BACK = 4 // 球後面留幾列
 const DROP = 0.0023 // 路往下彎多少
 const SIDE = 0.0016 // 路往旁邊彎多少
 
-export function createRoll3D(canvas, { reduced = false, xmas = false } = {}) {
+export function createRoll3D(canvas, { reduced = false, xmas = false, gold = false } = {}) {
   const stage = createStageOrFlat(canvas, { fov: 46, shadow: 17, shadowSize: 1024 })
   const { scene, camera, sun } = stage
   const VIEW = stage.lite ? 24 : 36 // 前面看得到幾列
@@ -116,7 +117,14 @@ export function createRoll3D(canvas, { reduced = false, xmas = false } = {}) {
     shellMat.attenuationColor.copy(tint).lerp(white, 0.55)
     shellMat.userData.plain = 0.3
     swirlMats[0].color.copy(brand)
-    swirlMats[1].color.copy(xmas ? cssColor('--xmas-gold') : brand.clone().lerp(white, 0.55))
+    swirlMats[1].color.copy(cssColor('--egg-b', '#e3a53a')) // 跟蛋裡面那顆、跳過來的替身同一個顏色
+    // 十二顆彩蛋都找到的人：金色的彈珠
+    if (gold) {
+      const au = cssColor('--egg-gold', '#ecc25a')
+      swirlMats[0].color.copy(au)
+      swirlMats[1].color.copy(au).lerp(white, 0.6)
+      shellMat.attenuationColor.copy(au).lerp(white, 0.35)
+    }
     swirlMats.forEach((m) => m.emissive.copy(m.color))
     bitMat.color.copy(blockMat.color)
     goodMat.color.copy(gemMat.color)
@@ -202,7 +210,7 @@ export function createRoll3D(canvas, { reduced = false, xmas = false } = {}) {
     const size = 1 + (rush && !reduced ? 0.16 : 0)
     ball.scale.setScalar(damp(ball.scale.x, size, 10, dt))
     ball.position.set(g.x, g.y + R * ball.scale.x, 0)
-    ball.visible = !g.over
+    ball.visible = !g.over && !v.away
     const glow = rush ? 0.9 : (g.charge / 20) * 0.35 + (isDark() ? 0.15 : 0)
     swirlMats.forEach((m) => (m.emissiveIntensity = damp(m.emissiveIntensity, glow, 8, dt)))
     if (rush && !reduced && Math.random() < dt * 34) burst(1, g.x, 0.1, g.s - 0.6, 1, 0.45, g.v * 0.35)
@@ -256,24 +264,7 @@ export function createRoll3D(canvas, { reduced = false, xmas = false } = {}) {
     mesh.instanceMatrix.needsUpdate = true
   }
 
-  return { render, setColors, dispose: stage.dispose }
-}
+  const spot = () => screenSpot(camera, canvas, ball.position, R * 2)
 
-/** 彈珠裡扭轉的彩帶：中間寬、兩頭收尖 */
-function swirl(r, start, n) {
-  const pos = []
-  const idx = []
-  for (let i = 0; i <= n; i++) {
-    const t = i / n
-    const y = (t * 2 - 1) * r
-    const w = Math.sqrt(Math.max(0, r * r - y * y)) * 0.92
-    const a = start + t * Math.PI * 1.5
-    for (const s of [-1, 0, 1]) pos.push(Math.cos(a) * w * s, y, Math.sin(a) * w * s)
-    if (i < n) for (const o of [0, 1]) idx.push(i * 3 + o, i * 3 + 3 + o, i * 3 + 1 + o, i * 3 + 1 + o, i * 3 + 3 + o, i * 3 + 4 + o)
-  }
-  const g = new BufferGeometry()
-  g.setAttribute('position', new Float32BufferAttribute(pos, 3))
-  g.setIndex(idx)
-  g.computeVertexNormals()
-  return g
+  return { render, spot, setColors, dispose: stage.dispose }
 }

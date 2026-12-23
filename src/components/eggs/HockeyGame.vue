@@ -1,5 +1,5 @@
 <script setup>
-// 彩蛋：桌上曲棍球，對手是機器人。首頁終端機打 sudo 打開（想要權限，先贏過守門的機器人）。
+// 彩蛋：桌上曲棍球，對手是機器人。競賽成績的選項列來回切打開，白色膠囊會變成冰球（src/eggs/portal.js）。
 // 規則和物理在 src/eggs/games/hockeyLogic.js，畫面在 three/hockey3d.js。先進 3 球贏一關，機器人一關比一關快。
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { unlock } from '@/eggs'
@@ -8,6 +8,7 @@ import { reducedMotion } from '@/utils/motion'
 import { xmasOn } from '@/constants/xmas'
 import { MALLET, TL, TW, WIN, createHockey, stepHockey } from '@/eggs/games/hockeyLogic'
 import { useGame3D } from '@/eggs/three/useGame3D'
+import { flying } from '@/eggs/portal'
 import GameShell from './GameShell.vue'
 
 const emit = defineEmits(['close'])
@@ -40,7 +41,7 @@ const { mode, view } = useGame3D(
       if (keys.size) steer(dt)
       for (const e of stepHockey(g, dt)) onEvent(e)
     } else g.events = []
-    v.render(dt, now, { g, idle: state.value === 'ready' })
+    v.render(dt, now, { g, idle: state.value === 'ready', away: flying.value })
   }
 )
 

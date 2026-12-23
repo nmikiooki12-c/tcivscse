@@ -36,24 +36,3 @@ export function nightSky() {
   document.body.appendChild(sky)
   setTimeout(() => sky.remove(), 4200)
 }
-
-/** 解鎖提示旁邊噴出一圈小方塊（像素碎片） */
-export function burst(x, y) {
-  if (reduced()) return
-  const box = document.createElement('div')
-  box.className = 'egg-burst'
-  box.setAttribute('aria-hidden', 'true')
-  box.style.left = `${x}px`
-  box.style.top = `${y}px`
-  for (let i = 0; i < 18; i++) {
-    const p = document.createElement('i')
-    const a = (i / 18) * Math.PI * 2 + Math.random() * 0.3
-    const d = 60 + Math.random() * 70
-    p.style.setProperty('--dx', `${Math.cos(a) * d}px`)
-    p.style.setProperty('--dy', `${Math.sin(a) * d - 30}px`)
-    p.style.setProperty('--r', `${Math.random() * 360}deg`)
-    box.appendChild(p)
-  }
-  document.body.appendChild(box)
-  setTimeout(() => box.remove(), 1100)
-}

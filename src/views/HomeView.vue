@@ -1854,10 +1854,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   box-shadow: var(--rim), 0 16px 32px -10px rgb(20 14 40 / 0.45);
   color: #ffffff;
   --ink: #ffffff;
-  --ink-2: #c9c3d6;
-  --ink-3: #8f8a9c;
-  --line: #2e2a38;
-  --line-strong: #3a3546;
+  /* 線和灰字跟著底色走，聖誕版才不會混到紫色 */
+  --ink-2: color-mix(in srgb, #ffffff 80%, var(--solid-bg));
+  --ink-3: color-mix(in srgb, #ffffff 56%, var(--solid-bg));
+  --line: color-mix(in srgb, #ffffff 13%, var(--solid-bg));
+  --line-strong: color-mix(in srgb, #ffffff 20%, var(--solid-bg));
 }
 .m-app .today .section-head {
   display: flex;
@@ -1888,7 +1889,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 /* 黑底時黑色卡片會跟其他卡片混在一起：改成帶一點紫（紫色＝今天） */
 :root.m-app[data-theme='dark'] .today {
   background: color-mix(in srgb, var(--brand) 26%, var(--surface));
-  --line: color-mix(in srgb, var(--brand) 22%, #2e2a38);
+  --line: color-mix(in srgb, var(--brand) 22%, rgb(255 255 255 / 0.1));
 }
 :root.m-app[data-theme='dark'] .bell-bar {
   background: rgb(255 255 255 / 0.12);

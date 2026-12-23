@@ -1,3 +1,4 @@
+import './utils/slowmo' // 預覽網址的 ?slow=：要在別的東西之前
 import { createApp } from 'vue'
 import { startGlassLens } from '@/utils/glassLens'
 import { startGlassLight } from '@/utils/glassLight'

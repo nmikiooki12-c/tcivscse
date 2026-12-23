@@ -1,5 +1,5 @@
 <script setup>
-// 彩蛋：疊大樓。首頁終端機打 stack 打開（後進先出的資料結構）。原本是 qnianjun 在 PR #61 做的遊戲，
+// 彩蛋：疊大樓。版本日誌最上面的版本號連點打開，版本號會變成第一塊樓板（src/eggs/portal.js）。原本是 qnianjun 在 PR #61 做的遊戲，
 // 規則搬到 src/eggs/games/towerLogic.js，畫面重做成跟貪吃蛇一樣的玻璃 3D（three/tower3d.js）。
 // 點一下（空白鍵）放下樓板，沒對準的部分會被切掉。還沒開始時後面有電腦自己在疊，一看就懂。
 import { computed, onMounted, ref } from 'vue'
@@ -11,6 +11,7 @@ import { nowMs } from '@/constants/beta'
 import { pushRecord } from '@/stores/scores'
 import { TICKS, createTower, dayKey, drop, floorsOf, nextMilestone, offsetAt } from '@/eggs/games/towerLogic'
 import { useGame3D } from '@/eggs/three/useGame3D'
+import { flying } from '@/eggs/portal'
 import GameShell from './GameShell.vue'
 import GameBoard from './GameBoard.vue'
 
@@ -50,7 +51,7 @@ const { mode, view } = useGame3D(
       if (state.value === 'playing') game.cur.t += whole
       else for (let i = 0; i < whole; i++) demo()
     }
-    v.render(dt, now, { game, over: state.value === 'over', alpha: part })
+    v.render(dt, now, { game, over: state.value === 'over', alpha: part, away: flying.value })
   }
 )
 // 示範：電腦自己疊，偶爾沒對準

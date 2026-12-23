@@ -1,3 +1,4 @@
+import { flying } from '@/eggs/portal'
 import { canForce } from '@/utils/mobileApp'
 import { nextTick } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
@@ -144,8 +145,9 @@ function prepareMorph(to, from) {
 }
 
 router.beforeResolve((to, from) => {
+  // 從蛋盒跳進別頁的遊戲：替身還在飛，拍成靜態畫面會停住
   // 第一次載入、只換 query（例如後台切分頁）都不做換頁動畫
-  if (!supportsViewTransition || !from.matched.length || to.path === from.path) return
+  if (!supportsViewTransition || !from.matched.length || to.path === from.path || flying.value) return
   // 科幹換人：頁面自己有照片滑進來的動畫，不用整頁圓形擴散
   if (to.name === 'officer' && from.name === 'officer') return
   prepareMorph(to, from)

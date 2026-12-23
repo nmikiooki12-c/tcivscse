@@ -2,11 +2,11 @@
 // const hit = combo(7, 3500, () => …)；每做一次叫一次 hit()
 export function combo(n, ms, done) {
   let times = []
-  return () => {
+  return (...args) => {
     const now = performance.now()
     times = [...times.filter((t) => now - t < ms), now]
     if (times.length < n) return
     times = []
-    done()
+    done(...args)
   }
 }

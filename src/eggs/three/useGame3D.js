@@ -1,6 +1,7 @@
 // 3D 小遊戲共用的骨架：打開才下載 3D、每一格更新、切換黑白底換顏色、關掉時收乾淨。
 // load() 回傳 { render(dt, now), setColors, dispose }；frame(dt, now, view) 每一格叫一次。
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { arrive, cancel } from '@/eggs/portal'
 
 export function useGame3D(load, frame) {
   const mode = ref('loading') // loading | on | failed（下載失敗：斷線，或網站剛更新；沒有 WebGL 的話 stage3d 會改用平面版）
@@ -32,16 +33,21 @@ export function useGame3D(load, frame) {
       mo = new MutationObserver(() => view.setColors())
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
       loop()
+      // 從頁面跳過來的替身：告訴它真的那個東西在哪裡（view.spot 沒有的話直接換）
+      arrive(() => view?.spot?.())
     } catch (e) {
       console.warn('3D 畫面開不起來', e)
+      cancel()
       if (!gone) mode.value = 'failed'
     }
   })
   onBeforeUnmount(() => {
     gone = true
+    cancel()
     cancelAnimationFrame(raf)
     mo?.disconnect()
-    view?.dispose()
+    // 關掉時畫面還會縮回去半秒，等它縮完再收
+    setTimeout(() => view?.dispose(), 600)
   })
   return { mode, view: () => view }
 }

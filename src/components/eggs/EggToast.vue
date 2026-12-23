@@ -1,56 +1,176 @@
 <script setup>
-// 解鎖彩蛋：像遊戲的成就卡。卡片背面（紫色、問號）先出現在畫面中間，翻過來是這顆彩蛋：
-// 編號、名字、這次找到第幾個（一排小格子，剛找到的那格最後亮起來），4.5 秒後收起，點一下也會收起。
-// 一次只出現一張，連續解鎖就排隊。沒登入找到的照樣翻卡，但會說登入才會記下來。
-// 2026-12-16 從「底部一條黑底提示」改成這樣（使用者說太 AI，要像真的遊戲解鎖）。
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { EGGS, found } from '@/eggs'
-import { burst } from '@/eggs/effects'
+// 找到彩蛋：一顆玻璃蛋從上面掉下來，裡面的小東西跟著轉，底下升起一盒十二顆的蛋盒，蛋跳進自己的那一格，旁邊的蛋跟著震一下。
+// 一眼就知道找到哪一顆、還差幾顆。畫面不擋（背後的頁面照樣能點），點蛋盒就收起來。
+// - 遊戲開著的時候不出來，關掉遊戲才把蛋帶回來（src/eggs/stage.js 記有沒有遊戲開著）
+// - 一次只出現一顆，連續找到就排隊；第十二顆放進去之後接著播結局（EggFinale.vue）
+// - 沒登入：蛋盒裡只有這次找到的，會說登入才留得住
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { EGGS, found, isFound } from '@/eggs'
+import { playing } from '@/eggs/stage'
+import { buzz } from '@/utils/haptics'
 import { reducedMotion } from '@/utils/motion'
 import { canForce } from '@/utils/mobileApp'
+import EggArt from './EggArt.vue'
 
+const OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
 const current = ref(null)
-const flipped = ref(false)
-const card = ref(null)
+const landed = ref(false)
+const hero = ref(null)
+const box = ref(null)
+const canvas = ref(null)
+const live = ref(false) // 3D 的小東西畫出來了
 const queue = []
 let timers = []
+let run = 0
+let born = 0
 
-const no = computed(() => (current.value ? EGGS.findIndex((e) => e.id === current.value.egg.id) + 1 : 0))
-const pips = computed(() => EGGS.map((e) => ({ id: e.id, got: !!found.value[e.id], now: e.id === current.value?.egg.id })))
+const left = computed(() => (current.value ? current.value.total - current.value.count : 0))
+const slots = computed(() => {
+  const now = current.value?.egg.id
+  return EGGS.map((e) => ({ id: e.id, now: e.id === now, got: e.id === now ? landed.value : current.value?.guest ? isFound(e.id) : current.value?.fake ? current.value.fake.includes(e.id) : !!found.value[e.id] }))
+})
 
-function later(fn, ms) {
-  timers.push(setTimeout(fn, ms))
+const later = (fn, ms) => timers.push(setTimeout(fn, ms))
+function onUnlock(e) {
+  queue.push({ ...e.detail, key: performance.now() })
+  // 遊戲是在同一刻打開的，等它登記好再看要不要排隊
+  setTimeout(next, 60)
 }
 function next() {
-  current.value = queue.shift() ?? null
-  flipped.value = false
-  if (!current.value) return
-  const calm = reducedMotion()
-  later(() => {
-    flipped.value = true
-    const r = card.value?.getBoundingClientRect()
-    if (r && !calm) burst(r.left + r.width / 2, r.top + r.height / 2)
-  }, calm ? 0 : 650)
-  if (!current.value.hold) later(close, 4800)
+  if (current.value || playing.value || !queue.length) return
+  current.value = queue.shift()
+  landed.value = false
+  nextTick(play)
 }
-function onUnlock(e) {
-  queue.push({ ...e.detail, key: Date.now() })
-  if (!current.value) next()
+watch(playing, (n) => !n && setTimeout(next, 420))
+
+// 掉下來 → 彈兩下 → 晃到停 → 蹲一下跳進蛋盒：整段先照重力算好，一格一格交給瀏覽器播，中間不會有接縫
+const LAND = 0.4
+const LEAP = 1.95
+const FLY = 0.56
+function motion(fall, to, arc) {
+  const frames = []
+  const spring = (t, at, a) => (t < at ? 0 : a * Math.exp(-(t - at) * 9) * Math.cos((t - at) * 24))
+  // 三段落下：第一段從畫面上面，後兩段是彈起來的高度
+  const hops = [[0, LAND, fall], [LAND, 0.36, 40], [LAND + 0.36, 0.2, 11]]
+  const end = LEAP + FLY
+  for (let t = 0; t < end; t += 1 / 60) {
+    let y = 0
+    if (t < LAND) y = -fall * (1 - (t / LAND) ** 2)
+    else for (const [at, long, high] of hops.slice(1)) if (t >= at && t < at + long) y = -4 * high * ((t - at) / long) * (1 - (t - at) / long)
+    let sq = spring(t, LAND, 0.17) + spring(t, LAND + 0.36, 0.07) + spring(t, LAND + 0.56, 0.03)
+    const r = t < LAND ? -22 * (1 - t / LAND) : 11 * Math.exp(-(t - LAND) * 1.7) * Math.sin((t - LAND) * 11)
+    let x = t < LAND ? 0 : r * 0.5 // 底是圓的，晃的時候會跟著滾
+    let turn = r
+    let k = 1
+    const crouch = (t - (LEAP - 0.2)) / 0.2
+    if (crouch > 0 && crouch < 1) sq += Math.sin(crouch * Math.PI * 0.5) * 0.13
+    if (t >= LEAP) {
+      const q = (t - LEAP) / FLY
+      const e = q * q * (3 - 2 * q) * 0.35 + q * 0.65
+      x = to.x * e
+      y = to.y * e - 4 * arc * e * (1 - e)
+      turn = 360 * e * Math.sign(to.x || 1)
+      k = 1 + (to.k - 1) * e
+      sq = 0.13 * Math.cos(Math.min(1, q * 5) * Math.PI) * Math.max(0, 1 - q * 2.4)
+    }
+    frames.push({ transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${turn.toFixed(2)}deg) scale(${(k * (1 + sq * 0.8)).toFixed(4)}, ${(k * (1 - sq)).toFixed(4)})` })
+  }
+  frames.push({ transform: `translate(${to.x}px, ${to.y}px) rotate(${360 * Math.sign(to.x || 1)}deg) scale(${to.k})` })
+  return [frames, { duration: end * 1000, easing: 'linear', fill: 'forwards' }]
+}
+
+// 蛋裡面的小東西換成真的 3D：落地時轉起來、晃一晃，跳之前剛好轉回正面。沒下載到、沒有 WebGL 就用圖
+let charm = null
+async function load3d(id) {
+  try {
+    const { createEgg3D } = await import('@/eggs/three/egg3d')
+    if (id !== run || !canvas.value) return
+    const c = createEgg3D(canvas.value, current.value.egg.id)
+    if (performance.now() - born > 1500) return c.dispose()
+    charm = c
+    c.render(0)
+    live.value = true
+    c.spin(performance.now() - born < 700 ? 17 : 11)
+    let last = performance.now()
+    const loop = () => {
+      if (charm !== c) return
+      const now = performance.now()
+      c.render((now - last) / 1000)
+      last = now
+      requestAnimationFrame(loop)
+    }
+    loop()
+  } catch (e) {
+    console.warn('蛋裡面用圖就好', e)
+  }
+}
+function drop3d() {
+  charm?.dispose()
+  charm = null
+  live.value = false
+}
+
+async function play() {
+  const id = ++run
+  const el = hero.value
+  const b = box.value
+  if (!el || !b) return
+  const slot = b.querySelector('.now')
+  if (reducedMotion()) {
+    el.style.display = 'none'
+    landed.value = true
+    return later(done, 4200)
+  }
+  born = performance.now()
+  // 蛋盒還沒開始動，先量好那一格在哪裡
+  const s = slot.getBoundingClientRect()
+  const h = el.getBoundingClientRect()
+  const k = s.width / h.width
+  // 轉的中心在蛋的下面一點，縮小之後要對準格子的底
+  const to = { x: s.left + s.width / 2 - (h.left + h.width / 2), y: s.top + s.height * 0.88 - (h.top + h.height * 0.88), k }
+  b.animate([{ opacity: 0, transform: 'translateY(48px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 700, easing: OUT, fill: 'backwards' })
+  const jump = el.animate(...motion(h.top + h.height + 40, to, Math.min(120, h.top * 0.5)))
+  later(() => (buzz('tap'), charm?.jolt(3.4, 2.2)), LAND * 1000)
+  later(() => charm?.jolt(1.2, -1.4), (LAND + 0.36) * 1000)
+  load3d(id)
+  await jump.finished.catch(() => {})
+  if (id !== run || !current.value) return
+  el.style.display = 'none'
+  drop3d()
+  landed.value = true
+  buzz('good')
+  // 旁邊的蛋被震一下：離得越近跳得越高
+  const all = [...b.querySelectorAll('.slot')]
+  const at = all.indexOf(slot)
+  all.forEach((o, i) => {
+    const far = Math.abs(i - at)
+    if (o === slot) o.animate([{ transform: 'scale(1.22, 0.8)' }, { transform: 'scale(0.94, 1.08)' }, { transform: 'none' }], { duration: 420, easing: OUT })
+    else if (far < 5) o.animate([{ transform: 'none' }, { transform: `translateY(${-9 / far}px) rotate(${(i < at ? -8 : 8) / far}deg)` }, { transform: 'none' }], { duration: 340, delay: far * 36, easing: 'ease-out' })
+  })
+  later(done, left.value ? 3000 : 1500)
+}
+function done() {
+  const full = current.value && !current.value.guest && left.value === 0
+  close()
+  if (full) setTimeout(() => window.dispatchEvent(new Event('egg-finale')), 260)
 }
 function close() {
+  run++
   timers.forEach(clearTimeout)
   timers = []
+  drop3d()
   current.value = null
-}
-function onLeave() {
-  if (queue.length) next()
 }
 onMounted(() => {
   window.addEventListener('egg-unlocked', onUnlock)
-  // 預覽網址加 ?egg=merge 可以直接看解鎖卡，點一下才收（不會真的解鎖；正式站沒有）
-  const id = canForce() && new URLSearchParams(location.search).get('egg')
-  const egg = id && EGGS.find((e) => e.id === id)
-  if (egg) setTimeout(() => onUnlock({ detail: { egg, count: 3, total: EGGS.length, hold: true } }), 2500)
+  // 預覽網址加 ?egg=teapot 可以直接看（不會真的解鎖；?n=12 看最後一顆；正式站沒有）
+  const q = canForce() && new URLSearchParams(location.search)
+  const egg = q && EGGS.find((e) => e.id === q.get('egg'))
+  if (!egg) return
+  const n = Math.max(1, Math.min(EGGS.length, Number(q.get('n')) || 5))
+  const fake = EGGS.filter((e) => e !== egg).slice(0, n - 1).map((e) => e.id)
+  setTimeout(() => onUnlock({ detail: { egg, count: n, total: EGGS.length, fake } }), 2500)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('egg-unlocked', onUnlock)
@@ -59,189 +179,138 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Transition name="egg-unlock" @after-leave="onLeave">
-    <div v-if="current" :key="current.key" class="egg-unlock" aria-live="polite" data-clickable @click="close">
-      <div ref="card" class="card" :class="{ flipped }">
-        <!-- 背面 -->
-        <div class="face back" aria-hidden="true">
-          <svg viewBox="0 0 12 14" shape-rendering="crispEdges">
-            <path d="M4 0h4v1h1v1h1v2h1v3h1v4h-1v1h-1v1H9v1H3v-1H2v-1H1v-1H0V7h1V4h1V2h1V1h1z" />
-          </svg>
-          <b>?</b>
-        </div>
-        <!-- 正面 -->
-        <div class="face front">
-          <span class="no num">No.{{ String(no).padStart(2, '0') }}</span>
-          <span class="egg" aria-hidden="true">
-            <svg viewBox="0 0 12 14" shape-rendering="crispEdges">
-              <path d="M4 0h4v1h1v1h1v2h1v3h1v4h-1v1h-1v1H9v1H3v-1H2v-1H1v-1H0V7h1V4h1V2h1V1h1z" />
-            </svg>
-          </span>
-          <span class="label">找到彩蛋</span>
-          <strong class="name">{{ current.egg.name }}</strong>
-          <template v-if="current.guest">
-            <span class="note">登入學校帳號，找到的才會記下來</span>
-          </template>
-          <template v-else>
-            <ol class="pips" aria-hidden="true">
-              <li v-for="p in pips" :key="p.id" :class="{ got: p.got && !p.now, now: p.now }"></li>
-            </ol>
-            <span class="note">第 {{ current.count }} 個，共 {{ current.total }} 個</span>
-          </template>
-        </div>
-      </div>
+  <Transition name="found" @after-leave="next">
+    <div v-if="current" :key="current.key" class="found" aria-live="polite">
+      <span ref="hero" class="drop" aria-hidden="true">
+        <canvas ref="canvas" :class="{ live }"></canvas>
+        <EggArt :id="live ? 'none' : current.egg.id" />
+      </span>
+      <button ref="box" type="button" class="box" @click="done">
+        <span class="text">
+          <strong>{{ current.egg.name }}</strong>
+          <span v-if="current.guest">登入學校帳號，找到的彩蛋才會留在蛋盒裡</span>
+          <span v-else-if="left" class="num">第 {{ current.count }} 顆，還有 {{ left }} 顆</span>
+          <span v-else class="num">第 {{ current.total }} 顆，蛋盒滿了</span>
+        </span>
+        <span class="slots" aria-hidden="true">
+          <span v-for="s in slots" :key="s.id" class="slot" :class="{ now: s.now }"><EggArt :id="s.id" :key="String(s.got)" :got="s.got" /></span>
+        </span>
+      </button>
     </div>
   </Transition>
 </template>
 
 <style scoped>
-.egg-unlock {
+.found {
   position: fixed;
   inset: 0;
   z-index: 1200;
-  display: grid;
-  place-items: center;
-  background: rgb(0 0 0 / 0.28);
-  cursor: pointer;
-  perspective: 900px;
+  pointer-events: none;
 }
-.card {
-  position: relative;
-  width: min(220px, 62vw);
-  aspect-ratio: 5 / 7;
-  transform-style: preserve-3d;
-  transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
-  animation: card-in 0.5s cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-.card.flipped {
-  transform: rotateY(180deg);
-}
-.face {
+/* 蛋是透明的，後面的字會透過來：出現的這幾秒先把頁面淡掉，放進蛋盒再還給它（不擋點擊） */
+.found::before {
+  content: '';
   position: absolute;
   inset: 0;
+  background: var(--bg);
+  animation: found-veil 2.7s linear both;
+}
+@keyframes found-veil {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  82% {
+    opacity: 0.84;
+  }
+}
+/* 名字不要叫 hero：會吃到頁首（base.css）的白底 */
+/* 蛋要飛在蛋盒前面，才看得到它跳進去 */
+.drop {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 40%;
+  width: 144px;
+  margin: -92px 0 0 -72px;
+  transform-origin: 50% 88%;
+  will-change: transform;
+}
+/* 蛋的影子：畫一塊就好，不用 filter（裡面的 3D 每一格都在動，手機會一直重算） */
+.drop::before {
+  content: '';
+  position: absolute;
+  inset: 34% -14% -16%;
+  background: radial-gradient(closest-side, rgb(20 14 44 / 0.3), rgb(20 14 44 / 0.12) 55%, transparent);
+}
+.drop .egg-art {
+  position: relative;
+}
+.drop canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+.drop canvas.live {
+  visibility: visible;
+}
+.box {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(var(--nav-space), env(safe-area-inset-bottom)) + 16px);
   display: grid;
-  border-radius: 18px;
-  backface-visibility: hidden;
-  box-shadow: 0 24px 60px -16px rgb(0 0 0 / 0.55);
-}
-.back {
-  place-items: center;
-  align-content: center;
-  gap: 10px;
-  background: var(--brand);
-  color: #fff;
-  background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.07) 0 2px, transparent 2px 12px);
-}
-.back svg {
-  width: 54px;
-  fill: rgb(255 255 255 / 0.9);
-}
-.back b {
-  font-size: 1.5rem;
-}
-.front {
-  transform: rotateY(180deg);
-  grid-template-rows: auto 1fr auto auto auto auto;
-  justify-items: center;
-  padding: 14px 14px 16px;
-  background: var(--surface);
+  gap: 14px;
+  width: min(420px, calc(100vw - 32px));
+  margin-left: calc(min(420px, 100vw - 32px) / -2);
+  padding: 18px 20px 20px;
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(1.7);
+  backdrop-filter: blur(20px) saturate(1.7);
   color: var(--ink);
-  box-shadow: 0 0 0 1px var(--line), 0 24px 60px -16px rgb(0 0 0 / 0.55);
-  text-align: center;
+  text-align: left;
+  pointer-events: auto;
 }
-.no {
-  justify-self: start;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--ink-3);
-}
-.egg {
-  display: grid;
-  place-items: center;
-}
-.egg svg {
-  width: 46px;
-  fill: var(--brand);
-}
-.flipped .egg svg {
-  animation: egg-hop 0.7s cubic-bezier(0.23, 1, 0.32, 1) 0.45s both;
-}
-.label {
-  font-size: 0.8125rem;
-  color: var(--ink-2);
-}
-.name {
-  margin-top: 2px;
-  font-size: 1.375rem;
-  font-weight: 800;
-  line-height: 1.25;
-}
-.pips {
+.text {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
 }
-.pips li {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--line-strong);
+.text strong {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
-.pips li.got {
-  background: var(--ink);
+.slots {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px 12px;
 }
-.pips li.now {
-  background: var(--line-strong);
+.slot {
+  justify-self: center;
+  width: min(100%, 44px);
+  transform-origin: 50% 90%;
 }
-.flipped .pips li.now {
-  animation: pip-on 0.3s cubic-bezier(0.23, 1, 0.32, 1) 0.9s both;
+.found-leave-active {
+  transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out);
 }
-.note {
-  margin-top: 8px;
-  font-size: 0.75rem;
-  color: var(--ink-3);
-}
-@keyframes card-in {
-  from {
-    opacity: 0;
-    transform: translateY(24px) scale(0.92);
-  }
-}
-@keyframes egg-hop {
-  0% { transform: translateY(0); }
-  35% { transform: translateY(-10px) rotate(-8deg); }
-  65% { transform: translateY(0) rotate(5deg); }
-  100% { transform: none; }
-}
-@keyframes pip-on {
-  from { background: var(--line-strong); transform: scale(0.6); }
-  to { background: var(--brand); transform: scale(1.25); }
-}
-.egg-unlock-enter-active {
-  transition: background 0.25s ease-out;
-}
-.egg-unlock-enter-from {
-  background: transparent;
-}
-.egg-unlock-leave-active {
-  transition: opacity 0.22s ease-out;
-}
-.egg-unlock-leave-to {
+.found-leave-to {
   opacity: 0;
+  transform: translateY(16px);
 }
 @media (prefers-reduced-motion: reduce) {
-  .card,
-  .flipped .egg svg,
-  .flipped .pips li.now {
-    animation: none;
-    transition: none;
-  }
-  .flipped .pips li.now {
-    background: var(--brand);
+  .found::before {
+    content: none;
   }
 }
 </style>

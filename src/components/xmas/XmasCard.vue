@@ -4,6 +4,7 @@
 // 每天第一次打開（<html> 有 xmas-settle，XmasSnow.vue 加的）：雪落定之後樹一行一行長出來，星星最後亮起。
 import { xmasDaysLeft, openGifts } from '@/constants/xmas'
 import XmasSnowCap from './XmasSnowCap.vue'
+import XmasSnowPlay from './XmasSnowPlay.vue'
 
 const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gifts;']
 </script>
@@ -11,6 +12,8 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
 <template>
   <section class="xmas-card" aria-labelledby="xmas-title">
     <XmasSnowCap />
+    <!-- 卡片上緣的積雪可以推成雪球、堆成雪人，上面留了雪人站的高度 -->
+    <XmasSnowPlay />
     <div class="xc-text">
       <h2 id="xmas-title" class="xc-title">
         <template v-if="xmasDaysLeft">聖誕節<br />還有 <span class="xc-n num">{{ xmasDaysLeft }}</span> 天</template>
@@ -34,7 +37,7 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 12px;
-  margin-top: 22px;
+  margin-top: 74px;
   padding: 30px 22px 20px;
   border-radius: 30px;
   color: #fff;
@@ -152,7 +155,7 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
 
 @media (min-width: 900px) {
   .xmas-card {
-    margin-top: 18px;
+    margin-top: 88px;
     padding: 28px 36px 26px;
     border-radius: 32px;
     gap: 32px;

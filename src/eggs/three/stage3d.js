@@ -229,6 +229,16 @@ export function fitDistance(camera, dir, points, target, pad = 0.94) {
   return d
 }
 
+const spotAt = new Vector3()
+/** 場景裡的一個點在螢幕哪裡、寬 w 高 h（場景單位）的東西看起來多大：給頁面上的替身飛過去用（src/eggs/portal.js） */
+export function screenSpot(camera, canvas, p, w, h = w) {
+  const r = canvas.getBoundingClientRect()
+  camera.updateMatrixWorld()
+  const px = r.height / (2 * Math.tan((camera.fov * Math.PI) / 360) * spotAt.copy(p).distanceTo(camera.position))
+  spotAt.copy(p).project(camera)
+  return { x: r.left + ((spotAt.x + 1) / 2) * r.width, y: r.top + ((1 - spotAt.y) / 2) * r.height, w: w * px, h: h * px }
+}
+
 /** 圓角板子（平放，上面是 y = 0） */
 export function slabGeometry(w, d, h, r, bevel = 0.18) {
   const s = new Shape()

@@ -275,7 +275,17 @@ export const EN = {
   語言: 'Language',
   '網站上的按鈕和說明換成英文，公告、活動這些內容維持中文。': 'Buttons and help text switch to English. News and events stay in Chinese.',
   彩蛋: 'Easter eggs',
-  '全部找到了。': 'You found them all.',
+  '積雪，可以推成雪球': 'Snow you can roll into a snowball',
+  '還沒找到': 'Not found yet',
+  '看結局和紀念卡': 'See the ending and keepsake',
+  '敲開它': 'Crack it',
+  '再敲': 'Again',
+  '收下': 'Keep it',
+  '存成圖片': 'Save image',
+  '已經下載了。': 'Downloaded.',
+  '十二顆都找到了，玻璃滾球的彈珠是金色的。': 'All twelve found. Your marble in Glass Marble is now gold.',
+  '玻璃滾球的彈珠也換成金色的了': 'Your marble in Glass Marble is now gold, too',
+  '登入學校帳號，找到的彩蛋才會留在蛋盒裡': 'Sign in with your school account to keep the eggs you find',
   '，會給你一個提示。': 'for a hint.',
   打: 'type',
   // 小遊戲（2026-12-24）
@@ -1132,6 +1142,8 @@ export const EN = {
 
 // 有數字的句子
 export const PATTERNS = [
+  [/^第 (\d+) 顆，還有 (\d+) 顆$/, 'Egg $1, $2 to go'],
+  [/^第 (\d+) 顆，蛋盒滿了$/, 'Egg $1, the box is full'],
   [/^完美 ×(\d+)$/, 'Perfect ×$1'],
   [/^剛剛好 ×(\d+)$/, 'Just right ×$1'],
   [/^再 (\d+) 層：(.+)$/, (_, n, m) => `${n} more to ${{ 宇宙的答案: 'the Answer', '台北 101': 'Taipei 101', 'uint8 上限': 'uint8 max' }[m] ?? m}`],
