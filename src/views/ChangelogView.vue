@@ -200,7 +200,10 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
   max-width: 760px;
   margin-top: 16px;
 }
-.grp--plain {
+.grp:lang(en) {
+  grid-template-columns: 5em minmax(0, 1fr);
+}
+.grp.grp--plain {
   grid-template-columns: minmax(0, 1fr);
 }
 .kind {
