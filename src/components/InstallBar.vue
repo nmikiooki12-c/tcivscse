@@ -1,10 +1,10 @@
 <script setup>
-// 還沒安裝成 App：底部一直有一條提示（不能關），手機、電腦、有沒有登入都一樣（2026-12-18 起）。
-//   - 瀏覽器給了安裝視窗（Android Chrome、電腦 Chrome／Edge）：按「安裝」直接叫出來
-//   - 不能直接裝（iPhone、Mac Safari…）：按「怎麼加」在提示裡展開步驟，再按一次收起來
-//   - 裝不了的瀏覽器（電腦版 Firefox）不顯示；從主畫面／App 打開（standalone）也不顯示
+// 手機還沒安裝成 App：底部一直有一條提示（不能關），有沒有登入都一樣（2026-12-18 起）。電腦不顯示（2026-12-23）。
+//   - 瀏覽器給了安裝視窗（Android Chrome）：按「安裝」直接叫出來
+//   - 不能直接裝（iPhone…）：按「怎麼加」在提示裡展開步驟，再按一次收起來
+//   - 裝不了的瀏覽器不顯示；從主畫面／App 打開（standalone）也不顯示
 // 歡迎畫面、新手教學開著時先不出來；後台、登入頁不顯示。
-// 手機在底部控制列上面一整條；電腦是右下角一顆玻璃膠囊。出現時 html 加 has-install-bar（mobile-app.css 讓出空間）。
+// 在底部控制列上面一整條。出現時 html 加 has-install-bar（mobile-app.css 讓出空間）。
 import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { isMobileApp } from '@/utils/mobileApp'
@@ -14,7 +14,7 @@ import AppIcon from '@/components/AppIcon.vue'
 
 const route = useRoute()
 const mode = computed(() => installMode())
-const show = computed(() => !!mode.value && !welcomeOpen.value && !tourOpen.value && !/^\/(admin|login)/.test(route.path))
+const show = computed(() => isMobileApp.value && !!mode.value && !welcomeOpen.value && !tourOpen.value && !/^\/(admin|login)/.test(route.path))
 const help = ref(false)
 watchEffect(() => document.documentElement.classList.toggle('has-install-bar', show.value))
 
@@ -29,11 +29,11 @@ onBeforeUnmount(() => window.removeEventListener('cse-install-help', onHelp))
 
 <template>
   <Transition name="ib">
-    <div v-if="show" class="install-bar glass" :class="{ 'is-desk': !isMobileApp, 'is-open': help }" role="region" aria-label="安裝科網">
+    <div v-if="show" class="install-bar glass" :class="{ 'is-open': help }" role="region" aria-label="加到主畫面">
       <div class="row">
         <AppIcon name="download" :size="18" class="ico" />
         <span class="txt">
-          <b>{{ isMobileApp ? '加到主畫面' : '安裝科網' }}</b><span class="sub">，{{ isMobileApp ? '像 App 一樣一點就開' : '像 App 一樣從桌面打開' }}</span>
+          <b>加到主畫面</b>
         </span>
         <button type="button" class="btn btn--sm go" :aria-expanded="mode === 'prompt' ? undefined : help" @click="go">
           {{ mode === 'prompt' ? '安裝' : help ? '收起' : '怎麼加' }}
@@ -51,23 +51,26 @@ onBeforeUnmount(() => window.removeEventListener('cse-install-help', onHelp))
   right: 12px;
   bottom: calc(98px + env(safe-area-inset-bottom)); /* 手機：在底部玻璃控制列上面 */
   z-index: 40;
-  padding: 6px 6px 6px 14px;
+  padding: 4px 4px 4px 12px; /* 一條細的，只留標題和按鈕 */
   border-radius: 22px;
   color: var(--ink);
-  font-size: 0.875rem;
-}
-/* 手機：一條細的，只留標題和按鈕 */
-.install-bar:not(.is-desk) {
-  padding: 4px 4px 4px 12px;
   font-size: 0.8125rem;
 }
-.install-bar:not(.is-desk) .row {
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-height: 34px;
 }
-.install-bar:not(.is-desk) .sub {
-  display: none;
+.ico {
+  flex: none;
+  color: var(--brand);
 }
-.install-bar:not(.is-desk) .go {
+.txt {
+  flex: 1;
+  min-width: 0;
+}
+.go {
   flex: none;
 }
 .steps {

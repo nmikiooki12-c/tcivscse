@@ -780,6 +780,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line-strong);
 }
+@media (min-width: 1100px) {
+  :root.has-side:not(.m-app) .masthead {
+    border-bottom: 0;
+  }
+}
 .masthead .container > * {
   animation: rise var(--dur-3) var(--ease-out) backwards;
 }

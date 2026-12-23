@@ -63,8 +63,9 @@ function openTour() {
   emit('close')
   window.dispatchEvent(new Event('cse-tour-open'))
 }
-// 加到主畫面／安裝：能直接裝就叫出安裝視窗；手機不能直接裝就打開教學的那一頁，電腦就展開底部提示的步驟
-const canAdd = computed(() => !!installMode())
+// 加到主畫面／安裝：能直接裝就叫出安裝視窗；手機不能直接裝就打開教學的那一頁。
+// 電腦沒有安裝提示，只有瀏覽器能直接裝時才留這一列
+const canAdd = computed(() => (isMobileApp.value ? !!installMode() : installMode() === 'prompt'))
 function install() {
   emit('close')
   if (isMobileApp.value && installMode() !== 'prompt') window.dispatchEvent(new CustomEvent('cse-tour-open', { detail: 'install' }))
@@ -529,11 +530,10 @@ function logout() {
 /* ---------- 電腦版有側邊欄：貼著側邊欄、靠下，從帳號按鈕長出來 ---------- */
 @media (min-width: 1100px) {
   :root:not(.m-app) .menu-layer {
-    left: var(--side-w);
     top: var(--beta-h, 0px);
   }
   :root:not(.m-app) .menu {
-    inset: auto auto 16px 0;
+    inset: auto auto 16px var(--side-w);
     width: 380px;
     max-height: calc(100% - 32px);
     transform-origin: 0% 100%;

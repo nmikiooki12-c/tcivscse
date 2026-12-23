@@ -991,4 +991,22 @@ const listGroups = computed(() => {
   padding: 6px 12px;
 }
 
+
+/* 月曆旁邊放不下時（視窗窄，或側邊欄展開）：當天事項移到月曆下面，不要疊在一起 */
+@media (min-width: 900px) and (max-width: 1039.98px) {
+  .cal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .day-panel {
+    position: static;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1279.98px) {
+  :root.side-open:not(.m-app) .cal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root.side-open:not(.m-app) .day-panel {
+    position: static;
+  }
+}
 </style>

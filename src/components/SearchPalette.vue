@@ -185,7 +185,7 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar', 
 }
 @media (min-width: 1100px) {
   :root:not(.m-app) .sp-layer {
-    left: var(--side-w);
+    padding-left: calc(var(--side-w) + 16px);
   }
 }
 .sp {

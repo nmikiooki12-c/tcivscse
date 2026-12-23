@@ -552,6 +552,14 @@ button {
   background: var(--surface-2);
 }
 
+/* 有側邊欄時不鋪整條灰底：灰底會在側邊欄右邊被切斷 */
+@media (min-width: 1100px) {
+  :root.has-side:not(.m-app) .band--tint:not(.lg) {
+    background: none;
+    animation: none;
+  }
+}
+
 /* 首頁的一整段區塊 */
 .band {
   padding: 72px 0;
@@ -581,6 +589,7 @@ button {
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.02em;
+  text-wrap: balance; /* 換行時不要剩一個字自己一行 */
 }
 /* 強調字：不換顏色，用灰階拉開層次 */
 .display em {

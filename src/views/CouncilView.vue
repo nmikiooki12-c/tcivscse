@@ -33,17 +33,32 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
 
 // 歷屆科幹（取自 IG 幹介貼文）；本屆已經在第一個分頁，所以不重複列
 const history = computed(() => pastTerms.filter((t) => t.term !== currentTerm.value))
-const historyPeople = computed(() => history.value.reduce((n, t) => n + t.posts.reduce((m, p) => m + p.names.length, 0), 0))
 
-// 最上面的分頁：本屆科幹／活動紀錄／歷屆科幹（想對科學會說的話是自己一頁 /message），記在網址（?tab=），重新整理或分享連結都會停在同一頁
-const tabs = computed(() => [
-  { key: 'officers', label: '本屆科幹', count: currentOfficers.value.length },
-  { key: 'activities', label: '活動紀錄', count: pastCount.value },
-  { key: 'history', label: '歷屆科幹', count: historyPeople.value }
-])
-const tab = computed(() => tabs.value.find((t) => t.key === route.query.tab)?.key ?? 'officers')
+// 最上面的分頁（想對科學會說的話是自己一頁 /message），記在網址（?tab=），重新整理或分享連結都會停在同一頁。
+// making：還沒做好的分頁，先只寫「頁面製作中」
+const tabs = [
+  { key: 'officers', label: '科幹介紹' },
+  { key: 'activities', label: '活動紀錄' },
+  { key: 'review', label: '施政檢討', making: true },
+  { key: 'election', label: '選舉專區', making: true }
+]
+const tab = computed(() => tabs.find((t) => t.key === route.query.tab)?.key ?? 'officers')
+const making = computed(() => tabs.find((t) => t.key === tab.value && t.making))
+
+// 科幹介紹裡選哪一屆（?term=），沒寫就是本屆；以前的 ?tab=history 連結停在最近的上一屆
+const terms = computed(() => [currentTerm.value, ...history.value.map((t) => t.term)].filter(Boolean))
+const past = computed(() => {
+  if (route.query.tab === 'history') return history.value[0]
+  return history.value.find((t) => t.term === route.query.term)
+})
+const shownTerm = computed(() => past.value?.term ?? currentTerm.value)
+const shownCount = computed(() => (past.value ? past.value.posts.reduce((n, p) => n + p.names.length, 0) : currentOfficers.value.length))
+function setTerm(term) {
+  router.replace({ query: { ...route.query, tab: undefined, term: term === currentTerm.value ? undefined : term } })
+}
+
 function setTab(key) {
-  router.replace({ query: { ...route.query, tab: key === 'officers' ? undefined : key } })
+  router.replace({ query: { ...route.query, term: undefined, tab: key === 'officers' ? undefined : key } })
 }
 
 // 團體照：三張可以切換，第一張預設。點小圖，或在照片上左右滑（手機手指滑、電腦拖曳或觸控板左右滑）
@@ -109,7 +124,7 @@ function noteSwipe() {
     </PageHero>
 
     <div class="sheet">
-      <!-- 團體照：像雜誌的跨頁照片，左下角壓一行屆別，右下角三張小圖切換 -->
+      <!-- 團體照：照片上什麼都不放（屆別頁名下面就有），切換在照片下面 -->
       <figure v-reveal class="group">
         <div
           class="group-frame"
@@ -130,26 +145,16 @@ function noteSwipe() {
               :fetchpriority="shot === 0 ? 'high' : 'auto'"
             />
           </Transition>
-          <figcaption class="group-cap">
-            <span class="group-term num">{{ currentTerm || '115' }}</span>
-            <span class="group-label">
-              <span class="mono">台中高工</span>
-              <strong>資訊科學會</strong>
-            </span>
-          </figcaption>
         </div>
-        <div class="group-thumbs" role="group" aria-label="切換團體照">
+        <div class="shots" role="group" aria-label="切換團體照">
           <button
             v-for="(g, i) in groupPhotos"
             :key="g.src"
-            class="thumb"
+            type="button"
             :aria-pressed="shot === i"
             :aria-label="`第 ${i + 1} 張團體照`"
-            data-cursor="換一張"
             @click="shot !== i && go(i - shot)"
-          >
-            <img :src="g.small" alt="" loading="lazy" />
-          </button>
+          ></button>
         </div>
       </figure>
 
@@ -162,18 +167,36 @@ function noteSwipe() {
           :aria-controls="`panel-${t.key}`"
           @click="setTab(t.key)"
         >
-          {{ t.label }}<span v-if="t.count" class="tab-count num">{{ t.count }}</span>
+          {{ t.label }}
         </button>
       </div>
 
       <Transition name="swap" mode="out-in">
-        <!-- 本屆科幹 -->
+        <!-- 科幹介紹：本屆和以前各屆，右邊選屆別 -->
         <section v-if="tab === 'officers'" id="panel-officers" key="officers" class="section panel" role="tabpanel">
-          <div class="section-head">
-            <h2 class="section-title">科幹介紹</h2>
-            <span v-if="currentTerm" class="head-note num">第 {{ currentTerm }} 屆・{{ currentOfficers.length }} 位</span>
+          <div class="section-head term-head">
+            <h2 v-if="shownTerm" class="section-title">第 {{ shownTerm }} 屆科幹<span class="head-note num">{{ shownCount }} 位</span></h2>
+            <h2 v-else class="section-title">科幹介紹</h2>
+            <div v-if="terms.length > 1 && (past || officersStatus !== 'loading')" class="segmented" role="tablist" aria-label="選一屆">
+              <button v-for="t in terms" :key="t" type="button" role="tab" class="num" :aria-selected="t === shownTerm" @click="setTerm(t)">
+                {{ t }}<template v-if="t === currentTerm"> 本屆</template>
+              </button>
+            </div>
           </div>
-          <p v-if="officersStatus === 'loading'" class="empty">載入中…</p>
+          <!-- 以前的科幹：幹介貼文封面，點了開 IG -->
+          <template v-if="past">
+            <p class="history-lead">照片是各屆在科學會 IG 發的幹介，點了可以看原本的貼文。</p>
+            <ul :key="past.term" class="past-grid">
+              <li v-for="(p, i) in past.posts" :key="p.postUrl" v-reveal="(i % 4) * 60">
+                <a :href="p.postUrl" target="_blank" rel="noopener" class="past">
+                  <span class="past-img"><img :src="p.image" :alt="`${p.position} ${p.names.join('、')}的幹介`" loading="lazy" /></span>
+                  <span class="past-pos">{{ p.position }}</span>
+                  <span class="past-names">{{ p.names.join('・') }}</span>
+                </a>
+              </li>
+            </ul>
+          </template>
+          <p v-else-if="officersStatus === 'loading'" class="empty">載入中…</p>
           <p v-else-if="!currentOfficers.length" class="empty">科幹資料還沒建立</p>
           <ul v-else class="officer-list">
             <li v-for="(o, i) in currentOfficers" :key="o.id" v-reveal="(i % 8) * 40">
@@ -229,27 +252,12 @@ function noteSwipe() {
           </div>
         </section>
 
-        <!-- 歷屆科幹：每屆一排幹介貼文封面，點了開 IG -->
-        <section v-else-if="tab === 'history'" id="panel-history" key="history" class="section panel" role="tabpanel">
+        <!-- 還沒做好的分頁 -->
+        <section v-else :id="`panel-${tab}`" :key="tab" class="section panel" role="tabpanel">
           <div class="section-head">
-            <h2 class="section-title">歷屆科幹</h2>
-            <span class="head-note num">{{ history.length }} 屆・{{ historyPeople }} 位</span>
+            <h2 class="section-title">{{ making.label }}</h2>
           </div>
-          <p class="history-lead">照片是各屆在科學會 IG 發的幹介，點了可以看原本的貼文。</p>
-          <div v-for="t in history" :key="t.term" class="year">
-            <h3 class="year-title num">
-              第<span class="year-num">{{ t.term }}</span>屆<span class="year-count">{{ t.posts.reduce((n, p) => n + p.names.length, 0) }} 位</span>
-            </h3>
-            <ul class="past-grid">
-              <li v-for="(p, i) in t.posts" :key="p.postUrl" v-reveal="(i % 4) * 60">
-                <a :href="p.postUrl" target="_blank" rel="noopener" class="past">
-                  <span class="past-img"><img :src="p.image" :alt="`${p.position} ${p.names.join('、')}的幹介`" loading="lazy" /></span>
-                  <span class="past-pos">{{ p.position }}</span>
-                  <span class="past-names">{{ p.names.join('・') }}</span>
-                </a>
-              </li>
-            </ul>
-          </div>
+          <p class="making">頁面製作中</p>
         </section>
 
       </Transition>
@@ -291,76 +299,6 @@ function noteSwipe() {
   object-fit: cover;
   object-position: 50% 62%;
 }
-/* 底部壓暗一點，讓字壓得上去 */
-.group-frame::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, color-mix(in srgb, var(--night) 62%, transparent), transparent 46%);
-  pointer-events: none;
-}
-.group-cap {
-  position: absolute;
-  left: clamp(16px, 3vw, 32px);
-  bottom: clamp(12px, 2.4vw, 26px);
-  z-index: 1;
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  color: var(--on-brand);
-}
-.group-term {
-  font-size: clamp(3.5rem, 10vw, 8.5rem);
-  font-weight: 800;
-  line-height: 0.8;
-  letter-spacing: -0.06em;
-}
-.group-label {
-  display: grid;
-  gap: 2px;
-  padding-bottom: 4px;
-}
-.group-label .mono {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.6875rem;
-  letter-spacing: 0.12em;
-  color: var(--on-hero-2);
-}
-.group-label strong {
-  font-size: clamp(1rem, 2vw, 1.375rem);
-}
-.group-thumbs {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-.thumb {
-  width: 72px;
-  aspect-ratio: 3 / 2;
-  padding: 0;
-  border: 0;
-  background: none;
-  opacity: 0.45;
-  outline-offset: 3px;
-  transition: opacity var(--dur-1), transform var(--dur-2) var(--ease-out);
-}
-.thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.thumb[aria-pressed='true'] {
-  opacity: 1;
-  box-shadow: 0 2px 0 var(--brand); /* 目前所在 = 紫色細線 */
-}
-@media (hover: hover) {
-  .thumb:hover {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
-}
 /* 換照片：舊的淡出、新的從稍微放大淡入 */
 .shot-enter-active,
 .shot-leave-active {
@@ -374,13 +312,8 @@ function noteSwipe() {
   opacity: 0;
 }
 
-.msg-link {
-  margin-top: 16px;
-}
-
 /* ---------- 新版 UI 設計稿（電腦版設計，手機照同一套縮小） ----------
- * 「想對科學會說的話」是頁名右邊的一顆玻璃膠囊；團體照圓角，
- * 左下角的屆別、右下角的三張小圖都放在一小片玻璃上，照片不用再壓暗。 */
+ * 「想對科學會說的話」是頁名右邊的一顆玻璃膠囊；團體照圓角，照片上什麼都不放，切換在下面。 */
 .msg-link {
   min-height: 44px;
   margin: 0;
@@ -400,55 +333,44 @@ function noteSwipe() {
 .group-frame {
   border-radius: 28px;
 }
-.group-frame::after {
-  display: none;
+/* 切換：照片下面三條短線，深的是現在這張。看起來很細，按得到的範圍有 44px */
+.shots {
+  display: flex;
+  justify-content: center;
+  margin: -2px 0 -24px;
 }
-:is(.group-cap, .group-thumbs) {
-  position: absolute;
-  bottom: 24px;
-  z-index: 1;
-  border: 1px solid rgb(255 255 255 / 0.7);
-  background: rgb(255 255 255 / 0.35);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: blur(16px) saturate(180%);
-  box-shadow: var(--glass-shadow);
+.shots button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
-.group-cap {
-  left: 24px;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 20px 12px 16px;
-  border-radius: 24px;
-  color: #1a1a1f;
-}
-.group-term {
-  font-size: 3.375rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-.group-label .mono {
-  color: #3a3940;
-}
-.group-thumbs {
-  right: 24px;
-  margin: 0;
-  padding: 6px;
-  gap: 6px;
+.shots button::before {
+  content: '';
+  width: 32px;
+  height: 4px;
   border-radius: 999px;
+  background: var(--ink);
+  opacity: 0.18;
+  transition: opacity 0.24s ease;
 }
-.thumb {
-  width: 56px;
-  height: 36px;
-  border-radius: 999px;
-  overflow: hidden;
-  opacity: 0.7;
-}
-.thumb[aria-pressed='true'] {
+.shots button[aria-pressed='true']::before {
   opacity: 1;
-  box-shadow: inset 0 0 0 2px var(--brand), 0 0 0 2px var(--brand);
+}
+@media (hover: hover) and (pointer: fine) {
+  .shots button:hover::before {
+    opacity: 0.45;
+  }
+  .shots button[aria-pressed='true']:hover::before {
+    opacity: 1;
+  }
 }
 
-/* 手機：膠囊放在說明下面；照片上的兩片玻璃縮小、貼近角落 */
+/* 手機：膠囊放在說明下面 */
 .msg-link {
   display: inline-flex;
   align-items: center;
@@ -463,32 +385,6 @@ function noteSwipe() {
   .group-frame {
     border-radius: 24px;
   }
-  :is(.group-cap, .group-thumbs) {
-    bottom: 12px;
-  }
-  .group-cap {
-    left: 12px;
-    gap: 8px;
-    padding: 8px 14px 8px 12px;
-    border-radius: 999px;
-  }
-  .group-term {
-    font-size: 2rem;
-  }
-  .group-label .mono {
-    font-size: 0.625rem;
-  }
-  .group-thumbs {
-    right: 12px;
-    padding: 4px;
-    gap: 4px;
-    border-radius: 999px;
-  }
-  .thumb {
-    width: 40px;
-    height: 28px;
-    border-radius: 999px;
-  }
 }
 @media (min-width: 900px) {
   .msg-link {
@@ -498,15 +394,6 @@ function noteSwipe() {
     margin: 0;
   }
 }
-:root[data-theme='dark'] :is(.group-cap, .group-thumbs) {
-  border-color: rgb(255 255 255 / 0.16);
-  background: rgb(20 19 26 / 0.45);
-  color: #f4f2fa;
-}
-:root[data-theme='dark'] .group-label .mono {
-  color: #c9c6d4;
-}
-
 /* ---------- 分頁 ---------- */
 .council-tabs {
   position: sticky;
@@ -519,15 +406,29 @@ function noteSwipe() {
     top: 0;
   }
 }
-.tab-count {
-  margin-left: 6px;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--ink-3);
-}
 .panel {
   margin-top: 28px;
+}
+
+/* 標題在左、選屆別在右；手機放不下就換到下一行 */
+.term-head {
+  align-items: center;
+  min-height: 48px; /* 屆別列載入後才出現，先留好高度 */
+  margin-bottom: 12px;
+}
+.term-head .head-note {
+  margin-left: 12px;
+  font-family: inherit;
+  font-weight: 500;
+}
+.making {
+  padding: 96px 0 120px;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: var(--ink-3);
 }
 
 /* ---------- 本屆科幹（設計稿：頭像在左，職位小字＋名字，電腦四欄、手機兩欄） ---------- */
@@ -542,6 +443,7 @@ function noteSwipe() {
 @media (min-width: 900px) {
   .officer-list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-inline: -12px; /* 頭像和上面的標題切齊 */
   }
 }
 .officer {
@@ -652,7 +554,7 @@ function noteSwipe() {
   }
 }
 
-/* 學年度／屆別：大號數字開頭，像年鑑的分隔頁 */
+/* 學年度：大號數字開頭，像年鑑的分隔頁 */
 .year {
   margin-top: 28px;
 }
@@ -713,6 +615,7 @@ function noteSwipe() {
   overflow: hidden;
   aspect-ratio: 1;
   margin-bottom: 8px;
+  border-radius: 20px;
   background: var(--surface-2);
 }
 .past-img img {

@@ -51,7 +51,7 @@ const site = [
           <p class="muted-dark foot-contact num">資訊科辦公室　{{ departmentHistory.contact.phone }}<br />{{ departmentHistory.contact.address }}</p>
         </div>
 
-        <nav class="col" aria-label="網站">
+        <nav class="col col--site" aria-label="網站">
           <p class="col-title">網站</p>
           <RouterLink v-for="l in site" :key="l.to" :to="l.to">{{ l.label }}</RouterLink>
         </nav>
@@ -114,10 +114,34 @@ const site = [
 }
 @media (min-width: 900px) {
   .top {
-    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-columns: 1.4fr 1.4fr 1fr;
   }
   .about {
     grid-column: auto;
+  }
+}
+
+/* 電腦版有側邊欄時：頁尾是一塊圓角的黑色，和上面的內容左右對齊（以前會從側邊欄右邊硬切一刀） */
+@media (min-width: 1100px) {
+  :root.has-side:not(.m-app) .site-footer {
+    width: min(100% - var(--gutter) * 2, var(--content-max));
+    margin: 0 auto 16px;
+    border-radius: 32px;
+    overflow: hidden;
+  }
+  :root.has-side:not(.m-app) .inner {
+    padding: 56px 44px 32px;
+  }
+}
+@media (min-width: 900px) {
+  .col.col--site {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    align-content: start;
+  }
+  .col--site .col-title {
+    grid-column: 1 / -1;
   }
 }
 
