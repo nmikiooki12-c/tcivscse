@@ -79,7 +79,7 @@ function key(e) {
   color: var(--ink-3);
 }
 .ba-new {
-  color: var(--brand-ink);
+  color: var(--brand);
 }
 .ba-stage {
   position: relative;
@@ -156,6 +156,10 @@ function key(e) {
   }
   .ba-stage {
     aspect-ratio: 485 / 880;
+  }
+  /* 手機的圖很高，把手放上面一點，一捲到就看得到 */
+  .ba-handle {
+    top: 34%;
   }
 }
 </style>
