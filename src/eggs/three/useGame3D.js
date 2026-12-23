@@ -3,7 +3,8 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { arrive, cancel } from '@/eggs/portal'
 
-export function useGame3D(load, frame) {
+// actor = false：不是從頁面跳進來的畫面（例如拿起來看的蛋），不要碰正在飛的替身。
+export function useGame3D(load, frame, { actor = true } = {}) {
   const mode = ref('loading') // loading | on | failed（下載失敗：斷線，或網站剛更新；沒有 WebGL 的話 stage3d 會改用平面版）
   let view = null
   let raf = 0
@@ -34,16 +35,16 @@ export function useGame3D(load, frame) {
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
       loop()
       // 從頁面跳過來的替身：告訴它真的那個東西在哪裡（view.spot 沒有的話直接換）
-      arrive(() => view?.spot?.())
+      if (actor) arrive(() => view?.spot?.())
     } catch (e) {
       console.warn('3D 畫面開不起來', e)
-      cancel()
+      if (actor) cancel()
       if (!gone) mode.value = 'failed'
     }
   })
   onBeforeUnmount(() => {
     gone = true
-    cancel()
+    if (actor) cancel()
     cancelAnimationFrame(raf)
     mo?.disconnect()
     // 關掉時畫面還會縮回去半秒，等它縮完再收

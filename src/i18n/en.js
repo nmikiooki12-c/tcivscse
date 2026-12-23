@@ -570,6 +570,18 @@ export const EN = {
   動作: 'Action',
   再玩: 'Play again',
   再看: 'See again',
+  '點一顆，拿起來轉著看': 'Pick one up and turn it around',
+  '拖著轉，兩指放大': 'Drag to turn, pinch to zoom',
+  '拖著轉，滾輪放大': 'Drag to turn, scroll to zoom',
+  '3D 沒有載入，先看圖': "3D didn't load, so here's a picture",
+  放回蛋盒: 'Put it back',
+  看立牌: 'See the standee',
+  打開綠色終端機: 'Turn on the green terminal',
+  關掉綠色終端機: 'Turn off the green terminal',
+  金蛋: 'Golden egg',
+  '十二顆合成的': 'Made from all twelve',
+  自己的彩蛋: 'Your eggs',
+  可以拖著轉的彩蛋: 'Easter egg you can turn',
   切換: 'Switch',
   下一則公告: 'Newer post',
   '統測倒數、今天、這週': 'Exam countdown, today, this week',
@@ -1142,6 +1154,7 @@ export const EN = {
 
 // 有數字的句子
 export const PATTERNS = [
+  [/^第 (\d+) 顆，(\d+) 月 (\d+) 日找到$/, (_, n, m, d) => `Egg ${n}, found ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${d}`],
   [/^第 (\d+) 顆，還有 (\d+) 顆$/, 'Egg $1, $2 to go'],
   [/^第 (\d+) 顆，蛋盒滿了$/, 'Egg $1, the box is full'],
   [/^完美 ×(\d+)$/, 'Perfect ×$1'],

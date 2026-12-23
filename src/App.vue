@@ -64,7 +64,7 @@ const snake = ref(previewGame === 'snake')
 const openSnake = (e) => {
   if (snake.value) return
   const from = e?.detail?.from ?? [...document.querySelectorAll('#splash .sp-tree, #splash .sp-mark')].find((el) => el.getBoundingClientRect().width)
-  launch(() => (snake.value = true), from, 'snake')
+  launch(() => (snake.value = true), from, 'snake', undefined, e?.detail?.back ?? from)
 }
 if (window.__snakeEgg) onMounted(openSnake)
 window.addEventListener('snake-egg', openSnake)
