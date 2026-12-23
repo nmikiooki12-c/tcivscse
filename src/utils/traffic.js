@@ -56,7 +56,7 @@ function start() {
   const write = () => {
     const uid = auth.currentUser?.uid
     if (uid && !state.user) return // 登入到一半（還沒讀到自己的資料）
-    if (uid && state.needsTerms) return // 還沒同意條款，帳號還沒建立
+    if (uid && (state.needsTerms || state.termsUpdate)) return // 還沒同意現在這一版條款：先不記
     last = Date.now()
     if (uid) {
       if (as === 'guest') deleteDoc(ref).catch(() => {}) // 剛登入：不要同時算成訪客
@@ -69,7 +69,7 @@ function start() {
   }
   // 剛登入、剛同意條款：馬上算，不等下一輪
   watch(
-    () => !!state.user && !state.needsTerms,
+    () => !!state.user && !state.needsTerms && !state.termsUpdate,
     (ok) => ok && as !== auth.currentUser?.uid && write()
   )
   const loop = () => {

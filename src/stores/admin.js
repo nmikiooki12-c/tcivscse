@@ -416,7 +416,8 @@ export async function deleteUserData(uid, email = '') {
   eggs.forEach((e) => batch.delete(e.ref))
   batch.delete(doc(db, 'betaBlocked', uid))
   batch.delete(doc(db, 'adminNotes', uid))
-  for (const b of BOARDS) batch.delete(doc(db, 'boards', `${b.id}-${boardYear()}`, 'scores', uid))
+  // 排行榜從 115 學年度開始，舊學年的也一起刪
+  for (const b of BOARDS) for (let y = 115; y <= boardYear(); y++) batch.delete(doc(db, 'boards', `${b.id}-${y}`, 'scores', uid))
   batch.delete(doc(db, 'users', uid))
   await batch.commit()
   logAction('user.delete', email || uid)
