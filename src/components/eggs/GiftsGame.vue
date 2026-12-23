@@ -1,306 +1,391 @@
 <script setup>
 // GIFTS.EXE：聖誕版（12/23–12/25）的消方塊彩蛋，點 logo 上的聖誕帽打開（App.vue）。設計稿「資訊科網站 UI」的 GIFTS.EXE 畫板。
 // 玩法：8×8 格子，下面一次給三個禮物（方塊），把禮物拖到格子上放下（也可以先點禮物再點格子）；排滿一行或一列就「包好送出」消掉。
-// 一次消好幾排或連續消，分數翻倍；三個都放不下就結束。每天的禮物順序都一樣（用台灣時間的日期當種子），大家比同一題。
-// 最高分記在這台裝置（localStorage egg-gifts-best，只記當天的）。Esc 關閉；鍵盤 1／2／3 選禮物。
-// 拖曳：手指／滑鼠按住禮物拖動，禮物浮在手指上方一點（不會被手指擋住），格子上預覽放下的位置，放開就放下。
+// 一次送好幾份、送完馬上再送，分數翻倍；三個都放不下就結束。每天的禮物順序都一樣（用台灣時間的日期當種子），大家比同一題。
+// 規則和計分在 src/utils/giftsLogic.js。最高分和玩到一半的盤面記在這台裝置（localStorage egg-gifts-best、egg-gifts-save，只記當天的）。
+// Esc 關閉；鍵盤 1／2／3 選禮物、方向鍵移動、Enter 放下。
+// 拖曳：禮物浮在手指上面（不會被手指擋住），靠近放得下的位置會自己吸過去；放不下就飛回原位。
+//   拖的時候位置直接寫在元素上（每一幀一次），不經過 Vue，64 格不用跟著重畫，手機才跟得上手指。
+// 消掉的禮物是另外一層（leaving），盤面當下就清空，所以不用等動畫播完就能放下一個。
 // 不算進彩蛋收集（只有聖誕節三天玩得到，算進去的話平常永遠集不滿）。
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { buzz } from '@/utils/haptics'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { buzz, tick } from '@/utils/haptics'
 import { createConfetti } from '@/utils/confetti'
+import { reducedMotion } from '@/utils/motion'
 import { xmasDayKey } from '@/constants/xmas'
+import { KEEP, N, aim, at, canFit, dealFrom, drop, fullLines, sizeOf, snap } from '@/utils/giftsLogic'
 
 const emit = defineEmits(['close'])
 
-const SHAPES = [
-  [[0, 0]],
-  [[0, 0], [1, 0]],
-  [[0, 0], [0, 1]],
-  [[0, 0], [1, 0], [2, 0]],
-  [[0, 0], [0, 1], [0, 2]],
-  [[0, 0], [1, 0], [0, 1], [1, 1]],
-  [[0, 0], [0, 1], [1, 1]],
-  [[1, 0], [0, 1], [1, 1]],
-  [[0, 0], [1, 0], [2, 0], [3, 0]],
-  [[0, 0], [0, 1], [0, 2], [0, 3]],
-  [[0, 0], [1, 0], [2, 0], [1, 1]],
-  [[0, 0], [0, 1], [0, 2], [1, 2]],
-  [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]],
-  [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]]
-]
 const BEST_KEY = 'egg-gifts-best'
+const SAVE_KEY = 'egg-gifts-save'
+const GAP = 4
 const day = xmasDayKey()
 const dayText = `${Math.floor(day / 100) % 100}/${day % 100}`
 
-let seed = day
-const rnd = () => {
-  seed = (seed * 1103515245 + 12345) % 2147483648
-  return seed / 2147483648
-}
-const deal = () => [0, 1, 2].map(() => ({ s: SHAPES[Math.floor(rnd() * SHAPES.length)], c: Math.floor(rnd() * 6) }))
-
-const readBest = () => {
+const read = (key) => {
   try {
-    const v = JSON.parse(localStorage.getItem(BEST_KEY) || 'null')
-    return v && v.day === day ? v.best : 0
+    const v = JSON.parse(localStorage.getItem(key) || 'null')
+    return v && v.day === day ? v : null
   } catch {
-    return 0
+    return null
   }
 }
+const write = (key, v) => {
+  try {
+    if (v) localStorage.setItem(key, JSON.stringify({ day, ...v }))
+    else localStorage.removeItem(key)
+  } catch {}
+}
 
+let seed = day
 const grid = ref(Array(64).fill(-1))
 const tray = ref([])
-const sel = ref(0)
-const hov = ref(null)
+const dealNo = ref(0) // 每發一輪加一：新的三個禮物才會重新跳出來
+const sel = ref(null)
+const hov = ref(null) // 滑鼠或鍵盤指著的格子
 const score = ref(0)
-const best = ref(readBest())
+const best = ref(read(BEST_KEY)?.best || 0)
 const gifts = ref(0)
 const combo = ref(0)
-const over = ref(false)
-const clearing = ref(new Set())
-const fx = ref('') // '' | line | combo | nope
+const left = ref(0) // 倍數還能撐幾個禮物
+const ended = ref(false) // 放不下了：盤面先暗下來
+const over = ref(false) // 結算卡
+const record = ref(false)
+const resumed = ref(false)
+const moved = ref(false)
+const leaving = ref([]) // 正在送出的禮物（只是動畫）
+const fxText = ref('')
 const fxKey = ref(0)
 const pop = ref(null)
 const landed = ref(new Set()) // 剛放下的那幾格：壓一下再彈回來
+const kb = ref(0) // 鍵盤停在哪一格
 const paper = ref(null)
 const gridEl = ref(null)
+const boardEl = ref(null)
+const scoreEl = ref(null)
 let confetti = null
 let timers = []
+const later = (fn, ms) => timers.push(setTimeout(fn, ms))
+
+function deal() {
+  const d = dealFrom(seed)
+  seed = d.seed
+  dealNo.value++
+  return d.tray
+}
 
 function reset() {
+  timers.forEach(clearTimeout)
+  timers = []
+  write(SAVE_KEY, null)
   seed = day
   grid.value = Array(64).fill(-1)
   tray.value = deal()
-  sel.value = 0
-  score.value = 0
-  gifts.value = 0
-  combo.value = 0
-  over.value = false
-  clearing.value = new Set()
+  sel.value = hov.value = pop.value = null
+  score.value = gifts.value = combo.value = left.value = 0
+  ended.value = over.value = record.value = resumed.value = moved.value = asking.value = false
+  leaving.value = []
+  fxText.value = ''
   landed.value = new Set()
-}
-reset()
-
-const fit = (g, s, a) => {
-  const ax = a % 8
-  const ay = Math.floor(a / 8)
-  return s.every(([x, y]) => ax + x < 8 && ay + y < 8 && g[(ay + y) * 8 + ax + x] < 0)
-}
-// 點的那格當作禮物的中心，超出邊界就往內推
-const anchor = (s, i) => {
-  const w = Math.max(...s.map((p) => p[0]))
-  const h = Math.max(...s.map((p) => p[1]))
-  const x = Math.max(0, Math.min(7 - w, (i % 8) - Math.floor(w / 2)))
-  const y = Math.max(0, Math.min(7 - h, Math.floor(i / 8) - Math.floor(h / 2)))
-  return y * 8 + x
-}
-const canFit = (g, p) => !!p && [...Array(64).keys()].some((a) => fit(g, p.s, a))
-const anyFit = (g, t) => t.some((p) => canFit(g, p))
-
-function later(fn, ms) {
-  timers.push(setTimeout(fn, ms))
+  roll(0)
 }
 
-const from = ref(0) // 從哪一格開始消（近的先消）
-// 包好送出：每一格依照離剛放下的地方多遠，一格一格噴出包裝紙
-function celebrate(g, full, a, lines) {
+// 玩到一半關掉，同一天再打開就接著玩
+function resume() {
+  const s = read(SAVE_KEY)
+  if (!s || s.grid?.length !== 64 || s.tray?.length !== 3 || !s.tray.some((p) => canFit(s.grid, p))) return false
+  seed = s.seed
+  grid.value = s.grid
+  tray.value = s.tray
+  score.value = s.score
+  gifts.value = s.gifts
+  combo.value = s.combo
+  left.value = s.left
+  resumed.value = moved.value = true
+  return true
+}
+
+// 分數用跳的跳上去（直接寫字，不用每一幀重畫整個遊戲）
+let rollRaf = 0
+let shown = 0
+function roll(to) {
+  cancelAnimationFrame(rollRaf)
+  const el = scoreEl.value
+  if (!el) return
+  const start = shown
+  const put = (v) => (el.textContent = shown = v)
+  if (reducedMotion() || to <= start) return put(to)
+  const t0 = performance.now()
+  const ms = Math.min(700, 220 + (to - start) * 5)
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / ms)
+    put(Math.round(start + (to - start) * (1 - (1 - p) ** 3)))
+    if (p < 1) rollRaf = requestAnimationFrame(step)
+  }
+  rollRaf = requestAnimationFrame(step)
+}
+
+const distance = (q, a) => Math.hypot((q % N) - (a % N), Math.floor(q / N) - Math.floor(a / N))
+// 包好送出：每一格依照離剛放下的地方多遠，一格一格飛走、噴出包裝紙
+function send(before, gone, a, lines) {
+  const id = fxKey.value
+  const list = [...gone].map((q) => ({ key: `${id}-${q}`, id, x: q % N, y: Math.floor(q / N), c: before[q], wait: Math.round(distance(q, a) * 26) }))
+  leaving.value = [...leaving.value, ...list]
+  later(() => (leaving.value = leaving.value.filter((l) => l.id !== id)), 760)
+
   const box = gridEl.value?.getBoundingClientRect()
   const host = paper.value?.getBoundingClientRect()
-  if (!box || !host) return
+  if (!box || !host || reducedMotion()) return
   confetti ??= createConfetti(paper.value)
   const cs = getComputedStyle(document.documentElement)
-  const cell = box.width / 8
-  full.forEach((q) => {
-    const c = g[q] + 1
-    const colors = [cs.getPropertyValue(`--gift-${c}`).trim(), cs.getPropertyValue(`--gift-${c}-r`).trim()]
-    later(
-      () => confetti.burst(box.left - host.left + ((q % 8) + 0.5) * cell, box.top - host.top + (Math.floor(q / 8) + 0.5) * cell, colors, { n: lines > 1 ? 9 : 6, size: cell * 0.24, power: cell * 7 }),
-      distance(q, a) * 26 + 90
-    )
+  const cell = box.width / N
+  list.forEach((l) => {
+    const colors = [cs.getPropertyValue(`--gift-${l.c + 1}`).trim(), cs.getPropertyValue(`--gift-${l.c + 1}-r`).trim()]
+    later(() => confetti.burst(box.left - host.left + (l.x + 0.5) * cell, box.top - host.top + (l.y + 0.5) * cell, colors, { n: lines > 1 ? 9 : 6, size: cell * 0.24, power: cell * 7 }), l.wait + 90)
   })
 }
-const distance = (q, a) => Math.hypot((q % 8) - (a % 8), Math.floor(q / 8) - Math.floor(a / 8))
 
-function place(i) {
-  if (over.value || sel.value == null || !tray.value[sel.value]) return
-  const p = tray.value[sel.value]
-  const a = anchor(p.s, i)
-  if (!fit(grid.value, p.s, a)) {
-    fx.value = 'nope'
-    fxKey.value++
-    return
-  }
-  const g = grid.value.slice()
-  p.s.forEach(([x, y]) => (g[(Math.floor(a / 8) + y) * 8 + (a % 8) + x] = p.c))
-  const full = new Set()
-  let lines = 0
-  for (let r = 0; r < 8; r++) {
-    if ([...Array(8).keys()].every((c) => g[r * 8 + c] >= 0)) {
-      lines++
-      for (let c = 0; c < 8; c++) full.add(r * 8 + c)
-    }
-  }
-  for (let c = 0; c < 8; c++) {
-    if ([...Array(8).keys()].every((r) => g[r * 8 + c] >= 0)) {
-      lines++
-      for (let r = 0; r < 8; r++) full.add(r * 8 + c)
-    }
-  }
-  combo.value = lines ? combo.value + 1 : 0
-  const gain = p.s.length + lines * 10 * Math.max(1, combo.value)
-  let t = tray.value.slice()
-  t[sel.value] = null
-  if (t.every((x) => !x)) t = deal()
-  tray.value = t
-  const next = t.findIndex((x) => x)
-  sel.value = next < 0 ? null : next
-  grid.value = g
-  clearing.value = full
-  from.value = a
-  landed.value = new Set(p.s.map(([x, y]) => (Math.floor(a / 8) + y) * 8 + (a % 8) + x))
-  if (lines) celebrate(g, full, a, lines)
-  score.value += gain
-  gifts.value += lines
+// 放不下：格子左右晃一下
+function refuse() {
+  buzz('tap')
+  if (!reducedMotion()) boardEl.value?.animate?.({ translate: ['0', '-6px', '6px', '-3px', '0'] }, { duration: 280, easing: 'ease-out' })
+}
+
+/** 把第 k 個禮物放到左上角是 a 的位置 */
+function put(k, a) {
+  const p = tray.value[k]
+  const r = drop({ grid: grid.value, combo: combo.value, left: left.value }, p, a)
+  const id = ++fxKey.value
+  moved.value = true
+  resumed.value = asking.value = false
+  grid.value = r.grid
+  combo.value = r.combo
+  left.value = r.left
+  gifts.value += r.lines
+  score.value += r.gain
+  roll(score.value)
+  landed.value = new Set(p.s.map((c) => at(a, c)).filter((q) => !r.gone.has(q)))
+  if (r.lines) send(r.before, r.gone, a, r.lines)
+
+  const t = tray.value.slice()
+  t[k] = null
+  tray.value = t.some(Boolean) ? t : deal()
+
   if (score.value > best.value) {
+    record.value ||= best.value > 0
     best.value = score.value
-    try {
-      localStorage.setItem(BEST_KEY, JSON.stringify({ day, best: best.value }))
-    } catch {}
+    write(BEST_KEY, { best: best.value })
   }
-  fx.value = lines >= 2 || combo.value >= 2 ? 'combo' : lines ? 'line' : ''
-  buzz(fx.value === 'combo' ? 'big' : lines ? 'good' : 'tap')
-  fxKey.value++
-  pop.value = { t: `+${gain}`, i: a, k: fxKey.value }
+  const big = r.lines >= 2 || r.combo >= 2
+  fxText.value = !r.lines ? '' : r.empty ? '全部送光！' : r.lines >= 2 ? `一次送 ${r.lines} 份！` : r.combo >= 2 ? `連包 ×${r.combo}！` : ''
+  buzz(big ? 'big' : r.lines ? 'good' : 'tap')
+  const { w, h } = sizeOf(p.s)
+  pop.value = { t: `+${r.gain}`, x: (a % N) + w / 2, y: Math.floor(a / N) + h / 2, big: r.lines > 0 }
   later(() => {
-    const g2 = grid.value.slice()
-    clearing.value.forEach((q) => (g2[q] = -1))
-    grid.value = g2
-    clearing.value = new Set()
-    over.value = !anyFit(g2, tray.value)
-    if (over.value) buzz('bad')
-  }, lines ? 520 : 0)
-  const k = fxKey.value
-  later(() => {
-    if (fxKey.value !== k) return
+    if (fxKey.value !== id) return
     pop.value = null
-    fx.value = ''
-  }, 900)
+    fxText.value = ''
+  }, 1000)
+
+  if (tray.value.some((x) => canFit(r.grid, x))) {
+    write(SAVE_KEY, { seed, grid: r.grid, tray: tray.value, score: score.value, gifts: gifts.value, combo: combo.value, left: left.value })
+  } else {
+    ended.value = true
+    sel.value = hov.value = null
+    write(SAVE_KEY, null)
+    later(() => buzz('bad'), 300)
+    later(() => (over.value = true), r.lines ? 1300 : 900)
+  }
 }
 
-const fxText = computed(() =>
-  fx.value === 'combo' ? (combo.value >= 2 ? `Merry Combo ×${combo.value}!` : '一次包好好幾份！') : '包好一份禮物！'
-)
-
-// 滑鼠移到格子上：預覽放下去的位置（放得下是禮物的顏色，放不下是紅框）
-const ghost = computed(() => {
-  const p = sel.value != null ? tray.value[sel.value] : null
-  const set = new Set()
-  if (!p || hov.value == null || over.value) return { set, ok: false, c: 0, lines: new Set() }
-  const a = anchor(p.s, hov.value)
-  p.s.forEach(([x, y]) => {
-    const X = (a % 8) + x
-    const Y = Math.floor(a / 8) + y
-    if (X < 8 && Y < 8) set.add(Y * 8 + X)
-  })
-  const ok = fit(grid.value, p.s, a)
-  // 放下去會排滿哪幾排：先亮起來，看得到這一步能送出幾份
-  const lines = new Set()
-  if (ok) {
-    const has = (q) => grid.value[q] >= 0 || set.has(q)
-    const eight = [...Array(8).keys()]
-    for (const r of eight) if (eight.every((c) => has(r * 8 + c))) eight.forEach((c) => lines.add(r * 8 + c))
-    for (const c of eight) if (eight.every((r) => has(r * 8 + c))) eight.forEach((r) => lines.add(r * 8 + c))
-  }
-  return { set, ok, c: p.c, lines }
-})
-
-const giftVars = (c) => ({ '--b': `var(--gift-${c + 1})`, '--r': `var(--gift-${c + 1}-r)` })
-
-const cells = computed(() =>
-  grid.value.map((v, i) => {
-    if (v >= 0) return { cls: ['gift', { clearing: clearing.value.has(i), landed: landed.value.has(i) && !clearing.value.has(i), glow: ghost.value.lines.has(i) }], style: { ...giftVars(v), '--wait': `${Math.round(distance(i, from.value) * 26)}ms` } }
-    if (ghost.value.set.has(i)) return { cls: ghost.value.ok ? ['ghost', { glow: ghost.value.lines.has(i) }] : 'ghost bad', style: giftVars(ghost.value.c) }
-    return { cls: '', style: null }
-  })
-)
-
-const trayView = computed(() =>
-  tray.value.map((t) => {
-    if (!t) return null
-    const w = Math.max(...t.s.map((q) => q[0])) + 1
-    const h = Math.max(...t.s.map((q) => q[1])) + 1
-    return { w, h, cells: t.s, style: giftVars(t.c), fits: canFit(grid.value, t) }
-  })
-)
-
-const popStyle = computed(() => (pop.value ? { '--x': pop.value.i % 8, '--y': Math.floor(pop.value.i / 8) } : null))
+// ---------- 點格子放下（先點禮物） ----------
+function tapCell(i) {
+  const p = sel.value != null && !ended.value && tray.value[sel.value]
+  if (!p) return
+  const t = aim(grid.value, p.s, i)
+  if (!t.ok) return refuse()
+  const k = sel.value
+  put(k, t.a)
+  // 用點的人接著拿下一個
+  const next = tray.value.findIndex(Boolean)
+  sel.value = ended.value || next < 0 ? null : tray.value[k] ? k : next
+}
+function pick(k) {
+  if (!ended.value) sel.value = k
+}
+const over_ = (i, e) => {
+  if (e.pointerType !== 'touch') hov.value = i
+}
+function onCellFocus(i, e) {
+  kb.value = i
+  if (e.target.matches(':focus-visible')) hov.value = i
+}
+function onArrow(e) {
+  const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] || []
+  if (dx == null) return
+  e.preventDefault()
+  const x = Math.max(0, Math.min(N - 1, (kb.value % N) + dx))
+  const y = Math.max(0, Math.min(N - 1, Math.floor(kb.value / N) + dy))
+  kb.value = y * N + x
+  hov.value = kb.value
+  gridEl.value.querySelector(`[data-i="${kb.value}"]`)?.focus()
+}
 
 // ---------- 拖曳 ----------
-const drag = ref(null) // { k, x, y, cell, lift }
-let downAt = null
-let tilt = 0
-let settle = 0
-function cellAt(x, y) {
-  const el = document.elementFromPoint(x, y)?.closest?.('[data-i]')
-  return el ? Number(el.dataset.i) : null
-}
+const held = ref(null) // 手上的禮物：{ k, cells, style }
+const dragAt = ref(null) // 會落在哪裡：{ a, ok }
+const ghostEl = ref(null)
+let down = null
+let raf = 0
+let hold = 0
 function onDown(e, k) {
-  if (over.value || !tray.value[k]) return
-  sel.value = k
-  const first = document.querySelector('.grid .cell')
-  downAt = { k, x: e.clientX, y: e.clientY, cell: first ? first.getBoundingClientRect().width : 40, lift: e.pointerType === 'mouse' ? 0 : 56 }
+  if (ended.value || down || held.value || !tray.value[k] || (e.pointerType === 'mouse' && e.button !== 0)) return
+  const box = gridEl.value.getBoundingClientRect()
+  const pitch = (box.width + GAP) / N
+  const p = tray.value[k]
+  const { w, h } = sizeOf(p.s)
+  const touch = e.pointerType !== 'mouse'
+  // 觸控：整個禮物浮到手指上面，最下面那排離手指還有一點距離
+  down = { id: e.pointerId, k, p, w, h, box, pitch, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, vx: 0, tilt: 0, lift: 0, goal: touch ? (h * pitch) / 2 + 30 : 0 }
+  if (touch) hold = setTimeout(lift, 130) // 按住一下就拿起來，不用先移動
   window.addEventListener('pointermove', onMove)
   window.addEventListener('pointerup', onUp)
   window.addEventListener('pointercancel', onCancel)
 }
-function onMove(e) {
-  if (!downAt) return
-  if (!drag.value && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) return
-  e.preventDefault()
-  // 拖得越快、禮物往後歪得越多，停下來會擺正
-  const vx = drag.value ? e.clientX - drag.value.x : 0
-  tilt = tilt * 0.8 + Math.max(-14, Math.min(14, vx * 1.6)) * 0.2
-  drag.value = { ...downAt, x: e.clientX, y: e.clientY - downAt.lift, tilt }
-  clearTimeout(settle)
-  settle = setTimeout(() => {
-    tilt = 0
-    if (drag.value) drag.value = { ...drag.value, tilt: 0 }
-  }, 70)
-  hov.value = cellAt(e.clientX, e.clientY - downAt.lift)
+function lift() {
+  clearTimeout(hold)
+  if (!down || held.value) return
+  sel.value = down.k
+  hov.value = null
+  held.value = { k: down.k, cells: down.p.s, style: { ...giftVars(down.p.c), '--m': `${down.pitch - GAP}px`, '--w': down.w, '--h': down.h } }
+  nextTick(() => {
+    if (down) frame()
+  })
 }
-function stopDrag() {
+function onMove(e) {
+  if (!down || e.pointerId !== down.id) return
+  down.vx = e.clientX - down.x
+  down.x = e.clientX
+  down.y = e.clientY
+  if (!held.value && Math.hypot(e.clientX - down.x0, e.clientY - down.y0) > 4) lift()
+}
+function follow() {
+  const d = down
+  const y = d.y - d.lift
+  const el = ghostEl.value
+  if (el) {
+    el.style.translate = `${d.x}px ${y}px`
+    el.firstElementChild.style.rotate = `${d.tilt.toFixed(1)}deg`
+  }
+  const next = snap(
+    grid.value,
+    d.p.s,
+    (d.x - d.box.left) / d.pitch - d.w / 2,
+    (y - d.box.top) / d.pitch - d.h / 2,
+    dragAt.value
+  )
+  if (next?.a !== dragAt.value?.a || next?.ok !== dragAt.value?.ok) {
+    dragAt.value = next
+    if (next?.ok) tick()
+  }
+}
+function frame() {
+  if (!down) return
+  down.lift += (down.goal - down.lift) * 0.32
+  // 拖得越快、禮物往後歪得越多，停下來會擺正
+  down.tilt += (Math.max(-14, Math.min(14, down.vx * 1.4)) - down.tilt) * 0.2
+  down.vx *= 0.8
+  follow()
+  raf = requestAnimationFrame(frame)
+}
+function release() {
+  clearTimeout(hold)
+  cancelAnimationFrame(raf)
   window.removeEventListener('pointermove', onMove)
   window.removeEventListener('pointerup', onUp)
   window.removeEventListener('pointercancel', onCancel)
-  downAt = null
-  drag.value = null
+  down = null
+  dragAt.value = null
 }
-function onUp() {
-  const d = drag.value
-  const target = d ? hov.value : null
-  stopDrag()
-  if (target != null) place(target)
-  if (d) hov.value = null
+function onUp(e) {
+  if (!down || e.pointerId !== down.id) return
+  if (!held.value) return release() // 只是點一下：交給 click 選起來
+  down.x = e.clientX
+  down.y = e.clientY
+  follow()
+  const t = dragAt.value
+  const k = down.k
+  release()
+  sel.value = null
+  if (t?.ok) {
+    held.value = null
+    put(k, t.a)
+  } else {
+    if (t) refuse()
+    goHome(k)
+  }
 }
-function onCancel() {
-  stopDrag()
-  hov.value = null
+function onCancel(e) {
+  if (!down || e.pointerId !== down.id) return
+  const k = down.k
+  release()
+  if (held.value) goHome(k)
 }
-const dragView = computed(() => {
-  const d = drag.value
-  const t = d && tray.value[d.k]
-  if (!t) return null
-  const w = Math.max(...t.s.map((q) => q[0])) + 1
-  const h = Math.max(...t.s.map((q) => q[1])) + 1
-  return { cells: t.s, style: { ...giftVars(t.c), '--m': `${d.cell}px`, '--w': w, '--h': h, left: `${d.x}px`, top: `${d.y}px`, '--tilt': `${(d.tilt || 0).toFixed(1)}deg` } }
+// 放不下：飛回下面原本的位置
+function goHome(k) {
+  const el = ghostEl.value
+  const slot = document.querySelector(`.tray [data-k="${k}"]`)?.getBoundingClientRect()
+  const done = () => (held.value = null)
+  if (!el || !slot || reducedMotion() || !el.animate) return done()
+  const ease = { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }
+  el.firstElementChild.animate({ scale: 0.45, rotate: '0deg' }, ease)
+  const a = el.animate({ translate: `${slot.left + slot.width / 2}px ${slot.top + slot.height / 2}px` }, ease)
+  a.onfinish = a.oncancel = done
+}
+
+// ---------- 畫面 ----------
+const giftVars = (c) => ({ '--b': `var(--gift-${c + 1})`, '--r': `var(--gift-${c + 1}-r)` })
+
+// 放下去的位置：放得下是禮物的顏色，放不下是紅的；會排滿的那幾排先亮起來，看得到這一步能送出幾份
+const ghost = computed(() => {
+  const p = sel.value != null && !ended.value ? tray.value[sel.value] : null
+  const t = !p ? null : held.value ? dragAt.value : hov.value != null ? aim(grid.value, p.s, hov.value) : null
+  if (!t) return { set: new Set(), ok: false, c: 0, lines: new Set() }
+  const set = new Set(p.s.map((c) => at(t.a, c)))
+  return { set, ok: t.ok, c: p.c, lines: t.ok ? fullLines((q) => grid.value[q] >= 0 || set.has(q)).q : new Set() }
 })
+const cells = computed(() =>
+  grid.value.map((v, i) => {
+    const glow = ghost.value.lines.has(i)
+    if (v >= 0) return { cls: ['gift', { landed: landed.value.has(i), glow }], style: { ...giftVars(v), '--row': N - 1 - Math.floor(i / N) } }
+    if (ghost.value.set.has(i)) return { cls: ghost.value.ok ? ['ghost', { glow }] : 'ghost bad', style: giftVars(ghost.value.c) }
+    return { cls: '', style: null }
+  })
+)
+const trayView = computed(() =>
+  tray.value.map((t) => (t ? { ...sizeOf(t.s), cells: t.s, style: giftVars(t.c), fits: canFit(grid.value, t) } : null))
+)
+
+// 重來：第一下先問，免得按錯
+const asking = ref(false)
+let askTimer = 0
+function askReset() {
+  clearTimeout(askTimer)
+  if (asking.value) return reset()
+  asking.value = true
+  askTimer = setTimeout(() => (asking.value = false), 2600)
+}
 
 function onKey(e) {
   if (e.key === 'Escape') emit('close')
-  else if (['1', '2', '3'].includes(e.key) && tray.value[Number(e.key) - 1]) sel.value = Number(e.key) - 1
+  else if (['1', '2', '3'].includes(e.key) && tray.value[Number(e.key) - 1]) pick(Number(e.key) - 1)
 }
+if (!resume()) reset()
 let prevOverflow = ''
 onMounted(() => {
+  shown = score.value
+  scoreEl.value.textContent = shown
   prevOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'
   window.addEventListener('keydown', onKey)
@@ -308,9 +393,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.documentElement.style.overflow = prevOverflow
   window.removeEventListener('keydown', onKey)
-  stopDrag()
+  release()
   timers.forEach(clearTimeout)
-  clearTimeout(settle)
+  clearTimeout(askTimer)
+  cancelAnimationFrame(rollRaf)
   confetti?.stop()
 })
 </script>
@@ -326,17 +412,18 @@ onBeforeUnmount(() => {
       <section class="score glass">
         <div class="score-main">
           <span class="label">SCORE</span>
-          <strong :key="score" class="big num">{{ score }}</strong>
+          <strong ref="scoreEl" class="big num" data-no-i18n></strong>
         </div>
         <div class="score-sub">
           <span class="label">BEST <b class="num">{{ best }}</b></span>
           <span class="label">GIFTS <b class="num red">{{ gifts }}</b></span>
         </div>
+        <button v-if="moved" type="button" class="restart" :class="{ ask: asking }" @click="askReset">{{ asking ? '再按一次就重來' : '重來' }}</button>
       </section>
 
       <div class="board-col">
-        <div :key="fx === 'nope' ? fxKey : 'b'" class="board" :class="{ shake: fx === 'nope' }" @pointerleave="hov = null">
-          <div ref="gridEl" class="grid" role="grid" aria-label="8 乘 8 的格子，選好禮物後點格子放下">
+        <div ref="boardEl" class="board" :class="{ ended }" @pointerleave="hov = null">
+          <div ref="gridEl" class="grid" role="grid" aria-label="8 乘 8 的格子，選好禮物後點格子放下" @keydown="onArrow">
             <button
               v-for="(c, i) in cells"
               :key="i"
@@ -345,34 +432,49 @@ onBeforeUnmount(() => {
               :class="c.cls"
               :style="c.style"
               :data-i="i"
+              :tabindex="i === kb ? 0 : -1"
               :aria-label="`第 ${Math.floor(i / 8) + 1} 列第 ${(i % 8) + 1} 格`"
-              @pointerenter="hov = i"
-              @click="place(i)"
+              @pointerenter="over_(i, $event)"
+              @focus="onCellFocus(i, $event)"
+              @click="tapCell(i)"
             ></button>
-            <span v-if="pop" :key="pop.k" class="pop num" :style="popStyle">{{ pop.t }}</span>
-            <div v-if="fx === 'line' || fx === 'combo'" :key="fxKey" class="fx">{{ fxText }}</div>
+            <i v-for="l in leaving" :key="l.key" class="gift leave" :style="{ ...giftVars(l.c), '--x': l.x, '--y': l.y, '--wait': `${l.wait}ms` }" aria-hidden="true"></i>
+            <span v-if="pop" :key="`p${fxKey}`" class="pop num" :class="{ big: pop.big }" :style="{ '--x': pop.x, '--y': pop.y }">{{ pop.t }}</span>
+            <div v-if="fxText" :key="`f${fxKey}`" class="fx">{{ fxText }}</div>
           </div>
           <div v-if="over" class="over">
             <div class="over-card glass">
-              <span class="label">放不下了</span>
+              <span class="label">{{ record ? '今天的新紀錄' : '放不下了' }}</span>
+              <strong class="over-score num">{{ score }}</strong>
               <b>你今天幫聖誕老人<br />包了 <span class="num red">{{ gifts }}</span> 份禮物</b>
               <button type="button" class="btn again" @click="reset">再玩一次</button>
             </div>
           </div>
         </div>
-        <p class="tip">把下面的禮物拖到格子上</p>
+        <!-- 格子下面這一行：現在要做什麼、倍數還剩幾步 -->
+        <p class="tip" aria-live="polite">
+          <template v-if="combo && !ended">
+            <span>接著送，下一份</span> <b class="num">×{{ combo + 1 }}</b>
+            <span class="keep" :aria-label="`還有 ${left} 個禮物的機會`"><i v-for="n in KEEP" :key="n" :class="{ on: n <= left }"></i></span>
+          </template>
+          <template v-else-if="resumed">接著剛剛的繼續玩</template>
+          <template v-else-if="sel != null && !held">點格子放下</template>
+          <template v-else-if="!moved">把下面的禮物拖到格子上</template>
+        </p>
         <div class="tray glass" role="radiogroup" aria-label="這一輪的三個禮物">
-          <template v-for="(t, k) in trayView" :key="k">
+          <template v-for="(t, k) in trayView" :key="`${dealNo}-${k}`">
             <span v-if="!t" class="slot"></span>
             <button
               v-else
               type="button"
               role="radio"
               class="slot piece"
-              :class="{ on: k === sel, dim: !t.fits, lifted: drag && drag.k === k }"
+              :class="{ on: k === sel && !held, dim: !t.fits, lifted: held && held.k === k }"
+              :style="{ '--k': k }"
+              :data-k="k"
               :aria-checked="k === sel ? 'true' : 'false'"
               aria-label="選這個禮物"
-              @click="sel = k"
+              @click="pick(k)"
               @pointerdown="onDown($event, k)"
             >
               <span class="mini" :style="{ ...t.style, '--w': t.w, '--h': t.h }">
@@ -384,18 +486,21 @@ onBeforeUnmount(() => {
       </div>
 
       <canvas ref="paper" class="paper" aria-hidden="true"></canvas>
-      <div v-if="dragView" class="drag-ghost" :style="dragView.style" aria-hidden="true">
-        <i v-for="(q, j) in dragView.cells" :key="j" class="gift" :style="{ '--x': q[0], '--y': q[1] }"></i>
+      <div v-if="held" ref="ghostEl" class="drag-ghost" :style="held.style" aria-hidden="true">
+        <div class="drag-body">
+          <i v-for="(q, j) in held.cells" :key="j" class="gift" :style="{ '--x': q[0], '--y': q[1] }"></i>
+        </div>
       </div>
       <section class="how glass">
         <h2>怎麼玩</h2>
         <ul>
-          <li>把下面的禮物拖到格子上放下</li>
+          <li>把下面的禮物拖到格子上，靠近就會自己對齊</li>
           <li>排滿一行或一列就包好送出</li>
-          <li>一次送出好幾份，分數會翻倍</li>
+          <li>一次送 2 份分數 ×2，3 份 ×3</li>
+          <li>送出後 3 個禮物內再送，倍數一直往上加</li>
           <li>三個禮物都放不下就結束</li>
         </ul>
-        <p>每天的禮物順序都一樣，大家比的是同一題。<br />12/23–12/25 限定。</p>
+        <p>每天的禮物順序都一樣，大家比的是同一題。<br />玩到一半關掉，今天再打開可以接著玩。<br />12/23–12/25 限定。</p>
       </section>
     </div>
   </div>
@@ -411,6 +516,10 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: contain;
   padding: calc(env(safe-area-inset-top) + 16px) var(--gutter) calc(env(safe-area-inset-bottom) + 20px);
   background: var(--bg);
   color: var(--ink);
@@ -480,7 +589,7 @@ onBeforeUnmount(() => {
 }
 
 .egg-body {
-  --cell: max(30px, min(64px, calc((100vw - 2 * var(--gutter) - 440px - 72px - 52px - 16px) / 8), calc((100dvh - 320px) / 8)));
+  --cell: max(30px, min(64px, calc((100vw - 2 * var(--gutter) - 440px - 72px - 52px - 16px) / 8), calc((100dvh - 350px) / 8)));
   /* 高度：上方標題 + 格子外框 + 下方三個禮物（130px），整個遊戲在一個畫面內不用捲 */
   display: grid;
   grid-template-columns: minmax(220px, 270px) auto minmax(220px, 280px);
@@ -515,7 +624,7 @@ onBeforeUnmount(() => {
 .board-col {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   align-items: center;
 }
 .board {
@@ -524,9 +633,6 @@ onBeforeUnmount(() => {
   border-radius: 28px;
   background: var(--glass-bg-strong);
   box-shadow: var(--glass-shadow);
-}
-.board.shake {
-  animation: g-no 300ms ease;
 }
 .grid {
   position: relative;
@@ -585,9 +691,21 @@ onBeforeUnmount(() => {
 .cell.landed {
   animation: g-land 340ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
-.cell.clearing {
+.gift.leave {
+  position: absolute;
   z-index: 1;
+  left: calc(var(--x) * (var(--cell) + 4px));
+  top: calc(var(--y) * (var(--cell) + 4px));
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: calc(var(--cell) * 0.28);
+  pointer-events: none;
   animation: g-clr 420ms ease var(--wait, 0ms) both;
+}
+/* 放不下了：從最下面一排往上暗下來 */
+.board.ended .cell.gift {
+  opacity: 0.32;
+  transition: opacity 220ms ease calc(var(--row) * 60ms);
 }
 /* 放下去就會送出的那一排：整排亮一圈 */
 .cell.glow {
@@ -602,14 +720,6 @@ onBeforeUnmount(() => {
   height: 100%;
   pointer-events: none;
 }
-.big {
-  animation: g-score 260ms var(--ease-out);
-}
-@keyframes g-score {
-  from {
-    transform: translateY(-6px);
-  }
-}
 @keyframes g-land {
   0% {
     transform: translateY(-16%) scale(1.12);
@@ -619,28 +729,34 @@ onBeforeUnmount(() => {
   }
 }
 .cell.ghost {
-  background: color-mix(in srgb, var(--b) 33%, transparent);
-  box-shadow: inset 0 0 0 2px var(--b);
+  background: color-mix(in srgb, var(--b) 52%, transparent);
 }
 .cell.ghost.bad {
-  background: color-mix(in srgb, var(--xmas-red) 12%, transparent);
-  box-shadow: inset 0 0 0 2px var(--xmas-red);
+  background: color-mix(in srgb, var(--xmas-red) 26%, transparent);
 }
 .pop {
   position: absolute;
-  left: calc(var(--x) * (var(--cell) + 4px) + var(--cell) / 2);
+  z-index: 3;
+  left: calc(var(--x) * (var(--cell) + 4px));
   top: calc(var(--y) * (var(--cell) + 4px));
-  font-size: calc(var(--cell) * 0.5);
+  font-size: calc(var(--cell) * 0.46);
   font-weight: 700;
   color: var(--brand);
   white-space: nowrap;
   pointer-events: none;
+  text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg);
   animation: g-pop 900ms ease both;
+}
+.pop.big {
+  margin: 0;
+  font-size: calc(var(--cell) * 0.8);
+  letter-spacing: 0;
 }
 .fx {
   position: absolute;
+  z-index: 4;
   left: 50%;
-  top: 50%;
+  top: 12%;
   padding: 9px 18px;
   border-radius: 999px;
   background: var(--glass-bg-strong);
@@ -664,6 +780,17 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--bg) 72%, transparent);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
+  animation: g-over 260ms var(--ease-out);
+}
+@keyframes g-over {
+  from {
+    opacity: 0;
+  }
+}
+.over-score {
+  font-size: clamp(2.5rem, 9vw, 4rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 }
 .over-card {
   display: grid;
@@ -675,17 +802,58 @@ onBeforeUnmount(() => {
 }
 .over-card b {
   margin-top: 6px;
-  font-size: clamp(1.125rem, 3vw, 2rem);
+  font-size: clamp(1rem, 2.4vw, 1.375rem);
   line-height: 1.35;
 }
 .again {
   margin-top: 14px;
 }
 .tip {
-  display: none;
-  margin: -6px 0 0;
-  font-size: 0.75rem;
-  color: var(--ink-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.tip b {
+  font-size: 1.125rem;
+  color: var(--brand);
+}
+/* 倍數還能撐幾個禮物：用掉一個暗一格 */
+.keep {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+.keep i {
+  width: 14px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--brand);
+  opacity: 0.2;
+  transition: opacity 200ms ease;
+}
+.keep i.on {
+  opacity: 1;
+}
+.restart {
+  min-height: 44px;
+  margin: 10px 0 -10px -12px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.restart.ask {
+  color: var(--xmas-red);
+  font-weight: 700;
 }
 
 .tray {
@@ -710,7 +878,19 @@ onBeforeUnmount(() => {
   border-radius: 39px;
   background: transparent;
   cursor: pointer;
-  transition: transform 260ms cubic-bezier(0.34, 1.4, 0.5, 1), background 200ms;
+  transition: transform 160ms var(--ease-out), background 200ms;
+}
+.piece:active {
+  transform: scale(0.96);
+}
+.piece .mini {
+  animation: g-deal 320ms cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--k) * 60ms) both;
+}
+@keyframes g-deal {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.8);
+  }
 }
 .piece.on {
   background: var(--bead);
@@ -723,18 +903,33 @@ onBeforeUnmount(() => {
   opacity: 0.3;
 }
 .piece.lifted .mini {
-  opacity: 0.25;
+  visibility: hidden;
 }
-/* 拖著走的禮物：跟格子一樣大，中心對著手指（觸控時浮在手指上方） */
+/* 拖著走的禮物：跟格子一樣大。外層跟著手指（GiftsGame 每一幀寫 translate），裡層負責放大和歪斜 */
 .drag-ghost {
   position: fixed;
+  left: 0;
+  top: 0;
   z-index: 1200;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: translate;
+}
+.drag-body {
+  position: absolute;
   width: calc(var(--w) * var(--m) + (var(--w) - 1) * 4px);
   height: calc(var(--h) * var(--m) + (var(--h) - 1) * 4px);
-  transform: translate(-50%, -50%) scale(1.06) rotate(var(--tilt, 0deg));
-  transition: transform 160ms var(--ease-out);
-  pointer-events: none;
+  left: calc((var(--w) * var(--m) + (var(--w) - 1) * 4px) / -2);
+  top: calc((var(--h) * var(--m) + (var(--h) - 1) * 4px) / -2);
+  scale: 1.04;
   filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.22));
+  animation: g-lift 170ms var(--ease-out);
+}
+@keyframes g-lift {
+  from {
+    scale: 0.5;
+  }
 }
 .drag-ghost .gift {
   --u: var(--m);
@@ -828,15 +1023,6 @@ onBeforeUnmount(() => {
     transform: translate(-50%, -50%) scale(0.96);
   }
 }
-@keyframes g-no {
-  25% {
-    transform: translateX(-6px);
-  }
-  75% {
-    transform: translateX(6px);
-  }
-}
-
 /* 手機和窄螢幕：分數一行、格子置中、三個禮物放在最下面；怎麼玩收起來（格子下面一行提示） */
 @media (max-width: 1023.98px) {
   .egg-body {
@@ -869,8 +1055,13 @@ onBeforeUnmount(() => {
     padding-bottom: 4px;
     text-align: right;
   }
-  .tip {
-    display: block;
+  .restart {
+    order: -1;
+    align-self: center;
+    margin: 0 auto 0 14px;
+  }
+  .score-main {
+    order: -2;
   }
   .tray {
     height: 118px;
@@ -884,10 +1075,11 @@ onBeforeUnmount(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .egg,
-  .board.shake,
-  .cell.clearing,
+  .gift.leave,
   .cell.landed,
-  .big,
+  .piece .mini,
+  .drag-body,
+  .over,
   .pop,
   .fx {
     animation-duration: 1ms;
