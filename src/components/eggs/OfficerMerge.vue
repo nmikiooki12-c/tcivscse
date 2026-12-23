@@ -678,7 +678,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
         <Transition name="fade">
           <div v-if="won" class="egg-msg egg-win">
             <video class="lin" src="/eggs/lin.mp4" poster="/eggs/lin.jpg" autoplay loop muted playsinline></video>
-            <strong>林居利</strong>
+            <strong>Big Boss</strong>
             <span>兩位{{ levels[levels.length - 1].name }}合體了。遊戲結束，你合到最後了。</span>
             <span class="num">{{ score }} 分{{ !cheated && score >= best ? '・新紀錄' : '' }}</span>
             <div class="acts">
@@ -731,7 +731,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
           <img v-if="l.photo" :src="l.photo" alt="" />
         </span>
       </li>
-      <li v-if="levels.length" :class="{ got: won }" :title="won ? '林居利' : '？'">
+      <li v-if="levels.length" :class="{ got: won }" :title="won ? 'Big Boss' : '？'">
         <span class="chain-ball last" :style="{ '--s': `${14 + levels.length * 3}px` }">
           <img v-if="won" src="/eggs/lin.jpg" alt="" />
           <span v-else>?</span>
