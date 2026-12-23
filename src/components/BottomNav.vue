@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
         class="lens"
         :class="{ 'is-on': activeIndex >= 0, 'is-moving': moving }"
         aria-hidden="true"
-        :style="{ '--i': collapsed ? 0 : Math.max(activeIndex, 0), transform: drag ? `translateX(${drag.x}px)` : null }"
+        :style="{ '--i': collapsed ? 0 : Math.max(activeIndex, 0), translate: drag ? `${drag.x}px` : null }"
       ></span>
       <RouterLink
         v-for="(tab, i) in tabs"
@@ -220,8 +220,9 @@ onBeforeUnmount(() => {
   background: var(--lens);
   box-shadow: var(--lens-edge);
   opacity: 0;
-  transform: translateX(calc(var(--i) * var(--tab-w)));
-  transition: transform 460ms var(--ease-glass), width 460ms var(--ease-glass), opacity 0.2s ease;
+  /* 位置用 translate，不用 transform：scale 會把 transform 裡的位移一起放大，拉長時往右變快、往左變慢 */
+  translate: calc(var(--i) * var(--tab-w));
+  transition: translate 460ms var(--ease-glass), width 460ms var(--ease-glass), opacity 0.2s ease;
 }
 .lens.is-on {
   opacity: 1;
@@ -236,7 +237,7 @@ onBeforeUnmount(() => {
   background: var(--bead-held);
   box-shadow: var(--bead-held-edge);
   animation: none;
-  transition: transform 80ms linear, scale 0.3s var(--ease-glass), opacity 0.2s ease;
+  transition: translate 80ms linear, scale 0.3s var(--ease-glass), opacity 0.2s ease;
 }
 .lens.is-moving {
   animation: lens-flow 480ms var(--ease-out);

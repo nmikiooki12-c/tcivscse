@@ -1977,11 +1977,12 @@ details[open] > :not(summary) {
   border-radius: 999px;
   background: var(--pick);
   box-shadow: var(--pick-edge);
-  transform: translate(var(--lens-x), var(--lens-y));
+  /* 位置用 translate：放在 transform 裡會被 scale 一起放大，往右變快、往左變慢 */
+  translate: var(--lens-x) var(--lens-y);
   pointer-events: none;
 }
 .lens-ready::before {
-  transition: transform 460ms cubic-bezier(0.34, 1.36, 0.5, 1), width 460ms cubic-bezier(0.34, 1.36, 0.5, 1), scale 320ms var(--ease-glass);
+  transition: translate 460ms cubic-bezier(0.34, 1.36, 0.5, 1), width 460ms cubic-bezier(0.34, 1.36, 0.5, 1), scale 320ms var(--ease-glass);
 }
 /* 按著：鏡片浮到字的上面，變大、變透明，跟著手指走 */
 .is-held::before {
@@ -2007,7 +2008,7 @@ details[open] > :not(summary) {
   }
 }
 .is-dragging::before {
-  transition: transform 90ms linear, width 200ms var(--ease-out), scale 320ms var(--ease-glass);
+  transition: translate 90ms linear, width 200ms var(--ease-out), scale 320ms var(--ease-glass);
 }
 .is-dragging {
   cursor: grabbing;
@@ -2152,13 +2153,13 @@ input.switch::after {
   border-radius: 999px;
   background: #fff;
   box-shadow: 0 3px 9px -1px rgb(20 14 40 / 0.34);
-  transition: transform 420ms var(--ease-glass), scale 320ms var(--ease-glass), background-color 0.16s ease, box-shadow 0.16s ease;
+  transition: translate 420ms var(--ease-glass), scale 320ms var(--ease-glass), background-color 0.16s ease, box-shadow 0.16s ease;
 }
 input.switch:checked {
   background: var(--brand);
 }
 input.switch:checked::after {
-  transform: translateX(18px);
+  translate: 18px;
 }
 input.switch:active:not(:disabled)::after {
   scale: 1.22 1.3;
