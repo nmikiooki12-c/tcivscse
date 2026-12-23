@@ -1,7 +1,6 @@
 <script setup>
-// 「想對科學會說的話」頁（/message，src/views/MessageView.vue）的內容：上面寫留言，科幹以上下面多一個收件匣（還沒處理的在前面，可以標成處理完）。
-import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+// 「想對科學會說的話」頁（/message，src/views/MessageView.vue）的內容：左邊寫留言（沒登入也可以先寫，要送出才登入）、右邊寫可以寫什麼和送出以後會怎樣；科幹以上下面多一個收件匣（還沒處理的在前面，可以標成處理完）。
+import { computed, nextTick, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useAuth, signIn } from '@/stores/auth'
 import GoogleMark from '@/components/GoogleMark.vue'
@@ -10,14 +9,51 @@ import { MSG_MAX, listCouncilMessages, sendCouncilMessage, setCouncilMessageStat
 
 const { state, isSignedIn, isOfficer } = useAuth()
 const { control } = useControl() // 後台可以暫停收件
-const text = ref('')
+// 寫到一半的字留在這個分頁：登入、換頁回來都還在，送出就清掉
+const DRAFT = 'cse-msg-draft'
+const readDraft = () => {
+  try {
+    return sessionStorage.getItem(DRAFT) || ''
+  } catch {
+    return ''
+  }
+}
+const text = ref(readDraft())
+watch(text, (t) => {
+  try {
+    t ? sessionStorage.setItem(DRAFT, t) : sessionStorage.removeItem(DRAFT)
+  } catch {
+    /* 存不了就算了 */
+  }
+})
 const anon = ref(false)
 const busy = ref(false)
 const sent = ref(false)
 const err = ref('')
 
+// 可以寫什麼：點一個，把要交代的幾件事帶進輸入框（已經寫了的字留著，接在後面）
+const IDEAS = [
+  { title: '想辦的活動', desc: '想辦什麼、什麼時候、大概多少人', lines: ['想辦的活動：', '時間：', '大概多少人：'] },
+  { title: '辦過的活動', desc: '哪一場、哪裡可以更好', lines: ['哪一場：', '可以更好的地方：'] },
+  { title: '科學會和科網', desc: '想要多什麼、哪裡不方便', lines: ['想要多什麼：', '不方便的地方：'] }
+]
+const box = ref(null)
+async function use(idea) {
+  const start = text.value.trim() ? text.value.trimEnd() + '\n\n' : ''
+  const next = start + idea.lines.join('\n')
+  if (next.length > MSG_MAX) return
+  text.value = next
+  sent.value = false
+  await nextTick()
+  // 游標放在第一個要填的地方
+  const at = start.length + idea.lines[0].length
+  box.value?.focus()
+  box.value?.setSelectionRange(at, at)
+}
+
 async function send() {
   if (!text.value.trim() || busy.value) return
+  if (!isSignedIn.value) return signIn()
   busy.value = true
   err.value = ''
   try {
@@ -69,19 +105,15 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
         <span class="gcard-note">最多 {{ MSG_MAX }} 字</span>
       </div>
       <p v-if="control.messagesOff" class="empty">科學會暫停收件中，之後會再開放。</p>
-      <!-- 沒登入：直接給登入按鈕（跟功能回報一樣），不用再跳去登入頁找 -->
-      <div v-else-if="!isSignedIn" class="signin-ask">
-        <p class="empty">用學校帳號登入，就可以直接留言給科學會。</p>
-        <button class="btn" type="button" :disabled="!state.ready || state.busy" @click="signIn"><GoogleMark />用學校帳號登入</button>
-      </div>
       <form v-else class="form" @submit.prevent="send">
         <textarea
+          ref="box"
           v-model="text"
           class="field"
           rows="5"
           :maxlength="MSG_MAX"
           aria-label="留言內容"
-          placeholder="想說什麼？活動建議、想辦的事、哪裡可以更好都可以"
+          placeholder="想說什麼，直接寫"
           @input="sent = false"
         ></textarea>
         <div class="row">
@@ -89,17 +121,44 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
             <input v-model="anon" type="checkbox" class="switch" />
             <span class="anon-text">
               <b>不具名</b>
-              <small>{{ anon ? '科幹看不到你的名字' : `會顯示你的名字：${state.user?.displayName || '同學'}` }}</small>
+              <small>{{ anon ? '科幹看不到你的名字' : isSignedIn ? `會顯示你的名字：${state.user?.displayName || '同學'}` : '會顯示你的名字' }}</small>
             </span>
           </label>
           <span class="count num">{{ text.length }}／{{ MSG_MAX }}</span>
-          <button :aria-busy="busy" type="submit" class="btn send" :disabled="busy || !text.trim()">{{ busy ? '送出中…' : '送出' }}</button>
+          <button v-if="isSignedIn" :aria-busy="busy" type="submit" class="btn send" :disabled="busy || !text.trim()">{{ busy ? '送出中…' : '送出' }}</button>
+          <!-- 還沒登入：可以先寫，寫好再登入，字會留著 -->
+          <button v-else type="button" class="btn send" :disabled="!state.ready || state.busy" @click="signIn"><GoogleMark />{{ state.busy ? '登入中…' : '登入後送出' }}</button>
         </div>
+        <p v-if="!isSignedIn" class="note">送出前要用學校帳號登入，寫到一半的字會留著。</p>
+        <p v-if="!isSignedIn && state.error" class="bad" role="alert">{{ state.error }}</p>
         <p v-if="anon" class="note">為了防止有人亂留言，管理員還是查得到是哪個帳號。</p>
         <p v-if="sent" class="ok">收到了，謝謝你。</p>
         <p v-if="err" class="bad">{{ err }}</p>
       </form>
     </section>
+
+    <!-- 不是科幹的人：右邊寫清楚可以寫什麼、送出以後會怎樣（直接寫在頁面上，不再放一張卡） -->
+    <aside v-if="!isOfficer" class="guide">
+      <section v-if="!control.messagesOff" aria-labelledby="msg-ideas">
+        <h2 id="msg-ideas" class="guide-title">可以寫什麼</h2>
+        <ul class="ideas">
+          <li v-for="i in IDEAS" :key="i.title">
+            <button type="button" class="idea" @click="use(i)">
+              <b>{{ i.title }}</b><span>{{ i.desc }}</span>
+            </button>
+          </li>
+        </ul>
+        <p class="guide-note">點一個，要寫的項目會先幫你列好。</p>
+      </section>
+      <section aria-labelledby="msg-after">
+        <h2 id="msg-after" class="guide-title">送出以後</h2>
+        <dl class="facts">
+          <div><dt>誰看得到</dt><dd>只有科幹，不會公開在網站上</dd></div>
+          <div><dt>接下來</dt><dd>科幹收到通知，處理完會做記號</dd></div>
+          <div><dt>想要回覆</dt><dd>這裡不會回覆，請在留言裡寫怎麼找你</dd></div>
+        </dl>
+      </section>
+    </aside>
 
     <section v-if="isOfficer" class="glass gcard" aria-labelledby="msg-inbox">
       <div class="gcard-head">
@@ -131,15 +190,81 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 <style scoped>
 .msg {
   display: grid;
+  gap: 32px;
+}
+.msg.has-inbox {
   gap: 16px;
-  max-width: 680px;
 }
 @media (min-width: 900px) {
+  .form .field {
+    min-height: 236px;
+  }
+  .msg {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 64px;
+    align-items: start;
+  }
   .msg.has-inbox {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    max-width: none;
   }
+}
+/* 右邊的說明：標題＋細線分隔的列，不加框 */
+.guide {
+  display: grid;
+  gap: 36px;
+}
+.guide-title {
+  margin: 0 0 8px;
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+.ideas,
+.facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.idea,
+.facts > div {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 16px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--line-strong);
+}
+.idea {
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.16s ease, transform 0.16s var(--ease-out);
+}
+.idea b,
+.facts dt {
+  font-weight: 800;
+}
+.idea span,
+.facts dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+.idea:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) and (pointer: fine) {
+  .idea:hover b {
+    color: var(--brand);
+  }
+}
+.guide-note {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-3);
 }
 .form {
   display: grid;
@@ -147,7 +272,7 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 }
 .field {
   width: 100%;
-  min-height: 136px;
+  min-height: 150px;
   padding: 14px 16px;
   border: 1px solid var(--line-strong);
   border-radius: 20px;
@@ -293,14 +418,5 @@ const when = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours
 .inbox-leave-to {
   opacity: 0;
   transform: translateY(6px);
-}
-.empty a {
-  color: var(--brand);
-  font-weight: 600;
-}
-.signin-ask {
-  display: grid;
-  justify-items: start;
-  gap: 14px;
 }
 </style>

@@ -15,7 +15,6 @@ const { theme, toggleTheme } = useTheme()
     type="button"
     :aria-label="theme === 'dark' ? '切換成白底' : '切換成黑底'"
     :aria-pressed="theme === 'dark'"
-    :data-cursor="theme === 'dark' ? '白底' : '黑底'"
     @click="toggleTheme"
   >
     <svg :width="size" :height="size" viewBox="0 0 24 24" aria-hidden="true">

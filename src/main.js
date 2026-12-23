@@ -4,6 +4,7 @@ import { startGlassLight } from '@/utils/glassLight'
 import App from './App.vue'
 import router from './router'
 import motion from './directives/motion'
+import tip from './directives/tip'
 import { initAuth } from './stores/auth'
 import { hideSplash } from './utils/splash'
 import { initEggs } from './eggs'
@@ -23,7 +24,7 @@ initEggs()
 initXmas()
 initTraffic()
 initI18n()
-const app = createApp(App).use(router).use(motion)
+const app = createApp(App).use(router).use(motion).use(tip)
 router.isReady().then(() => {
   app.mount('#app')
   startGlassLens()

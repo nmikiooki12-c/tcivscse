@@ -86,8 +86,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
   >
     <div ref="stage" class="stage">
       <div class="container head">
-        <p class="kicker">時間軸</p>
-        <h2 id="rail-title" class="display">往後 <em>{{ days }} 天</em></h2>
+        <h2 id="rail-title" class="display">往後 {{ days }} 天</h2>
         <p class="hint" aria-hidden="true">往下捲，時間往後走 →</p>
       </div>
 
@@ -114,7 +113,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
               :class="`tone-${f.tone}`"
               :style="{ '--i': f.idx, '--row': f.row, '--w': `${f.width}px` }"
             >
-              <RouterLink to="/calendar" class="flag-link" data-cursor="行事曆">
+              <RouterLink to="/calendar" class="flag-link">
                 <span class="flag-days num">
                   <template v-if="f.count.state === 'future'"><b>{{ f.count.days }}</b>天後</template>
                   <template v-else>{{ f.count.text }}</template>
@@ -162,7 +161,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
   margin-top: 0;
 }
 .hint {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
   color: var(--ink-3);
   opacity: calc(1 - var(--p) * 4);
@@ -229,7 +228,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
   position: absolute;
   left: 4px;
   top: 30px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
@@ -248,7 +247,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', measure))
   position: absolute;
   left: 8px;
   top: 0;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--brand);

@@ -176,7 +176,7 @@ function front() {
   <div class="egg" role="dialog" aria-modal="true" aria-label="主任立牌">
     <header class="egg-top">
       <span class="egg-tag">TCIVS / CSE <b>—</b> STANDEE.3D</span>
-      <button class="egg-close" aria-label="關閉" data-cursor="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
+      <button class="egg-close" aria-label="關閉" @click="emit('close')"><span class="key">ESC</span>×</button>
     </header>
     <div ref="host" class="stage" data-cursor="拖曳旋轉">
       <p v-if="failed" class="stage-msg">這台裝置顯示不了 3D</p>
