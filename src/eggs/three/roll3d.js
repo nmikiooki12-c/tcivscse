@@ -129,6 +129,7 @@ export function createRoll3D(canvas, { reduced = false, xmas = false } = {}) {
   let camX = 0
   let camY = 0
   let wide = 0
+  let lift = 0 // 說明卡在的時候鏡頭往下看，球才不會被蓋住
   let bend = 0
   let shake = 0
   let lastS = 0
@@ -147,7 +148,7 @@ export function createRoll3D(canvas, { reduced = false, xmas = false } = {}) {
 
   /** v = { g, idle } */
   function render(dt, now, v) {
-    if (stage.resize()) dist = clamp(5.7 / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect), 12.5, 25)
+    if (stage.resize()) dist = clamp(5.7 / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect), 16, 25)
     stage.pace(dt * 1000)
     const { g } = v
     for (const ev of g.events) {
@@ -231,9 +232,10 @@ export function createRoll3D(canvas, { reduced = false, xmas = false } = {}) {
     if (Math.abs(camera.fov - fov) > 0.05) (camera.fov = fov), camera.updateProjectionMatrix()
     shake = damp(shake, 0, 7, dt)
     const k = reduced ? 0 : shake * 0.22
+    lift = reduced ? +v.idle : damp(lift, v.idle ? 1 : 0, 4, dt)
     const sway = v.idle && !reduced ? Math.sin(now / 2600) * 1.4 : 0
     camera.position.set(camX + sway + Math.sin(now / 21) * k, dist * 0.5 + camY + Math.cos(now / 17) * k, dist * 0.84)
-    camera.lookAt(camX * 0.9 + bend * 1.2, camY, -dist * 0.42)
+    camera.lookAt(camX * 0.9 + bend * 1.2, camY, -dist * (0.42 - lift * 0.3))
     camera.rotateZ(reduced ? 0 : -g.vx * 0.0011)
     sun.position.set(-11, 17, -11)
     sun.target.position.set(0, 0, -9)

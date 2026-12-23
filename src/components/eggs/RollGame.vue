@@ -183,7 +183,8 @@ onBeforeUnmount(() => {
       <template v-if="state === 'ready'">
         <strong>玻璃滾球</strong>
         <span>{{ touch ? '左右滑，讓球留在路上' : '移動滑鼠或按左右鍵，讓球留在路上' }}</span>
-        <span>避開缺口和紅色玻璃，珠子吃滿就衝刺，什麼都撞得破</span>
+        <span>避開缺口和紅色玻璃</span>
+        <span>珠子吃滿就衝刺，什麼都撞得破</span>
         <div class="acts">
           <button class="btn" @click="start">開始</button>
           <GameBoard game="roll" title="玻璃滾球" />

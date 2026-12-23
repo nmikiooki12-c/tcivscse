@@ -50,7 +50,7 @@ const reload = () => location.reload()
       <div class="egg-score">
         <slot name="score">
           <span class="label">SCORE</span>
-          <strong class="big num" :class="{ bump }" data-no-i18n @animationend="bump = false">{{ pad(score, digits) }}</strong>
+          <strong class="big num" :class="{ bump, long: digits > 3 }" data-no-i18n @animationend="bump = false">{{ pad(score, digits) }}</strong>
           <span class="best num"><span class="label">BEST</span> {{ pad(best, digits) }}</span>
         </slot>
       </div>
@@ -232,6 +232,17 @@ const reload = () => location.reload()
   }
   .big {
     font-size: 5rem;
+  }
+}
+/* 四位數的分數：小一號，放得進分數卡 */
+@media (min-width: 900px) {
+  .big.long {
+    font-size: 4.75rem;
+  }
+}
+@media (min-width: 900px) and (max-width: 1180px) {
+  .big.long {
+    font-size: 3.5rem;
   }
 }
 .how ul {

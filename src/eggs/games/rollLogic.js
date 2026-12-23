@@ -40,7 +40,7 @@ export function createRoll(rng = Math.random) {
     events: [],
     last: ''
   }
-  for (let i = 0; i < 9; i++) put(g, FULL)
+  for (let i = 0; i < 14; i++) put(g, FULL)
   while (g.rows.length < 70) build(g)
   return g
 }
