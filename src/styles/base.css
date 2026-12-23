@@ -98,7 +98,7 @@
   --glass-bg-strong: rgb(255 255 255 / 0.78); /* 面板：上面有字要讀，霧一點 */
   --glass-border: rgb(255 255 255 / 0.88);
   --glass-shadow: 0 0 0 0.5px rgb(30 20 60 / 0.08), 0 12px 32px -6px rgb(40 30 80 / 0.16);
-  --glass-sheen: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1)); /* 平的一片，不做上亮下暗 */
+  --glass-sheen: linear-gradient(rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.32)); /* 平的一片，不做上亮下暗 */
   --lens: rgb(124 58 237 / 0.13); /* 選到的那一格：淡紫的鏡片 */
   --lens-edge: inset 1.25px 1.25px 0.75px -0.5px #ffffff, inset -1.25px -1.25px 0.75px -0.5px #ffffff, 0 6px 14px -8px rgb(var(--brand-rgb) / 0.55);
   --lens-ink: #6d28d9;

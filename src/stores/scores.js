@@ -26,11 +26,13 @@ export const canJoin = computed(() => isDemo.value || (!!state.user && isCseStud
 export const canRemove = computed(() => !isDemo.value && isAdmin.value)
 
 export function localBest(id) {
+  let n = 0
   try {
-    return Number(localStorage.getItem(BOARDS.find((b) => b.id === id).bestKey) || 0)
+    n = Number(localStorage.getItem(BOARDS.find((b) => b.id === id).bestKey) || 0)
   } catch {
-    return 0
+    /* 無痕模式讀不到就當沒有 */
   }
+  return n || (isDemo.value ? { snake: 52, merge: 1204 }[id] : 0) // 預覽時還沒玩過也給一個分數，看得到放上去的樣子
 }
 
 /** 王小明 → 王○明、王明 → 王○、歐陽小明 → 歐○○明；不是中文名字就寫「同學」 */
