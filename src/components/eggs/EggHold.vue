@@ -346,8 +346,8 @@ onBeforeUnmount(() => {
 .foot {
   position: relative;
   display: grid;
-  gap: 18px;
-  padding: 14px 0 calc(env(safe-area-inset-bottom) + 18px);
+  gap: 12px;
+  padding: 14px 0 calc(env(safe-area-inset-bottom) + 14px);
   pointer-events: none;
   animation: foot-in 420ms var(--ease-out) 180ms backwards;
   transition: opacity 180ms var(--ease-out);
@@ -402,7 +402,7 @@ onBeforeUnmount(() => {
 .strip {
   display: flex;
   margin: 0;
-  padding: 10px calc(var(--gutter) - 6px) 0;
+  padding: 16px calc(var(--gutter) - 6px) 4px;
   overflow-x: auto;
   list-style: none;
   scrollbar-width: none;
