@@ -146,7 +146,7 @@ function back() {
     </div>
 
     <nav v-if="ready && around.length" class="around" aria-label="前後的公告">
-      <RouterLink v-for="a in around" :key="a.side" :to="`/news/${a.item.id}`" class="near" :class="a.side" data-cursor="閱讀">
+      <RouterLink v-for="a in around" :key="a.side" :to="`/news/${a.item.id}`" class="near" :class="a.side">
         <span class="near-label"><AppIcon :name="a.side === 'newer' ? 'chevron-left' : 'chevron-right'" :size="15" /><span>{{ a.label }}</span></span>
         <span class="near-title">{{ a.item.title }}</span>
       </RouterLink>

@@ -189,7 +189,7 @@ async function save() {
   margin: 0;
   padding-bottom: 8px;
   border-bottom: 2px solid var(--ink);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   letter-spacing: 0.06em;
   color: var(--ink-3);
@@ -227,7 +227,7 @@ async function save() {
 .row-no {
   flex: none;
   width: 1.8em;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
   color: var(--ink-3);
 }

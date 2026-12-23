@@ -31,7 +31,7 @@ html.xmas .m-progress-bar > span {
 html.xmas .m-progress-bar > span::after {
   display: none;
 }
-html.xmas .wday.is-today::before {
+html.xmas .week-grid .wday.is-today::before {
   background: repeating-linear-gradient(-45deg, var(--brand) 0 6px, var(--brand-light) 6px 12px);
 }
 
