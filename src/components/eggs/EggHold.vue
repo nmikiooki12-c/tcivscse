@@ -112,7 +112,7 @@ async function close(instant = false) {
     else await new Promise((ok) => setTimeout(ok, 200))
     buzz('tap')
   }
-  emit('close')
+  emit('close', instant)
 }
 /** 按鈕：遊戲的話，蛋從現在的位置跳進去，這一頁等遊戲蓋上來再收（EggProgress.vue 的 act） */
 function act() {
@@ -208,11 +208,10 @@ function onKey(e) {
   }
 }
 
-let prev = ''
 let ro = null
 onMounted(() => {
-  prev = document.documentElement.style.overflow
-  document.documentElement.style.overflow = 'hidden'
+  // 不用 style.overflow：從這裡進遊戲時，遊戲會記住並還原那個值，兩邊會互相蓋掉
+  document.documentElement.classList.add('egg-held')
   ro = new ResizeObserver(() => place(view()))
   ro.observe(root.value)
   ro.observe(frame.value)
@@ -220,7 +219,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   ro?.disconnect()
-  document.documentElement.style.overflow = prev
+  document.documentElement.classList.remove('egg-held')
 })
 </script>
 

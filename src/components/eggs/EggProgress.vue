@@ -68,10 +68,11 @@ function pickUp(id) {
   bests.value = readBests()
   held.value = id
 }
-function putBack() {
+/** playing：是進遊戲才收起來的，焦點不要拉回蛋盒（不然遊戲裡按空白鍵會按到它） */
+function putBack(playing) {
   const cell = cellOf(held.value)?.closest('button')
   held.value = ''
-  nextTick(() => cell?.focus({ preventScroll: true }))
+  if (!playing) nextTick(() => cell?.focus({ preventScroll: true }))
 }
 function act(id, egg, close) {
   if (PLAY[id]) {

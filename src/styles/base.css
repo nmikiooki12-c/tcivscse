@@ -1760,7 +1760,8 @@ body:has(.found) .guide-hint {
   animation: egg-out 0.42s cubic-bezier(0.5, 0.1, 0.2, 1) both;
   pointer-events: none;
 }
-html.egg-leaving {
+html.egg-leaving,
+html.egg-held {
   overflow: hidden !important;
 }
 @keyframes egg-out {
