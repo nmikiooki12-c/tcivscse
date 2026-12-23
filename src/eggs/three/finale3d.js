@@ -1,6 +1,6 @@
 // 十二顆都找到的結局（EggFinale.vue）：十二顆玻璃蛋從底下的蛋盒升起來排成一圈，越轉越快、收到中間，合成一顆金蛋。
 // 金蛋要自己敲：敲第一下、第二下裂縫越長，第三下打開。蛋殼的裂縫是鋸齒，上下兩半用同一條鋸齒切開，所以合起來剛剛好。
-import { BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from 'three'
+import { BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from 'three'
 import { clamp, createStageOrFlat, cssColor, damp, easeOutBack, glassMaterial, isDark, pageColor } from './stage3d'
 import { paintMarks } from '../shells'
 
@@ -95,7 +95,7 @@ export function createFinale3D(canvas, { ids, reduced = false } = {}) {
   const inner = shellGeometry(zero, full, lite ? 16 : 40, lite ? 10 : 22, 0.88)
   const outer = shellGeometry(zero, full, lite ? 16 : 48, lite ? 10 : 26)
   const glass = glassMaterial({ thickness: 0.18, ior: 1.24, core: 0.04, edge: 2.2, glow: 0.25 })
-  glass.userData.flat = 0.14
+  glass.userData.flatHide = true
   const eggs = ids.map((id, i) => {
     const c = document.createElement('canvas')
     c.width = 512
@@ -119,6 +119,7 @@ export function createFinale3D(canvas, { ids, reduced = false } = {}) {
   // ---------- 金蛋：上下兩半 ----------
   const gold = new Group()
   const goldMat = glassMaterial({ thickness: 0.5, ior: 1.3, depth: 2.4, core: 0.3, edge: 1.6, glow: 0.5, side: DoubleSide })
+  if (lite) goldMat.side = FrontSide // 平面版照遠近一面一面塗，兩面都畫會穿出來
   const lower = new Mesh(shellGeometry(zero, crackAt, TEETH * 12, 20), goldMat)
   const upper = new Mesh(shellGeometry(crackAt, full, TEETH * 12, 20), goldMat)
   lower.castShadow = upper.castShadow = true
@@ -184,7 +185,7 @@ export function createFinale3D(canvas, { ids, reduced = false } = {}) {
         g.restore()
       }
       e.map.needsUpdate = true
-      if (lite) e.mat.color.copy(paper).lerp(brand, 0.35)
+      if (lite) e.mat.color.copy(eggs.indexOf(e) % 2 ? b : brand).lerp(paper, 0.35) // 平面版沒有貼圖：兩種顏色輪流
     }
     glass.color.copy(white)
     glass.attenuationColor.copy(white)
