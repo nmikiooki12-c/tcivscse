@@ -112,8 +112,8 @@
    *   --bead*   開關的圓鈕 */
   --well: rgb(96 88 128 / 0.1);
   --well-edge: inset 0 1px 2px rgb(38 28 74 / 0.12), inset 0 0 0 0.5px rgb(38 28 74 / 0.1), 0 1px 0 rgb(255 255 255 / 0.9);
-  --clear: rgb(84 72 140 / 0.075);
-  --clear-edge: inset 1.25px 1.25px 0.75px -0.5px #ffffff, inset -1.25px -1.25px 0.75px -0.5px #ffffff, 0 0 0 0.5px rgb(60 46 120 / 0.09), 0 6px 18px -4px rgb(50 36 110 / 0.12);
+  --clear: rgb(84 72 140 / 0.09);
+  --clear-edge: inset 1px 1px 0.5px -0.5px #ffffff, inset -1px -1px 0.5px -0.5px #ffffff, 0 5px 14px -7px rgb(50 36 110 / 0.16);
   --bar-edge: inset 1.25px 1.25px 0.75px -0.5px #ffffff, inset -1.25px -1.25px 0.75px -0.5px #ffffff, 0 0 0 0.5px rgb(60 46 120 / 0.1), 0 10px 28px -6px rgb(50 36 110 / 0.18);
   --pick: rgb(84 72 140 / 0.1);
   --pick-edge: inset 1.25px 1.25px 0.75px -0.5px #ffffff, inset -1.25px -1.25px 0.75px -0.5px #ffffff;
