@@ -1,6 +1,6 @@
 <script setup>
 import { DEPT_SITE } from '@/constants/dept'
-import { computed, defineAsyncComponent, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { isFound } from '@/eggs'
 import AppIcon from '@/components/AppIcon.vue'
@@ -26,19 +26,65 @@ function teacherTap(t) {
   if (t.title === '科主任') standee.value = true
 }
 
-// 最上面的一排跳轉膠囊
+// 目錄：電腦版在左邊跟著捲、手機版是最上面一排字。只放這一頁的段落；
+// 共學社群、競賽成績是別的頁面，放在課程和畢業以後那兩段裡
 const jumps = [
   { id: 'department', title: '科系簡介' },
   { id: 'courses', title: '課程' },
   { id: 'certs', title: '證照' },
   { id: 'freshman', title: '新生專區' },
   { id: 'teachers', title: '教師團隊' },
+  { id: 'history', title: '科史' },
+  { id: 'future', title: '畢業以後' },
   { id: 'links', title: '常用連結' }
 ]
 function jump(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
   history.replaceState(history.state, '', '#' + id)
 }
+// 捲到哪一段，目錄就標哪一段
+const current = ref('department')
+let raf = 0
+function onScroll() {
+  if (raf) return
+  raf = requestAnimationFrame(() => {
+    raf = 0
+    const line = innerHeight * 0.35
+    let cur = jumps[0].id
+    for (const d of jumps) {
+      const el = document.getElementById(d.id)
+      if (el && el.getBoundingClientRect().top <= line) cur = d.id
+    }
+    // 最後一段比較短，捲到底也到不了那條線
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = jumps[jumps.length - 1].id
+    current.value = cur
+  })
+}
+onMounted(() => addEventListener('scroll', onScroll, { passive: true }))
+onBeforeUnmount(() => {
+  removeEventListener('scroll', onScroll)
+  cancelAnimationFrame(raf)
+})
+
+// 歷任科主任：每個人一列，長條的位置和長度照任期，看得出誰做多久
+const heads = computed(() => {
+  const now = new Date().getFullYear() - 1911
+  const list = departmentHistory.heads
+  const first = Number(list[0].from)
+  const span = now - first
+  return list.map((h, i) => {
+    const a = Number(h.from)
+    const b = Number(h.to || now)
+    return {
+      name: h.name,
+      now: !h.to,
+      years: `${h.from}–${h.to || '現在'}`,
+      left: ((a - first) / span) * 100,
+      width: ((b - a) / span) * 100,
+      tip: { title: `${h.name}主任`, rows: [['第幾任', `第 ${i + 1} 任`], ['任期', `${h.from}–${h.to || '現在'}`], ['大約', `${b - a} 年`]] }
+    }
+  })
+})
 
 const departmentIntro = computed(() => content.value.intro)
 // 同一年級分成學科、實習課
@@ -76,7 +122,7 @@ const freshmanSteps = computed(() =>
 <template>
   <main class="page">
     <PageHero title="關於資訊科">
-      <p class="hero-lead">科系簡介、新生專區、老師和常用連結都在這頁。也可以從頭像選單直接跳到想看的那一段。</p>
+      <p class="hero-lead">學什麼、考什麼證照、有哪些老師，還有剛進來要先做的事。</p>
     </PageHero>
 
     <div class="sheet">
@@ -85,27 +131,22 @@ const freshmanSteps = computed(() =>
       <AppIcon name="chevron-right" :size="18" class="link-go" />
     </RouterLink>
 
-    <nav class="more-nav" aria-label="這頁有什麼">
-      <a v-for="d in jumps" :key="d.id" :href="'#' + d.id" class="jump" @click.prevent="jump(d.id)">{{ d.title }}</a>
-      <RouterLink to="/sig" class="jump">共學社群</RouterLink>
-      <RouterLink to="/awards" class="jump">競賽成績</RouterLink>
+    <div class="about">
+    <nav class="toc" aria-label="這頁有什麼">
+      <a v-for="d in jumps" :key="d.id" :href="'#' + d.id" :aria-current="current === d.id ? 'true' : undefined" @click.prevent="jump(d.id)">{{ d.title }}</a>
     </nav>
 
-    <div class="gstack">
-    <section id="department" v-reveal class="glass gcard intro">
-      <p class="intro-eyebrow">{{ departmentHistory.founded }}成立</p>
-      <h2 class="intro-title">{{ departmentIntro.lead }}</h2>
-      <ul class="topics">
-        <li v-for="t in departmentIntro.topics" :key="t.title">
-          <p class="topic-title">{{ t.title }}</p>
-          <p class="topic-desc">{{ t.desc }}</p>
-        </li>
-      </ul>
+    <div class="parts">
+    <section id="department" class="part part--lead" aria-labelledby="dept-title">
+      <h2 id="dept-title" class="lead">{{ departmentIntro.lead }}</h2>
+      <dl class="rows">
+        <div v-for="t in departmentIntro.topics" :key="t.title"><dt>{{ t.title }}</dt><dd>{{ t.desc }}</dd></div>
+      </dl>
       <p class="source">資料來源：<a :href="DEPT_SITE" target="_blank" rel="noopener">資訊科官網</a></p>
     </section>
 
-    <section id="courses" v-reveal class="glass gcard">
-      <div class="gcard-head"><h2 class="gcard-title">三年的專業課程</h2><span class="gcard-note num">{{ totalCourses }} 門</span></div>
+    <section id="courses" v-reveal class="part">
+      <div class="part-head"><h2 class="part-title">三年的專業課程</h2><span class="part-note num">{{ totalCourses }} 門</span></div>
       <ol class="curriculum">
         <li v-for="y in curriculum" :key="y.year">
           <span class="cur-year">{{ y.year }}<span class="num">{{ y.courses.length }} 門</span></span>
@@ -115,49 +156,53 @@ const freshmanSteps = computed(() =>
           </template>
         </li>
       </ol>
+      <p class="more-line">想先練寫程式，解題系統和教學在<RouterLink to="/sig">共學社群</RouterLink></p>
       <p class="source">資料來源：<a :href="DEPT_SITE" target="_blank" rel="noopener">資訊科官網</a></p>
     </section>
 
-    <div class="pair">
-    <section id="certs" v-reveal class="glass gcard">
-      <div class="gcard-head"><h2 class="gcard-title">在校可以考的證照</h2></div>
-      <table class="cert-table">
-        <thead>
-          <tr><th scope="col">職類</th><th scope="col">級別</th><th scope="col">大概什麼時候</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="c in departmentIntro.certificates" :key="c.name + c.level">
-            <td>{{ c.name }}</td><td>{{ c.level }}</td><td class="muted">{{ c.when }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="exam-sites">
-        資訊科也是這些技術士檢定的術科考場：<strong>{{ departmentHistory.examSites.join('、') }}</strong>，術科在自己熟悉的教室考。
-      </p>
+    <section id="certs" v-reveal class="part">
+      <div class="part-head"><h2 class="part-title">在校可以考的證照</h2></div>
+      <div class="certs">
+        <table class="cert-table">
+          <thead>
+            <tr><th scope="col">職類</th><th scope="col">級別</th><th scope="col">大概什麼時候</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="c in departmentIntro.certificates" :key="c.name + c.level">
+              <td>{{ c.name }}</td><td>{{ c.level }}</td><td>{{ c.when }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="sites">
+          <h3 class="sites-title">術科在自己的教室考</h3>
+          <p>資訊科也是這些檢定的術科考場：</p>
+          <ul><li v-for="x in departmentHistory.examSites" :key="x">{{ x }}</li></ul>
+        </div>
+      </div>
     </section>
 
-    <section id="freshman" v-reveal class="glass gcard">
-      <div class="gcard-head"><h2 class="gcard-title">新生專區</h2><span class="gcard-note">先做這 {{ freshmanSteps.length }} 件事</span></div>
+    <!-- 整頁只有這一段是一張玻璃卡：剛進來的人最需要的就是這三件事 -->
+    <section id="freshman" v-reveal class="part part--card glass">
+      <div class="part-head"><h2 class="part-title">新生先做這 {{ freshmanSteps.length }} 件事</h2></div>
       <ol class="steps">
         <li v-for="(s, i) in freshmanSteps" :key="s.title" class="step">
           <span class="step-no num">{{ i + 1 }}</span>
           <div class="step-body">
             <p class="step-title">{{ s.title }}</p>
             <p class="step-desc">{{ s.desc }}</p>
-            <RouterLink v-if="s.action?.to" :to="s.action.to" class="step-link">{{ s.action.label }} →</RouterLink>
-            <a v-else-if="s.action?.href" :href="s.action.href" target="_blank" rel="noopener" class="step-link">{{ s.action.label }} ↗</a>
           </div>
+          <RouterLink v-if="s.action?.to" :to="s.action.to" class="step-link">{{ s.action.label }}</RouterLink>
+          <a v-else-if="s.action?.href" :href="s.action.href" target="_blank" rel="noopener" class="step-link">{{ s.action.label }} ↗</a>
         </li>
       </ol>
     </section>
-    </div>
 
-    <section id="teachers" v-reveal class="glass gcard">
-      <div class="gcard-head">
-        <h2 class="gcard-title">教師團隊</h2>
+    <section id="teachers" v-reveal class="part part--after-card">
+      <div class="part-head">
+        <h2 class="part-title">教師團隊</h2>
         <!-- 讀取中（還沒有老師）不顯示「0 位・科主任—老師」這種半成品，讀到才出現 -->
-        <span v-if="teachers.length" class="gcard-note num">{{ teachers.length }} 位<template v-if="headTeacher">・科主任{{ headTeacher }}老師</template></span>
-        <span v-else class="gcard-note">讀取中…</span>
+        <span v-if="teachers.length" class="part-note num">{{ teachers.length }} 位<template v-if="headTeacher">・科主任{{ headTeacher }}老師</template></span>
+        <span v-else class="part-note">讀取中…</span>
       </div>
       <ul class="teachers">
         <li v-for="t in teachers" :key="t.id" class="teacher" @click="teacherTap(t)">
@@ -178,117 +223,203 @@ const freshmanSteps = computed(() =>
       </p>
     </section>
 
-    <div class="pair">
-    <section id="history" v-reveal class="glass gcard">
-      <div class="gcard-head"><h2 class="gcard-title">科史</h2></div>
+    <section id="history" v-reveal class="part">
+      <div class="part-head"><h2 class="part-title">科史</h2><span class="part-note">{{ departmentHistory.founded }}成立</span></div>
       <p class="history-summary">{{ departmentHistory.summary }}</p>
-      <ol class="heads" aria-label="歷任科主任">
-        <li v-for="(h, i) in departmentHistory.heads" :key="h.name" :class="{ 'is-now': !h.to }">
-          <span class="head-no num">第 {{ i + 1 }} 任</span>
+      <h3 class="heads-title">歷任科主任</h3>
+      <ol class="heads">
+        <li v-for="h in heads" :key="h.name" v-tip="h.tip" :class="{ 'is-now': h.now }">
           <span class="head-name">{{ h.name }}</span>
-          <span class="head-years num">{{ h.from }}–{{ h.to || '現在' }}</span>
+          <span class="head-track" aria-hidden="true"><span :style="{ left: `${h.left}%`, width: `${h.width}%` }"></span></span>
+          <span class="head-years num">{{ h.years }}</span>
         </li>
       </ol>
     </section>
-    <section id="future" v-reveal class="glass gcard">
-      <div class="gcard-head"><h2 class="gcard-title">畢業以後</h2></div>
-      <ul class="future">
-        <li v-for="f in departmentIntro.future" :key="f.title">
-          <span class="future-title">{{ f.title }}</span><span class="future-desc">{{ f.desc }}</span>
-        </li>
-      </ul>
-    </section>
-    </div>
 
-    <section id="links" v-reveal class="glass gcard">
-      <div class="gcard-head"><h2 class="gcard-title">常用連結</h2></div>
+    <section id="future" v-reveal class="part">
+      <div class="part-head"><h2 class="part-title">畢業以後</h2></div>
+      <dl class="rows">
+        <div v-for="f in departmentIntro.future" :key="f.title"><dt>{{ f.title }}</dt><dd>{{ f.desc }}</dd></div>
+      </dl>
+      <p class="more-line">學長姐比賽拿過的名次在<RouterLink to="/awards">競賽成績</RouterLink></p>
+    </section>
+
+    <section id="links" v-reveal class="part">
+      <div class="part-head"><h2 class="part-title">常用連結</h2></div>
       <LinkGroups />
     </section>
+    </div>
     </div>
     </div>
     <StandeeViewer v-if="standee" @close="standee = false" />
   </main>
 </template>
 <style scoped>
-.more-nav {
+/* 整頁是一份接著讀的介紹：左邊目錄跟著捲，右邊用大標和留白分段，不是一疊卡片 */
+.admin-link {
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 700;
+}
+.toc {
   display: flex;
-  gap: 8px;
+  gap: 22px;
   overflow-x: auto;
   scrollbar-width: none;
-  margin: 0 0 16px;
-  padding: 2px;
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
 }
-.more-nav::-webkit-scrollbar {
+.toc::-webkit-scrollbar {
   display: none;
 }
-.jump {
+.toc a {
+  position: relative;
+  display: flex;
   flex: none;
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-  color: var(--ink);
+  min-height: 44px;
+  color: var(--ink-2);
+  font-size: 1rem;
   font-weight: 600;
-  font-size: 0.875rem;
   text-decoration: none;
-  transition: transform 160ms var(--ease-out), color 160ms ease;
+  transition: color 160ms ease;
 }
-.jump:active {
-  transform: scale(0.97);
+.toc a[aria-current] {
+  color: var(--ink);
+  font-weight: 800;
+}
+.toc a[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 6px;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--brand);
 }
 @media (hover: hover) and (pointer: fine) {
-  .jump:hover {
+  .toc a:hover {
     color: var(--brand);
   }
 }
-.intro-eyebrow {
-  margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--brand);
+
+.part {
+  padding: 36px 0;
+  border-top: 1px solid var(--line-strong);
+  scroll-margin-top: var(--topnav-h);
 }
-.intro-title {
-  margin: 6px 0 18px;
-  font-size: clamp(1.375rem, 2.6vw, 1.875rem);
+.part--lead {
+  padding-top: 20px;
+  border-top: 0;
+}
+.part-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-bottom: 18px;
+}
+.part-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 800;
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
-/* 四個重點：卡片裡不再包四張灰卡（框中框），改成細線分隔的清單；icon 不放色塊底，直接是紫色線條 */
-.intro .topics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 32px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.part-note {
+  color: var(--ink-3);
+  font-size: 0.9375rem;
 }
-.intro .topics li {
+.lead {
+  max-width: 20em;
+  margin: 0 0 24px;
+  font-size: clamp(1.625rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.part--card {
+  margin: 12px 0 44px;
+  padding: clamp(22px, 3.4vw, 40px);
+  border-radius: 32px;
+}
+.part--card.glass {
+  border: 1px solid var(--glass-border);
+}
+.part--after-card {
+  padding-top: 0;
+  border-top: 0;
+}
+@media (min-width: 900px) {
+  .about {
+    display: grid;
+    grid-template-columns: 148px minmax(0, 1fr);
+    gap: 72px;
+    align-items: start;
+  }
+  .toc {
+    position: sticky;
+    top: 32px;
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .toc a {
+    padding-left: 16px;
+  }
+  .toc a[aria-current]::after {
+    inset: 12px auto 12px 0;
+    width: 3px;
+    height: auto;
+  }
+  .part {
+    padding: 56px 0;
+    scroll-margin-top: 0;
+  }
+  .part--lead {
+    padding-top: 6px;
+  }
+  .part--card {
+    margin-bottom: 56px;
+    padding: 36px 40px 28px;
+    scroll-margin-top: 28px;
+  }
+  .part--after-card {
+    padding-top: 0;
+  }
+}
+
+/* 名稱一欄、說明一欄 */
+.rows {
+  margin: 0;
+}
+.rows > div {
+  display: grid;
+  gap: 2px 24px;
   padding: 16px 0;
   border-top: 1px solid var(--line);
 }
-.pair {
-  display: grid;
-  gap: inherit;
+.rows dt {
+  font-size: 1.0625rem;
+  font-weight: 800;
 }
-@media (min-width: 900px) {
-  .pair {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    /* 並排的兩張卡片一樣高，上下緣對齊（證照／新生專區、科史／畢業以後） */
-    align-items: stretch;
-  }
+.rows dd {
+  max-width: 38em;
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.75;
 }
-@media (max-width: 559.98px) {
-  .intro .topics {
-    grid-template-columns: minmax(0, 1fr);
+@media (min-width: 640px) {
+  .rows > div {
+    grid-template-columns: 10em minmax(0, 1fr);
+    align-items: baseline;
   }
 }
 .source {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   color: var(--ink-3);
   font-size: 0.8125rem;
 }
@@ -297,167 +428,22 @@ const freshmanSteps = computed(() =>
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.teachers {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.teacher {
-  display: flex;
-  gap: 14px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-}
-.teacher-photo {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex: none;
-}
-.teacher-name {
-  margin: 0;
-  font-weight: 700;
-}
-.teacher-title {
-  margin-left: 8px;
-  color: var(--ink-3);
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-.teacher-line {
-  margin: 4px 0 0;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-.teacher-cert {
-  color: var(--ink-3);
-  font-size: 0.8125rem;
-}
-.retired {
-  margin-top: 14px;
-  color: var(--ink-3);
-  font-size: 0.875rem;
-}
-.retired summary {
-  cursor: pointer;
-}
-.retired-list {
-  margin: 8px 0 0;
-  line-height: 1.7;
-}
-
-.head-note {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.75rem;
-  color: var(--ink-3);
-}
-
-.cert-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9375rem;
-}
-.cert-table th,
-.cert-table td {
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  font-weight: 400;
-}
-.cert-table th {
-  font-size: 0.75rem;
-  color: var(--ink-3);
-  border-bottom-color: var(--line-strong);
-}
-.cert-table td:first-child {
-  font-weight: 700;
-}
-
-.admin-link {
-  color: var(--ink);
-  font-weight: 700;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 8px;
-}
-
-.split > div > .section:first-child {
-  margin-top: 0;
-}
-
-.sub-lead {
-  margin-top: 12px;
-  font-size: 1.125rem;
-  font-weight: 800;
-  line-height: 1.5;
-}
-.steps {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-/* 一步一列：左邊大號數字，細線分隔，不用色塊 */
-.step {
-  display: flex;
-  gap: 18px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--line);
-}
-.step-no {
-  flex: none;
-  width: 1.6em;
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--ink);
-}
-.step-title {
-  font-weight: 700;
-}
-.step-desc {
-  font-size: 0.875rem;
+.more-line {
+  margin: 20px 0 0;
   color: var(--ink-2);
 }
-.step-link {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
+.more-line a {
+  margin-left: 0.25em;
   color: var(--ink);
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.step-link:disabled {
-  opacity: 0.45;
-}
-.mini-note {
-  margin-left: 8px;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.6875rem;
-  font-weight: 400;
-}
 
-/* 學習資源：名稱下面一行小字說明 */
-.learn-text {
-  display: grid;
-  gap: 2px;
-}
-.learn-note {
-  font-size: 0.8125rem;
-  color: var(--ink-3);
-}
-
-
-/* 課程：一個年級一欄，分學科和實習課兩段條列，不用色塊標籤 */
+/* 課程：一個年級一欄，三欄的「學科」「實習課」對在同一條線上 */
 .curriculum {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px 36px;
+  gap: 32px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -471,19 +457,19 @@ const freshmanSteps = computed(() =>
   align-items: baseline;
   gap: 8px;
   padding-bottom: 10px;
-  border-bottom: 1.5px solid var(--ink);
-  font-size: 1.125rem;
+  border-bottom: 2px solid var(--ink);
+  font-size: 1.25rem;
   font-weight: 800;
 }
 .cur-year .num {
-  font-size: 0.8125rem;
-  font-weight: 600;
   color: var(--ink-3);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .cur-kind {
-  margin-top: 14px;
-  font-size: 0.8125rem;
+  margin-top: 16px;
   color: var(--ink-3);
+  font-size: 0.875rem;
 }
 .cur-list {
   margin: 2px 0 0;
@@ -494,104 +480,239 @@ const freshmanSteps = computed(() =>
   padding: 5px 0;
   font-weight: 600;
 }
-@media (max-width: 719.98px) {
+@media (min-width: 720px) {
   .curriculum {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 36px;
+  }
+  .curriculum > li {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
   }
 }
 
-/* 升學：一句結論在上，下面是歷年細長條（從 70% 開始畫） */
-
-.mini-title {
-  margin: 20px 0 8px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--ink-3);
-}
-.topics {
+/* 證照：左邊表格、右邊考場 */
+.certs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 0 32px;
+  gap: 28px 64px;
+}
+@media (min-width: 900px) {
+  .certs {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.cert-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.cert-table th,
+.cert-table td {
+  padding: 12px 12px 12px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-weight: 400;
+  text-align: left;
+}
+.cert-table th {
+  border-bottom-color: var(--line-strong);
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+.cert-table td:first-child {
+  color: var(--ink);
+  font-weight: 700;
+}
+.sites {
+  color: var(--ink-2);
+  line-height: 1.8;
+}
+.sites-title {
+  margin: 10px 0 6px;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+.sites p {
+  margin: 0;
+}
+.sites ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* 新生：一步一列，左邊大號數字，要去的頁面靠右 */
+.steps {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.topics li {
-  padding: 14px 0;
+.step {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr);
+  gap: 6px 14px;
+  padding: 18px 0;
   border-top: 1px solid var(--line);
 }
-.topic-title {
+.step:first-child {
+  border-top: 0;
+}
+.step-no {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--brand);
+}
+.step-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+.step-desc {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  line-height: 1.7;
+}
+.step-link {
+  grid-column: 2;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
   font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.topic-desc {
-  font-size: 0.875rem;
-  color: var(--ink-2);
+@media (min-width: 720px) {
+  .step {
+    grid-template-columns: 2em minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 16px;
+  }
+  .step-link {
+    grid-column: 3;
+    min-height: 0;
+    margin-left: 24px;
+    line-height: 1.8;
+  }
 }
-/* 科史：歷任科主任排成一條時間軸（電腦橫的、手機直的），現任那格用「目前所在」的紫色細線 */
-.history-summary {
-  margin-top: 8px;
-  color: var(--ink-2);
-  line-height: 1.8;
-}
-.heads {
+
+.teachers {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  margin: 18px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--line-strong);
+}
+.teacher {
+  display: flex;
+  gap: 16px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 900px) {
+  .teachers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+}
+.teacher-photo {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.teacher-name {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+.teacher-title {
+  margin-left: 8px;
+  color: var(--ink-3);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.teacher-line {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.teacher-cert {
+  color: var(--ink-3);
+  font-size: 0.875rem;
+}
+.retired {
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.retired summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.retired-list {
+  margin: 4px 0 0;
+  line-height: 1.8;
+}
+
+/* 科史：歷任科主任，長條的位置和長度就是任期 */
+.history-summary {
+  max-width: 44em;
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.85;
+}
+.heads-title {
+  margin: 28px 0 8px;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+.heads {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .heads li {
   display: grid;
-  gap: 2px;
-  padding: 12px 10px 12px 0;
-  border-top: 2px solid transparent;
-  margin-top: -1px;
+  grid-template-columns: 4em minmax(0, 1fr) 5.5em;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  transition: opacity 0.16s ease;
 }
-.heads li.is-now {
-  border-top-color: var(--brand);
-}
-.head-no,
-.head-years {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.6875rem;
-  color: var(--ink-3);
+.heads:has(.is-tipped) li:not(.is-tipped) {
+  opacity: 0.45;
 }
 .head-name {
   font-weight: 700;
 }
-@media (max-width: 719.98px) {
-  .heads {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 16px;
-  }
+.head-track {
+  position: relative;
+  height: 10px;
+  border-radius: 99px;
+  background: var(--line);
 }
-.exam-sites {
-  margin-top: 16px;
+.head-track > span {
+  position: absolute;
+  inset-block: 0;
+  min-width: 10px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ink) 55%, var(--surface));
+}
+.heads .is-now .head-track > span {
+  background: var(--brand);
+}
+.head-years {
   color: var(--ink-2);
-  line-height: 1.8;
-}
-.exam-sites strong {
-  color: var(--ink);
-}
-.future {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.future li {
-  border-top: 1px solid var(--line);
-  display: grid;
-  grid-template-columns: 4em minmax(0, 1fr);
-  gap: 12px;
-  padding: 12px 0;
-}
-.future-title {
-  font-weight: 700;
-}
-.future-desc {
   font-size: 0.9375rem;
-  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
-
 </style>

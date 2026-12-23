@@ -13,18 +13,17 @@ export const HOME_SECTIONS = [
   { id: 'ticker', label: '跑馬燈', desc: '接下來的事一條一條跑過去' },
   { id: 'sig', label: '共學社群', desc: '解題系統的入口和教學' },
   { id: 'statement', label: '現在的狀況', desc: '捲動時一個字一個字亮起來的大字' },
-  { id: 'rail', label: '時間軸', desc: '橫向捲動的行事曆' },
-  { id: 'upcoming', label: '近期事項', desc: '接下來 30 天的事' },
+  { id: 'rail', label: '時間軸', desc: '往後 60 天排成一條，電腦版才有' },
+  { id: 'upcoming', label: '近期事項', desc: '接下來 30 天的清單，有時間軸時不重複列' },
   { id: 'news', label: '最新公告', desc: '最近四則公告' },
   { id: 'council', label: '科學會', desc: '這一屆的科幹' },
   { id: 'terminal', label: '終端機', desc: '用指令逛科網' },
   { id: 'links', label: '常用連結', desc: '學校、升學、競賽的網站' }
 ]
 const SECTION_IDS = new Set(HOME_SECTIONS.map((s) => s.id))
-// 沒設定過的人預設收起來的區塊：「現在的狀況」「時間軸」講的和「近期事項」是同一批事，
-// 手機首頁只留近期事項一個；電腦版的時間軸是一張可以左右捲的卡片（TimelineCard），預設打開。
-// 想看的人可以在「我的帳號 → 設定」打開
-export const DEFAULT_HIDE = ['statement']
+// 沒設定過的人預設收起來的區塊：「現在的狀況」「跑馬燈」講的和「這週」「時間軸」是同一批事，
+// 首頁一件事講一次就好。想看的人可以在「我的帳號 → 設定」打開
+export const DEFAULT_HIDE = ['statement', 'ticker']
 const defaultHide = () => DEFAULT_HIDE
 const cleanHide = (list) => (Array.isArray(list) ? [...new Set(list.filter((id) => SECTION_IDS.has(id)))] : [])
 

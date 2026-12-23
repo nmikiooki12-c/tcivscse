@@ -230,10 +230,11 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
   <main class="page">
     <PageHero :title="isSignedIn ? '我的帳號' : '登入'">
       <p class="hero-lead">
-        用 @{{ SCHOOL_DOMAIN }} 學校帳號登入。登入後首頁會照<strong>{{ teacherName ? '您的課表' : '你們班的課表' }}</strong>顯示現在上什麼，解題系統也是同一個帳號。
+        <template v-if="isSignedIn">首頁會照<strong>{{ teacherName ? '您的課表' : '你們班的課表' }}</strong>顯示現在上什麼，解題系統也是同一個帳號。</template>
+        <template v-else>不登入也可以看整個網站。登入是為了讓首頁變成你們班的。</template>
       </p>
     </PageHero>
-    <div class="sheet acct">
+    <div class="sheet acct" :class="{ 'is-guest': !isSignedIn }">
       <div v-if="!isDesk && isSignedIn" class="glass gcard me">
         <UserAvatar :photo="state.photo" :google-photo="state.user.googlePhoto" :name="state.user.displayName" :size="56" />
         <div class="me-text">
@@ -243,7 +244,7 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
         <button type="button" class="btn btn--sm" :disabled="photoBusy" @click="photoInput.click()">{{ photoBusy ? '處理中…' : '換頭像' }}</button>
       </div>
       <section v-show="isDesk || tab === 'account'" class="glass gcard login">
-        <div class="gcard-head"><h2 class="gcard-title">{{ isSignedIn ? '已登入' : '用學校帳號登入' }}</h2></div>
+        <div v-if="isSignedIn" class="gcard-head"><h2 class="gcard-title">已登入</h2></div>
         <template v-if="isSignedIn">
           <div class="photo-row">
             <UserAvatar :photo="state.photo" :google-photo="state.user.googlePhoto" :name="state.user.displayName" :size="88" />
@@ -321,18 +322,25 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
           <p v-if="route.query.next && state.role && !isOfficer" class="notice">這個帳號沒有後台權限。需要的話請管理員在後台「權限」分頁幫你設定。</p>
         </template>
         <template v-else>
-          <p v-if="!isAvailable" class="notice">登入功能尚未設定（缺少 Firebase 設定）。</p>
-          <p v-if="state.error" class="notice" role="alert">{{ state.error }}</p>
-          <div class="actions">
-            <button :aria-busy="state.busy" class="btn btn-google" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
-              <GoogleMark v-if="!state.busy" />{{ state.busy ? '登入中…' : '用學校 Google 帳號登入' }}
-            </button>
+          <!-- 還沒登入：左邊登入，右邊是登入之後會多什麼。整頁只有這一顆主要按鈕 -->
+          <div class="guest">
+            <div class="guest-in">
+              <h2 class="guest-title">用學校帳號登入</h2>
+              <p v-if="!isAvailable" class="notice">登入功能尚未設定（缺少 Firebase 設定）。</p>
+              <p v-if="state.error" class="notice" role="alert">{{ state.error }}</p>
+              <button :aria-busy="state.busy" class="btn btn-google guest-btn" :disabled="!isAvailable || !state.ready || state.busy" @click="signIn">
+                <GoogleMark v-if="!state.busy" />{{ state.busy ? '登入中…' : '用學校 Google 帳號登入' }}
+              </button>
+              <p class="guest-note">只收 @{{ SCHOOL_DOMAIN }} 的帳號</p>
+              <p class="guest-note">沒跳出 Google 視窗的話，請允許這個網站開啟彈出視窗。</p>
+            </div>
+            <dl class="guest-gets" aria-label="登入之後">
+              <div><dt>今天的課</dt><dd>首頁直接寫你們班現在上什麼、下一節是什麼</dd></div>
+              <div><dt>整週課表</dt><dd>可以存成手機桌布，不用打開網站也看得到</dd></div>
+              <div><dt>解題系統</dt><dd>同一個帳號就能寫題目，不用另外註冊</dd></div>
+              <div><dt>你的設定</dt><dd>倒數和首頁區塊跟著帳號走，換手機也一樣</dd></div>
+            </dl>
           </div>
-          <ul class="points">
-            <li>只收 @{{ SCHOOL_DOMAIN }} 的帳號，其他帳號會被自動登出</li>
-            <li>不登入也可以看網站；登入只是讓首頁照你們班的課表，以後共學社群也會用到</li>
-            <li>會跳出 Google 的小視窗，被擋住的話請允許這個網站開啟彈出視窗</li>
-          </ul>
         </template>
       </section>
 
@@ -371,11 +379,16 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
           <button type="button" class="btn btn--sm btn--plain" @click="pickerOpen = true">調整</button>
         </div>
 
-        <div class="pref-row pref-row--stack">
-          <div class="pref-text">
-            <p class="pref-title">首頁要顯示的區塊</p>
-            <p class="pref-note">最上面的倒數和「今天」一定會顯示，下面這些可以收起來。</p>
-          </div>
+        <!-- 十個開關平常收著，要調的人點開 -->
+        <details class="pref-fold">
+          <summary class="pref-row">
+            <span class="pref-text">
+              <span class="pref-title">首頁要顯示的區塊</span>
+              <span class="pref-note">{{ `顯示 ${HOME_SECTIONS.length - prefs.hide.length} 個，收起來 ${prefs.hide.length} 個` }}</span>
+            </span>
+            <span class="btn btn--sm btn--plain fold-btn"><span class="fold-open">調整</span><span class="fold-close">收起</span></span>
+          </summary>
+          <p class="pref-note">最上面的倒數和「今天」一定會顯示，下面這些可以收起來。</p>
           <ul class="toggles">
             <li v-for="sec in HOME_SECTIONS" :key="sec.id">
               <label class="toggle">
@@ -388,11 +401,10 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
             </li>
           </ul>
           <div v-if="prefs.hide.length" class="pref-foot">
-            <span class="muted">收起來 {{ prefs.hide.length }} 個</span>
             <button type="button" class="btn btn--sm btn--plain" @click="showAllSections">全部打開</button>
           </div>
           <p v-if="prefsMsg" class="photo-msg" role="status">{{ prefsMsg }}</p>
-        </div>
+        </details>
 
         <div class="pref-row">
           <div class="pref-text">
@@ -533,9 +545,6 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
 .logout {
   color: var(--exam);
 }
-.login {
-  max-width: 640px;
-}
 .facts {
   margin-top: 8px;
 }
@@ -629,17 +638,110 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
   min-height: 50px;
   font-size: 1rem;
 }
-.points {
-  margin-top: 24px;
-  padding-left: 1.2em;
-  color: var(--ink-2);
-  font-size: 0.9375rem;
+/* 還沒登入：一張跟頁面同寬的卡，左邊登入、右邊登入後多什麼 */
+.guest {
   display: grid;
-  gap: 4px;
+  gap: 28px;
+}
+.guest-title {
+  margin: 0;
+  font-size: clamp(1.625rem, 3vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.guest-btn {
+  width: 100%;
+  min-height: 56px;
+  margin: 20px 0 16px;
+  font-size: 1.0625rem;
+}
+.guest-note {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.guest-gets {
+  margin: 0;
+}
+.guest-gets > div {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.guest-gets dt {
+  font-weight: 800;
+}
+.guest-gets dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+@media (min-width: 900px) {
+  .acct.is-guest {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acct.is-guest > .login {
+    position: relative;
+    top: 0;
+    padding: 40px 44px;
+  }
+  .guest,
+  .is-guest .prefs {
+    display: grid;
+    grid-template-columns: minmax(300px, 5fr) minmax(0, 6fr);
+    column-gap: 72px;
+  }
+  .guest {
+    align-items: center;
+  }
+  .guest-gets > div:first-child {
+    border-top: 0;
+  }
+  /* 設定跟上面同一條分欄線：標題在左、每一項在右 */
+  .is-guest .prefs {
+    padding: 28px 44px;
+    align-content: start;
+  }
+  .is-guest .prefs > * {
+    grid-column: 2;
+  }
+  .is-guest .prefs > .gcard-head {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    flex-direction: column;
+    justify-content: flex-start;
+    margin: 0;
+    padding-top: 16px;
+  }
 }
 /* 設定 */
-.prefs {
-  max-width: 640px;
+.prefs > :last-child {
+  border-bottom: 0;
+}
+.pref-fold {
+  border-bottom: 1px solid var(--line);
+}
+.pref-fold > .pref-row {
+  border-bottom: 0;
+  cursor: pointer;
+  list-style: none;
+}
+.pref-fold > .pref-row::-webkit-details-marker {
+  display: none;
+}
+.pref-fold[open] {
+  padding-bottom: 14px;
+}
+.fold-close,
+.pref-fold[open] .fold-open {
+  display: none;
+}
+.pref-fold[open] .fold-close {
+  display: inline;
 }
 .head-note {
   font-size: 0.8125rem;
@@ -651,9 +753,6 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
   gap: 16px;
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
-}
-.pref-row--stack {
-  display: block;
 }
 .pref-text {
   display: grid;
@@ -723,7 +822,7 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
   padding: 6px 0;
 }
 @media (max-width: 519.98px) {
-  .pref-row:not(.pref-row--stack) {
+  .pref-row {
     flex-wrap: wrap;
   }
 }

@@ -68,20 +68,23 @@ const activeEvents = computed(() =>
   events.value.filter((e) => eventCountdown(e).state !== 'past').sort((a, b) => a.start - b.start)
 )
 
-// 倒數下面那一排：下一場考試、下一次放假、下一個活動
-const chips = computed(() =>
-  ['exam', 'holiday', 'activity']
+// ---------- 自己選的倒數（第一個大字，其他排在下面） ----------
+const { prefs, isHidden } = usePrefs()
+
+// 倒數下面三列：這週以後的下一場考試、下一次放假、下一個活動。
+// 這週的事正下面那排就有，這裡從下星期一開始找，同一件事不會在同一個畫面出現兩次（這週那排收起來的話就從今天找）
+const chips = computed(() => {
+  const nextMonday = new Date(today.value)
+  nextMonday.setDate(nextMonday.getDate() + 7 - ((nextMonday.getDay() + 6) % 7))
+  const from = isHidden('week') ? null : nextMonday
+  return ['exam', 'holiday', 'activity']
     .map((t) => {
-      const e = activeEvents.value.find((x) => x.type === t)
+      const e = activeEvents.value.find((x) => x.type === t && (!from || x.start >= from))
       return e && { type: t, tone: EVENT_TYPES[t].tone, title: e.title, text: eventCountdown(e).text, date: e.start }
     })
     .filter(Boolean)
-)
-
-const chipTitles = computed(() => new Set(chips.value.map((c) => c.title)))
-
-// ---------- 自己選的倒數（第一個大字，其他排在下面） ----------
-const { prefs, isHidden } = usePrefs()
+    .sort((a, b) => a.date - b.date)
+})
 const pickerOpen = ref(false)
 const countdowns = computed(() => {
   const keys = prefs.value.countdowns.length ? prefs.value.countdowns : ['exam']
@@ -166,7 +169,9 @@ const isHolidayToday = computed(() => FAKE_HOLIDAY || todayEvents.value.some((e)
 const bell = computed(() => bellStatus(now.value, { isHoliday: isHolidayToday.value, bell: content.value.bell.items }))
 // 電腦版「今天」卡：上面一行小字（現在上課／現在下課），明天有什麼事
 const bellKicker = computed(() => ({ slot: bell.value.slot?.kind === 'class' ? '現在上課' : '現在', gap: '現在下課' })[bell.value.state] || '')
+// 「這週」那排有明天，收起來的人才在「今天」下面另外寫
 const tomorrowEvents = computed(() => {
+  if (!isHidden('week')) return []
   const d = new Date(today.value)
   d.setDate(d.getDate() + 1)
   return events.value.filter((e) => eventCoversDay(e, d))
@@ -335,6 +340,9 @@ const weekCount = computed(() => {
 const upcoming = computed(() =>
   activeEvents.value.slice(0, 5).map((e) => ({ ...e, count: eventCountdown(e), tone: EVENT_TYPES[e.type].tone }))
 )
+// 往後的事只列一種：電腦版有時間軸就不再列一次清單，手機版只有清單
+const showRail = computed(() => !isMobileApp.value && !isHidden('rail'))
+const showUpcoming = computed(() => !showRail.value && !isHidden('upcoming'))
 const within30 = computed(() => activeEvents.value.filter((e) => daysUntil(e.start) <= 30).length)
 
 // 跑馬燈：接下來 8 件事
@@ -425,7 +433,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 </span>
               </li>
             </ul>
-            <!-- 只選一個的時候：下一場考試、下一次放假、下一個活動 -->
+            <!-- 只選一個的時候：這週以後的下一場考試、下一次放假、下一個活動 -->
             <ul v-else-if="chips.length" class="hero-chips" aria-label="下一個事項">
               <li
                 v-for="c in chips"
@@ -438,6 +446,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 @keydown.enter="openDay(c.date)"
               >
                 <span class="dot" :class="`dot--${c.tone}`"></span><span class="chip-title">{{ c.title }}</span>
+                <span class="chip-date num">{{ formatDate(c.date) }}</span>
                 <b class="chip-days num" :class="`tone-${c.tone}`">{{ c.text }}</b>
               </li>
             </ul>
@@ -485,15 +494,14 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 <span class="day-track-no">{{ s.name }}</span>
               </li>
             </ol>
-            <ul v-if="todayEvents.length" class="today-list">
-              <li v-for="e in todayEvents" :key="e.id" :class="{ 'in-chips': chipTitles.has(e.title) }">
+            <!-- 手機版下面「這週」的清單第一個就是今天，不重複列 -->
+            <ul v-if="todayEvents.length && (!isMobileApp || isHidden('week'))" class="today-list">
+              <li v-for="e in todayEvents" :key="e.id">
                 <span class="dot" :class="`dot--${EVENT_TYPES[e.type].tone}`"></span>
                 <span>{{ e.title }}</span>
               </li>
             </ul>
-            <!-- 今天、明天都沒事：只說一次，不要兩行空的 -->
-            <p v-else-if="!tomorrowEvents.length" class="today-none today-none--both">今天和明天行事曆上都沒有事情</p>
-            <p v-else class="today-none">今天行事曆上沒有事情</p>
+            <p v-else-if="!todayEvents.length" class="today-none">今天行事曆上沒有事情</p>
             <div v-if="tomorrowEvents.length" class="tomorrow">
               <p class="tomorrow-title">明天</p>
               <ul class="today-list">
@@ -584,12 +592,12 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 
     <!-- 釘住畫面、捲動推動畫的兩段 -->
     <ScrollStatement v-if="!isHidden('statement')" :segments="statement" />
-    <TimelineCard v-if="!isHidden('rail')" :events="events" />
+    <TimelineCard v-if="showRail" :events="events" />
 
-    <div class="duo">
+    <div v-if="showUpcoming || !isHidden('news')" class="duo">
 
     <!-- 近期事項 -->
-    <section v-if="!isHidden('upcoming')" id="upcoming" class="band lg" aria-labelledby="upcoming-title">
+    <section v-if="showUpcoming" id="upcoming" class="band lg" aria-labelledby="upcoming-title">
       <div class="container">
         <div v-reveal class="band-head">
           <div>
@@ -1017,11 +1025,6 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   border-bottom: 1px solid var(--line);
   font-weight: 700;
 }
-@media (max-width: 899.98px) {
-  .today-list li.in-chips {
-    display: none;
-  }
-}
 /* 共學社群：左邊一句結論＋兩個按鈕，右邊三塊的狀態 */
 .sig-grid {
   display: grid;
@@ -1200,6 +1203,9 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   }
   .countdown .hero-chip .dot {
     flex: none;
+  }
+  .chip-date {
+    display: none;
   }
   .chip-days {
     flex: none;
@@ -2066,9 +2072,9 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 .m-app .member-pos {
   font-size: 0.75rem;
 }
-/* ===== 電腦版首頁（2026-12-18，照使用者給的參考圖）=====
- * 倒數、今天各一張圓角卡；倒數下面其他事項是三格小卡；今天的「現在」是一塊深色；
- * 這週每天一張小卡、今天那張深色；時間軸是一張可以左右捲的卡（TimelineCard）；近期事項和公告並排兩張卡。 */
+/* ===== 電腦版首頁（2026-12-23 整理）=====
+ * 倒數、今天各一張圓角卡；倒數下面其他事項一件一列；今天的「現在」是唯一一塊深色；
+ * 這週是一整片分成幾欄；往後的事只有時間軸（TimelineCard）一種，收起來才換成近期事項清單。 */
 .cd-edit-text,
 .news-all,
 .week-link {
@@ -2131,52 +2137,65 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   :root:not(.m-app) .exam-num {
     font-size: clamp(5.5rem, 9vw, 9rem);
   }
-  /* 其他倒數／下一個事項：三格小卡，標題一行、天數大字 */
+  /* 其他倒數／下一個事項：卡片裡不再放小卡，一件事一列，左邊名稱、右邊天數對齊 */
   :root:not(.m-app) .countdown .cd-more,
   :root:not(.m-app) .countdown .hero-chips {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    border-top: 0;
+    display: block;
+    margin-top: 22px;
+    padding: 0;
+    border-top: 1px solid var(--line);
   }
   :root:not(.m-app) .countdown .cd-item,
   :root:not(.m-app) .countdown .hero-chip {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-    min-width: 0;
-    padding: 12px 16px 14px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto 6.5em;
+    align-items: baseline;
+    gap: 12px;
+    min-height: 48px;
+    padding: 11px 0;
     border: 0;
-    border-radius: 20px;
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--line);
-    font-size: 0.8125rem;
+    font-size: 1rem;
     font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    color: var(--ink);
+    transition: color 0.16s ease;
+  }
+  :root:not(.m-app) .countdown .cd-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  :root:not(.m-app) .countdown :is(.cd-item, .hero-chip) + li {
+    border-top: 1px solid var(--line);
+  }
+  :root:not(.m-app) .countdown :is(.cd-item, .hero-chip):last-child {
+    padding-bottom: 0;
+    min-height: 0;
   }
   :root:not(.m-app) .countdown .chip-title,
   :root:not(.m-app) .countdown .cd-title {
-    display: block;
-    max-width: 100%;
+    font-size: 1rem;
+    color: inherit;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  :root:not(.m-app) .countdown .hero-chip .dot {
-    display: inline-block;
-    margin-right: 6px;
+  :root:not(.m-app) .chip-date {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ink-3);
   }
   :root:not(.m-app) .countdown .chip-days,
   :root:not(.m-app) .countdown .cd-days {
-    font-size: 1.375rem;
+    margin: 0;
+    font-size: 1.125rem;
     font-weight: 800;
-    line-height: 1.2;
+    text-align: right;
   }
   :root:not(.m-app) .countdown .cd-days b {
-    font-size: 1.625rem;
+    font-size: 1.375rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :root:not(.m-app) .countdown :is(.cd-item, .hero-chip).is-link:hover {
+      color: var(--brand);
+    }
   }
 
   /* 今天：上面小字是班級；「現在」那塊深色，下課進度條在裡面 */
@@ -2184,9 +2203,19 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     font-weight: 600;
     color: var(--ink-3);
   }
+  /* 「現在」是整個首頁唯一一塊深色。右邊比左邊矮的時候，由它長高補滿，兩張卡下緣對齊 */
+  :root:not(.m-app) .today {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
   :root:not(.m-app) .today .bell {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: flex-end;
     margin-top: 14px;
-    padding: 18px 22px 18px;
+    padding: 22px 24px 22px;
     border-radius: 22px;
     background: var(--solid-bg);
     color: var(--solid-ink);
@@ -2199,7 +2228,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     color: color-mix(in srgb, var(--brand) 55%, var(--solid-ink));
   }
   :root:not(.m-app) .today .bell-big {
-    font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+    font-size: clamp(1.75rem, 2.8vw, 2.5rem);
   }
   :root:not(.m-app) .today .bell-small {
     color: var(--solid-sub);
@@ -2212,7 +2241,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     background: color-mix(in srgb, var(--brand) 60%, var(--solid-ink));
   }
   :root:not(.m-app) .today .tt-link {
-    display: inline-block;
+    align-self: flex-start;
     margin-top: 12px;
     color: var(--brand);
   }
@@ -2243,58 +2272,70 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     font-weight: inherit;
     color: inherit;
   }
+  /* 一整片玻璃分成幾欄，不是每天一張卡；今天那欄淡淡一層紫、日期反白，深色留給上面「現在」 */
   :root:not(.m-app) .week-grid {
     grid-template-columns: repeat(var(--days, 7), minmax(0, 1fr));
-    gap: 12px;
-    border-top: 0;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    border-radius: 28px;
+    background: var(--glass-bg-strong);
+    box-shadow: var(--glass-shadow);
   }
   :root:not(.m-app) .wday,
   :root:not(.m-app) .wday:first-child {
-    min-height: 116px;
-    padding: 14px 16px 16px;
+    min-height: 124px;
+    padding: 16px 18px 18px;
     border: 0;
-    border-radius: 24px;
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--line);
+    transition: background-color 0.2s ease;
+  }
+  :root:not(.m-app) .wday + .wday {
+    border-left: 1px solid var(--line);
   }
   :root:not(.m-app) .wday.is-past {
-    opacity: 0.6;
+    opacity: 1;
+  }
+  :root:not(.m-app) .wday.is-past > * {
+    opacity: 0.5;
+  }
+  :root:not(.m-app) .wday-head {
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    min-height: 34px;
+  }
+  :root:not(.m-app) .wday-ev {
+    font-size: 0.9375rem;
   }
   :root:not(.m-app) .wday.is-today {
-    background: var(--solid-bg);
-    color: var(--solid-ink);
-    box-shadow: var(--solid-shadow);
+    background: rgb(var(--brand-rgb) / 0.08);
   }
   :root:not(.m-app) .wday.is-today::before {
     content: none;
   }
-  :root:not(.m-app) .wday.is-today .wday-head,
-  :root:not(.m-app) .wday.is-today .wday-head b,
-  :root:not(.m-app) .wday.is-today .wday-ev {
-    color: var(--solid-ink);
+  :root:not(.m-app) .wday.is-today .wday-head {
+    color: var(--brand);
+    font-weight: 700;
   }
-  /* 滑過某一天（2026-12-18）：整張小卡浮起來一點、亮一點；以前那塊灰底是給舊版沒有卡片的格子用的，
-     放在圓角小卡裡會偏一邊、今天那張深色卡上還會冒出一塊淺灰 */
-  :root:not(.m-app) .wday {
-    transition: transform 0.36s var(--ease-glass), box-shadow 0.24s var(--ease-out), background-color 0.2s ease;
+  :root:not(.m-app) .wday.is-today .wday-head b {
+    display: grid;
+    place-items: center;
+    min-width: 34px;
+    height: 34px;
+    border-radius: 99px;
+    background: var(--brand);
+    color: var(--on-brand);
+    font-size: 1.125rem;
   }
   :root:not(.m-app) a.wday::after {
     content: none;
   }
   @media (hover: hover) and (pointer: fine) {
-    :root:not(.m-app) a.wday:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--hover-glass-edge);
-    }
     :root:not(.m-app) a.wday:not(.is-today):hover {
       background: var(--hover-glass);
     }
     :root:not(.m-app) a.wday.is-today:hover {
-      box-shadow: var(--solid-shadow), 0 14px 30px rgb(0 0 0 / 0.12);
+      background: rgb(var(--brand-rgb) / 0.14);
     }
-  }
-  :root:not(.m-app) a.wday:active {
-    transform: var(--glass-press);
   }
 
   /* 近期事項、公告：並排兩張卡 */
