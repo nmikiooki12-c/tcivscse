@@ -512,5 +512,5 @@ html.m-app.has-install-bar {
 :root.m-app .sheet-panel .glass-inset {
   border: 1px solid var(--glass-border);
   background: var(--glass-bg);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6);
+  box-shadow: none;
 }

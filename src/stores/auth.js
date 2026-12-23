@@ -116,7 +116,6 @@ function watchAccess(uid, email) {
 let resolveReady
 const readyPromise = new Promise((resolve) => (resolveReady = resolve))
 let unsubscribeUserDoc = null
-let lastSeenWritten = false
 
 function markReady() {
   if (!state.ready) {
@@ -197,12 +196,6 @@ function watchRole(uid) {
         state.tourDone = Number.isInteger(d.tourDone) ? d.tourDone : 0
         // 細分科幹權限：null = 全部分頁（見 src/constants/perms.js）
         state.perms = Array.isArray(d.perms) ? d.perms.filter((x) => typeof x === 'string') : null
-        // 最後上線：超過 6 小時才更新一次，後台用戶詳情和數據用
-        const seen = d.lastSeen?.toDate?.()
-        if (snap.exists() && !lastSeenWritten && (!seen || Date.now() - seen.getTime() > 6 * 3600000)) {
-          lastSeenWritten = true
-          updateDoc(doc(db, 'users', uid), { lastSeen: serverTimestamp() }).catch(() => {})
-        }
         // Google 頭貼網址記在自己的 users 文件（後台的人員清單才看得到大家的頭貼）；變了才寫
         const gp = state.user?.googlePhoto
         if (snap.exists() && gp && gp.length <= 600 && /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(gp) && d.googlePhoto !== gp) {

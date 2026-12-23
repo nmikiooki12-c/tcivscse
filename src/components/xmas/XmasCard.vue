@@ -41,7 +41,7 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
   background: var(--xmas-glass);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 14px 36px rgb(20 50 38 / 0.22);
+  box-shadow: var(--rim), 0 14px 36px rgb(20 50 38 / 0.22);
 }
 /* 玻璃的反光：左上亮、右下一點點 */
 .xmas-card::before {
@@ -50,7 +50,7 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(150deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 38%, rgb(255 255 255 / 0) 72%, rgb(255 255 255 / 0.1));
+  background: rgb(255 255 255 / 0.04);
 }
 .xc-text,
 .xc-tree {
@@ -81,7 +81,7 @@ const TREE = ['{ }', '<li>', 'const', 'if (true)', 'while (merry)', 'return gift
   border: 0;
   border-radius: 20px;
   background: rgb(255 255 255 / 0.16);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+  box-shadow: var(--rim);
   color: #fff;
   font-weight: 700;
   font-size: 0.875rem;

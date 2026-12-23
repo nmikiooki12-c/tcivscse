@@ -12,6 +12,8 @@ import {
   getDocs,
   query,
   where,
+  limit,
+  orderBy,
   serverTimestamp,
   Timestamp,
   Bytes,
@@ -1528,6 +1530,47 @@ describe('細分科幹權限、操作紀錄、清除帳號、限時封鎖（2026
     await assertFails(getDoc(doc(guestDb(), 'views', today)))
     await assertFails(getDocs(collection(dbAs('officer'), 'views')))
     await assertSucceeds(getDocs(collection(dbAs('admin'), 'views')))
+  })
+
+  it('排行榜：資訊科學生自己放上去，只能往上，名字要遮過；資訊科成員才看得到', async () => {
+    const row = (o = {}) => ({ score: 40, name: '王○明', cls: 'C305201', at: serverTimestamp(), ...o })
+    const mine = (who, board = 'snake-115') => doc(dbAs(who), 'boards', board, 'scores', users[who].uid)
+    await assertSucceeds(setDoc(mine('pupil'), row()))
+    await assertFails(setDoc(mine('pupil'), row({ score: 50 }))) // 10 秒內不能再寫
+    await assertFails(setDoc(mine('otherPupil'), row())) // 其他科
+    await assertFails(setDoc(mine('teacher'), row()))
+    await assertFails(setDoc(doc(dbAs('csePupil'), 'boards', 'snake-115', 'scores', 'pupil1'), row())) // 改別人的
+    await assertFails(setDoc(mine('csePupil'), row({ name: '王小明' })))
+    await assertFails(setDoc(mine('csePupil'), row({ score: 601 })))
+    await assertFails(setDoc(mine('csePupil'), row({ score: 1.5 })))
+    await assertFails(setDoc(mine('csePupil'), row({ at: now() })))
+    await assertFails(setDoc(mine('csePupil'), row({ email: 'x' })))
+    await assertFails(setDoc(mine('csePupil', 'chess-115'), row()))
+    await assertSucceeds(setDoc(mine('csePupil', 'merge-115'), row({ score: 2400, name: '歐○○明', cls: '' })))
+
+    await testEnv.withSecurityRulesDisabled((c) =>
+      setDoc(doc(c.firestore(), 'boards', 'snake-115', 'scores', 'pupil1'), { ...row(), at: Timestamp.fromMillis(Date.now() - 60000) })
+    )
+    await assertFails(setDoc(mine('pupil'), row({ score: 39 }))) // 不能往下改
+    await assertSucceeds(setDoc(mine('pupil'), row({ score: 41 })))
+
+    const top = (db) => query(collection(db, 'boards', 'snake-115', 'scores'), orderBy('score', 'desc'), limit(10))
+    await assertSucceeds(getDocs(top(dbAs('csePupil'))))
+    await assertSucceeds(getDocs(top(dbAs('officer'))))
+    await assertFails(getDocs(top(dbAs('otherPupil'))))
+    await assertFails(getDocs(top(guestDb())))
+    await assertFails(getDocs(collection(dbAs('csePupil'), 'boards', 'snake-115', 'scores'))) // 不能整份抓走
+
+    await assertFails(deleteDoc(doc(dbAs('csePupil'), 'boards', 'snake-115', 'scores', 'pupil1')))
+    await assertSucceeds(deleteDoc(mine('pupil')))
+    await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'boards', 'merge-115', 'scores', 'csepupil1')))
+  })
+
+  it('即時在線名單：只有管理員能用最後上線時間查誰在線上', async () => {
+    const online = (db) => query(collection(db, 'users'), where('lastSeen', '>=', Timestamp.fromMillis(Date.now() - 180000)), limit(300))
+    await assertSucceeds(getDocs(online(dbAs('admin'))))
+    await assertFails(getDocs(online(dbAs('officer'))))
+    await assertFails(getDocs(online(dbAs('pupil'))))
   })
 
   it('即時人數：只能寫伺服器時間和正確的登入狀態，太頻繁被擋，只有管理員能列出', async () => {

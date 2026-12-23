@@ -1,10 +1,12 @@
 <script setup>
 // 「我的帳號」裡的彩蛋收集進度：找到第一個之後才出現（沒找到的人不會知道有彩蛋）。
 // 一格一個彩蛋，找到的顯示名字，沒找到的是問號；提示一律叫人去首頁的終端機打 eggs hint。
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { EGGS, found, setTermMode, termMode } from '@/eggs'
 import AppIcon from '@/components/AppIcon.vue'
+import LeaderBoard from './LeaderBoard.vue'
+import { BOARDS, canSee } from '@/stores/scores'
 
 const router = useRouter()
 // 找到過的遊戲可以直接從這裡再玩，不用再走一次隱藏的入口
@@ -25,6 +27,10 @@ const best = (key) => {
 const bests = { snake: best('egg-snake-best'), merge: best('egg-merge-best') }
 
 const list = computed(() => EGGS.map((e, i) => ({ ...e, no: i + 1, got: !!found.value[e.id] })))
+// 排行榜：只列自己找到的遊戲（沒找到的不要先講出來）
+const boards = computed(() => (canSee.value ? BOARDS.filter((b) => found.value[b.id]) : []))
+const picked = ref('')
+const board = computed(() => boards.value.find((b) => b.id === picked.value) ?? boards.value[0])
 const count = computed(() => list.value.filter((e) => e.got).length)
 </script>
 
@@ -54,6 +60,16 @@ const count = computed(() => list.value.filter((e) => e.got).length)
       還有 {{ list.length - count }} 個沒找到。到首頁的<RouterLink :to="{ path: '/', hash: '#terminal' }">終端機</RouterLink>打 <code>eggs hint</code>，會給你一個提示。
     </p>
     <p v-else class="hint">全部找到了。</p>
+    <div v-if="board" class="boards">
+      <div class="boards-head">
+        <h3>排行榜</h3>
+        <div v-if="boards.length > 1" class="segmented" role="tablist" aria-label="排行榜">
+          <button v-for="b in boards" :key="b.id" type="button" role="tab" :aria-selected="board.id === b.id" @click="picked = b.id">{{ b.name }}</button>
+        </div>
+        <span v-else class="gcard-note">{{ board.name }}</span>
+      </div>
+      <LeaderBoard :game="board.id" />
+    </div>
   </section>
 </template>
 
@@ -64,7 +80,8 @@ const count = computed(() => list.value.filter((e) => e.got).length)
 .bar {
   height: 8px;
   border-radius: 999px;
-  background: var(--surface-2);
+  --trk: rgb(var(--brand-rgb) / 0.2);
+  background: linear-gradient(var(--trk), var(--trk)) center / 100% 3px no-repeat;
   overflow: hidden;
 }
 .bar span {
@@ -118,7 +135,8 @@ button.cell:active {
 }
 .grid li {
   border-radius: 18px;
-  border: 1.5px dashed var(--line-strong);
+  border: 1px solid transparent;
+  background: var(--clear);
   color: var(--ink-3);
 }
 .grid li.got {
@@ -136,6 +154,25 @@ button.cell:active {
 .name {
   font-size: 0.875rem;
   font-weight: 600;
+}
+.boards {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.boards-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.boards-head h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--ink-2);
 }
 .hint {
   margin: 14px 0 0;

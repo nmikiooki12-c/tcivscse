@@ -9,7 +9,7 @@ html.xmas {
   --brand-rgb: 30 77 58;
   --brand-ink: var(--xmas-pine);
   --lens: rgb(30 77 58 / 0.12);
-  --lens-edge: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 0 0 1px rgb(30 77 58 / 0.12);
+  --lens-edge: inset 1.25px 1.25px 0.75px -0.5px #ffffff, inset -1.25px -1.25px 0.75px -0.5px #ffffff, 0 6px 14px -8px rgb(var(--brand-rgb) / 0.55);
   --lens-ink: var(--xmas-pine);
 }
 /* 平的透明玻璃（選項列、次要按鈕）平常底色帶一點紫，聖誕這幾天換成松綠灰 */
@@ -17,7 +17,8 @@ html.xmas:not([data-theme='dark']) {
   --clear: rgb(30 77 58 / 0.08);
   --clear-edge: inset 1px 1px 0.5px -0.5px #ffffff, inset -1px -1px 0.5px -0.5px #ffffff, 0 5px 14px -7px rgb(20 52 39 / 0.18);
   --bar-edge: inset 1.25px 1.25px 0.75px -0.5px #ffffff, inset -1.25px -1.25px 0.75px -0.5px #ffffff, 0 0 0 0.5px rgb(30 77 58 / 0.1), 0 10px 28px -6px rgb(20 52 39 / 0.18);
-  --pick: rgb(30 77 58 / 0.1);
+  --pick: var(--xmas-pine);
+  --pick-edge: var(--rim), 0 6px 14px -5px rgb(20 52 39 / 0.5);
 }
 html.xmas[data-theme='dark'] {
   --brand: #6fb394;
@@ -27,7 +28,6 @@ html.xmas[data-theme='dark'] {
   --brand-ink: #9ccdb5;
   --on-brand: #0c1f17;
   --lens: rgb(255 255 255 / 0.15);
-  --lens-edge: inset 0 1px 0 rgb(255 255 255 / 0.35);
   --lens-ink: #ffffff;
 }
 

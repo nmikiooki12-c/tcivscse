@@ -802,9 +802,39 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ---------- 小遊戲排行榜（2026-12-23） ----------
+    // boards/{遊戲}-{學年度}/scores/{uid}：一人一份，自己按「放上去」才有（src/stores/scores.js）。
+    // 只有資訊科成員看得到，一次最多列 20 筆；名字只能是遮過的（王○明）或「同學」，不能塞別的字。
+    // 分數是瀏覽器算的，規則重算不了：只擋離譜的分數、往下改和刷太快（10 秒一次）。看到不對的由管理員移除
+    function boardMax(board) {
+      return board.matches('^snake-.*') ? 600 : 10000;
+    }
+    function validScore(board) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['score', 'name', 'cls', 'at'])
+        && d.keys().hasAll(['score', 'name', 'cls', 'at'])
+        && d.score is int && d.score > 0 && d.score <= boardMax(board)
+        && d.name is string && (d.name == '同學' || d.name.matches('^[^○\\s]○{1,3}[^○\\s]?$'))
+        && d.cls in ['', 'C305101', 'C305102', 'C305201', 'C305202', 'C305301', 'C305302']
+        && d.at == request.time;
+    }
+    match /boards/{board}/scores/{uid} {
+      allow get: if isCseMember();
+      allow list: if isCseMember() && request.query.limit <= 20;
+      allow create: if isSchool() && isCseStudent() && request.auth.uid == uid
+        && board.matches('^(snake|merge)-1[0-9][0-9]$')
+        && validScore(board);
+      allow update: if isSchool() && isCseStudent() && request.auth.uid == uid
+        && validScore(board)
+        && request.resource.data.score >= resource.data.score
+        && resource.data.at + duration.value(10, 's') <= request.time;
+      allow delete: if (isSchool() && request.auth.uid == uid) || isAdmin();
+    }
+
     // ---------- 即時人數（2026-12-19） ----------
     // presence/{sid}：sid 是每個分頁自己亂數產生的；開著網站時每 2 分鐘寫一次伺服器時間（at），
-    // u = 有沒有登入。不記是誰。後台算最近幾分鐘有寫的有幾份；過期的由管理員打開數據頁時清掉
+    // u = 有沒有登入。不記是誰。後台算最近幾分鐘有寫的有幾份；過期的由管理員打開數據頁時清掉。
+    // 2026-12-23 起新版網頁只有訪客寫這裡；登入的人改成更新自己的 users/{uid}.lastSeen（後台才列得出是誰、最後上線才準）
     match /presence/{sid} {
       allow create: if sid.matches('^[A-Za-z0-9]{16,32}$')
         && request.resource.data.keys().hasOnly(['at', 'u'])

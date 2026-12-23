@@ -57,6 +57,9 @@ const myWeek = computed(() => {
 
 // 課表桌布。預覽網址加 ?wall=C305201（班級代碼）不用登入就能看
 const wallOpen = ref(false)
+// 預覽網址 ?eggs=1：看彩蛋和排行榜的樣子（假資料）
+const boardDemo = canForce() && new URLSearchParams(location.search).get('eggs') === '1'
+if (boardDemo) setTimeout(() => (found.value = { snake: new Date().toISOString(), merge: new Date().toISOString() }), 1500)
 const wallDemo = canForce() ? new URLSearchParams(location.search).get('wall') : ''
 if (wallDemo) import('@/data/timetable.json').then((m) => ((timetable.value = m.default), (wallOpen.value = true)))
 const wallClass = computed(() => (wallDemo ? timetable.value?.classes?.[wallDemo] : null))
@@ -198,7 +201,7 @@ const tabs = computed(() => {
   if (!isDesk.value) t.push({ id: 'account', label: '帳號' })
   if (myWeek.value) t.push({ id: 'timetable', label: '課表' })
   t.push({ id: 'prefs', label: '設定' })
-  if (isSignedIn.value && eggCount.value) t.push({ id: 'eggs', label: '彩蛋' })
+  if ((isSignedIn.value || boardDemo) && eggCount.value) t.push({ id: 'eggs', label: '彩蛋' })
   return t
 })
 const tabPick = ref(String(route.query.tab || '')) // 例如 /login?tab=timetable 直接看課表
@@ -362,7 +365,7 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
       </section>
 
       <!-- 彩蛋收集進度：找到第一個之後才出現 -->
-      <EggProgress v-if="isSignedIn" v-show="isDesk || tab === 'eggs'" id="acct-eggs" />
+      <EggProgress v-if="isSignedIn || boardDemo" v-show="isDesk || tab === 'eggs'" id="acct-eggs" />
 
       <!-- 設定：登入前後都可以調 -->
       <section v-show="isDesk || tab === 'prefs'" id="acct-prefs" class="glass gcard prefs" aria-labelledby="prefs-title">

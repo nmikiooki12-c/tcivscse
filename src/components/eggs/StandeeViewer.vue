@@ -241,9 +241,10 @@ function front() {
   gap: 8px;
   height: 34px;
   padding: 0 12px;
-  border: 1px solid var(--line-strong);
+  border: 0;
   border-radius: 999px;
-  background: none;
+  background: var(--clear);
+  box-shadow: var(--clear-edge);
   color: inherit;
   font-size: 1.25rem;
   line-height: 1;

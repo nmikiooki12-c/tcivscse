@@ -168,8 +168,7 @@ async function copy() {
   margin: 16px 0 0;
   padding: 10px 14px;
   border-radius: 20px;
-  background: var(--well);
-  box-shadow: var(--well-edge);
+  background: var(--clear);
   font-size: 0.8125rem;
   word-break: break-all;
 }

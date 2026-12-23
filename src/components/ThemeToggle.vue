@@ -36,14 +36,14 @@ const { theme, toggleTheme } = useTheme()
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--clear);
+  box-shadow: var(--clear-edge);
   color: var(--ink);
   cursor: pointer;
-  transition: box-shadow var(--dur-1);
+  transition: transform 0.32s var(--ease-glass);
 }
-.theme-toggle:hover {
-  box-shadow: inset 0 0 0 1px var(--ink);
+.theme-toggle:active {
+  transform: scale(0.94);
 }
 .theme-toggle:focus-visible {
   outline: 2px solid var(--brand);

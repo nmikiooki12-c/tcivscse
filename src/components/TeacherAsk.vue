@@ -161,7 +161,8 @@ function close() {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  background: var(--surface);
+  box-shadow: 0 0 0 1.25px var(--ink-3), 0 3px 8px -2px rgb(38 28 74 / 0.24);
   transition: box-shadow var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
 }
 .row-mark::after {
@@ -176,7 +177,7 @@ function close() {
 }
 .row[aria-checked='true'] .row-mark {
   background: var(--brand);
-  box-shadow: inset 0 0 0 1.5px var(--brand);
+  box-shadow: var(--rim);
 }
 .row[aria-checked='true'] .row-mark::after {
   clip-path: inset(0 0 0 0);

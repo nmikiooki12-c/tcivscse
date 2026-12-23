@@ -277,15 +277,17 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   flex: none;
   padding: 5px 12px 5px 14px;
   border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--clear);
+  box-shadow: var(--clear-edge);
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
-  transition: box-shadow var(--dur-1);
+  transition: transform 0.32s var(--ease-glass);
 }
-.oj:hover {
-  box-shadow: inset 0 0 0 1px var(--ink);
+.oj:active {
+  transform: scale(0.96);
+  transition-duration: 0.12s;
 }
 .oj svg {
   fill: none;

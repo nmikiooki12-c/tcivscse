@@ -276,6 +276,18 @@ export const EN = {
   '全部找到了。': 'You found them all.',
   '，會給你一個提示。': 'for a hint.',
   打: 'type',
+  // 小遊戲排行榜
+  排行榜: 'Leaderboard',
+  貪吃蛇排行榜: 'Snake leaderboard',
+  科幹合成排行榜: 'Merge leaderboard',
+  '讀取中…': 'Loading…',
+  你: 'You',
+  同學: 'Student',
+  拿掉我的成績: 'Remove my score',
+  '這學年還沒有人放上成績，你可以當第一個。': 'No scores yet this school year. You could be the first.',
+  '玩一局有分數之後，就可以放上來。': 'Play a round first, then you can post your score.',
+  '排行榜讀不到，等一下再試。': "Couldn't load the leaderboard. Try again in a moment.",
+  '沒有成功，檢查網路後再試一次。': "That didn't work. Check your connection and try again.",
   // 行事曆、公告
   '讀取行事曆中…': 'Loading calendar…',
   月曆: 'Month',
@@ -1052,6 +1064,12 @@ export const EN = {
 
 // 有數字的句子
 export const PATTERNS = [
+  [/^把 ([\d,]+) 分放上去$/, 'Post my score: $1'],
+  [/^更新成 ([\d,]+) 分$/, 'Update to $1'],
+  [/^你現在第 (\d+) 名。$/, 'You are #$1.'],
+  [/^你的成績 ([\d,]+) 分，再 (\d+) 分就進前 (\d+)。$/, 'Your score is $1. $2 more to reach the top $3.'],
+  [/^會顯示「(.+)」，登入的資訊科成員才看得到。之後破紀錄會自動更新，也可以隨時拿掉。$/, 'Shown as “$1”, only to signed-in CSE members. New records update by themselves, and you can remove it any time.'],
+  [/^(\d+) 學年度，每學年重新開始$/, (_, y) => `School year ${+y + 1911}–${(+y + 1912) % 100}, resets every year`],
   [/^這週以後，30 天內有 (\d+) 件事$/, '$1 more events within 30 days'],
   [/^顯示 (\d+) 個，收起來 (\d+) 個$/, '$1 shown, $2 hidden'],
   [/^新生先做這 (\d+) 件事$/, 'New students: do these $1 things first'],

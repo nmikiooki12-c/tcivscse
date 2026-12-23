@@ -28,6 +28,9 @@ function place(bar) {
   }
   const b = picked[0]
   const s = bar.style
+  // 真的換了一格才像水珠一樣拉長（第一次出現、改變視窗大小不算）
+  if (bar.classList.contains('lens-ready') && bar._lensOn && bar._lensOn !== b) flow(bar)
+  bar._lensOn = b
   s.setProperty('--lens-x', `${b.offsetLeft}px`)
   s.setProperty('--lens-y', `${b.offsetTop}px`)
   s.setProperty('--lens-w', `${b.offsetWidth}px`)
@@ -37,6 +40,14 @@ function place(bar) {
     // 第一次出現直接定位，之後換選項才滑動
     requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('lens-ready')))
   }
+}
+
+function flow(bar) {
+  bar.classList.remove('is-flowing')
+  void bar.offsetWidth // 重新開始動畫
+  bar.classList.add('is-flowing')
+  clearTimeout(bar._flowEnd)
+  bar._flowEnd = setTimeout(() => bar.classList.remove('is-flowing'), 480)
 }
 
 let queued = false

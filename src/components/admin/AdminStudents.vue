@@ -2,6 +2,7 @@
 // 學生名單（只有 admin 看得到；規則也只允許 admin 列出所有使用者）。
 // 列出登入過本站的人：先看總數和各班人數，點班級篩選，也可以用名字或 email 找。
 // 每個人可以封鎖／解封（access/{uid}，正式開放後也有效）；內測被擋的人可以個別「允許使用」。
+import { seenText } from '@/utils/lastSeen'
 import { computed, inject, onMounted, ref } from 'vue'
 import { useAuth } from '@/stores/auth'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -293,7 +294,7 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
           </p>
         </div>
         <span class="cls">{{ p.cls === TEACHER ? p.who : p.cls }}<template v-if="p.who && p.cls !== TEACHER"> {{ p.who }}</template></span>
-        <span class="since num" :title="'第一次登入'">{{ fmt(p.createdAt) }}</span>
+        <span class="since num" title="最後上線">{{ p.lastSeen || p.createdAt ? seenText(p.lastSeen) : '' }}</span>
         <div v-if="p.uid !== authState.user?.uid && !selecting" class="admin-actions">
           <template v-if="stateOf(p) === 'banned'">
             <button type="button" class="btn btn--sm btn--plain" :disabled="working === p.uid" @click="change(p, '')">解封</button>
@@ -391,7 +392,7 @@ const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` 
 }
 .since {
   flex: none;
-  width: 6.5em;
+  width: 7.5em;
   text-align: right;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
