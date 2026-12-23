@@ -208,6 +208,7 @@ function tapCell(i) {
   if (!t.ok) return refuse()
   const k = sel.value
   put(k, t.a)
+  hov.value = null // 剛放下的地方不要馬上被下一個禮物蓋成紅的，滑到別格再預覽
   // 用點的人接著拿下一個
   const next = tray.value.findIndex(Boolean)
   sel.value = ended.value || next < 0 ? null : tray.value[k] ? k : next
@@ -822,6 +823,7 @@ onBeforeUnmount(() => {
 }
 .tip b {
   font-size: 1.125rem;
+  line-height: 1;
   color: var(--brand);
 }
 /* 倍數還能撐幾個禮物：用掉一個暗一格 */
@@ -1059,7 +1061,6 @@ onBeforeUnmount(() => {
   }
   .restart {
     order: -1;
-    align-self: center;
     margin: 0 auto 0 14px;
   }
   .score-main {
