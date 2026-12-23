@@ -24,6 +24,7 @@ export const PAGES = [
   { path: '/terms', title: '使用條款', index: true, desc: '台中高工資訊科科網的使用條款。' },
   { path: '/security', title: '資安回報', index: true, desc: '向台中高工資訊科科網回報資安問題或功能建議。' },
   { path: '/fees', index: false },
+  { path: '/signup', index: false },
   { path: '/message', index: false },
   { path: '/login', index: false },
   { path: '/admin', index: false }

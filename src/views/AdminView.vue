@@ -7,6 +7,7 @@ import PageHero from '@/components/PageHero.vue'
 import AdminAnnouncements from '@/components/admin/AdminAnnouncements.vue'
 import AdminEvents from '@/components/admin/AdminEvents.vue'
 import AdminActivities from '@/components/admin/AdminActivities.vue'
+import AdminSignups from '@/components/admin/AdminSignups.vue'
 import AdminOfficers from '@/components/admin/AdminOfficers.vue'
 import AdminRoles from '@/components/admin/AdminRoles.vue'
 import AdminTeachers from '@/components/admin/AdminTeachers.vue'
@@ -43,6 +44,7 @@ const tabs = computed(() => [
   { key: 'announcements', label: '公告', component: AdminAnnouncements },
   { key: 'events', label: '行事曆', component: AdminEvents },
   { key: 'activities', label: '活動紀錄', component: AdminActivities },
+  { key: 'signups', label: '活動報名', component: AdminSignups, perm: 'activities' },
   { key: 'officers', label: '科幹資料', component: AdminOfficers },
   { key: 'teachers', label: '老師', component: AdminTeachers },
   { key: 'content', label: '網站內容', component: AdminContent },
@@ -50,7 +52,7 @@ const tabs = computed(() => [
   { key: 'awards', label: '競賽成績', component: AdminAwards },
   { key: 'fees', label: '科費收支', component: AdminFees },
   { key: 'reports', label: '問題回報', component: AdminReports }
-  ].filter((t) => (state.perms, canEdit(t.key))),
+  ].filter((t) => (state.perms, canEdit(t.perm ?? t.key))),
   ...(isAdmin.value
     ? [
         { key: 'stats', label: '數據', component: AdminStats },
@@ -91,8 +93,8 @@ provide('notify', (msg) => {
   timer = setTimeout(() => (toast.value = ''), 3200)
 })
 
-// 預覽網址 /admin?demo=1：不能登入，只示範在線名單（假資料）
-const demo = canForce() && route.query.demo === '1' && !state.user
+// 預覽網址 /admin?demo=1（在線名單）、?demo=join（活動報名）：不能登入，只示範樣子（假資料）
+const demo = canForce() && !state.user && ['1', 'join'].includes(route.query.demo) ? route.query.demo : ''
 
 const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[state.role] ?? '')
 
@@ -106,8 +108,9 @@ const remindBackup = computed(() => isAdmin.value && tab.value?.key !== 'backup'
     <PageHero title="後台" />
     <div class="sheet">
       <section class="glass gcard admin-body">
-        <div class="gcard-head"><h2 class="gcard-title">數據</h2><span class="gcard-note">預覽用的假名單</span></div>
-        <OnlineNow demo />
+        <div class="gcard-head"><h2 class="gcard-title">{{ demo === '1' ? '數據' : '活動報名' }}</h2><span class="gcard-note">預覽用的假名單</span></div>
+        <OnlineNow v-if="demo === '1'" demo />
+        <AdminSignups v-else />
       </section>
     </div>
   </main>

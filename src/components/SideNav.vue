@@ -37,12 +37,13 @@ const main = computed(() => [
   ...(isOfficer.value ? [{ to: '/admin', label: '後台', icon: 'admin' }] : [])
 ])
 const dept = [
+  { to: '/signup', label: '活動報名', icon: 'users' },
   { to: '/awards', label: '競賽成績', icon: 'trophy' },
   { to: '/fees', label: '科費收支', icon: 'coins' },
   { to: '/more', label: '關於資訊科', icon: 'book' },
   { to: '/message', label: '想對科學會說的話', icon: 'message' }
 ]
-const isActive = (to) => (to === '/' ? route.path === '/' : route.path.startsWith(to))
+const isActive = (to) => (to === '/' ? route.path === '/' : `${route.path}/`.startsWith(`${to}/`))
 
 const sub = computed(() => {
   if (!isSignedIn.value) return '登入看自己的課表'

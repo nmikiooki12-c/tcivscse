@@ -679,7 +679,7 @@ service cloud.firestore {
       allow create: if (isSchool() || (cseOnly() && isStaff() && notBanned()))
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt', 'termsVersion', 'termsAt'])
-        && request.resource.data.termsVersion == '2026-12-23'
+        && request.resource.data.termsVersion == '2026-12-24'
         && request.resource.data.termsAt == request.time
         && request.resource.data.role == 'student'
         && request.resource.data.email == request.auth.token.email
@@ -697,8 +697,8 @@ service cloud.firestore {
               || request.resource.data.lastSeen == request.time)
           // 條款更新後重新同意：版本只能是現在的版本（跟 src/constants/terms.js 一樣），時間是伺服器時間
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['termsVersion', 'termsAt'])
-              || (resource.data.get('termsVersion', '') != '2026-12-23'
-                  && request.resource.data.termsVersion == '2026-12-23' && request.resource.data.termsAt == request.time))
+              || (resource.data.get('termsVersion', '') != '2026-12-24'
+                  && request.resource.data.termsVersion == '2026-12-24' && request.resource.data.termsAt == request.time))
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
           // Google 帳號的大頭貼網址（登入時自己記一份，讓管理員在後台看得到大家的頭貼）：只能是 Google 的 https 網址
@@ -800,6 +800,84 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
       allow read: if isAdmin();
       allow delete: if false;
+    }
+
+    // ---------- 活動報名（2026-12-23） ----------
+    // signups/{id}：能改「活動紀錄」的科幹開的；people/{uid}：報名的人，一人一份（src/stores/signups.js）。
+    // count 要跟 people 在同一批寫入裡一起加減，每次只差 1，所以人數不會錯，額滿後規則就擋住。
+    // 同學只讀得到自己那份；名單只有能改「活動紀錄」的科幹和管理員看得到
+    function signupPath(id) {
+      return /databases/$(database)/documents/signups/$(id);
+    }
+    function mySignupPath(id) {
+      return /databases/$(database)/documents/signups/$(id)/people/$(request.auth.uid);
+    }
+    function canJoinAudience(audience) {
+      return audience == 'school' || isCseMember();
+    }
+    function validSignup(d) {
+      return d.keys().hasOnly(['title', 'note', 'place', 'start', 'closeAt', 'limit', 'audience', 'count', 'updatedAt', 'by'])
+        && d.keys().hasAll(['title', 'start', 'closeAt', 'limit', 'audience', 'count', 'updatedAt', 'by'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 60
+        && validText(d.get('note', ''), 1000)
+        && validText(d.get('place', ''), 60)
+        && d.start is timestamp && d.closeAt is timestamp && d.closeAt <= d.start
+        && d.limit is int && d.limit >= 0 && d.limit <= 500
+        && d.audience in ['cse', 'school']
+        && d.updatedAt == request.time
+        && d.by == request.auth.uid;
+    }
+    // 同學報名或取消時對 count 的修改：只能差 1，而且同一批裡真的有新增或刪掉自己那份
+    function joinsOrLeaves(id) {
+      return (request.resource.data.count == resource.data.count + 1
+              && !exists(mySignupPath(id)) && existsAfter(mySignupPath(id)))
+          || (request.resource.data.count == resource.data.count - 1
+              && exists(mySignupPath(id)) && !existsAfter(mySignupPath(id)));
+    }
+    match /signups/{id} {
+      allow read: if isSchool() && canJoinAudience(resource.data.audience);
+      allow create: if can('activities') && validSignup(request.resource.data) && request.resource.data.count == 0;
+      allow update: if (
+          can('activities')
+          && validSignup(request.resource.data)
+          && request.resource.data.count == resource.data.count
+          && (request.resource.data.limit == 0 || request.resource.data.limit >= resource.data.count)
+        ) || (
+          // 從名單拿掉一個人
+          can('activities')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+          && request.resource.data.count == resource.data.count - 1
+          && request.resource.data.count >= 0
+        ) || (
+          isSchool()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+          && joinsOrLeaves(id)
+        );
+      allow delete: if can('activities');
+
+      match /people/{uid} {
+        allow get: if (isSchool() && request.auth.uid == uid) || can('activities');
+        allow list: if can('activities');
+        allow create: if isSchool()
+          && request.auth.uid == uid
+          && exists(myUserPath())
+          && request.resource.data.keys().hasOnly(['name', 'cls', 'email', 'at'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 50
+          && request.resource.data.cls in ['', '老師', '資訊一甲', '資訊一乙', '資訊二甲', '資訊二乙', '資訊三甲', '資訊三乙']
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.at == request.time
+          && canJoinAudience(get(signupPath(id)).data.audience)
+          && request.time < get(signupPath(id)).data.closeAt
+          && (get(signupPath(id)).data.limit == 0 || get(signupPath(id)).data.count < get(signupPath(id)).data.limit)
+          && getAfter(signupPath(id)).data.count == get(signupPath(id)).data.count + 1;
+        allow update: if false;
+        allow delete: if can('activities')
+          || (isSchool()
+              && request.auth.uid == uid
+              && request.time < get(signupPath(id)).data.closeAt
+              && getAfter(signupPath(id)).data.count == get(signupPath(id)).data.count - 1);
+      }
     }
 
     // ---------- 小遊戲排行榜（2026-12-23） ----------

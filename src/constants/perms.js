@@ -4,7 +4,7 @@
 export const PERMS = [
   { key: 'announcements', label: '公告' },
   { key: 'events', label: '行事曆' },
-  { key: 'activities', label: '活動紀錄' },
+  { key: 'activities', label: '活動紀錄、報名' },
   { key: 'officers', label: '科幹資料' },
   { key: 'teachers', label: '老師' },
   { key: 'content', label: '網站內容' },
