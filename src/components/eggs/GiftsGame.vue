@@ -540,9 +540,8 @@ onBeforeUnmount(() => {
   padding: 0;
   border: 0;
   border-radius: calc(var(--cell) * 0.28);
-  /* 沒放東西的格子是凹下去的玻璃 */
-  background: var(--well);
-  box-shadow: var(--well-edge);
+  /* 沒放東西的格子是平的一片淡玻璃（不凹下去） */
+  background: var(--clear);
   cursor: pointer;
 }
 /* 一個禮物：盒子顏色＋十字緞帶 */
@@ -560,7 +559,7 @@ onBeforeUnmount(() => {
     linear-gradient(180deg, var(--lite) 0 33%, transparent 34%),
     linear-gradient(180deg, transparent 60%, var(--r) 60% 72%, var(--r-deep) 72% 74%, transparent 74%),
     linear-gradient(170deg, var(--b) 40%, var(--deep));
-  box-shadow: inset 0 1.5px 0.5px rgb(255 255 255 / 0.75), inset 0 -1.5px 1px rgb(255 255 255 / 0.35), inset 0 0 0 0.75px rgb(0 0 0 / 0.1), 0 calc(var(--u, var(--cell)) * 0.07) calc(var(--u, var(--cell)) * 0.1) rgb(20 14 10 / 0.26);
+  box-shadow: var(--rim), 0 calc(var(--u, var(--cell)) * 0.07) calc(var(--u, var(--cell)) * 0.1) rgb(20 14 10 / 0.26);
 }
 /* 蝴蝶結：左右兩個圈、中間一個結 */
 .gift::before,
@@ -715,7 +714,7 @@ onBeforeUnmount(() => {
 }
 .piece.on {
   background: var(--bead);
-  box-shadow: var(--bead-edge), 0 0 0 1.5px rgb(var(--brand-rgb) / 0.45);
+  box-shadow: var(--bead-edge);
 }
 .piece {
   touch-action: none;
@@ -882,9 +881,6 @@ onBeforeUnmount(() => {
   .egg-tag .today {
     display: none;
   }
-}
-:root[data-theme='dark'] .cell:not(.gift, .ghost) {
-  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.45), inset 0 -1px 0 rgb(255 255 255 / 0.05);
 }
 @media (prefers-reduced-motion: reduce) {
   .egg,

@@ -1,19 +1,19 @@
 <script setup>
-// 後台「數據」（只有管理員）：即時人數、瀏覽次數、用戶、待處理的回報，以及匯出 CSV。
-// 瀏覽次數和即時人數只在正式網址記（src/utils/traffic.js），只記數字不記是誰。
-import { computed, inject, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
+// 後台「數據」（只有管理員）：現在誰在線上（OnlineNow.vue）、瀏覽次數、用戶、待處理的回報，以及匯出 CSV。
+// 瀏覽次數和在線狀態只在正式網址記（src/utils/traffic.js）；瀏覽次數和訪客只有數字，不記是誰。
+import { computed, inject, onMounted, ref } from 'vue'
 import { collection, getDocs } from 'firebase/firestore'
 import { db } from '@/firebase'
-import { listAllUsers, listAccess, listAdminNotes, listViews, readPresence, countOpen, listAdminLogs, logAction, errorMessage, LOG_ACTIONS } from '@/stores/admin'
+import { listAllUsers, listAccess, listAdminNotes, listViews, countOpen, listAdminLogs, logAction, errorMessage, LOG_ACTIONS } from '@/stores/admin'
 import { listReports } from '@/stores/reports'
 import { effectiveAccess } from '@/constants/access'
 import { permsText } from '@/constants/perms'
 import { classOfUser, isStaffEmail } from '@/utils/studentClass'
+import OnlineNow from './OnlineNow.vue'
 import { toCsv, downloadCsv, todayStamp } from '@/utils/csv'
 
 const notify = inject('notify')
 const loading = ref(true)
-const live = ref(null) // { total, signedIn }
 const views = ref([])
 const users = ref([])
 const access = ref([])
@@ -26,13 +26,6 @@ function dayKey(t) {
 }
 const today = dayKey(Date.now())
 
-async function loadLive() {
-  try {
-    live.value = await readPresence()
-  } catch {
-    live.value = null
-  }
-}
 async function load() {
   loading.value = true
   try {
@@ -42,8 +35,7 @@ async function load() {
       listAccess(),
       countOpen('reports'),
       countOpen('securityReports'),
-      countOpen('councilMessages'),
-      loadLive()
+      countOpen('councilMessages')
     ])
     views.value = v
     users.value = u
@@ -56,17 +48,6 @@ async function load() {
   }
 }
 onMounted(load)
-
-// 即時人數：這頁開著時每 30 秒更新一次
-let timer = 0
-const startTimer = () => {
-  clearInterval(timer)
-  timer = setInterval(() => document.visibilityState === 'visible' && loadLive(), 30000)
-}
-onMounted(startTimer)
-onActivated(startTimer)
-onDeactivated(() => clearInterval(timer))
-onUnmounted(() => clearInterval(timer))
 
 const totalViews = computed(() => views.value.reduce((s, v) => s + v.n, 0))
 const todayViews = computed(() => views.value.find((v) => v.day === today)?.n ?? 0)
@@ -225,13 +206,10 @@ async function exportCsv(x) {
 
 <template>
   <section aria-label="數據">
-    <!-- 先講結論：現在幾個人在看、今天和累計瀏覽 -->
+    <OnlineNow :users="users" />
+
+    <h3 class="section-title">瀏覽次數</h3>
     <div class="kpis">
-      <div class="kpi">
-        <p class="kpi-label">現在在線</p>
-        <p class="kpi-num num">{{ live ? live.total : '—' }}<span class="unit">人</span></p>
-        <p class="kpi-sub">{{ live ? `登入 ${live.signedIn}・訪客 ${live.total - live.signedIn}` : '讀不到即時人數' }}</p>
-      </div>
       <div class="kpi">
         <p class="kpi-label">今天瀏覽</p>
         <p class="kpi-num num">{{ loading ? '…' : todayViews }}<span class="unit">次</span></p>
@@ -244,7 +222,7 @@ async function exportCsv(x) {
       </div>
     </div>
 
-    <h3 class="section-title">最近 14 天瀏覽次數</h3>
+    <h4 class="sub-title">最近 14 天</h4>
     <div class="bars" role="img" :aria-label="`最近 14 天瀏覽次數，今天 ${todayViews} 次`">
       <div v-for="(d, i) in last14" :key="d.key" v-tip="dayTip(d, i)" class="bar-col" :class="{ today: d.today }">
         <span class="bar-n num">{{ d.n || '' }}</span>
@@ -252,7 +230,7 @@ async function exportCsv(x) {
         <span class="bar-day num">{{ d.today ? '今天' : d.label }}</span>
       </div>
     </div>
-    <p class="muted foot">同一個分頁換頁、重新整理只算一次；訪客也算。即時人數是最近 3 分鐘有開著網站的分頁，每 30 秒更新。本機和預覽網址不記。</p>
+    <p class="muted foot">同一個分頁換頁、重新整理只算一次；訪客也算。本機和預覽網址不記。</p>
 
     <h3 class="section-title">用戶</h3>
     <ul class="stat-list">
@@ -291,9 +269,9 @@ async function exportCsv(x) {
 <style scoped>
 .kpis {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 24px;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 .kpi {
   padding: 14px 0 18px;
@@ -306,22 +284,11 @@ async function exportCsv(x) {
   font-weight: 700;
   color: var(--ink-2);
 }
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--brand);
-  animation: blink 2s var(--ease-out, ease) infinite;
-}
-@keyframes blink {
-  50% {
-    opacity: 0.3;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dot {
-    animation: none;
-  }
+.sub-title {
+  margin: 8px 0 10px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink-2);
 }
 .kpi-num {
   margin: 4px 0 2px;
@@ -364,7 +331,7 @@ async function exportCsv(x) {
   max-width: 28px;
   border-radius: 6px 6px 2px 2px;
   background: var(--line-strong);
-  transition: height var(--dur-2, 0.3s) var(--ease-out, ease);
+  box-shadow: var(--rim);
 }
 .today .bar {
   background: var(--brand);
@@ -413,12 +380,6 @@ async function exportCsv(x) {
   margin-top: 20px;
 }
 @media (max-width: 559.98px) {
-  .kpis {
-    grid-template-columns: 1fr 1fr;
-  }
-  .kpi:first-child {
-    grid-column: 1 / -1;
-  }
   .bar-day {
     font-size: 0.5625rem;
   }

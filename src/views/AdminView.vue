@@ -21,6 +21,8 @@ import AdminAwards from '@/components/admin/AdminAwards.vue'
 import AdminFees from '@/components/admin/AdminFees.vue'
 import AdminNotifs from '@/components/admin/AdminNotifs.vue'
 import AdminStats from '@/components/admin/AdminStats.vue'
+import OnlineNow from '@/components/admin/OnlineNow.vue'
+import { canForce } from '@/utils/mobileApp'
 import AdminLogs from '@/components/admin/AdminLogs.vue'
 import { permsText } from '@/constants/perms'
 import { lastBackup, daysSinceBackup, REMIND_DAYS } from '@/utils/backupReminder'
@@ -89,6 +91,9 @@ provide('notify', (msg) => {
   timer = setTimeout(() => (toast.value = ''), 3200)
 })
 
+// 預覽網址 /admin?demo=1：不能登入，只示範在線名單（假資料）
+const demo = canForce() && route.query.demo === '1' && !state.user
+
 const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[state.role] ?? '')
 
 // 管理員：太久沒備份就提醒（記在這台裝置，見 src/utils/backupReminder.js）
@@ -97,7 +102,16 @@ const remindBackup = computed(() => isAdmin.value && tab.value?.key !== 'backup'
 </script>
 
 <template>
-  <main class="page">
+  <main v-if="demo" class="page">
+    <PageHero title="後台" />
+    <div class="sheet">
+      <section class="glass gcard admin-body">
+        <div class="gcard-head"><h2 class="gcard-title">數據</h2><span class="gcard-note">預覽用的假名單</span></div>
+        <OnlineNow demo />
+      </section>
+    </div>
+  </main>
+  <main v-else class="page">
     <PageHero title="後台">
       <p class="hero-lead">
         你是<strong>{{ roleLabel }}</strong>，<template v-if="isAdmin">可以編輯所有內容、看數據和操作紀錄，也可以管理用戶和權限</template><template v-else>可以編輯：{{ permsText(state.perms) }}</template>。
@@ -206,9 +220,9 @@ const remindBackup = computed(() => isAdmin.value && tab.value?.key !== 'backup'
 .who-out {
   min-height: 32px;
   padding: 0 14px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--clear);
   color: var(--ink);
   font: inherit;
   font-weight: 600;

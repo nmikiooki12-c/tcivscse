@@ -220,7 +220,7 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar', 
   padding: 0 20px;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.85);
-  box-shadow: inset 0 0 0 1.5px rgb(var(--brand-rgb) / 0.35);
+  box-shadow: var(--bar-edge);
   color: var(--ink-2);
 }
 :root[data-theme='dark'] .sp-field {

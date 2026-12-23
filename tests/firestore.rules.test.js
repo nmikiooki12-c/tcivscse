@@ -12,6 +12,8 @@ import {
   getDocs,
   query,
   where,
+  limit,
+  orderBy,
   serverTimestamp,
   Timestamp,
   Bytes,
@@ -118,7 +120,7 @@ describe('校外帳號被擋', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-23',
         termsAt: serverTimestamp()
       })
     )
@@ -173,7 +175,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: '新同學',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-23',
         termsAt: serverTimestamp()
       })
     )
@@ -187,7 +189,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: '新同學',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-23',
         termsAt: serverTimestamp()
       })
     )
@@ -202,7 +204,7 @@ describe('第一次登入建立 users 文件', () => {
           displayName: '新同學',
           role,
           createdAt: serverTimestamp(),
-          termsVersion: '2026-12-21',
+          termsVersion: '2026-12-23',
           termsAt: serverTimestamp()
         })
       )
@@ -216,7 +218,7 @@ describe('第一次登入建立 users 文件', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-23',
         termsAt: serverTimestamp()
       })
     )
@@ -828,7 +830,7 @@ describe('不是用 Google 登入的帳號被擋', () => {
         displayName: 'x',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-23',
         termsAt: serverTimestamp()
       })
     )
@@ -989,7 +991,7 @@ describe('彩蛋解鎖紀錄（users/{uid}/eggs）', () => {
 
 // 2026-12-21 08:00 正式開放：cseOnly() 自動變 false，內測期間的限制都不再適用（改成測開放後的行為）
 describe('正式開放後（內測限制結束）', () => {
-  const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp(), termsVersion: '2026-12-21', termsAt: serverTimestamp() })
+  const newUser = (key) => ({ email: users[key].token.email, displayName: key, role: 'student', createdAt: serverTimestamp(), termsVersion: '2026-12-23', termsAt: serverTimestamp() })
 
   it('名單凍結前登入過的資訊科學生可以看校內公告、記彩蛋', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -1088,24 +1090,24 @@ describe('使用條款（新帳號要同意才建得了）', () => {
     const db = dbAs('newbie')
     await assertFails(setDoc(doc(db, 'users', 'newbie1'), base))
     await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2020-01-01', termsAt: serverTimestamp() }))
-    await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-21', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
-    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-21', termsAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-23', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-23', termsAt: serverTimestamp() }))
   })
 
   it('同意的紀錄不能自己改', async () => {
     const db = dbAs('newbie')
-    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-21', termsAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(doc(db, 'users', 'newbie1'), { ...base, termsVersion: '2026-12-23', termsAt: serverTimestamp() }))
     await assertFails(updateDoc(doc(db, 'users', 'newbie1'), { termsAt: serverTimestamp() }))
   })
 
   it('條款更新後，舊帳號可以重新同意新版（只能改成現在的版本、時間是伺服器時間、同一版不能再改時間）', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await updateDoc(doc(ctx.firestore(), 'users', 'student1'), { termsVersion: '2026-12-14' })
+      await updateDoc(doc(ctx.firestore(), 'users', 'student1'), { termsVersion: '2026-12-21' })
     })
     const db = dbAs('student')
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2020-01-01', termsAt: serverTimestamp() }))
-    await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-21', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
-    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-21', termsAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-23', termsAt: Timestamp.fromDate(new Date('2026-01-01')) }))
+    await assertSucceeds(updateDoc(doc(db, 'users', 'student1'), { termsVersion: '2026-12-23', termsAt: serverTimestamp() }))
     await assertFails(updateDoc(doc(db, 'users', 'student1'), { termsAt: serverTimestamp() }))
   })
 
@@ -1263,7 +1265,7 @@ describe('帳號封鎖／允許（access）', () => {
         displayName: '林老師',
         role: 'student',
         createdAt: serverTimestamp(),
-        termsVersion: '2026-12-21',
+        termsVersion: '2026-12-23',
         termsAt: serverTimestamp()
       })
     )
@@ -1282,7 +1284,7 @@ describe('帳號封鎖／允許（access）', () => {
       displayName: '化工同學',
       role: 'student',
       createdAt: serverTimestamp(),
-      termsVersion: '2026-12-21',
+      termsVersion: '2026-12-23',
       termsAt: serverTimestamp()
     })
     await assertSucceeds(setDoc(doc(dbAs('otherPupil'), 'users', users.otherPupil.uid), newUser('otherPupil')))
@@ -1528,6 +1530,47 @@ describe('細分科幹權限、操作紀錄、清除帳號、限時封鎖（2026
     await assertFails(getDoc(doc(guestDb(), 'views', today)))
     await assertFails(getDocs(collection(dbAs('officer'), 'views')))
     await assertSucceeds(getDocs(collection(dbAs('admin'), 'views')))
+  })
+
+  it('排行榜：資訊科學生自己放上去，只能往上，名字要遮過；資訊科成員才看得到', async () => {
+    const row = (o = {}) => ({ score: 40, name: '王○明', cls: 'C305201', at: serverTimestamp(), ...o })
+    const mine = (who, board = 'snake-115') => doc(dbAs(who), 'boards', board, 'scores', users[who].uid)
+    await assertSucceeds(setDoc(mine('pupil'), row()))
+    await assertFails(setDoc(mine('pupil'), row({ score: 50 }))) // 10 秒內不能再寫
+    await assertFails(setDoc(mine('otherPupil'), row())) // 其他科
+    await assertFails(setDoc(mine('teacher'), row()))
+    await assertFails(setDoc(doc(dbAs('csePupil'), 'boards', 'snake-115', 'scores', 'pupil1'), row())) // 改別人的
+    await assertFails(setDoc(mine('csePupil'), row({ name: '王小明' })))
+    await assertFails(setDoc(mine('csePupil'), row({ score: 601 })))
+    await assertFails(setDoc(mine('csePupil'), row({ score: 1.5 })))
+    await assertFails(setDoc(mine('csePupil'), row({ at: now() })))
+    await assertFails(setDoc(mine('csePupil'), row({ email: 'x' })))
+    await assertFails(setDoc(mine('csePupil', 'chess-115'), row()))
+    await assertSucceeds(setDoc(mine('csePupil', 'merge-115'), row({ score: 2400, name: '歐○○明', cls: '' })))
+
+    await testEnv.withSecurityRulesDisabled((c) =>
+      setDoc(doc(c.firestore(), 'boards', 'snake-115', 'scores', 'pupil1'), { ...row(), at: Timestamp.fromMillis(Date.now() - 60000) })
+    )
+    await assertFails(setDoc(mine('pupil'), row({ score: 39 }))) // 不能往下改
+    await assertSucceeds(setDoc(mine('pupil'), row({ score: 41 })))
+
+    const top = (db) => query(collection(db, 'boards', 'snake-115', 'scores'), orderBy('score', 'desc'), limit(10))
+    await assertSucceeds(getDocs(top(dbAs('csePupil'))))
+    await assertSucceeds(getDocs(top(dbAs('officer'))))
+    await assertFails(getDocs(top(dbAs('otherPupil'))))
+    await assertFails(getDocs(top(guestDb())))
+    await assertFails(getDocs(collection(dbAs('csePupil'), 'boards', 'snake-115', 'scores'))) // 不能整份抓走
+
+    await assertFails(deleteDoc(doc(dbAs('csePupil'), 'boards', 'snake-115', 'scores', 'pupil1')))
+    await assertSucceeds(deleteDoc(mine('pupil')))
+    await assertSucceeds(deleteDoc(doc(dbAs('admin'), 'boards', 'merge-115', 'scores', 'csepupil1')))
+  })
+
+  it('即時在線名單：只有管理員能用最後上線時間查誰在線上', async () => {
+    const online = (db) => query(collection(db, 'users'), where('lastSeen', '>=', Timestamp.fromMillis(Date.now() - 180000)), limit(300))
+    await assertSucceeds(getDocs(online(dbAs('admin'))))
+    await assertFails(getDocs(online(dbAs('officer'))))
+    await assertFails(getDocs(online(dbAs('pupil'))))
   })
 
   it('即時人數：只能寫伺服器時間和正確的登入狀態，太頻繁被擋，只有管理員能列出', async () => {

@@ -2,6 +2,7 @@
 // 用戶詳情（後台「學生名單」點一個人、「權限」點一位科幹打開；只有管理員）。
 // 一次看完這個人的資料，並在同一個地方改身分、科幹能改的分頁、封鎖（可以限時）、備註，或清除帳號資料。
 // 真正的限制都在 firestore.rules：管理員不能動自己、perms 只能是分頁代碼、until 只能配封鎖。
+import { seenText } from '@/utils/lastSeen'
 import { computed, inject, reactive, ref, watch } from 'vue'
 import EditorDialog from './EditorDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -70,13 +71,6 @@ const fmtDay = (d) => (d ? `${d.getMonth() + 1}/${d.getDate()}` : '')
 
 const pad = (n) => String(n).padStart(2, '0')
 const fmt = (d) => (d ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '—')
-function ago(d) {
-  if (!d) return '還沒有紀錄'
-  const m = Math.round((Date.now() - d.getTime()) / 60000)
-  if (m < 60) return `${Math.max(m, 1)} 分鐘前`
-  if (m < 1440) return `${Math.round(m / 60)} 小時前`
-  return `${Math.round(m / 1440)} 天前`
-}
 const stateText = computed(() => {
   if (access.value === 'banned') return until.value ? `封鎖到 ${fmt(until.value)}` : '封鎖中（直到解封）'
   if (access.value === 'allowed') return '允許使用（不受內測限制）'
@@ -172,7 +166,7 @@ async function wipe() {
       <template v-else-if="detail">
         <dl class="facts">
           <div><dt>帳號狀態</dt><dd :class="{ strong: access }">{{ stateText }}</dd></div>
-          <div><dt>最後上線</dt><dd>{{ ago(detail.lastSeen) }}</dd></div>
+          <div><dt>最後上線</dt><dd>{{ seenText(detail.lastSeen) }}</dd></div>
           <div><dt>第一次登入</dt><dd class="num">{{ fmt(detail.createdAt) }}</dd></div>
           <div><dt>同意條款</dt><dd class="num">{{ fmt(detail.termsAt) }}</dd></div>
           <div><dt>功能回報</dt><dd class="num">{{ detail.reports ?? '—' }} 則</dd></div>

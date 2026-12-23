@@ -845,7 +845,7 @@ defineProps({
   height: 15px;
   border-radius: 8px;
   background: var(--brand-soft, color-mix(in srgb, var(--brand) 16%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent);
+  box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--brand) 60%, transparent);
   opacity: 0;
 }
 .r-badge {
@@ -916,7 +916,7 @@ defineProps({
 .drail--top .bell,
 .drail--me .av {
   background: var(--brand-soft, color-mix(in srgb, var(--brand) 16%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent);
+  box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--brand) 60%, transparent);
 }
 .drail--top .r-pop,
 .drail--me .r-pop {

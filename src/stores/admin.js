@@ -10,6 +10,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -21,6 +22,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '@/firebase'
 import { useAuth } from './auth'
+import { BOARDS, boardYear } from './scores'
 
 /** 把 Firebase 的錯誤轉成看得懂的中文 */
 export function errorMessage(err) {
@@ -274,10 +276,11 @@ export async function listStaff() {
 export async function listAllUsers() {
   const snap = await getDocs(collection(db, 'users'))
   moveLegacyNotes(snap.docs).catch(() => {})
-  return snap.docs.map((s) => {
-    const d = s.data()
-    return { ...mapUser(s), photo: d.photo ?? '', googlePhoto: typeof d.googlePhoto === 'string' ? d.googlePhoto : '', classCode: d.classCode ?? '', teacher: typeof d.teacher === 'string' ? d.teacher : '', createdAt: d.createdAt?.toDate?.() ?? null }
-  })
+  return snap.docs.map(fullUser)
+}
+function fullUser(s) {
+  const d = s.data()
+  return { ...mapUser(s), photo: d.photo ?? '', googlePhoto: typeof d.googlePhoto === 'string' ? d.googlePhoto : '', classCode: d.classCode ?? '', teacher: typeof d.teacher === 'string' ? d.teacher : '', createdAt: d.createdAt?.toDate?.() ?? null }
 }
 
 // v0.82.0 上線那段時間，備註寫在 users/{uid}.adminNote（本人讀得到）。管理員打開學生名單時搬到 adminNotes、把舊欄位刪掉
@@ -404,7 +407,7 @@ export async function getUserDetail(uid) {
 }
 
 /**
- * 清除帳號資料：彩蛋紀錄、帳號狀態、內測被擋紀錄、users 文件。學校 Google 帳號不受影響，
+ * 清除帳號資料：彩蛋紀錄、排行榜成績、帳號狀態、內測被擋紀錄、users 文件。學校 Google 帳號不受影響，
  * 他之後再登入會重新同意條款、變回學生。回報、留言不會一起刪。
  */
 export async function deleteUserData(uid, email = '') {
@@ -413,6 +416,8 @@ export async function deleteUserData(uid, email = '') {
   eggs.forEach((e) => batch.delete(e.ref))
   batch.delete(doc(db, 'betaBlocked', uid))
   batch.delete(doc(db, 'adminNotes', uid))
+  // 排行榜從 115 學年度開始，舊學年的也一起刪
+  for (const b of BOARDS) for (let y = 115; y <= boardYear(); y++) batch.delete(doc(db, 'boards', `${b.id}-${y}`, 'scores', uid))
   batch.delete(doc(db, 'users', uid))
   await batch.commit()
   logAction('user.delete', email || uid)
@@ -469,7 +474,22 @@ export async function readPresence() {
   const snap = await getDocs(query(collection(db, 'presence'), where('at', '>=', since), limit(1000)))
   const live = snap.docs.map((s) => s.data())
   cleanPresence().catch(() => {})
-  return { total: live.length, signedIn: live.filter((d) => d.u).length }
+  // 新版網頁只有訪客寫 presence；u 是 true 的是還沒更新到新版的分頁，看得到人數、看不到是誰
+  const old = live.filter((d) => d.u).length
+  return { guests: live.length - old, old }
+}
+
+/**
+ * 登入的人誰在線上：即時監聽最近 10 分鐘內有回報的 users，有人上線或更新才會讀那一份。回傳取消監聽的函式。
+ * 「現在還在不在」由畫面算（src/utils/lastSeen.js）
+ */
+export function watchOnline(cb, onError) {
+  const since = Timestamp.fromMillis(Date.now() - 10 * 60000)
+  return onSnapshot(
+    query(collection(db, 'users'), where('lastSeen', '>=', since), orderBy('lastSeen', 'desc'), limit(300)),
+    (snap) => cb(snap.docs.map(fullUser)),
+    onError
+  )
 }
 async function cleanPresence() {
   const old = await getDocs(query(collection(db, 'presence'), where('at', '<', Timestamp.fromMillis(Date.now() - 86400000)), limit(400)))

@@ -190,16 +190,16 @@ async function submit() {
   place-items: center;
   width: 96px;
   height: 96px;
-  border: 1px dashed var(--line-strong);
+  border: 0;
+  background: var(--clear);
   border-radius: 22px;
   color: var(--ink-2);
   font-size: 0.875rem;
   cursor: pointer;
-  transition: border-color var(--dur-1), color var(--dur-1);
+  transition: color var(--dur-1), transform 0.32s var(--ease-glass);
 }
 .shot-add:hover,
 .shot-add:focus-within {
-  border-color: var(--ink);
   color: var(--ink);
 }
 .shot-add.is-busy {

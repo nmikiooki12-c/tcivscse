@@ -196,16 +196,17 @@ function onUp(e) {
   place-items: center;
   width: 48px;
   height: 48px;
-  border: 1px solid color-mix(in srgb, var(--band-fg) 35%, transparent);
+  border: 0;
   border-radius: 50%;
-  background: none;
+  background: color-mix(in srgb, var(--band-fg) 14%, transparent);
+  box-shadow: var(--rim);
   color: inherit;
   cursor: pointer;
   transition: background var(--dur-1);
 }
 @media (hover: hover) {
   .gallery-arrow:hover {
-    background: color-mix(in srgb, var(--band-fg) 12%, transparent);
+    background: color-mix(in srgb, var(--band-fg) 24%, transparent);
   }
 }
 @media (prefers-reduced-motion: reduce) {

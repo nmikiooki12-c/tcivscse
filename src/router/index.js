@@ -1,3 +1,4 @@
+import { canForce } from '@/utils/mobileApp'
 import { nextTick } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { hasRole, authReady } from '@/stores/auth'
@@ -89,6 +90,8 @@ router.beforeEach((to, from) => {
 
 router.beforeEach(async (to) => {
   if (!to.meta.minRole) return
+  // 預覽網址 /admin?demo=1：只看得到在線名單的樣子（假資料），正式網站不會放行
+  if (to.query.demo === '1' && canForce()) return
   await authReady() // 等 Firebase 確認登入狀態，避免重新整理時被誤擋
   if (!hasRole(to.meta.minRole)) {
     return { name: 'login', query: { next: to.fullPath } }

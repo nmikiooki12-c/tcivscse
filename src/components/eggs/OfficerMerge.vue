@@ -7,6 +7,8 @@
 // 2026-12-20 調簡單：球小一點（最大顆從寬度約 1/4 縮成約 1/5）、只掉前 4 種、過線 3 秒才結束。
 // 隱藏作弊（不寫在畫面、CHANGELOG）：一局內 2 秒連點右邊「NEXT」那顆 5 下，手上這顆變成最大顆（總幹）；作弊的那局不記最高分。
 // 2026-12-16 修：堆滿了還能一直玩（球被擠到棋盤外面、一直抖，速度判斷永遠不成立）→ 不看速度，頂端過虛線 1.2 秒就結束，超出棋盤立刻結束。
+import { pushRecord } from '@/stores/scores'
+import GameBoard from './GameBoard.vue'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { unlock } from '@/eggs'
 import { buzz, tapFeel } from '@/utils/haptics'
@@ -290,6 +292,7 @@ function saveBest() {
   try {
     localStorage.setItem(BEST_KEY, String(best.value))
   } catch (e) {}
+  pushRecord('merge', best.value)
 }
 
 // ---------- 畫面 ----------
@@ -674,13 +677,19 @@ const pad4 = (n) => String(n).padStart(4, '0')
             <strong>林居利</strong>
             <span>兩位{{ levels[levels.length - 1].name }}合體了。遊戲結束，你合到最後了。</span>
             <span class="num">{{ score }} 分{{ !cheated && score >= best ? '・新紀錄' : '' }}</span>
-            <button class="btn" @click="restart">再玩一次</button>
+            <div class="acts">
+              <button class="btn" @click="restart">再玩一次</button>
+              <GameBoard game="merge" title="科幹合成" />
+            </div>
           </div>
           <div v-else-if="over" class="egg-msg">
             <strong>滿出來了</strong>
             <span class="num">{{ score }} 分{{ !cheated && score && score >= best ? '・新紀錄' : '' }}</span>
             <span>最遠合成到 {{ levels[topReached].position }} {{ levels[topReached].name }}</span>
-            <button class="btn" @click="restart">再玩一次</button>
+            <div class="acts">
+              <button class="btn" @click="restart">再玩一次</button>
+              <GameBoard game="merge" title="科幹合成" />
+            </div>
           </div>
         </Transition>
         <p v-if="!levels.length" class="egg-msg"><span>{{ loading ? '載入中…' : '科幹資料還沒建立' }}</span></p>
@@ -705,6 +714,12 @@ const pad4 = (n) => String(n).padStart(4, '0')
 </template>
 
 <style scoped>
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
 .egg {
   position: fixed;
   inset: 0;

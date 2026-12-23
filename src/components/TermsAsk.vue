@@ -99,7 +99,7 @@ async function decline() {
     </template>
 
     <template v-else>
-      <p class="sheet-hint">{{ update ? '科網正式上線，使用條款有更新。請讀完下面的新版條款，同意後就可以繼續用。' : '請讀完下面的使用條款，同意後才會建立帳號。' }}</p>
+      <p class="sheet-hint">{{ update ? '使用條款加了兩件事：最後上線時間怎麼記，還有小遊戲排行榜會放什麼。讀完按同意就可以繼續用。' : '請讀完下面的使用條款，同意後才會建立帳號。' }}</p>
       <ol class="terms glass-inset">
         <li v-for="(t, i) in TERMS" :key="i">{{ t }}</li>
       </ol>

@@ -134,7 +134,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
         class="lens"
         :class="{ 'is-on': lens.on, 'is-moving': moving }"
         aria-hidden="true"
-        :style="{ transform: `translateY(${lens.y}px)`, height: `${lens.h}px` }"
+        :style="{ translate: `0 ${lens.y}px`, height: `${lens.h}px` }"
       ></span>
       <RouterLink
         v-for="l in main"
@@ -395,7 +395,7 @@ kbd {
   box-shadow: var(--lens-edge);
   opacity: 0;
   pointer-events: none;
-  transition: transform 460ms var(--ease-glass), height 460ms var(--ease-glass), width 460ms var(--ease-glass),
+  transition: translate 460ms var(--ease-glass), height 460ms var(--ease-glass), width 460ms var(--ease-glass),
     left 460ms var(--ease-glass), opacity 0.2s ease;
 }
 .is-open .lens {

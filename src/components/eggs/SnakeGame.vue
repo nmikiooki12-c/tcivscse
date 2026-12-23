@@ -9,6 +9,8 @@ import { unlock } from '@/eggs'
 import { buzz, tapFeel } from '@/utils/haptics'
 import { reducedMotion } from '@/utils/motion'
 import { xmasOn } from '@/constants/xmas'
+import { pushRecord } from '@/stores/scores'
+import GameBoard from './GameBoard.vue'
 
 const emit = defineEmits(['close'])
 
@@ -145,6 +147,7 @@ function gameOver() {
     try {
       localStorage.setItem(BEST_KEY, String(best.value))
     } catch (e) {}
+    pushRecord('snake', best.value)
   }
 }
 
@@ -447,7 +450,10 @@ const pad3 = (n) => String(n).padStart(3, '0')
             <template v-if="state === 'ready'">
               <strong>貪吃蛇</strong>
               <span>{{ touch ? '在棋盤上滑動轉彎' : '按方向鍵出發，空白鍵暫停' }}</span>
-              <button class="btn" @click.stop="primary">開始</button>
+              <div class="acts">
+                <button class="btn" @click.stop="primary">開始</button>
+                <GameBoard game="snake" title="貪吃蛇" />
+              </div>
             </template>
             <template v-else-if="state === 'paused'">
               <strong>暫停</strong>
@@ -457,7 +463,10 @@ const pad3 = (n) => String(n).padStart(3, '0')
               <strong>{{ record ? '新紀錄' : '撞到了' }}</strong>
               <span class="final num">{{ score }}<small>分</small></span>
               <span v-if="!record && best" class="num">最高 {{ best }} 分</span>
-              <button class="btn" @click.stop="primary">再玩一次</button>
+              <div class="acts">
+                <button class="btn" @click.stop="primary">再玩一次</button>
+                <GameBoard game="snake" title="貪吃蛇" />
+              </div>
             </template>
           </div>
         </Transition>
@@ -667,7 +676,7 @@ const pad3 = (n) => String(n).padStart(3, '0')
   justify-content: space-between;
   gap: 16px;
 }
-/* 圓的玻璃大按鈕，旁邊一個凹下去的圓盤，四個方向是盤子裡的玻璃鍵 */
+/* 圓的玻璃大按鈕，旁邊一片浮起來的圓玻璃，四個方向鍵再浮在上面 */
 .go {
   width: 92px;
   height: 92px;
@@ -681,8 +690,8 @@ const pad3 = (n) => String(n).padStart(3, '0')
   gap: 2px;
   padding: 7px;
   border-radius: 50%;
-  background: var(--well);
-  box-shadow: var(--well-edge);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--bar-edge);
 }
 .dpad button {
   border: 0;
@@ -769,7 +778,11 @@ const pad3 = (n) => String(n).padStart(3, '0')
   font-size: 1rem;
   letter-spacing: 0;
 }
-.egg-msg .btn {
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
   margin-top: 12px;
 }
 .card-enter-active {

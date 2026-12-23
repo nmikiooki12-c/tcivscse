@@ -230,8 +230,9 @@ onBeforeUnmount(() => {
   transform: scale(0.97);
 }
 .opt[aria-pressed='true'] {
-  box-shadow: 0 0 0 2px var(--brand);
-  color: var(--brand-ink, var(--brand));
+  background: var(--pick);
+  box-shadow: var(--pick-edge);
+  color: var(--pick-ink);
 }
 .opt-big {
   font-size: 1.5rem;
