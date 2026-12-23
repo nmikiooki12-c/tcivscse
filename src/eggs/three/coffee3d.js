@@ -1,14 +1,15 @@
 // 倒咖啡的 3D 畫面（規則在 games/coffeeLogic.js，操作在 CoffeeGame.vue）。
-// 玻璃杯、玻璃茶壺（就是 HTTP 418 的那支茶壺）；杯子外面那圈線是要倒到的高度。跟貪吃蛇同一套玻璃和燈光。
-import { Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three'
+// 玻璃杯、一支亮面的瓷壺（就是 HTTP 418 的那支茶壺）；杯子外面那圈線是要倒到的高度。跟貪吃蛇同一套玻璃和燈光。
+import { Color, CylinderGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three'
 import { TeapotGeometry } from 'three/examples/jsm/geometries/TeapotGeometry.js'
-import { clamp, createStageOrFlat, cssColor, damp, drawTexture, easeOutBack, fitDistance, glassMaterial, glassTone, isDark, pageColor, rimGeometry, seeThrough, slabGeometry } from './stage3d'
+import { clamp, createStageOrFlat, cssColor, damp, drawTexture, easeOutBack, fitDistance, glassMaterial, glassTone, isDark, pageColor, softRim, seeThrough, softSlab } from './stage3d'
 
 const WALL = 0.1 // 杯子多厚
 const FLOOR = 0.22 // 杯底多厚
 const RINGS = 26
 const TIP = new Vector3(-0.15, 5.55, 0) // 壺嘴的位置
-const POT = 1.55
+const POT = 0.92
+const YAW = -0.62 // 壺斜斜地放在杯子後面，整支都看得到
 
 export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
   const stage = createStageOrFlat(canvas, { fov: 26, shadow: 7, shadowSize: 1024 })
@@ -19,10 +20,10 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
 
   // ---------- 桌面 ----------
   const slabMat = new MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.25 })
-  const tray = new Mesh(slabGeometry(7, 5, 0.7, 1.5), slabMat)
+  const tray = new Mesh(softSlab(5, 5, 0.7, 1.4), slabMat)
   tray.receiveShadow = true
   const rimMat = glassMaterial({ thickness: 0.8, ior: 1.5 })
-  const rim = new Mesh(rimGeometry(7, 5, 0.36, 0.42, 1.5, 0.14), rimMat)
+  const rim = new Mesh(softRim(5, 5, 0.36, 0.4, 1.4, 0.13), rimMat)
   const groundMat = seeThrough(new MeshBasicMaterial({
     map: drawTexture(256, (c, s) => {
       c.filter = 'blur(13px)'
@@ -32,7 +33,7 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
       c.fill()
     })
   }))
-  const ground = new Mesh(new PlaneGeometry(10.5, 7.8), groundMat)
+  const ground = new Mesh(new PlaneGeometry(7.6, 7.6), groundMat)
   ground.rotation.x = -Math.PI / 2
   ground.position.set(0.25, -1, 0.4)
   ground.renderOrder = -1
@@ -46,7 +47,7 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
   const liquidMat = new MeshPhysicalMaterial({ roughness: 0.18, clearcoat: 0.8, clearcoatRoughness: 0.1 })
   const foamMat = new MeshStandardMaterial({ roughness: 0.7 })
   const lineMat = new MeshStandardMaterial({ roughness: 0.4 })
-  const potMat = glassMaterial({ thickness: 0.5, ior: 1.34, core: 0.32, edge: 1.2, glow: 0.6, side: DoubleSide })
+  const potMat = new MeshPhysicalMaterial({ roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3 })
 
   // ---------- 杯子 ----------
   function makeCup(cup) {
@@ -80,6 +81,7 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
     line.userData.layer = 9
     g.add(glass, liquid, surface, crema, line)
     Object.assign(g.userData, { cup, liquid, surface, crema, line, level: -1 })
+    g.position.y = 0.012 // 不跟桌面疊在一起
     scene.add(g)
     return g
   }
@@ -123,16 +125,14 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
   const spout = new Vector3((3.32 / 1.575) * POT, 0.5 * POT, 0)
   const potMesh = new Mesh(geo, potMat)
   potMesh.castShadow = true
-  const inside = new Mesh(new SphereGeometry(POT * 0.93, 36, 24), liquidMat)
-  inside.scale.set(1, 0.52, 1)
-  inside.position.y = -POT * 0.36
   const body = new Group()
-  body.add(potMesh, inside)
+  body.add(potMesh)
   body.position.copy(spout).negate()
   pot.add(body)
   pot.position.copy(TIP)
+  pot.rotation.order = 'YXZ'
+  pot.rotation.y = YAW
   potMesh.userData.layer = 11
-  inside.userData.layer = 10
   scene.add(pot)
 
   const stream = new Mesh(new CylinderGeometry(0.095, 0.07, 1, 18), liquidMat)
@@ -168,7 +168,7 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
     scene.background = pageColor(canvas)
     brand.copy(cssColor('--brand'))
     const tint = xmas ? glassTone(brand.clone()) : brand
-    good.copy(tint)
+    good.copy(brand)
     bad.copy(cssColor('--exam'))
     slabMat.color.set(d ? '#26262c' : '#ffffff')
     rimMat.attenuationColor.copy(tint).lerp(new Color('#ffffff'), 0.7)
@@ -178,15 +178,11 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
     cupMat.attenuationDistance = 2
     cupMat.userData.plain = 0.28
     cupMat.userData.flat = 0.16
-    potMat.color.copy(tint).lerp(new Color('#ffffff'), 0.25)
-    potMat.attenuationColor.copy(potMat.color)
-    potMat.userData.plain = 0.6
-    potMat.emissive = brand.clone()
-    potMat.emissiveIntensity = d ? 0.2 : 0.03
+    potMat.color.copy(brand).lerp(new Color('#ffffff'), xmas ? 0.08 : 0.3)
     liquidMat.color.set(d ? '#7a4a2c' : '#5b331d')
     foamMat.color.set('#c99a6b')
-    lineMat.color.copy(tint)
-    lineMat.emissive = tint.clone()
+    lineMat.color.copy(brand)
+    lineMat.emissive = brand.clone()
     lineMat.emissiveIntensity = 0.45
     groundMat.opacity = d ? 0.6 : 0.2
     stage.hemi.intensity = d ? 0.55 : 0.95
@@ -195,21 +191,18 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
   setColors()
 
   // ---------- 相機 ----------
-  const pts = [new Vector3(-3.4, -0.7, 2.4), new Vector3(3.4, -0.7, 2.4), new Vector3(-3.2, 7.3, 0), new Vector3(2.4, 7.3, 0), new Vector3(-3.4, 0, -2.4), new Vector3(3.4, 0, -2.4)]
+  const pts = []
+  for (const x of [-2.75, 2.75]) for (const z of [-2.5, 2.5]) pts.push(new Vector3(x, -0.7, z))
+  for (const x of [-3, 2.6]) pts.push(new Vector3(x, 7.5, 0))
   const dir = new Vector3(0.1, 0.3, 1).normalize()
-  const look = new Vector3(-0.1, 3.15, 0)
+  const look = new Vector3(-0.1, 3.3, 0)
   let dist = 24
   let tilt = 0
   const m4 = new Matrix4()
 
   /** v = { g, holding, playing } */
   function render(dt, now, v) {
-    if (stage.resize()) {
-      // 電腦的舞台夠寬：把整個壺放進來；手機以杯子為主，壺從畫面左邊伸進來
-      const wide = camera.aspect > 0.85
-      look.x = wide ? -1.5 : -0.1
-      dist = fitDistance(camera, dir, wide ? [...pts, new Vector3(-6.6, 6.6, 0), new Vector3(-6.6, 4, 0)] : pts, look, 0.97)
-    }
+    if (stage.resize()) dist = fitDistance(camera, dir, pts, look, 0.96)
     stage.pace(dt * 1000)
     const { cup } = v.g
     let cur = cups[cups.length - 1]
@@ -259,7 +252,6 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
     tilt = reduced ? (pouring ? 1 : 0) : damp(tilt, pouring ? 1 : 0, pouring ? 16 : 12, dt)
     pot.rotation.z = -0.16 - tilt * 0.42 + (reduced ? 0 : Math.sin(now / 900) * 0.012)
     pot.position.y = TIP.y + (1 - tilt) * 0.22
-    inside.rotation.z = -pot.rotation.z // 壺裡的水面保持水平
 
     // 水柱：往下掉到水面，放開後上面那端也跟著掉下去
     const surfaceY = FLOOR + Math.min(1, cup.level) * cup.type.h

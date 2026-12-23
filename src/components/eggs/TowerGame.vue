@@ -34,7 +34,7 @@ const goal = computed(() => nextMilestone(floors.value))
 let part = 0
 let aimAt = 0
 let overAt = 0
-let before = best.value // 開局時的最高紀錄（畫那圈線）
+let before = best.value // 開局時的最高紀錄（結束時看有沒有破）
 
 const { mode, view } = useGame3D(
   async () => {
@@ -50,7 +50,7 @@ const { mode, view } = useGame3D(
       if (state.value === 'playing') game.cur.t += whole
       else for (let i = 0; i < whole; i++) demo()
     }
-    v.render(dt, now, { game, over: state.value === 'over', best: state.value === 'ready' ? 0 : before, alpha: part })
+    v.render(dt, now, { game, over: state.value === 'over', alpha: part })
   }
 )
 // 示範：電腦自己疊，偶爾沒對準

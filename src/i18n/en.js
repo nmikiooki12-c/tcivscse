@@ -303,7 +303,7 @@ export const EN = {
   '進球': 'Goal',
   '被進了': 'Conceded',
   '機器人': 'Robot',
-  '在桌上滑動，球拍會跟著手指': 'Slide on the table; the mallet follows your finger',
+  '在畫面上滑動，手指往哪滑，球拍就往哪走': 'Slide anywhere on the screen; the mallet moves the way your finger moves',
   '移動滑鼠，球拍會跟著走': 'Move the mouse; the mallet follows',
   '過關': 'You win',
   '過關，新紀錄': 'You win, new record',

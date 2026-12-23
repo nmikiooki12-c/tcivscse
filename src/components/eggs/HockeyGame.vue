@@ -3,7 +3,7 @@
 // 規則和物理在 src/eggs/games/hockeyLogic.js，畫面在 three/hockey3d.js。先進 3 球贏一關，機器人一關比一關快。
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { unlock } from '@/eggs'
-import { buzz, tapFeel } from '@/utils/haptics'
+import { buzz as shake } from '@/utils/haptics'
 import { reducedMotion } from '@/utils/motion'
 import { xmasOn } from '@/constants/xmas'
 import { MALLET, TL, TW, WIN, createHockey, stepHockey } from '@/eggs/games/hockeyLogic'
@@ -27,6 +27,8 @@ const reduced = reducedMotion()
 let g = createHockey(1)
 let callTimer = 0
 const keys = new Set()
+// iPhone 在滑動中本來就不給觸感，硬要點那顆隱藏的開關只會打斷手指，所以只有能震動的手機才震
+const buzz = (kind) => navigator.vibrate && shake(kind)
 
 const { mode, view } = useGame3D(
   async () => {
@@ -72,6 +74,7 @@ function start(next = 1) {
   g = createHockey(next)
   you.value = bot.value = 0
   call.value = null
+  finger = null
   state.value = 'playing'
   canvas.value?.focus({ preventScroll: true })
 }
@@ -80,22 +83,45 @@ const pause = () => {
   if (state.value === 'playing') state.value = 'paused'
 }
 
-// 球拍跟著手指或滑鼠；手指會擋住球拍，所以觸控時放在手指前面一點
-function aim(e) {
+// 滑鼠：球拍就在游標的位置。
+// 手指：像觸控板，手指滑多少球拍就移多少，按下去球拍不會跳到手指底下。一次只認一根手指，
+// 整個畫面都可以滑（不用按在桌上），滑到桌邊再往回，球拍馬上跟著回來。
+const REACH = 1.2 // 手指滑 1，球拍走 1.2，不用滑很遠
+let finger = null // { id, x, y }
+const put = (x, z) => {
+  g.aim.x = Math.max(-TW + MALLET, Math.min(TW - MALLET, x))
+  g.aim.z = Math.max(MALLET, Math.min(TL - MALLET, z))
+}
+function follow(e) {
   const p = view()?.toTable(e.clientX, e.clientY)
-  if (!p) return
-  g.aim.x = p.x
-  g.aim.z = p.z - (e.pointerType === 'touch' ? 1.5 : 0)
+  if (p) put(p.x, p.z)
 }
 function onDown(e) {
+  if (e.target.closest('button, a, input')) return
+  if (e.pointerType === 'mouse' && e.target !== canvas.value) return
   if (state.value === 'paused') state.value = 'playing'
   if (state.value !== 'playing') return
-  if (e.pointerType === 'touch') canvas.value.setPointerCapture?.(e.pointerId)
-  tapFeel()
-  aim(e)
+  if (e.pointerType === 'mouse') return follow(e)
+  if (finger) return
+  finger = { id: e.pointerId, x: e.clientX, y: e.clientY }
+  // 從球拍現在的位置開始算，前一次沒走完的不要接著走
+  put(g.me.x, g.me.z)
 }
 function onMove(e) {
-  if (state.value === 'playing') aim(e)
+  if (state.value !== 'playing') return
+  if (e.pointerType === 'mouse') return e.target === canvas.value && follow(e)
+  if (!finger || e.pointerId !== finger.id) return
+  const step = view()?.step
+  if (step) put(g.aim.x + (e.clientX - finger.x) * step.x * REACH, g.aim.z + (e.clientY - finger.y) * step.z * REACH)
+  finger.x = e.clientX
+  finger.y = e.clientY
+}
+function onUp(e) {
+  if (finger?.id === e.pointerId) finger = null
+}
+// iPhone：手指在畫面上時不要讓系統拿去捲頁、放大或選字，不然滑到一半會被中斷
+function onTouch(e) {
+  if (state.value === 'playing' && e.cancelable && !e.target.closest?.('button, a, input')) e.preventDefault()
 }
 
 // 鍵盤：方向鍵或 WASD
@@ -105,8 +131,7 @@ function steer(dt) {
   let z = 0
   for (const k of keys) (x += MOVES[k][0]), (z += MOVES[k][1])
   const s = (15 * dt) / (Math.hypot(x, z) || 1)
-  g.aim.x = Math.max(-TW + MALLET, Math.min(TW - MALLET, g.aim.x + x * s))
-  g.aim.z = Math.max(MALLET, Math.min(TL - MALLET, g.aim.z + z * s))
+  put(g.aim.x + x * s, g.aim.z + z * s)
 }
 function onKey(e) {
   if (MOVES[e.code]) {
@@ -122,22 +147,37 @@ function onKey(e) {
   else again()
 }
 const onKeyUp = (e) => keys.delete(e.code)
-const onBlur = () => keys.clear()
+const onBlur = () => {
+  keys.clear()
+  finger = null
+}
 onMounted(() => {
   unlock('sudo') // 沿用原本「權限不足」那格的紀錄
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
+  window.addEventListener('pointerdown', onDown)
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
+  window.addEventListener('touchstart', onTouch, { passive: false })
+  window.addEventListener('touchmove', onTouch, { passive: false })
 })
 onBeforeUnmount(() => {
   clearTimeout(callTimer)
   window.removeEventListener('keyup', onKeyUp)
   window.removeEventListener('blur', onBlur)
+  window.removeEventListener('pointerdown', onDown)
+  window.removeEventListener('pointermove', onMove)
+  window.removeEventListener('pointerup', onUp)
+  window.removeEventListener('pointercancel', onUp)
+  window.removeEventListener('touchstart', onTouch)
+  window.removeEventListener('touchmove', onTouch)
 })
 </script>
 
 <template>
   <GameShell name="桌上曲棍球" tag="HOCKEY" :state="state" :mode="mode" @close="emit('close')" @pause="pause" @key="onKey">
-    <canvas ref="canvas" :class="{ 'is-on': mode === 'on' }" tabindex="0" aria-label="移動球拍" @pointerdown.prevent="onDown" @pointermove="onMove"></canvas>
+    <canvas ref="canvas" :class="{ 'is-on': mode === 'on' }" tabindex="0" aria-label="移動球拍"></canvas>
     <p class="call" aria-live="polite"><b v-if="call" :key="call.id" :class="{ bad: call.bad }">{{ call.text }}</b></p>
     <template #score>
       <span class="label">第 {{ level }} 關</span>
@@ -148,7 +188,7 @@ onBeforeUnmount(() => {
     <template #msg>
       <template v-if="state === 'ready'">
         <strong>桌上曲棍球</strong>
-        <span>{{ touch ? '在桌上滑動，球拍會跟著手指' : '移動滑鼠，球拍會跟著走' }}</span>
+        <span>{{ touch ? '在畫面上滑動，手指往哪滑，球拍就往哪走' : '移動滑鼠，球拍會跟著走' }}</span>
         <span>先進 {{ WIN }} 球過關，機器人會越來越快</span>
         <div class="acts"><button class="btn" @click="start()">開始</button></div>
       </template>

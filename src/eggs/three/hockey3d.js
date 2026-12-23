@@ -1,8 +1,9 @@
 // 桌上曲棍球的 3D 畫面（規則和物理在 games/hockeyLogic.js，操作在 HockeyGame.vue）。
-// 桌子跟貪吃蛇的棋盤同一套：白板、四周厚玻璃框。機器人的球拍有兩顆會發光的眼睛，會一直盯著球。
-import { CapsuleGeometry, Color, CylinderGeometry, Group, LatheGeometry, Matrix4, Mesh, InstancedMesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Plane, PlaneGeometry, Raycaster, SphereGeometry, Vector2, Vector3 } from 'three'
+// 桌子跟貪吃蛇的棋盤同一套：一塊白板、一整圈厚玻璃框，球門就是框上換了顏色的那一段。
+// 機器人的眼睛跟貪吃蛇一樣（白眼球、黑眼珠），會一直盯著球。
+import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, LatheGeometry, Matrix4, Mesh, InstancedMesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Plane, PlaneGeometry, PerspectiveCamera, Raycaster, SphereGeometry, Vector2, Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { clamp, createStageOrFlat, cssColor, damp, drawTexture, fitDistance, glassMaterial, glassTone, isDark, pageColor, seeThrough, slabGeometry } from './stage3d'
+import { clamp, createStageOrFlat, cssColor, damp, drawTexture, fitDistance, glassMaterial, glassTone, isDark, pageColor, softRim, seeThrough, softSlab } from './stage3d'
 import { GOAL, MALLET, PUCK, TL, TW } from '../games/hockeyLogic'
 
 const EDGE = 0.55 // 玻璃框多寬
@@ -16,7 +17,7 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
   const W = (TW + EDGE) * 2
   const L = (TL + EDGE) * 2
   const slabMat = new MeshPhysicalMaterial({ roughness: 0.36, clearcoat: 0.6, clearcoatRoughness: 0.2 })
-  const slab = new Mesh(slabGeometry(W, L, 1, 1.3), slabMat)
+  const slab = new Mesh(softSlab(W, L, 1, 1.15), slabMat)
   slab.position.y = -0.03
   slab.receiveShadow = true
   slab.userData.layer = 1
@@ -31,23 +32,16 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
   top.userData.layer = 2
   topMat.userData.cells = 10
   scene.add(top)
-  // 玻璃框：兩邊各一條，前後各兩段，中間空著就是球門
+  // 玻璃框：完整的一圈；球門那段外面套一節有顏色的玻璃，球會滑進去
   const wallMat = glassMaterial({ thickness: 0.9, ior: 1.5 })
-  const bar = (w, d, x, z) => {
-    const m = new Mesh(new RoundedBoxGeometry(w, 0.72, d, stage.lite ? 1 : 5, 0.24), wallMat)
-    m.position.set(x, 0.34, z)
-    scene.add(m)
-  }
-  for (const s of [-1, 1]) {
-    bar(EDGE, L, s * (TW + EDGE / 2), 0)
-    for (const t of [-1, 1]) bar(TW - GOAL, EDGE, t * (GOAL + (TW - GOAL) / 2), s * (TL + EDGE / 2))
-  }
-  // 球門：兩邊各一條發光的線，自己的是主色、機器人的是墨色
+  const wall = new Mesh(softRim(W, L, EDGE, 0.66, 1.15, 0.2), wallMat)
+  wall.userData.layer = 3
+  scene.add(wall)
   const goalMats = [-1, 1].map((s) => {
-    const m = new MeshStandardMaterial({ roughness: 0.4 })
-    const g = new Mesh(new CapsuleGeometry(0.07, GOAL * 2 - 0.3, 6, 14), m)
-    g.rotation.z = Math.PI / 2
-    g.position.set(0, 0.03, s * (TL + 0.12))
+    const m = glassMaterial({ thickness: 0.9, ior: 1.42, core: 0.7, edge: 1.1, glow: 0.6 })
+    const g = new Mesh(new RoundedBoxGeometry(GOAL * 2, 0.74, EDGE + 0.08, stage.lite ? 2 : 6, 0.27), m)
+    g.position.set(0, 0.34, s * (TL + EDGE / 2))
+    g.userData.layer = 4
     scene.add(g)
     return m
   })
@@ -73,48 +67,59 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
   disc.castShadow = true
   puck.add(disc)
   scene.add(puck)
-  // 拖尾：越後面越小
-  const TRAIL = 12
-  const trailMat = seeThrough(new MeshBasicMaterial({ opacity: 0.16 }))
-  const trail = new InstancedMesh(new CylinderGeometry(PUCK, PUCK, 0.01, 24), trailMat, TRAIL)
+  // 拖尾：一條越來越細的帶子
+  const TRAIL = 16
+  const trailMat = seeThrough(new MeshBasicMaterial({ opacity: 0.2, side: DoubleSide }))
+  const trailGeo = new BufferGeometry()
+  const trailPos = new Float32Array(TRAIL * 6)
+  trailGeo.setAttribute('position', new BufferAttribute(trailPos, 3))
+  trailGeo.setIndex(Array.from({ length: TRAIL - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3]).flat())
+  const trail = new Mesh(trailGeo, trailMat)
   trail.frustumCulled = false
   trail.renderOrder = 2
-  trail.userData.layer = 3
-  trailMat.userData.flat = 0.16
+  trail.userData.layer = 2.5
+  trailMat.userData.flat = 0.2
   scene.add(trail)
-  const path = Array.from({ length: TRAIL }, () => new Vector3(0, 0.01, 0))
+  const path = Array.from({ length: TRAIL }, () => ({ x: 0, z: 0 }))
 
   // ---------- 球拍 ----------
-  const meMat = glassMaterial({ thickness: 0.9, ior: 1.42, core: 0.6, edge: 1.1, glow: 0.6 })
+  const meMat = glassMaterial({ thickness: 0.9, ior: 1.42, core: 0.5, edge: 1.1, glow: 0.5 })
   const knobMat = new MeshPhysicalMaterial({ roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03 })
   const me = new Group()
-  // 寬寬的底、中間一顆握把
-  const foot = [[0, 0], [0.7, 0], [0.79, 0.03], [MALLET, 0.1], [MALLET, 0.34], [0.77, 0.43], [0.66, 0.46], [0.4, 0.42], [0.3, 0.46], [0, 0.46]].map((p) => new Vector2(...p))
+  // 一片圓圓的玻璃、中間一顆握把
+  const foot = [new Vector2(0, 0)]
+  for (let i = 0; i <= 12; i++) {
+    const a = (i / 12 - 0.5) * Math.PI
+    foot.push(new Vector2(MALLET - 0.22 + Math.cos(a) * 0.22, 0.22 + Math.sin(a) * 0.22))
+  }
+  foot.push(new Vector2(0, 0.44))
   const footGeo = new LatheGeometry(foot, stage.lite ? 24 : 48)
   const meFoot = new Mesh(footGeo, meMat)
-  const knob = new Mesh(new SphereGeometry(0.36, 28, 20), knobMat)
-  knob.scale.y = 1.15
-  knob.position.y = 0.72
+  const knob = new Mesh(new SphereGeometry(0.42, 32, 24), knobMat)
+  knob.position.y = 0.66
   me.add(meFoot, knob)
 
-  const botMat = glassMaterial({ thickness: 0.9, ior: 1.42, core: 0.6, edge: 1.1, glow: 0.4 })
-  const skullMat = new MeshPhysicalMaterial({ roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.04 })
-  const eyeMat = new MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.9 })
+  const botMat = glassMaterial({ thickness: 0.9, ior: 1.42, core: 0.5, edge: 1.1, glow: 0.5 })
+  const skullMat = new MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.25 })
+  const eyeMat = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 })
+  const pupilMat = new MeshStandardMaterial({ color: 0x131216, roughness: 0.15 })
   const bot = new Group()
   const botHead = new Group()
-  const skull = new Mesh(new RoundedBoxGeometry(1.06, 0.72, 0.8, 5, 0.26), skullMat)
+  const skull = new Mesh(new RoundedBoxGeometry(1.34, 0.96, 1.04, stage.lite ? 3 : 8, 0.42), skullMat)
   const eyes = [-1, 1].map((s) => {
-    const e = new Mesh(new CapsuleGeometry(0.075, 0.12, 6, 12), eyeMat)
-    e.position.set(s * 0.21, 0.04, 0.4)
+    const e = new Group()
+    const pupil = new Mesh(new SphereGeometry(0.1, 14, 10), pupilMat)
+    pupil.position.set(0, 0.02, 0.115)
+    e.add(new Mesh(new SphereGeometry(0.19, 20, 16), eyeMat), pupil)
+    e.position.set(s * 0.3, 0.12, 0.41)
     botHead.add(e)
     return e
   })
-  const stem = new Mesh(new CylinderGeometry(0.03, 0.03, 0.24, 10), skullMat)
-  stem.position.y = 0.46
-  const tip = new Mesh(new SphereGeometry(0.085, 14, 10), eyeMat)
-  tip.position.y = 0.62
+  const stem = new Mesh(new CylinderGeometry(0.035, 0.035, 0.2, 10), skullMat)
+  stem.position.y = 0.55
+  const tip = new Mesh(new SphereGeometry(0.12, 18, 14), botMat)
+  tip.position.y = 0.71
   botHead.add(skull, stem, tip)
-  botHead.position.y = 0.78
   bot.add(new Mesh(footGeo, botMat), botHead)
   for (const g of [me, bot]) {
     g.traverse((o) => o.isMesh && (o.castShadow = true))
@@ -148,34 +153,33 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
     const brand = cssColor('--brand')
     const ink = cssColor('--ink')
     const tint = xmas ? glassTone(brand.clone()) : brand
-    const foe = xmas ? glassTone(cssColor('--xmas-red')) : ink.clone().lerp(new Color(d ? '#000000' : '#ffffff'), 0.35)
+    const foe = xmas ? glassTone(cssColor('--xmas-red')) : cssColor(d ? '--ink-3' : '--ink').lerp(new Color('#ffffff'), 0.25)
+    const white = new Color('#ffffff')
     slabMat.color.set(d ? '#26262c' : '#ffffff')
+    wallMat.color.set('#ffffff')
     wallMat.attenuationColor.copy(tint).lerp(new Color('#ffffff'), 0.7)
     wallMat.attenuationDistance = 2.2
     wallMat.userData.plain = 0.45
-    for (const [m, c] of [[meMat, tint], [botMat, foe]]) {
-      m.color.copy(c)
-      m.attenuationColor.copy(c)
+    for (const [m, c] of [[meMat, tint], [goalMats[1], tint], [botMat, foe], [goalMats[0], foe]]) {
+      m.color.copy(c).lerp(white, xmas ? 0.1 : 0.42)
+      m.attenuationColor.copy(m.color)
       m.emissive = c.clone()
-      m.emissiveIntensity = d ? 0.25 : 0.04
-      m.userData.core.value = xmas ? 0.9 : 0.6
+      m.emissiveIntensity = d ? 0.25 : 0.05
+      m.userData.core.value = xmas ? 0.9 : 0.5
     }
-    knobMat.color.copy(tint)
-    skullMat.color.set(d ? '#3a3944' : '#1d1c22')
+    knobMat.color.copy(brand)
+    skullMat.color.copy(xmas ? cssColor('--xmas-red') : new Color(d ? '#5b5966' : '#3a3843'))
     puckMat.color.copy(ink)
     trailMat.color.copy(tint)
     bitMat.color.copy(tint)
     bitMat.emissive = tint.clone()
     bitMat.emissiveIntensity = 0.3
-    goalMats[0].color.copy(foe)
-    goalMats[1].color.copy(tint)
-    for (const m of goalMats) (m.emissive = m.color.clone()), (m.emissiveIntensity = 0.35)
     groundMat.opacity = d ? 0.6 : 0.2
     stage.hemi.intensity = d ? 0.5 : 0.9
     sun.intensity = d ? 2.4 : 2.1
     topMat.map?.dispose()
     topMat.map = drawTexture(1024, (c, s) => {
-      const line = d ? 'rgba(255,255,255,0.16)' : 'rgba(50,38,90,0.16)'
+      const line = d ? 'rgba(255,255,255,0.1)' : 'rgba(40,30,70,0.11)'
       const ux = s / (TW * 2) // 長寬不同，圓要各自換算
       const uz = s / (TL * 2)
       c.strokeStyle = line
@@ -183,12 +187,11 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
         c.beginPath()
         c.ellipse(x * ux + s / 2, z * uz + s / 2, r * ux, r * uz, 0, 0, Math.PI * 2)
         if (fill) (c.fillStyle = line), c.fill()
-        else (c.lineWidth = 7), c.stroke()
+        else (c.lineWidth = 8), c.stroke()
       }
       c.fillStyle = line
-      c.fillRect(0, s / 2 - 0.05 * uz, s, 0.1 * uz)
+      c.fillRect(0, s / 2 - 0.045 * uz, s, 0.09 * uz)
       ell(0, 0, 1.7)
-      ell(0, 0, 0.16, true)
       ell(0, -TL, GOAL + 0.5)
       ell(0, TL, GOAL + 0.5)
     })
@@ -218,9 +221,26 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
     playD = best
     dir.set(Math.sin(0.6) * Math.cos(0.7), Math.sin(0.7), Math.cos(0.6) * Math.cos(0.7))
     idleD = fitDistance(camera, dir, pts, target.set(0, 0, tz), 0.97)
+    settle()
   }
 
-  // 手指／滑鼠的位置 → 桌面上的位置
+  // 手指／滑鼠的位置 → 桌面上的位置。一律用「玩的時候」那台固定的相機算，
+  // 不能用正在拉近、正在晃的那台：畫面一晃，同一個位置就會算出不同的地方，球拍會自己跑掉
+  const still = new PerspectiveCamera()
+  function settle() {
+    still.copy(camera, false)
+    still.position.set(0, Math.sin(EL) * playD, tz + Math.cos(EL) * playD)
+    still.lookAt(0, 0, tz)
+    still.updateMatrixWorld()
+    still.matrixWorldInverse.copy(still.matrixWorld).invert()
+    // 桌子中間偏玩家的地方，手指滑 1 像素 = 桌上多遠
+    const { width, height } = canvas.getBoundingClientRect()
+    const at = (x, z) => new Vector3(x, 0.3, z).project(still)
+    const o = at(0, 4)
+    step.x = 2 / Math.max(1e-6, (at(1, 4).x - o.x) * width)
+    step.z = 2 / Math.max(1e-6, (o.y - at(0, 5).y) * height)
+  }
+  const step = { x: 0.02, z: 0.02 }
   const ray = new Raycaster()
   const plane = new Plane(new Vector3(0, 1, 0), -0.3)
   const ndc = new Vector2()
@@ -228,7 +248,7 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
   function toTable(clientX, clientY) {
     const r = canvas.getBoundingClientRect()
     ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1)
-    ray.setFromCamera(ndc, camera)
+    ray.setFromCamera(ndc, still)
     return ray.ray.intersectPlane(plane, hitAt) ? { x: hitAt.x, z: hitAt.z } : null
   }
 
@@ -263,20 +283,26 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
     trailT += dt
     if (trailT > 0.014) {
       trailT = 0
-      path.unshift(path.pop().set(p.x, 0.012, p.z))
+      path.unshift(Object.assign(path.pop(), { x: p.x, z: p.z }))
     }
     const fast = clamp((Math.hypot(p.vx, p.vz) - 7) / 12, 0, 1)
-    path.forEach((q, i) => {
-      const s = reduced || g.wait > 0 ? 0 : fast * (1 - i / TRAIL)
-      trail.setMatrixAt(i, m4.makeScale(s, 1, s).setPosition(q.x, 0.012 + i * 0.0004, q.z))
-    })
-    trail.instanceMatrix.needsUpdate = true
+    const show = reduced || g.wait > 0 ? 0 : fast * PUCK * 0.9
+    for (let i = 0; i < TRAIL; i++) {
+      const a = path[Math.max(0, i - 1)]
+      const b = path[Math.min(TRAIL - 1, i + 1)]
+      const l = Math.hypot(a.x - b.x, a.z - b.z) || 1
+      const s = show * (1 - i / (TRAIL - 1))
+      const nx = ((a.z - b.z) / l) * s
+      const nz = (-(a.x - b.x) / l) * s
+      trailPos.set([path[i].x + nx, 0.012, path[i].z + nz, path[i].x - nx, 0.012, path[i].z - nz], i * 6)
+    }
+    trailGeo.attributes.position.needsUpdate = true
 
     me.position.set(g.me.x, 0.02, g.me.z)
     bot.position.set(g.ai.x, 0.02, g.ai.z)
     // 往移動的方向歪一點點
     for (const [o, m] of [[me, g.me], [botHead, g.ai]]) {
-      o.rotation.x = damp(o.rotation.x, reduced ? 0 : clamp(m.vz * 0.012, -0.2, 0.2), 12, dt)
+      o.rotation.x = damp(o.rotation.x, (o === botHead ? -0.42 : 0) + (reduced ? 0 : clamp(m.vz * 0.012, -0.2, 0.2)), 12, dt)
       o.rotation.z = damp(o.rotation.z, reduced ? 0 : clamp(-m.vx * 0.012, -0.2, 0.2), 12, dt)
     }
     // 眼睛盯著球；偶爾眨眼；進球瞇眼笑、被進球垂下去
@@ -289,7 +315,7 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
       e.scale.y = damp(e.scale.y, open, 30, dt)
       e.rotation.z = damp(e.rotation.z, mood < -0.25 ? (i ? -0.7 : 0.7) : 0, 12, dt)
     })
-    botHead.position.y = 0.78 + (reduced ? 0 : Math.sin(now / 420) * 0.03 + Math.max(0, mood) * Math.abs(Math.sin(now / 90)) * 0.25)
+    botHead.position.y = 0.8 + (reduced ? 0 : Math.sin(now / 420) * 0.03 + Math.max(0, mood) * Math.abs(Math.sin(now / 90)) * 0.25)
 
     for (let i = 0; i < BITS; i++) {
       const b = list[i]
@@ -317,7 +343,7 @@ export function createHockey3D(canvas, { reduced = false, xmas = false } = {}) {
     stage.render()
   }
 
-  return { render, setColors, toTable, dispose: stage.dispose }
+  return { render, setColors, toTable, step, dispose: stage.dispose }
 }
 
 /** 圓餅，邊緣是圓的（車出來的） */

@@ -91,6 +91,7 @@ const reload = () => location.reload()
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+  touch-action: none; /* 滑到舞台外面也不要捲頁 */
   animation: egg-in var(--dur-3) var(--ease-out);
 }
 @keyframes egg-in {
@@ -191,6 +192,7 @@ const reload = () => location.reload()
 }
 .egg-ctrl {
   display: none;
+  touch-action: pan-y;
 }
 @media (min-width: 900px) {
   .egg-body {
