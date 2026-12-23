@@ -204,7 +204,12 @@ export function createCoffee3D(canvas, { reduced = false, xmas = false } = {}) {
 
   /** v = { g, holding, playing } */
   function render(dt, now, v) {
-    if (stage.resize()) dist = fitDistance(camera, dir, pts, look, 0.97)
+    if (stage.resize()) {
+      // 電腦的舞台夠寬：把整個壺放進來；手機以杯子為主，壺從畫面左邊伸進來
+      const wide = camera.aspect > 0.85
+      look.x = wide ? -1.05 : -0.1
+      dist = fitDistance(camera, dir, wide ? [...pts, new Vector3(-5.7, 6.4, 0), new Vector3(-5.7, 4, 0)] : pts, look, 0.97)
+    }
     stage.pace(dt * 1000)
     const { cup } = v.g
     let cur = cups[cups.length - 1]

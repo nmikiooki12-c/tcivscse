@@ -213,6 +213,11 @@ const reload = () => location.reload()
     height: 100%;
     margin-inline: 0;
   }
+  /* 東西滑出舞台時淡掉，不要被切一刀 */
+  .egg-board :deep(canvas) {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  }
   .egg-ctrl {
     display: grid;
     gap: 14px;
