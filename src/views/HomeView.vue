@@ -1847,7 +1847,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   padding: 18px 20px;
   border-radius: 30px;
   /* 深色的玻璃：平的一片，亮邊只在左上和右下 */
-  background: #2b2735;
+  background: var(--solid-bg);
   box-shadow: var(--rim), 0 16px 32px -10px rgb(20 14 40 / 0.45);
   color: #ffffff;
   --ink: #ffffff;
