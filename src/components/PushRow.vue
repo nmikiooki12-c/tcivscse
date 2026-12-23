@@ -3,13 +3,14 @@
 import { computed, ref } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { INSTALL_STEPS } from '@/utils/install'
-import { disablePush, enablePush, pushDemo, pushOnFor, pushSupport } from '@/utils/push'
+import { disablePush, enablePush, pushAsking, pushDemo, pushOnFor, pushSupport } from '@/utils/push'
 
 const { state } = useAuth()
 const uid = computed(() => state.user?.uid ?? '')
 const demo = computed(() => !uid.value && pushDemo())
 const on = computed(() => pushOnFor(uid.value || (demo.value ? 'demo' : '')))
 const busy = ref(false)
+const busyNote = computed(() => (pushAsking.value ? '在跳出來的視窗按「允許」。' : '設定中…'))
 const error = ref('')
 
 const note = computed(() => {
@@ -35,7 +36,7 @@ async function toggle(e) {
   <label class="push-row">
     <span class="push-text">
       <span class="push-title">手機通知</span>
-      <span class="push-note">{{ busy ? '設定中…' : note }}</span>
+      <span class="push-note">{{ busy ? busyNote : note }}</span>
       <span v-if="error" class="push-error" role="alert">{{ error }}</span>
     </span>
     <input v-if="pushSupport === 'ok'" type="checkbox" class="switch" :checked="on" :disabled="busy" @change="toggle" />

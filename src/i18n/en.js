@@ -718,6 +718,7 @@ export const EN = {
   '手機通知：自己打開才有。我們會記下這台裝置的通知代碼，新公告和科學會發的通知會經過 Google 或 Apple 的推播服務送到你的裝置。關掉或登出就會刪掉代碼。': "Phone notifications: only if you turn them on. We keep a notification code for this device, and new posts and notices from the council reach it through Google's or Apple's push service. Turning them off or signing out deletes the code.",
   手機通知: 'Phone notifications',
   '設定中…': 'Setting up…',
+  '在跳出來的視窗按「允許」。': 'Tap Allow in the pop-up.',
   '有新公告時直接跳出來，不用打開科網看。': 'New posts pop up on this device without opening the site.',
   '有新公告或科學會發通知時，這台裝置會跳出來。晚上 11 點到早上 7 點不會吵你。': 'New posts and council notices pop up on this device. Quiet from 11 pm to 7 am.',
   '這個瀏覽器收不到通知，換成 Chrome、Edge 或 Safari 就可以。': "This browser can't receive notifications. Try Chrome, Edge or Safari.",

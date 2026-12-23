@@ -58,10 +58,14 @@ async function store(uid) {
   save({ uid, id, token, at: Date.now() })
 }
 
+export const pushAsking = ref(false) // 正在等使用者按「允許」
+
 /** 打開。uid 空的 = 預覽示範。回傳錯誤訊息，成功是空字串 */
 export async function enablePush(uid) {
   // 要在按下去的當下問，不能先等別的事情，不然 iPhone 不會跳出詢問
+  pushAsking.value = Notification.permission === 'default'
   permission.value = await Notification.requestPermission()
+  pushAsking.value = false
   if (permission.value !== 'granted') return permission.value === 'denied' ? '' : '沒有允許通知，所以還沒開。'
   try {
     if (uid) {
