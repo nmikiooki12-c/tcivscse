@@ -26,6 +26,17 @@ html.xmas:not([data-theme='dark']) {
   --pick: var(--xmas-pine);
   --pick-edge: var(--rim), 0 6px 14px -5px rgb(20 52 39 / 0.5);
 }
+/* 手機版的底色、灰字、分隔線平常帶一點紫，聖誕這幾天也換成松綠灰 */
+:root.xmas.m-app:not([data-theme='dark']) {
+  --bg: #edf0ee;
+  --surface-2: #f1f4f2;
+  --ink-2: #59635e;
+  --ink-3: #7b8681;
+  --line: #e8ecea;
+  --line-strong: #d8dfdb;
+  --tile: #f1f4f2;
+  --track: #e5eae7;
+}
 html.xmas[data-theme='dark'] {
   --brand: #6fb394;
   --brand-light: #9ccdb5;

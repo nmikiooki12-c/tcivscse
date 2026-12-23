@@ -21,10 +21,13 @@ const tabs = [
   { key: 'science', label: '臺灣國際科展' }
 ]
 const tab = computed(() => (tabs.some((t) => t.key === route.query.tab) ? route.query.tab : 'craft'))
-const rally = combo(6, 5000, () => nextTick(() => launch('hockey', document.querySelector('.awards-tabs [aria-selected="true"], .awards-tabs [aria-pressed="true"]'), 'puck')))
-function setTab(key) {
-  if (key !== tab.value) rally()
-  router.replace({ query: { ...route.query, tab: key === 'craft' ? undefined : key, cat: undefined } })
+const rally = combo(6, 5000, () => launch('hockey', document.querySelector('.awards-tabs [aria-selected="true"]'), 'puck'))
+async function setTab(key) {
+  const moved = key !== tab.value
+  await router.replace({ query: { ...route.query, tab: key === 'craft' ? undefined : key, cat: undefined } })
+  if (!moved) return
+  await nextTick() // 等選到的那格換好，彩蛋才是從它跳出來
+  rally()
 }
 
 const isTop = (r) => typeof r === 'number' && r <= 3
