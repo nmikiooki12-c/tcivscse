@@ -56,17 +56,17 @@ const gate = computed(() => {
 // 彩蛋：載入畫面時點 logo（index.html 記在 window.__snakeEgg，並送出 snake-egg 事件）→ 貪吃蛇。
 // Vue 還沒載入完就點的話，掛載時看旗子；載入完之後點，聽事件。遊戲只有觸發時才下載。
 const SnakeGame = defineAsyncComponent(() => import('./components/eggs/SnakeGame.vue'))
-// 預覽網址加 ?game=snake／gifts／tower／hockey／coffee 直接打開遊戲（正式站沒有）
+// 預覽網址加 ?game=snake／gifts／tower／hockey／roll 直接打開遊戲（正式站沒有）
 const previewGame = canForce() ? new URLSearchParams(location.search).get('game') : null
 const snake = ref(!!window.__snakeEgg || previewGame === 'snake')
 const openSnake = () => (snake.value = true)
 window.addEventListener('snake-egg', openSnake)
 onBeforeUnmount(() => window.removeEventListener('snake-egg', openSnake))
-// 終端機打開的三個遊戲：疊大樓、桌上曲棍球、倒咖啡（送出 egg-game 事件，detail 是名字）
+// 藏在頁面裡的三個遊戲：疊大樓、桌上曲棍球、玻璃滾球（送出 egg-game 事件，detail 是名字）
 const EGG_GAMES = {
   tower: defineAsyncComponent(() => import('./components/eggs/TowerGame.vue')),
   hockey: defineAsyncComponent(() => import('./components/eggs/HockeyGame.vue')),
-  coffee: defineAsyncComponent(() => import('./components/eggs/CoffeeGame.vue'))
+  roll: defineAsyncComponent(() => import('./components/eggs/RollGame.vue'))
 }
 const eggGame = ref(previewGame in EGG_GAMES ? previewGame : '')
 const openEggGame = (e) => (eggGame.value = e.detail in EGG_GAMES ? e.detail : '')

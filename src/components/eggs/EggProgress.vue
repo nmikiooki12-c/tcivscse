@@ -16,7 +16,7 @@ const PLAY = {
   merge: () => router.push('/council?play=merge'),
   matrix: () => openGame('tower'),
   sudo: () => openGame('hockey'),
-  teapot: () => openGame('coffee'),
+  teapot: () => openGame('roll'),
   breakout: () => router.push('/404'),
   standee: () => router.push('/more?play=standee'),
   konami: () => setTermMode(!termMode.value)
@@ -28,7 +28,7 @@ const best = (key) => {
     return 0
   }
 }
-const bests = { snake: best('egg-snake-best'), merge: best('egg-merge-best'), matrix: best('egg-tower-best'), sudo: best('egg-hockey-best'), teapot: best('egg-coffee-best') }
+const bests = { snake: best('egg-snake-best'), merge: best('egg-merge-best'), matrix: best('egg-tower-best'), sudo: best('egg-hockey-best'), teapot: best('egg-roll-best') }
 const bestText = (id) => (id === 'matrix' ? `最高 ${bests[id]} 層` : id === 'sudo' ? `過了 ${bests[id]} 關` : `最高 ${bests[id]} 分`)
 
 const list = computed(() => EGGS.map((e, i) => ({ ...e, no: i + 1, got: !!found.value[e.id] })))

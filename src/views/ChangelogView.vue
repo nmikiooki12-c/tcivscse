@@ -10,6 +10,10 @@ import { SOURCE_URL } from '@/constants/source'
 import BeforeAfter from '@/components/BeforeAfter.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { isOpen } from '@/constants/beta'
+import { openEgg } from '@/eggs'
+import { combo } from '@/eggs/combo'
+
+const tapVersion = combo(7, 4000, () => openEgg('tower'))
 
 const BETA_PDF = '/docs/beta-changelog.pdf'
 const launched = isOpen()
@@ -39,8 +43,8 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
   <main class="page">
     <PageHero title="版本日誌">
       <p class="hero-lead">
-        <template v-if="launched">目前版本 <strong class="num">{{ currentVersion }}</strong>。正式上線後每一版改了什麼、哪天發布，都記在這裡；內部測試期間的更新整理在「內測更新日誌」。</template>
-        <template v-else>目前版本 <strong class="num">{{ currentVersion }}</strong>，到現在一共更新了 <strong class="num">{{ updates }}</strong> 次。每一版改了什麼、哪天發布，都記在這裡。</template>
+        <template v-if="launched">目前版本 <strong class="num" @click="tapVersion">{{ currentVersion }}</strong>。正式上線後每一版改了什麼、哪天發布，都記在這裡；內部測試期間的更新整理在「內測更新日誌」。</template>
+        <template v-else>目前版本 <strong class="num" @click="tapVersion">{{ currentVersion }}</strong>，到現在一共更新了 <strong class="num">{{ updates }}</strong> 次。每一版改了什麼、哪天發布，都記在這裡。</template>
       </p>
       <p class="scheme">版本號是「主版本.次版本.修正」：大改版加主版本，加新功能或改畫面加次版本，只修小問題加修正。</p>
     </PageHero>
@@ -58,7 +62,7 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
       <div class="glass gcard log">
         <section v-for="(r, i) in shown" :id="r.version" :key="r.version" class="rel" :aria-label="r.version">
           <p class="rel-meta">
-            <span class="ver num">{{ r.version }}</span>
+            <span class="ver num" @click="i === 0 && tapVersion()">{{ r.version }}</span>
             <span class="rel-date num">{{ r.n === 0 ? `${fmt(r.date)}以前` : fmt(r.date) }}</span>
             <span v-if="i === 0" class="now">{{ r.version === currentVersion ? '目前版本' : '最新' }}</span>
           </p>
@@ -179,6 +183,7 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
   color: var(--ink-3);
 }
 .ver {
+  touch-action: manipulation;
   font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.3;

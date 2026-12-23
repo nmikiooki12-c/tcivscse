@@ -807,7 +807,7 @@ service cloud.firestore {
     // 只有資訊科成員看得到，一次最多列 20 筆；名字只能是遮過的（王○明）或「同學」，不能塞別的字。
     // 分數是瀏覽器算的，規則重算不了：只擋離譜的分數、往下改和刷太快（10 秒一次）。看到不對的由管理員移除
     function boardMax(board) {
-      return board.matches('^snake-.*') ? 600 : board.matches('^tower-.*') ? 1000 : board.matches('^coffee-.*') ? 5000 : 10000;
+      return board.matches('^snake-.*') ? 600 : board.matches('^tower-.*') ? 1000 : board.matches('^roll-.*') ? 30000 : 10000;
     }
     function validScore(board) {
       let d = request.resource.data;
@@ -822,7 +822,7 @@ service cloud.firestore {
       allow get: if isCseMember();
       allow list: if isCseMember() && request.query.limit <= 20;
       allow create: if isSchool() && isCseStudent() && request.auth.uid == uid
-        && board.matches('^(snake|merge|tower|coffee)-1[0-9][0-9]$')
+        && board.matches('^(snake|merge|tower|roll)-1[0-9][0-9]$')
         && validScore(board);
       allow update: if isSchool() && isCseStudent() && request.auth.uid == uid
         && validScore(board)

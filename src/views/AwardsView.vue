@@ -7,6 +7,8 @@ import PageHero from '@/components/PageHero.vue'
 import AwardList from '@/components/AwardList.vue'
 import AwardStats from '@/components/AwardStats.vue'
 import { useAwards } from '@/stores/content'
+import { openEgg } from '@/eggs'
+import { combo } from '@/eggs/combo'
 import { CRAFT_CATEGORIES, SKILL_CATEGORIES, TEAM_CATEGORIES, COMPETITION_SOURCES } from '@/constants/competitions'
 
 const route = useRoute()
@@ -19,7 +21,9 @@ const tabs = [
   { key: 'science', label: '臺灣國際科展' }
 ]
 const tab = computed(() => (tabs.some((t) => t.key === route.query.tab) ? route.query.tab : 'craft'))
+const rally = combo(6, 3500, () => openEgg('hockey'))
 function setTab(key) {
+  if (key !== tab.value) rally()
   router.replace({ query: { ...route.query, tab: key === 'craft' ? undefined : key, cat: undefined } })
 }
 

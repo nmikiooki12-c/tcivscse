@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import PageHero from '@/components/PageHero.vue'
@@ -12,6 +12,7 @@ import { WEEKDAYS, startOfDay, isSameDay, eventCoversDay, formatFullDate, eventC
 import { xmasOn } from '@/constants/xmas'
 import { reducedMotion } from '@/utils/motion'
 import { tapFeel } from '@/utils/haptics'
+import { openEgg } from '@/eggs'
 
 const { events, status } = useEvents()
 
@@ -68,6 +69,30 @@ async function slideMonth(n, from = 0) {
   )
   sliding = false
 }
+// 按住今天那一格一秒
+let holdTimer = 0
+let holdFrom = null
+const holding = ref(false)
+function holdStart(e) {
+  if (e.button > 0 || !e.isPrimary || !e.target.closest('.is-today')) return
+  holdEnd()
+  const { clientX, clientY } = e
+  holding.value = true
+  holdTimer = setTimeout(() => {
+    swipe = null
+    holdEnd()
+    openEgg('roll')
+  }, 1000)
+  holdFrom = { x: clientX, y: clientY }
+}
+function holdMove(e) {
+  if (holding.value && Math.hypot(e.clientX - holdFrom.x, e.clientY - holdFrom.y) > 10) holdEnd()
+}
+function holdEnd() {
+  clearTimeout(holdTimer)
+  holding.value = false
+}
+onBeforeUnmount(holdEnd)
 // 手指左右滑：月曆跟著走，滑夠遠或甩得夠快就換月份，不夠就彈回來
 let swipe = null
 function swipeStart(e) {
@@ -279,10 +304,13 @@ const listGroups = computed(() => {
         <div
           ref="sheet"
           class="month-sheet"
-          @pointerdown="swipeStart"
-          @pointermove="swipeMove"
-          @pointerup="swipeEnd"
-          @pointercancel="swipeEnd"
+          :class="{ 'is-holding': holding }"
+          @pointerdown="(swipeStart($event), holdStart($event))"
+          @pointermove="(swipeMove($event), holdMove($event))"
+          @pointerup="(swipeEnd($event), holdEnd())"
+          @pointercancel="(swipeEnd($event), holdEnd())"
+          @pointerleave="holdEnd"
+          @contextmenu="holding && $event.preventDefault()"
         >
         <div class="grid days">
           <button
@@ -516,6 +544,19 @@ const listGroups = computed(() => {
   background: var(--brand);
   color: var(--on-brand);
   font-weight: 700;
+}
+/* 按住今天：圓點慢慢變大，像要滾出去 */
+.is-today :is(.day-num, .wday-num) {
+  transition: transform 260ms var(--ease-out);
+}
+.is-holding .is-today :is(.day-num, .wday-num) {
+  transform: scale(1.35);
+  transition: transform 1s var(--ease-in-out);
+}
+.month-sheet {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .dots {
   display: flex;

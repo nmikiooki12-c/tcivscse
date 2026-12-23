@@ -39,7 +39,6 @@ function print(text, kind = 'out', extra = {}) {
 }
 
 /** 先讓人看到那行字，再打開遊戲 */
-const play = (name) => setTimeout(() => window.dispatchEvent(new CustomEvent('egg-game', { detail: name })), 700)
 
 const COMMANDS = {
   help: {
@@ -202,12 +201,11 @@ const COMMANDS = {
       lines.value = []
     }
   },
-  // 三個遊戲（App.vue 聽 egg-game）
   sudo: {
     hidden: true,
     run() {
-      print('[sudo] guest 不在 sudoers 名單裡。想要權限，先贏過守門的機器人', 'err')
-      play('hockey')
+      print('[sudo] guest 的密碼：********', 'dim')
+      print('guest 不在 sudoers 名單裡。這件事會被回報給科學會', 'err')
     }
   },
   cat: {
@@ -240,18 +238,10 @@ const COMMANDS = {
       print(unlock('secret') ? '解開了！你很適合讀資訊科' : '已經解開過了', 'ok')
     }
   },
-  stack: {
-    hidden: true,
-    run() {
-      print('push、push、push……後進先出，越疊越高', 'ok')
-      play('tower')
-    }
-  },
   coffee: {
     hidden: true,
     run() {
-      print("HTTP 418 I'm a teapot：這台是茶壺，不會泡咖啡，你自己倒", 'err')
-      play('coffee')
+      print("HTTP 418 I'm a teapot：這台是茶壺，泡不了咖啡", 'err')
     }
   },
   snake: {
@@ -285,7 +275,7 @@ const COMMANDS = {
   }
 }
 // 中文別名
-const ALIAS = { matrix: 'stack', push: 'stack', 堆疊: 'stack', su: 'sudo', brew: 'coffee', make: 'coffee', 咖啡: 'coffee', 彩蛋: 'eggs', 統測: 'exam', 倒數: 'exam', 行事曆: 'events', 公告: 'news', 科幹: 'council', 科學會: 'council', 老師: 'teachers', 第幾節: 'bell', 作息: 'schedule', 幫助: 'help', cls: 'clear' }
+const ALIAS = { su: 'sudo', brew: 'coffee', make: 'coffee', 咖啡: 'coffee', 彩蛋: 'eggs', 統測: 'exam', 倒數: 'exam', 行事曆: 'events', 公告: 'news', 科幹: 'council', 科學會: 'council', 老師: 'teachers', 第幾節: 'bell', 作息: 'schedule', 幫助: 'help', cls: 'clear' }
 
 async function run() {
   const raw = input.value.trim()
