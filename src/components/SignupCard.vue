@@ -51,7 +51,7 @@ async function set(want) {
         <div class="seats" aria-hidden="true">
           <i v-for="n in seats" :key="n" :class="{ 'is-taken': n <= item.count, 'is-mine': st === 'joined' && n === item.count }"></i>
         </div>
-        <p class="count num"><b>{{ left }}</b><span>{{ left ? '個位子' : '都滿了' }}</span></p>
+        <p class="count num"><b>{{ left }}</b><span>{{ left ? '個空位' : '都滿了' }}</span></p>
       </div>
       <div class="foot">
         <p class="left num">

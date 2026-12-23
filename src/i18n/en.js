@@ -727,7 +727,7 @@ export const EN = {
   取消報名: 'Cancel sign-up',
   你報名了: "You're in",
   還可以報名: 'Open',
-  個位子: 'seats left',
+  個空位: 'seats left',
   都滿了: 'full',
   報名已經截止: 'Sign-up closed',
   看全部活動: 'See all events',

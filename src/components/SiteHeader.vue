@@ -59,7 +59,7 @@ const links = computed(() => [
 ])
 
 function isActive(to) {
-  return to === '/' ? route.path === '/' : route.path.startsWith(to)
+  return to === '/' ? route.path === '/' : `${route.path}/`.startsWith(`${to}/`)
 }
 
 // 一開始和頁面同底色、沒有線；往下捲之後才在下面加一條細線，讓它和內容分開

@@ -91,8 +91,8 @@ router.beforeEach((to, from) => {
 
 router.beforeEach(async (to) => {
   if (!to.meta.minRole) return
-  // 預覽網址 /admin?demo=1（在線名單）、?demo=signup（活動報名）：只看得到樣子（假資料），正式網站不會放行
-  if (['1', 'signup'].includes(to.query.demo) && canForce()) return
+  // 預覽網址 /admin?demo=1（在線名單）、?demo=join（活動報名）：只看得到樣子（假資料），正式網站不會放行
+  if (['1', 'join'].includes(to.query.demo) && canForce()) return
   await authReady() // 等 Firebase 確認登入狀態，避免重新整理時被誤擋
   if (!hasRole(to.meta.minRole)) {
     return { name: 'login', query: { next: to.fullPath } }

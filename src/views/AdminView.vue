@@ -93,8 +93,8 @@ provide('notify', (msg) => {
   timer = setTimeout(() => (toast.value = ''), 3200)
 })
 
-// 預覽網址 /admin?demo=1（在線名單）、?demo=signup（活動報名）：不能登入，只示範樣子（假資料）
-const demo = canForce() && !state.user && ['1', 'signup'].includes(route.query.demo) ? route.query.demo : ''
+// 預覽網址 /admin?demo=1（在線名單）、?demo=join（活動報名）：不能登入，只示範樣子（假資料）
+const demo = canForce() && !state.user && ['1', 'join'].includes(route.query.demo) ? route.query.demo : ''
 
 const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[state.role] ?? '')
 
