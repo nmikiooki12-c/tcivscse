@@ -23,6 +23,20 @@ const sy = (y) => `${+y + 1911}–${String(+y + 1912).slice(2)}`
 const exam = (n) => n.trim().replace(/^(?:(\d{4}) )?統測$/, (_, y) => (y ? `the ${y} TVE exam` : 'the TVE exam'))
 
 export const EN = {
+  // 元旦版（12/31–1/3）
+  新年快樂: 'Happy New Year',
+  '離 2027 年還有': '2027 starts in',
+  '明天放假。零點開著科網，整個畫面會放煙火': 'Day off tomorrow. Keep this open at midnight for fireworks',
+  '今天元旦，放假': "New Year's Day, a holiday",
+  '連假到 1/3（日），星期一上課': 'Off until Sunday, classes resume Monday',
+  放煙火: 'Launch fireworks',
+  元旦: 'New Year',
+  放寒假: 'Winter break',
+  放暑假: 'Summer break',
+  明天開始上課: 'Classes start tomorrow',
+  今天不用照課表上課: 'No regular classes today',
+  '放寒假中，不用照課表上課': 'Winter break: no regular classes',
+  '放暑假中，不用照課表上課': 'Summer break: no regular classes',
   // 聖誕版（12/23–12/25）和 GIFTS.EXE
   聖誕帽: 'Santa hat',
   聖誕快樂: 'Merry Christmas',
@@ -1194,6 +1208,7 @@ export const PATTERNS = [
   [/^民國 (\d+) 年 (\d+) 月成立$/, (_, y, m) => `Founded ${MONF[m]} ${+y + 1911}`],
   [/^只收 @(\S+) 的帳號$/, 'Only @$1 accounts'],
   [/^・(\d+\/\d+) 今日題目$/, '・Puzzle of $1'],
+  [/^下次上課是 (.+)，還有 (\d+) 天$/, (_, d, n) => `Next classes: ${md(d)}, in ${n} days`],
   [/^12\/25（(.)）(.+)放假$/, (_, w, t) => `Dec 25 (${w}) ${EN[t] ?? t} holiday`],
   [/^(\d+) 則沒讀過$/, '$1 unread'],
   [/^還沒有(公告|一般|留言)通知$/, (_, k) => `No ${{ 公告: 'news', 一般: 'general', 留言: 'message' }[k]} notifications yet`],

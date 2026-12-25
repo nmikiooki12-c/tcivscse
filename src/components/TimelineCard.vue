@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 import { EVENT_TYPES } from '@/constants/types'
 import { formatRange, daysUntil, startOfDay, eventCountdown } from '@/utils/date'
+import { siteNow } from '@/utils/siteNow'
 
 const props = defineProps({
   events: { type: Array, required: true },
@@ -14,7 +15,7 @@ const props = defineProps({
 
 const DAY = 31 // 一天幾 px
 const ROWS = 4
-const today = startOfDay(new Date())
+const today = startOfDay(siteNow())
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 const ticks = computed(() =>

@@ -1,3 +1,5 @@
+import { siteNow } from './siteNow'
+
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 
 export function startOfDay(date) {
@@ -11,7 +13,7 @@ export function isSameDay(a, b) {
 }
 
 // 以「日」為單位計算距離今天幾天（今天 = 0，昨天 = -1）
-export function daysUntil(date, now = new Date()) {
+export function daysUntil(date, now = siteNow()) {
   const ms = startOfDay(date) - startOfDay(now)
   return Math.round(ms / 86400000)
 }
@@ -34,7 +36,7 @@ export function formatRange(start, end) {
 }
 
 // 事件與今天的關係：用來顯示「今天」「明天」「剩 N 天」「進行中」
-export function eventCountdown(event, now = new Date()) {
+export function eventCountdown(event, now = siteNow()) {
   const toStart = daysUntil(event.start, now)
   const toEnd = daysUntil(event.end ?? event.start, now)
   if (toEnd < 0) return { state: 'past', days: toEnd, text: '已結束' }

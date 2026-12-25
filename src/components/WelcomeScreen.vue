@@ -8,6 +8,7 @@
 // 關掉之後才輪到新手教學（TourGuide 會等 welcomeOpen 變 false，第一頁選語言和外觀）。
 // 聖誕節當天（12/25，src/constants/xmas.js）：每台裝置第一次打開播聖誕版，「聖誕快樂」「Merry Christmas」，
 // 松綠到燭光金的字，按鈕「進入科網」，看過記在 cse-welcome-xmas（跟平常的歡迎畫面分開記）。預覽網址 ?xmas=25&welcome=1 看。
+// 元旦（1/1，src/constants/newyear.js）同一套：「新年快樂」「Happy New Year」，記在 cse-welcome-ny。預覽網址 ?ny=1&welcome=1 看。
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isOpen, welcomeForAll } from '@/constants/beta'
 import { useAuth } from '@/stores/auth'
@@ -16,6 +17,7 @@ import { reducedMotion } from '@/utils/motion'
 import { splashDone } from '@/utils/splash'
 import { welcomeOpen } from '@/composables/useWelcome'
 import { xmasOn, xmasDaysLeft } from '@/constants/xmas'
+import { nyOn, nyArrived, nyDay } from '@/constants/newyear'
 
 const KEY = 'cse-welcome'
 const VERSION = '1'
@@ -27,9 +29,17 @@ const MERRY = [
   { text: '聖誕快樂', lang: 'zh-Hant' },
   { text: 'Merry Christmas', lang: 'en' }
 ]
-const XMAS_KEY = 'cse-welcome-xmas'
-const isXmasDay = () => xmasOn.value && xmasDaysLeft.value === 0
-const xmas = ref(false)
+const NEWYEAR = [
+  { text: '新年快樂', lang: 'zh-Hant' },
+  { text: 'Happy New Year', lang: 'en' }
+]
+// 節日當天播自己的版本：字、記在哪裡、看過的記號
+const FEASTS = {
+  xmas: { words: MERRY, key: 'cse-welcome-xmas', mark: '2026', label: '聖誕快樂' },
+  ny: { words: NEWYEAR, key: 'cse-welcome-ny', mark: '2027', label: '新年快樂' }
+}
+const feastToday = () => (xmasOn.value && xmasDaysLeft.value === 0 ? 'xmas' : nyOn.value && nyArrived.value && nyDay.value === 1 ? 'ny' : '')
+const feast = ref('')
 let WORDS = HELLO
 const open = ref(false)
 const word = ref(0)
@@ -56,7 +66,8 @@ function showButton() {
 }
 function finish() {
   try {
-    if (xmas.value) localStorage.setItem(XMAS_KEY, '2026')
+    const f = FEASTS[feast.value]
+    if (f) localStorage.setItem(f.key, f.mark)
     else localStorage.setItem(KEY, VERSION)
   } catch {}
   clearInterval(loop)
@@ -67,10 +78,10 @@ function finish() {
   }, reducedMotion() ? 0 : 520)
 }
 
-async function play(asXmas = false) {
+async function play(kind = '') {
   if (open.value) return
-  xmas.value = asXmas
-  WORDS = asXmas ? MERRY : HELLO
+  feast.value = kind
+  WORDS = FEASTS[kind]?.words ?? HELLO
   word.value = 0
   ready.value = false
   leaving.value = false
@@ -84,11 +95,12 @@ async function play(asXmas = false) {
 
 onMounted(() => {
   const force = canForce() && new URLSearchParams(location.search).get('welcome') === '1'
-  let xmasSeen = true
+  const kind = feastToday()
+  let feastSeen = true
   try {
-    xmasSeen = localStorage.getItem(XMAS_KEY) === '2026'
+    feastSeen = !kind || localStorage.getItem(FEASTS[kind].key) === FEASTS[kind].mark
   } catch {}
-  if (isXmasDay() && (force || !xmasSeen)) play(true)
+  if (kind && (force || !feastSeen)) play(kind)
   else if (force || (welcomeForAll() && !seen())) play()
 })
 // 前兩天以後：建立新帳號（同意條款）的那一刻播
@@ -109,10 +121,10 @@ onBeforeUnmount(() => {
   <div
     v-if="open"
     class="welcome"
-    :class="{ 'is-leaving': leaving, 'is-arriving': arriving, 'is-xmas': xmas }"
+    :class="{ 'is-leaving': leaving, 'is-arriving': arriving, 'is-xmas': feast === 'xmas', 'is-ny': feast === 'ny' }"
     role="dialog"
     aria-modal="true"
-:aria-label="xmas ? '聖誕快樂' : '歡迎來到科網'"
+    :aria-label="FEASTS[feast]?.label ?? '歡迎來到科網'"
     @click="showButton"
   >
     <div class="stage" data-no-i18n>
@@ -122,7 +134,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="foot">
       <Transition name="go">
-        <button v-if="ready" ref="btn" type="button" class="btn go" @click.stop="finish">{{ xmas ? '進入科網' : '開始使用' }}</button>
+        <button v-if="ready" ref="btn" type="button" class="btn go" @click.stop="finish">{{ feast ? '進入科網' : '開始使用' }}</button>
       </Transition>
     </div>
   </div>
@@ -179,6 +191,11 @@ onBeforeUnmount(() => {
 :root[data-theme='dark'] .is-xmas .hello {
   background-image: linear-gradient(100deg, #9ccdb5 10%, var(--xmas-gold) 55%, #9ccdb5 90%);
 }
+/* 元旦：平常的紫到日出的橘 */
+.is-ny .hello {
+  background-image: linear-gradient(100deg, var(--brand) 10%, #ff8b3d 55%, var(--brand) 90%);
+}
+.is-ny .hello--en,
 .is-xmas .hello--en {
   font-size: clamp(3rem, 11vw, 6.5rem);
 }

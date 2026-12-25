@@ -10,6 +10,8 @@ export const WALL_STYLES = [
   { id: 'brand', label: '紫色', bg: '#8b3dff', ink: '#ffffff', sub: 'rgba(255,255,255,0.68)', cell: 'rgba(255,255,255,0.14)', lab: '#ffffff', labInk: '#5b14c9', labSub: 'rgba(91,20,201,0.7)' }
 ]
 export const WALL_XMAS = { id: 'xmas', label: '聖誕', bg: '#1e4d3a', ink: '#ffffff', sub: 'rgba(255,255,255,0.66)', cell: 'rgba(255,255,255,0.11)', lab: '#f3e3c3', labInk: '#1e4d3a', labSub: 'rgba(30,77,58,0.7)', snow: true }
+// 元旦版（12/31–1/3）：太陽從課表上緣升起來
+export const WALL_NY = { id: 'newyear', label: '元旦', bg: '#2a1260', ink: '#ffffff', sub: 'rgba(255,255,255,0.7)', cell: 'rgba(255,255,255,0.12)', lab: '#ffb05c', labInk: '#2a1260', labSub: 'rgba(42,18,96,0.7)', sun: ['#38207c', '#5a2c7c', '#8a3d6d', '#c2584f', '#ffb05c'] }
 
 /** 這支手機的螢幕大小（實際像素）；電腦上用常見的手機大小 */
 export function phoneSize() {
@@ -85,6 +87,19 @@ export async function drawWallpaper(canvas, { days, times = {}, title = '', note
       ctx.fill()
     }
     ctx.globalAlpha = 1
+  }
+  if (style.sun) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, 0, W, H * 0.325)
+    ctx.clip()
+    ;[0.78, 0.54, 0.36, 0.24, 0.15].forEach((r, i) => {
+      ctx.fillStyle = style.sun[i]
+      ctx.beginPath()
+      ctx.arc(W / 2, H * 0.325, W * r, 0, Math.PI * 2)
+      ctx.fill()
+    })
+    ctx.restore()
   }
 
   const maxP = Math.max(7, ...Object.values(days).flat().map((l) => l.period))

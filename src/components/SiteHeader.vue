@@ -15,6 +15,8 @@ import { OJ_URL } from '@/constants/platforms'
 import { openSearch } from '@/composables/useSearch'
 import { xmasOn } from '@/constants/xmas'
 import XmasHat from '@/components/xmas/XmasHat.vue'
+import { nyOn } from '@/constants/newyear'
+import NewYearSun from '@/components/newyear/NewYearSun.vue'
 import XmasHolly from '@/components/xmas/XmasHolly.vue'
 
 const route = useRoute()
@@ -80,6 +82,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
           <span class="mark"><LogoMark :size="34" /></span>
         </RouterLink>
         <XmasHat v-if="xmasOn" class="hat" />
+        <NewYearSun v-if="nyOn" />
       </span>
 
       <nav class="links desktop-only" aria-label="主要導覽">
@@ -213,6 +216,13 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .brand {
   display: flex;
   align-items: center;
+}
+/* 元旦版：logo 後面的太陽／月亮 */
+.ny-sun {
+  right: 0;
+  top: 0;
+  width: 21px;
+  height: 21px;
 }
 /* 聖誕版（12/23–12/25）：logo 戴聖誕帽、鈴鐺掛冬青 */
 .hat {

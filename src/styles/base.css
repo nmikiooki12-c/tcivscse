@@ -67,6 +67,11 @@
   --xmas-flake: rgb(110 140 128 / 0.34);
   --xmas-tree-ink: #dcebe3;
   --xmas-glass: rgb(30 77 58 / 0.84);
+  /* 元旦版（12/31–1/3，src/constants/newyear.js）：只在 .ny-day／.ny-night 裡用（下面）。煙火的顏色共用 */
+  --ny-moon: #efe8ff;
+  --ny-gold: #ffc56b;
+  --ny-lilac: #b48cff;
+  --ny-coral: #ff8f6b;
   /* GIFTS.EXE 的六種禮物：盒子／緞帶 */
   --gift-1: #1e4d3a;
   --gift-1-r: #c8a15a;
@@ -2512,4 +2517,49 @@ input.switch:focus-visible {
   :root:not(.m-app) a.entry:hover .entry-aside {
     transform: none;
   }
+}
+
+/* ---------- 元旦版的天空（src/components/newyear/） ----------
+ * 白天是清晨的淡紫配橘色的太陽，晚上是很深的紫配月亮。黑底模式的白天壓深一點，不刺眼。 */
+.ny-night {
+  --ny-sky: #1d1440;
+  --ny-ring-1: #44327f;
+  --ny-ring-2: #33256a;
+  --ny-ring-3: #271b54;
+  --ny-disc: var(--ny-moon);
+  --ny-ink: #ffffff;
+  --ny-ink-2: rgb(255 255 255 / 0.76);
+  --ny-btn: rgb(255 255 255 / 0.16);
+  --ny-shade: rgb(29 20 64 / 0.28);
+  --ny-mark: #b9a2f2;
+}
+.ny-day {
+  --ny-sky: #e4daff;
+  --ny-ring-1: #ffc08f;
+  --ny-ring-2: #ffd9bd;
+  --ny-ring-3: #f6e0e6;
+  --ny-disc: #ff8b3d;
+  --ny-ink: #2a1260;
+  --ny-ink-2: rgb(42 18 96 / 0.78);
+  --ny-btn: rgb(255 255 255 / 0.5);
+  --ny-shade: rgb(74 40 140 / 0.16);
+  --ny-mark: #ff8b3d;
+  --ny-fire-1: #8b3dff;
+  --ny-fire-2: #ff6a3d;
+  --ny-fire-3: #2a1260;
+}
+:root[data-theme='dark'] .ny-day {
+  --ny-sky: #38207c;
+  --ny-ring-1: #c2584f;
+  --ny-ring-2: #8a3d6d;
+  --ny-ring-3: #5a2c7c;
+  --ny-disc: #ffb05c;
+  --ny-ink: #ffffff;
+  --ny-ink-2: rgb(255 255 255 / 0.8);
+  --ny-btn: rgb(255 255 255 / 0.18);
+  --ny-shade: rgb(0 0 0 / 0.4);
+  --ny-mark: #ffb05c;
+  --ny-fire-1: #efe8ff;
+  --ny-fire-2: #ffc56b;
+  --ny-fire-3: #c9a6ff;
 }

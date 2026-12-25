@@ -10,6 +10,7 @@ import { initAuth } from './stores/auth'
 import { hideSplash } from './utils/splash'
 import { initEggs } from './eggs'
 import { initXmas } from './constants/xmas'
+import { initNewYear } from './constants/newyear'
 import { initTraffic } from './utils/traffic'
 import './styles/base.css'
 import './styles/fonts.css'
@@ -23,6 +24,7 @@ initMobileApp()
 initAuth()
 initEggs()
 initXmas()
+initNewYear()
 initTraffic()
 initI18n()
 const app = createApp(App).use(router).use(motion).use(tip)
