@@ -1,6 +1,7 @@
 <script setup>
 // 候選人照片：選一張，在瀏覽器裁成 3:4、壓小
 import { ref } from 'vue'
+import { demoAs, fakePhoto, isDemo } from '@/election/store'
 import { compressImage } from '@/utils/compressImage'
 
 const photo = defineModel({ type: String, default: '' })
@@ -31,6 +32,7 @@ async function onPick(e) {
     </button>
     <div class="pick-text">
       <button type="button" class="btn btn--ghost btn--sm" :aria-busy="busy" :disabled="busy" @click="input.click()">{{ busy ? '處理中…' : photo ? '換一張' : '選照片' }}</button>
+      <button v-if="isDemo && !photo" type="button" class="btn btn--plain btn--sm" @click="fakePhoto(demoAs).then((p) => (photo = p))">預覽：用假照片</button>
       <p class="field-hint">會從正中間裁成直的。用自己的照片，臉在中間、看得清楚。</p>
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     </div>

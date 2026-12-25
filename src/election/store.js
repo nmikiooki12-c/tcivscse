@@ -76,6 +76,8 @@ export async function useElection() {
   if (!kv) throw new Error('no database')
   return makeActions(kv, eid.value, () => me.value)
 }
+/** 預覽用的假照片（kind：'lead'、'vice'、'board'） */
+export const fakePhoto = async (kind) => (await demoKv(), demo.fakePhoto(kind))
 /** 換了身分、換了預覽的日期就重讀 */
 export const onSwitch = (fn) => watch(() => [state.user?.uid, isDemo.value, demoStage.value, demoAs.value, eid.value].join('|'), fn)
 

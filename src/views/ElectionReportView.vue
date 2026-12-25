@@ -8,7 +8,7 @@ import TallyMarks from '@/components/election/TallyMarks.vue'
 import DemoBar from '@/components/election/DemoBar.vue'
 import { signIn, useAuth } from '@/stores/auth'
 import { compressPhoto } from '@/utils/imageDocs'
-import { explain, isDemo, me, now, onSwitch, useElection } from '@/election/store'
+import { explain, fakePhoto, isDemo, me, now, onSwitch, useElection } from '@/election/store'
 import { className, countProblem, hm, isReporting, lastDay, mdw, options, stamp, sum } from '@/election/logic'
 
 const { state } = useAuth()
@@ -167,6 +167,7 @@ const STATUS = { sent: '送出了，等科學會核對', ok: '核對完成，不
               <button v-for="(p, i) in photos" :key="i" type="button" class="shot" :aria-label="`拿掉第 ${i + 1} 張`" @click="photos.splice(i, 1)"><img :src="p" alt="黑板計票" /><span>拿掉</span></button>
               <button v-if="photos.length < 3" type="button" class="shot shot--add" :disabled="!!busy" @click="picker.click()">{{ busy === 'photo' ? '處理中…' : photos.length ? '再加一張' : '拍照或選照片' }}</button>
             </div>
+            <button v-if="isDemo && !photos.length" type="button" class="btn btn--plain btn--sm fake" @click="fakePhoto('board').then((p) => photos.push(p))">預覽：用假照片（1 號 20 票、2 號 14 票、廢票 1）</button>
             <span class="field-hint">最多 3 張。計票的字要看得清楚，盡量不要拍到同學的臉。只有科學會核對用，不會公布。</span>
             <input ref="picker" type="file" accept="image/*" multiple hidden @change="onPick" />
           </div>
@@ -179,7 +180,7 @@ const STATUS = { sent: '送出了，等科學會核對', ok: '核對完成，不
             <button type="submit" class="btn" :aria-busy="busy === 'send'" :disabled="!!busy">{{ report ? '送出更正' : '送出票數' }}</button>
             <button v-if="editing" type="button" class="btn btn--plain" @click="editing = false">先不改</button>
           </div>
-          <p class="field-hint">科學會核准前都可以更正，每次送出都會留紀錄。{{ isDemo ? '預覽可以隨便選一張圖。' : '' }}</p>
+          <p class="field-hint">科學會核准前都可以更正，每次送出都會留紀錄。</p>
         </form>
       </template>
     </div>
@@ -295,6 +296,9 @@ const STATUS = { sent: '送出了，等科學會核對', ok: '核對完成，不
   color: #fff;
   font-size: 0.8125rem;
 }
+.fake {
+  justify-self: start;
+}
 .form-foot {
   display: flex;
   flex-wrap: wrap;
@@ -314,6 +318,9 @@ const STATUS = { sent: '送出了，等科學會核對', ok: '核對完成，不
   }
   .row > :nth-child(2):empty {
     display: none;
+  }
+  .row-name:has(+ :empty) {
+    grid-row: 1 / span 2;
   }
   .count {
     grid-column: 2;

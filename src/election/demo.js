@@ -18,6 +18,9 @@ const svg = (w, h, body) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg 
 const face = (bg, fg, hair) => svg(300, 400, `<rect width="300" height="400" fill="${bg}"/><path d="M30 400c0-88 54-128 120-128s120 40 120 128z" fill="${fg}"/><rect x="126" y="226" width="48" height="66" rx="22" fill="${fg}"/><ellipse cx="150" cy="172" rx="62" ry="74" fill="${fg}"/>${hair ? `<path d="M84 172c-8-84 34-100 70-98 44 2 72 30 62 102-10-34-30-52-62-52-34 0-60 14-70 48z" fill="${hair}"/>` : ''}`)
 const FACES = [face('#dcd8e6', '#8f87a3', '#4a4360'), face('#e6e2da', '#a39a87', '#5b523f'), face('#d8dfe6', '#8796a3', '#3f4d5b'), face('#e2e2e2', '#9a9a9a', '#444444'), face('#e4dbe4', '#a08aa0', '#54415a'), face('#dbe4de', '#8aa092', '#41544a')]
 
+/** 預覽用：不用自己找照片，直接放一張假的 */
+export const fakePhoto = (kind) => (kind === 'board' ? board('資訊一甲', NUM.C305101.votes, NUM.C305101.invalid) : FACES[kind === 'vice' ? 5 : 4])
+
 const JENG = [[4, 5, 36, 5], [20, 5, 20, 35], [20, 20, 33, 20], [9, 20, 9, 35], [2, 35, 38, 35]]
 /** 假的黑板：粉筆寫的正字 */
 function board(cls, votes, invalid) {
