@@ -3,6 +3,7 @@
 // 點一下就關。只有真的在看（分頁沒有藏起來）的時候才放，之後打開的人不會補放。
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { nyArrived } from '@/constants/newyear'
+import { welcomeOpen } from '@/composables/useWelcome'
 import { createFireworks, fireworkColors } from '@/utils/fireworks'
 import { reducedMotion } from '@/utils/motion'
 import YearDigits from './YearDigits.vue'
@@ -15,6 +16,7 @@ let fw = null
 let timers = []
 
 function close() {
+  if (open.value) welcomeOpen.value = false
   open.value = false
   timers.forEach(clearTimeout)
   timers = []
@@ -27,6 +29,7 @@ watch(nyArrived, async (v, old) => {
   } catch {}
   turned.value = false
   open.value = true
+  welcomeOpen.value = true // 提示、更新小卡先讓開
   await nextTick()
   fw = createFireworks(canvas.value, { colors: fireworkColors(el.value, true), still: reducedMotion() })
   fw.resize()

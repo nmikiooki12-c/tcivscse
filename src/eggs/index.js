@@ -15,6 +15,7 @@ import { collection, doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/f
 import { db, isFirebaseReady } from '@/firebase'
 import { useAuth } from '@/stores/auth'
 import { glitch, nightSky } from './effects'
+import { welcomeOpen } from '@/composables/useWelcome'
 
 export const EGGS = [
   { id: 'snake', name: '貪吃蛇', hint: '網站載入的那兩秒，中間那個圖案好像可以點' },
@@ -156,5 +157,10 @@ export function initEggs() {
   // 凌晨 0 點到 5 點來逛：等載入畫面消失再跳提示
   const h = new Date().getHours()
   // 預覽網址拍截圖（?demo=）時不跳
-  if (h < 5 && !/[?&]demo=/.test(location.search)) setTimeout(() => { if (!isFound('night')) nightSky(); unlock('night') }, 3500)
+  if (h < 5 && !/[?&]demo=/.test(location.search)) setTimeout(function show() {
+    // 歡迎畫面（元旦凌晨的「新年快樂」）開著就等它關掉，不要疊在一起
+    if (welcomeOpen.value) return setTimeout(show, 1200)
+    if (!isFound('night')) nightSky()
+    unlock('night')
+  }, 3500)
 }
