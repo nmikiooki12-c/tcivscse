@@ -472,7 +472,7 @@ function popOut() {
   white-space: nowrap;
 }
 .vote {
-  padding: 72px 0 104px;
+  padding: clamp(40px, 10vw, 96px) 0 clamp(64px, 12vw, 120px);
   text-align: center;
 }
 .vote-title {
@@ -488,7 +488,7 @@ function popOut() {
   color: var(--ink-2);
 }
 .making {
-  padding: 96px 0 120px;
+  padding: clamp(40px, 10vw, 96px) 0 clamp(64px, 12vw, 120px);
   font-size: clamp(2rem, 5vw, 3.5rem);
   font-weight: 800;
   line-height: 1.2;
