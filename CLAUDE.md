@@ -101,7 +101,8 @@
 - 清單、解鎖紀錄、全站觸發在 `src/eggs/index.js`；解鎖呼叫 `unlock('id')`。2026-12-14 起紀錄依帳號記在 `users/{uid}/eggs/{id}`（at = 伺服器時間，只能新增），沒登入不記錄；舊的 localStorage `cse-eggs` 已作廢。新增彩蛋時 `firestore.rules` 的彩蛋 id 清單要一起加
 - 「我的帳號」的蛋盒：找到的蛋點了拿起來轉著看（`EggHold.vue`＋`src/eggs/three/hold3d.js`，2026-12-24），遊戲從那裡再玩。預覽網址 `/login?eggs=1`（兩顆）到 `?eggs=12`（全部）看假資料
 - 網頁上不寫觸發方式，HANDOVER、CHANGELOG 也不寫；終端機 `eggs` 看進度、`eggs hint` 給提示
-- 聖誕節、新年的特別裝飾和彩蛋之後再做（還沒上線）
+- 節慶版到點自己換裝、自己收起來：聖誕 `src/constants/xmas.js`（12/23–12/25）、元旦 `src/constants/newyear.js`（12/31–1/3）
+- 預覽網址看別的日期：`?now=2027-01-22T10:15`（台灣時間，`?now=0` 回到現在）；程式裡要「今天」用 `src/utils/siteNow.js`，要不要上課用 `src/utils/schoolDays.js`
 
 ## 工作方式
 - 照下面的階段一步一步做，每完成一個階段就停下來，說明做了什麼、我要怎麼測試

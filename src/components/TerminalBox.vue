@@ -7,6 +7,8 @@ import { useRouter } from 'vue-router'
 import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent, useTeachers } from '@/stores/content'
 import { EVENT_TYPES } from '@/constants/types'
 import { bellStatus } from '@/constants/schedule'
+import { dayOff } from '@/utils/schoolDays'
+import { siteNow } from '@/utils/siteNow'
 import { daysUntil, eventCountdown, formatDate, formatRange, formatFullDate } from '@/utils/date'
 import { sortAnnouncements } from '@/utils/announcements'
 import { EGGS, found, isFound, foundCount, eggsSignedIn, unlock, termMode, setTermMode } from '@/eggs'
@@ -141,10 +143,13 @@ const COMMANDS = {
   bell: {
     desc: '現在第幾節',
     run() {
-      const b = bellStatus(new Date(), { bell: content.value.bell.items })
+      const now = siteNow()
+      const off = dayOff(events.value, now)
+      const b = bellStatus(now, { off: off?.kind, bell: content.value.bell.items })
       const map = {
         weekend: '今天週末，不用上課',
         holiday: '今天放假',
+        break: `放${off?.title}中，不用照課表上課`,
         before: () => `還沒上課，${b.left} 分鐘後${b.next.label}`,
         slot: () => `現在是${b.slot.label}（${b.slot.start}–${b.slot.end}），還有 ${b.left} 分鐘`,
         gap: () => `下課中，${b.left} 分鐘後${b.next.label}`,

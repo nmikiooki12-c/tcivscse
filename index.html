@@ -150,6 +150,48 @@
         animation-duration: 0.3s, 0.15s;
         animation-delay: 0.2s, 0.4s;
       }
+      /* 元旦版（1/1–1/3，public/boot/splash.js 加 .sp-ny）：閃電換成年份，0 是太陽，最後一碼從 6 翻到 7 */
+      .sp-ny #splash .sp-tile {
+        display: none;
+      }
+      #splash .sp-year {
+        display: flex;
+        height: 0.7em;
+        font: 700 clamp(88px, 24vw, 132px) / 0.7 'Space Grotesk', system-ui, sans-serif;
+        cursor: pointer;
+      }
+      #splash .sp-year b {
+        display: block;
+        height: 0.7em;
+      }
+      #splash .sp-year i {
+        width: 0.7em;
+        height: 0.7em;
+        margin: 0 0.05em;
+        border-radius: 50%;
+        background: #ff8b3d;
+      }
+      #splash .sp-year > span {
+        width: 0.6em;
+        overflow: hidden;
+      }
+      #splash .sp-year > span > span {
+        display: grid;
+        gap: 0.12em;
+        animation: sp-turn 0.7s 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
+      }
+      .sp-quick #splash .sp-year > span > span {
+        animation-duration: 0.35s;
+        animation-delay: 0.15s;
+      }
+      #splash .sp-year.sp-poke {
+        animation: sp-poke 0.45s cubic-bezier(0.3, 1.25, 0.5, 1);
+      }
+      @keyframes sp-turn {
+        to {
+          transform: translateY(-0.82em);
+        }
+      }
       /* 聖誕版（12/23–12/25，public/boot/splash.js 加 .sp-xmas）：閃電換成程式碼聖誕樹 */
       .sp-xmas #splash .sp-tile {
         display: none;

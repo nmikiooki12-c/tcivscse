@@ -22,7 +22,8 @@ import EggProgress from '@/components/eggs/EggProgress.vue'
 import { usePrefs, HOME_SECTIONS } from '@/stores/prefs'
 import { resolveCountdowns } from '@/utils/countdowns'
 import { useEvents, useSettings } from '@/stores/content'
-import { eventCoversDay, startOfDay } from '@/utils/date'
+import { dayOff } from '@/utils/schoolDays'
+import { siteNow } from '@/utils/siteNow'
 import { canForce } from '@/utils/mobileApp'
 import { theme, themeMode, setThemeMode } from '@/stores/theme'
 import { lang, setLang } from '@/i18n'
@@ -144,11 +145,10 @@ async function setPhoto(value, done) {
 // 倒數和區塊登入後存在帳號（換裝置也一樣），沒登入就存在這台裝置；外觀和動態效果只存在這台裝置
 const { prefs, synced, savePrefs, isHidden } = usePrefs()
 const { events } = useEvents()
-// 今天是國定假日：課表那欄改寫「今天放假」
+// 今天是國定假日或寒暑假：課表那欄改寫「今天放假」
 const holidayToday = computed(() => {
   if (canForce() && new URLSearchParams(location.search).get('holiday') === '1') return '行憲紀念日（預覽）'
-  const d = startOfDay(new Date())
-  return events.value.find((e) => e.type === 'holiday' && eventCoversDay(e, d))?.title || ''
+  return dayOff(events.value, siteNow())?.title || ''
 })
 const { settings } = useSettings()
 const pickerOpen = ref(false)

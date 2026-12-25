@@ -10,6 +10,7 @@ import { useEvents } from '@/stores/content'
 import { EVENT_TYPES, EVENT_TYPE_KEYS } from '@/constants/types'
 import { WEEKDAYS, startOfDay, isSameDay, eventCoversDay, formatFullDate, eventCountdown } from '@/utils/date'
 import { xmasOn } from '@/constants/xmas'
+import { siteNow } from '@/utils/siteNow'
 import { reducedMotion } from '@/utils/motion'
 import { tapFeel } from '@/utils/haptics'
 import { launch } from '@/eggs/portal'
@@ -17,7 +18,7 @@ import { launch } from '@/eggs/portal'
 const { events, status } = useEvents()
 
 const mode = ref('month') // 'month' | 'list'
-const today = startOfDay(new Date())
+const today = startOfDay(siteNow())
 // 從首頁「這週」點某一天進來：/calendar?d=YYYY-MM-DD，直接選那一天
 function dayFromQuery(q) {
   const m = typeof q === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(q)

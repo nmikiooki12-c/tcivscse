@@ -22,14 +22,14 @@ const toMin = (hhmm) => {
 }
 
 // 現在在作息表的哪裡。回傳：
-//   state：weekend 週末／holiday 放假／before 還沒到校／slot 在某一節裡／gap 下課／after 放學
+//   state：break 寒暑假／weekend 週末／holiday 放假／before 還沒到校／slot 在某一節裡／gap 下課／after 放學
 //   slot：目前這一段（state = slot）；next：下一段；left：這一段（或下課）還剩幾分鐘；progress：0–1
+// off：今天不用上課的原因（src/utils/schoolDays.js 的 dayOff().kind），要上課就不用傳
 // bell：作息表（後台改過的版本），預設用上面的 BELL
-export function bellStatus(now = new Date(), { isHoliday = false, bell = BELL } = {}) {
+export function bellStatus(now = new Date(), { off = '', bell = BELL } = {}) {
   const list = bell.length ? bell : BELL
-  const day = now.getDay()
-  if (day === 0 || day === 6) return { state: 'weekend' }
-  if (isHoliday) return { state: 'holiday' }
+  if (off) return { state: off }
+  if (now.getDay() % 6 === 0) return { state: 'weekend' }
   const t = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60
   const first = list[0]
   if (t < toMin(first.start)) return { state: 'before', next: first, left: Math.ceil(toMin(first.start) - t) }

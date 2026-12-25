@@ -7,7 +7,8 @@ import AppSheet from '@/components/AppSheet.vue'
 import { useSiteContent } from '@/stores/content'
 import { theme } from '@/stores/theme'
 import { xmasOn } from '@/constants/xmas'
-import { WALL_STYLES, WALL_XMAS, drawWallpaper } from '@/utils/timetableWallpaper'
+import { nyOn } from '@/constants/newyear'
+import { WALL_STYLES, WALL_XMAS, WALL_NY, drawWallpaper } from '@/utils/timetableWallpaper'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -19,7 +20,9 @@ const emit = defineEmits(['close'])
 const { content } = useSiteContent()
 
 const canvas = ref(null)
-const styles = computed(() => (xmasOn.value ? [WALL_XMAS, ...WALL_STYLES] : WALL_STYLES))
+// 節慶限定的那一款放最前面
+const special = computed(() => (xmasOn.value ? WALL_XMAS : nyOn.value ? WALL_NY : null))
+const styles = computed(() => (special.value ? [special.value, ...WALL_STYLES] : WALL_STYLES))
 const pick = ref('')
 const style = computed(() => styles.value.find((s) => s.id === pick.value) ?? styles.value[0])
 const busy = ref(false)
@@ -54,7 +57,7 @@ watch(
   async (v) => {
     msg.value = ''
     if (!v) return (ready.value = false)
-    if (!pick.value) pick.value = xmasOn.value ? 'xmas' : theme.value === 'dark' ? 'dark' : 'light'
+    if (!pick.value) pick.value = special.value ? special.value.id : theme.value === 'dark' ? 'dark' : 'light'
     await nextTick()
     paint()
   },

@@ -2,12 +2,13 @@
 // 一週課表：電腦是「節次 × 星期」的表格，手機改成上面選星期、下面列出那天的課（比較好讀）。
 // days：{ 1: [{ period, subject, teachers: [...], note }], … }（1 = 星期一），老師的課 teachers 放的是班級
 import { computed, ref } from 'vue'
+import { siteNow } from '@/utils/siteNow'
 
 const props = defineProps({
   days: { type: Object, required: true },
   /** 每列右邊顯示什麼：老師的課表顯示班級 */
   whoLabel: { type: String, default: '' },
-  /** 今天是國定假日的話傳假日名稱：今天那一欄改寫「今天放假」，不照課表走 */
+  /** 今天放假（國定假日、寒暑假）的話傳名稱：今天那一欄改寫「今天放假」，不照課表走 */
   holiday: { type: String, default: '' }
 })
 const NAMES = ['', '一', '二', '三', '四', '五', '六']
@@ -20,7 +21,7 @@ const periods = computed(() => Array.from({ length: maxPeriod.value }, (_, i) =>
 const cell = (d, p) => (props.days[d] || []).find((l) => l.period === p) || null
 const total = computed(() => Object.values(props.days).reduce((n, l) => n + l.length, 0))
 
-const todayDow = new Date().getDay()
+const todayDow = siteNow().getDay()
 const day = ref(dayList.value.includes(todayDow) ? todayDow : 1)
 </script>
 

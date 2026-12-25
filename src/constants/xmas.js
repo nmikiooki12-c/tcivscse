@@ -8,6 +8,7 @@
 // - 預覽網址（tcivs-cse--…web.app）和本機加 ?xmas=1 先看效果（當作 12/23）；?xmas=24、?xmas=25 看那天；?xmas=0 看平常的樣子（聖誕那三天也可以）
 import { computed, ref } from 'vue'
 import { nowMs, syncClock } from './beta'
+import { nowShift } from '@/utils/siteNow'
 
 export const XMAS = {
   START: new Date('2026-12-23T00:00:00+08:00'),
@@ -39,6 +40,7 @@ export const xmasPreview = !!preview
 function xmasNow() {
   if (preview === 0) return XMAS.END.getTime() // 看平常的樣子
   if (preview) return new Date(`2026-12-${preview}T12:00:00+08:00`).getTime()
+  if (nowShift()) return Date.now() + nowShift() // 預覽網址的 ?now=、?ny=
   return nowMs()
 }
 

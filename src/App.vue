@@ -29,6 +29,8 @@ import { canForce } from './utils/mobileApp'
 import { useAuth } from './stores/auth'
 import { xmasOn } from './constants/xmas'
 import XmasSnow from './components/xmas/XmasSnow.vue'
+import { nyOn } from './constants/newyear'
+import NewYearMidnight from './components/newyear/NewYearMidnight.vue'
 
 // 內部測試（src/constants/beta.js）：開始前、結束後一般人只看到等待頁；測試期間要登入才能用。
 // 管理員不受影響。這只是畫面上的門，公開資料本來就是公開的；真正的權限還是在 firestore.rules。
@@ -118,6 +120,7 @@ function closeSnake() {
   <EggFinale v-if="finale" @close="finale = false" />
   <Transition name="egg" @before-leave="homeward"><GiftsGame v-if="gifts && xmasOn" @close="gifts = false" /></Transition>
   <XmasSnow v-if="xmasOn" />
+  <NewYearMidnight v-if="nyOn" />
   <CursorFollower />
   <SelectionToolbar />
   <EggToast />

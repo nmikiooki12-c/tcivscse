@@ -20,6 +20,8 @@ import NotifPanel from '@/components/NotifPanel.vue'
 import { openSearch } from '@/composables/useSearch'
 import { xmasOn } from '@/constants/xmas'
 import XmasHat from '@/components/xmas/XmasHat.vue'
+import { nyOn } from '@/constants/newyear'
+import NewYearSun from '@/components/newyear/NewYearSun.vue'
 import XmasHolly from '@/components/xmas/XmasHolly.vue'
 
 const route = useRoute()
@@ -108,6 +110,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
       <span class="brand-wrap">
         <RouterLink to="/" class="brand" aria-label="台中高工資訊科 首頁"><LogoMark :size="26" /></RouterLink>
         <XmasHat v-if="xmasOn" class="hat" />
+        <NewYearSun v-if="nyOn" />
       </span>
       <button
         type="button"
@@ -529,6 +532,13 @@ kbd {
   position: relative;
   flex: none;
   display: flex;
+}
+/* 元旦版：logo 後面的太陽／月亮 */
+.ny-sun {
+  left: 34px;
+  top: 8px;
+  width: 17px;
+  height: 17px;
 }
 .hat {
   left: 20px;

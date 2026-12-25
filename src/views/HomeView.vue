@@ -37,6 +37,10 @@ import { teacherWeek } from '@/utils/teacherTimetable'
 import { isMobileApp, canForce } from '@/utils/mobileApp'
 import { xmasOn } from '@/constants/xmas'
 import XmasCard from '@/components/xmas/XmasCard.vue'
+import { nyOn } from '@/constants/newyear'
+import NewYearCard from '@/components/newyear/NewYearCard.vue'
+import { dayOff, nextSchoolDay, semesterAt } from '@/utils/schoolDays'
+import { siteNow } from '@/utils/siteNow'
 import { useRouter } from 'vue-router'
 
 const { settings, status: settingsStatus } = useSettings()
@@ -46,9 +50,9 @@ const { announcements, status: newsStatus } = useAnnouncements()
 const { officers: team, term } = useOfficers()
 
 // 時間每 20 秒更新一次（「現在第幾節」和時鐘用）
-const now = ref(new Date())
+const now = ref(siteNow())
 let timer
-onMounted(() => (timer = setInterval(() => (now.value = new Date()), 20000)))
+onMounted(() => (timer = setInterval(() => (now.value = siteNow()), 20000)))
 onBeforeUnmount(() => clearInterval(timer))
 
 const today = computed(() => startOfDay(now.value))
@@ -117,34 +121,10 @@ const heroWord = computed(() => {
 const heroWeeks = computed(() => (hero.value.days >= 14 ? Math.floor(hero.value.days / 7) : 0))
 
 // 手機版（App 風格）：倒數下面一條細進度條＝這學期（或寒暑假）走了多少。
-// 從學校行事曆找「開學日」和「休業式」：休業式隔天到下一個開學日前是寒暑假。
-// 行事曆抓不到就用 8/31～1/20 上學期、1/21～2/10 寒假、2/11～6/30 下學期、7/1～8/30 暑假估。
+// 學期和寒暑假怎麼分在 src/utils/schoolDays.js
 const semester = computed(() => {
-  const n = now.value
-  const DAY = 86400000
-  const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  const starts = events.value.filter((e) => /開學日/.test(e.title)).map((e) => day(e.start)).sort((a, b) => a - b)
-  const ends = events.value.filter((e) => /休業式/.test(e.title)).map((e) => day(e.start)).sort((a, b) => a - b)
-  const breakLabel = (d) => (d.getMonth() <= 2 || d.getMonth() >= 10 ? '寒假已過' : '暑假已過')
-  const lastStart = [...starts].reverse().find((d) => d <= n)
-  const lastEnd = [...ends].reverse().find((d) => d.getTime() + DAY <= n)
-  const nextStart = starts.find((d) => d > n)
-  // 放假中：最近一次休業式在最近一次開學日之後，而且下一個開學日抓得到
-  if (lastEnd && nextStart && (!lastStart || lastStart <= lastEnd)) {
-    return { start: new Date(lastEnd.getTime() + DAY), end: nextStart, label: breakLabel(lastEnd) }
-  }
-  let start = lastStart
-  let end = start && ends.find((d) => d >= start)
-  if (start && end && n < end.getTime() + DAY) return { start, end, label: '這學期已走過' }
-  const y = n.getFullYear()
-  const m = n.getMonth()
-  const dt = n.getDate()
-  if ((m === 0 && dt > 20) || (m === 1 && dt < 11)) return { start: new Date(y, 0, 21), end: new Date(y, 1, 11), label: '寒假已過' }
-  if (m === 6 || (m === 7 && dt < 31)) return { start: new Date(y, 6, 1), end: new Date(y, 7, 31), label: '暑假已過' }
-  if (m >= 7) [start, end] = [new Date(y, 7, 31), new Date(y + 1, 0, 20)]
-  else if (m === 0) [start, end] = [new Date(y - 1, 7, 31), new Date(y, 0, 20)]
-  else [start, end] = [new Date(y, 1, 11), new Date(y, 5, 30)]
-  return { start, end, label: '這學期已走過' }
+  const s = semesterAt(events.value, now.value)
+  return { ...s, label: s.name ? `${s.name}已過` : '這學期已走過' }
 })
 const heroProgress = computed(() => {
   const { start, end } = semester.value
@@ -170,8 +150,9 @@ const greeting = computed(() => {
 const todayEvents = computed(() => events.value.filter((e) => eventCoversDay(e, today.value)))
 // 預覽網址加 ?holiday=1 可以看放假那天長怎樣
 const FAKE_HOLIDAY = canForce() && new URLSearchParams(location.search).get('holiday') === '1'
-const isHolidayToday = computed(() => FAKE_HOLIDAY || todayEvents.value.some((e) => e.type === 'holiday'))
-const bell = computed(() => bellStatus(now.value, { isHoliday: isHolidayToday.value, bell: content.value.bell.items }))
+// 今天不用上課的原因（寒暑假、週末、放假），要上課是 null
+const off = computed(() => (FAKE_HOLIDAY ? { kind: 'holiday', title: '' } : dayOff(events.value, now.value)))
+const bell = computed(() => bellStatus(now.value, { off: off.value?.kind, bell: content.value.bell.items }))
 // 電腦版「今天」卡：上面一行小字（現在上課／現在下課），明天有什麼事
 const bellKicker = computed(() => ({ slot: bell.value.slot?.kind === 'class' ? '現在上課' : '現在', gap: '現在下課' })[bell.value.state] || '')
 // 「這週」那排有明天，收起來的人才在「今天」下面另外寫
@@ -219,7 +200,7 @@ const lessonsOn = (date) => {
   const times = new Map((content.value.bell.items.length ? content.value.bell.items : []).filter((s) => periodNo(s)).map((s) => [periodNo(s), s]))
   return list.map((l) => ({ ...l, slot: times.get(l.period) || null }))
 }
-const myLessons = computed(() => (isHolidayToday.value ? null : lessonsOn(now.value)))
+const myLessons = computed(() => (off.value ? null : lessonsOn(now.value)))
 const lessonOf = (slot) => myLessons.value?.find((l) => l.period === periodNo(slot)) || null
 const currentPeriod = computed(() => (bell.value.state === 'slot' ? periodNo(bell.value.slot) : 0))
 const nextPeriod = computed(() => (['gap', 'before'].includes(bell.value.state) ? periodNo(bell.value.next) : 0))
@@ -243,7 +224,7 @@ const minutesOf = (t) => {
   return h * 60 + m
 }
 const dayTrack = computed(() => {
-  if (isMobileApp.value || myLessons.value || ['weekend', 'holiday'].includes(bell.value.state)) return null
+  if (isMobileApp.value || myLessons.value || off.value) return null
   const list = content.value.bell.items.length ? content.value.bell.items : BELL
   const t = now.value.getHours() * 60 + now.value.getMinutes()
   return list.map((s) => {
@@ -253,15 +234,9 @@ const dayTrack = computed(() => {
   })
 })
 
-// 電腦版「現在」下面：接著三段是什麼、幾點。今天排完就接下一個上課日，所以永遠有三列
-const nextSchoolDay = (from) => {
-  for (let i = 1; i <= 21; i++) {
-    const d = new Date(from)
-    d.setDate(d.getDate() + i)
-    if (d.getDay() % 6 && !events.value.some((e) => e.type === 'holiday' && eventCoversDay(e, d))) return { date: d, away: i }
-  }
-  return null
-}
+// 下一個上課日（跳過週末、放假、寒暑假）
+const nextDay = computed(() => nextSchoolDay(events.value, today.value))
+// 電腦版「現在」下面：接著三段是什麼、幾點。今天排完就接下一個上課日
 const upNext = computed(() => {
   if (isMobileApp.value) return []
   const b = bell.value
@@ -271,13 +246,19 @@ const upNext = computed(() => {
   const row = (s, lesson, day = '') => ({ key: day + s.start, day, name: s.label, subject: lesson?.subject || '', time: `${s.start}–${s.end}` })
   const rows = list.slice(at + 1).map((s) => row(s, lessonOf(s)))
   if (rows.length < 3) {
-    const n = nextSchoolDay(today.value)
+    const n = nextDay.value
     const day = n && (n.away === 1 ? '明天' : n.away < 7 ? `星期${WEEKDAYS[n.date.getDay()]}` : formatDate(n.date))
     if (n) rows.push(...list.slice(0, 3).map((s) => row(s, lessonsOn(n.date)?.find((l) => l.period === periodNo(s)), day)))
   }
   return rows.slice(0, 3)
 })
 
+// 明天不用上課的時候寫下次什麼時候上課
+const backText = computed(() => {
+  const n = nextDay.value
+  if (!n) return ''
+  return n.away === 1 ? '明天開始上課' : `下次上課是 ${formatDate(n.date)}，還有 ${n.away} 天`
+})
 const bellText = computed(() => {
   const b = bell.value
   const here = b.state === 'slot' ? lessonOf(b.slot) : null
@@ -293,8 +274,10 @@ const bellText = computed(() => {
   switch (b.state) {
     case 'weekend':
       return { big: `星期${WEEKDAYS[now.value.getDay()]}`, small: '今天不用上課' }
+    case 'break':
+      return { big: `放${off.value.title}`, small: backText.value || '今天不用照課表上課' }
     case 'holiday':
-      return { big: '今天放假', small: `${todayEvents.value.find((e) => e.type === 'holiday')?.title || '國定假日'}・不用照課表上課` }
+      return { big: '今天放假', small: `${off.value.title || '國定假日'}・不用照課表上課` }
     case 'before':
       return { big: '還沒上課', small: `${b.next.start} ${b.next.label}${b.left <= 60 ? `・還有 ${b.left} 分鐘` : ''}` }
     case 'slot':
@@ -305,7 +288,7 @@ const bellText = computed(() => {
     case 'gap':
       return { big: '下課', small: `${b.left} 分鐘後${b.next.label}（${b.next.start}）` }
     default:
-      return { big: '放學了', small: '明天見' }
+      return { big: '放學了', small: nextDay.value?.away === 1 ? '明天見' : backText.value }
   }
 })
 
@@ -417,6 +400,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
         </div>
         <!-- 聖誕版（12/23–12/25）：最上面一張聖誕倒數卡片（玻璃、程式碼聖誕樹；點了玩 GIFTS.EXE），電腦手機同一個版型 -->
         <XmasCard v-if="xmasOn" />
+        <!-- 元旦版（12/31–1/3）：年份和煙火 -->
+        <NewYearCard v-if="nyOn" />
 
         <div class="top-grid">
           <!-- 倒數：每個人自己選（預設統測），第一個大字 -->
