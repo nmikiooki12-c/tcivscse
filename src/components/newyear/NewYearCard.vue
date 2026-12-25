@@ -45,7 +45,9 @@ function idleFire() {
   idle = setTimeout(idleFire, 4200 + Math.random() * 2600)
   if (!seen || document.hidden || nySun.value || reducedMotion()) return
   const { w, h } = fw.size
-  fw.launch(w * (0.55 + Math.random() * 0.4), h * (0.14 + Math.random() * 0.2), unit() * 0.5)
+  // 手機的字佔了左邊大半，自己放的只在右上角，不擋字
+  const x0 = w > 640 ? 0.52 : 0.8
+  fw.launch(w * (x0 + Math.random() * (0.94 - x0)), h * (0.13 + Math.random() * 0.16), unit() * 0.5)
 }
 
 onMounted(() => {
