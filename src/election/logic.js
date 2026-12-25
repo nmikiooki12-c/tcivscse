@@ -80,7 +80,7 @@ export function schedule(e, now) {
     { key: 'brief', date: e.briefOut ? '已公布' : `${md(e.applyFrom)} 前`, what: '選舉簡章' },
     { key: 'apply', date: `${md(e.applyFrom)}–${md(lastDay(e.applyTo))}`, what: '登記參選' },
     { key: 'list', date: md(e.listDay), what: '公布候選人' },
-    { key: 'vote', date: md(e.voteDay), what: `${e.classes.length} 個班班會投票` },
+    { key: 'vote', date: md(e.voteDay), what: `班會投票，${e.classes.length} 個班` },
     { key: 'result', date: e.resultOut ? '已公布' : '核對後', what: '開票結果' }
   ].map((s, i) => ({ ...s, state: i === order ? 'now' : i < order ? 'past' : 'next' }))
 }

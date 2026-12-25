@@ -10,7 +10,7 @@ const open = ref('')
 const asking = reactive({ id: '', status: '', note: '' }) // 補件、退掉要寫原因
 const card = (p) => ({ lead: { name: p.name, cls: p.cls, photo: p.photo }, vice: { name: p.viceName, cls: p.viceCls, photo: p.vicePhoto }, platform: p.platform })
 const label = (p) => (p.viceName ? `${p.name}、${p.viceName}` : p.name)
-const shown = computed(() => [...props.d.pairs].sort((a, b) => (a.status === 'out') - (b.status === 'out')))
+const shown = computed(() => [...props.d.pairs].sort((a, b) => (a.status === 'out') - (b.status === 'out') || (a.no || 9) - (b.no || 9)))
 
 function ask(p, status) {
   Object.assign(asking, { id: p.id, status, note: p.note || '' })

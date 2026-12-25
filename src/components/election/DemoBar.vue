@@ -32,6 +32,16 @@ function become(r) {
 .demo > * {
   max-width: 100%;
 }
+@media (max-width: 899.98px) {
+  .demo .segmented {
+    flex-wrap: wrap;
+    border-radius: 26px;
+  }
+  .demo .segmented button {
+    flex: 0 0 auto;
+    min-height: 36px;
+  }
+}
 .demo-note {
   font-size: 0.8125rem;
   color: var(--ink-2);
