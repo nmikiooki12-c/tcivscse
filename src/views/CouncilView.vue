@@ -36,15 +36,23 @@ const pastCount = computed(() => pastGroups.value.reduce((n, g) => n + g.list.le
 const history = computed(() => pastTerms.filter((t) => t.term !== currentTerm.value))
 
 // 最上面的分頁（想對科學會說的話是自己一頁 /message），記在網址（?tab=），重新整理或分享連結都會停在同一頁。
-// making：還沒做好的分頁，先只寫「頁面製作中」
 const tabs = [
   { key: 'officers', label: '科幹介紹' },
   { key: 'activities', label: '活動紀錄' },
-  { key: 'review', label: '施政檢討', making: true },
-  { key: 'election', label: '選舉專區', making: true }
+  { key: 'review', label: '施政檢討' },
+  { key: 'election', label: '選舉專區' }
 ]
 const tab = computed(() => tabs.find((t) => t.key === route.query.tab)?.key ?? 'officers')
-const making = computed(() => tabs.find((t) => t.key === tab.value && t.making))
+
+// 施政檢討：選學期（?sem=2，沒寫就是第一學期）。內容還沒有，先都寫「敬請期待」
+const semesters = [
+  { key: '1', label: '第一學期' },
+  { key: '2', label: '第二學期' }
+]
+const sem = computed(() => (route.query.sem === '2' ? '2' : '1'))
+function setSem(key) {
+  router.replace({ query: { ...route.query, sem: key === '1' ? undefined : key } })
+}
 
 // 科幹介紹裡選哪一屆（?term=），沒寫就是本屆；以前的 ?tab=history 連結停在最近的上一屆
 const terms = computed(() => [currentTerm.value, ...history.value.map((t) => t.term)].filter(Boolean))
@@ -59,7 +67,7 @@ function setTerm(term) {
 }
 
 function setTab(key) {
-  router.replace({ query: { ...route.query, term: undefined, tab: key === 'officers' ? undefined : key } })
+  router.replace({ query: { ...route.query, term: undefined, sem: undefined, tab: key === 'officers' ? undefined : key } })
 }
 
 // 團體照：三張可以切換，第一張預設。點小圖，或在照片上左右滑（手機手指滑、電腦拖曳或觸控板左右滑）
@@ -268,12 +276,29 @@ function popOut() {
           </div>
         </section>
 
-        <!-- 還沒做好的分頁 -->
-        <section v-else :id="`panel-${tab}`" :key="tab" class="section panel" role="tabpanel">
-          <div class="section-head">
-            <h2 class="section-title">{{ making.label }}</h2>
+        <!-- 施政檢討：右邊選學期 -->
+        <section v-else-if="tab === 'review'" id="panel-review" key="review" class="section panel" role="tabpanel">
+          <div class="section-head term-head">
+            <h2 class="section-title">施政檢討</h2>
+            <div class="sem">
+              <span class="sem-year num">115學年度</span>
+              <div class="segmented" role="tablist" aria-label="選學期">
+                <button v-for="t in semesters" :key="t.key" type="button" role="tab" :aria-selected="sem === t.key" @click="setSem(t.key)">{{ t.label }}</button>
+              </div>
+            </div>
           </div>
-          <p class="making">頁面製作中</p>
+          <p :key="sem" class="making">敬請期待</p>
+        </section>
+
+        <!-- 選舉專區 -->
+        <section v-else id="panel-election" key="election" class="section panel" role="tabpanel">
+          <div class="section-head">
+            <h2 class="section-title">選舉專區</h2>
+          </div>
+          <div class="vote num">
+            <h3 class="vote-title">116級資訊科學會正副總幹選舉</h3>
+            <p class="vote-date">擬定於4/23（五）舉行</p>
+          </div>
         </section>
 
       </Transition>
@@ -436,6 +461,31 @@ function popOut() {
   margin-left: 12px;
   font-family: inherit;
   font-weight: 500;
+}
+.sem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sem-year {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.vote {
+  padding: 72px 0 104px;
+  text-align: center;
+}
+.vote-title {
+  font-size: clamp(1.25rem, 6vw, 3rem); /* 手機也剛好一行 */
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.vote-date {
+  margin-top: 12px;
+  font-size: clamp(1.125rem, 3vw, 1.5rem);
+  font-weight: 500;
+  color: var(--ink-2);
 }
 .making {
   padding: 96px 0 120px;
