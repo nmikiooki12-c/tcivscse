@@ -27,7 +27,7 @@ function become(r) {
   display: grid;
   gap: 8px;
   justify-items: start;
-  margin: 16px 0;
+  margin: 16px 0 28px;
 }
 .demo > * {
   max-width: 100%;

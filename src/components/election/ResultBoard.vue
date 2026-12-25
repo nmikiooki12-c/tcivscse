@@ -8,7 +8,8 @@ const props = defineProps({
   e: { type: Object, required: true },
   classes: { type: Object, required: true }, // { 班級代碼: { size, cast, invalid, votes } }
   list: { type: Array, default: () => [] },
-  elected: { type: Number, default: 0 }
+  elected: { type: Number, default: 0 },
+  table: { type: Boolean, default: true } // 各班明細
 })
 const t = computed(() => totals(props.e, props.classes))
 const labels = computed(() => options(props.e))
@@ -32,7 +33,7 @@ const won = (i) => props.elected > 0 && (props.e.yesno ? i === 0 : props.elected
     <p class="turnout num">
       {{ t.done < t.all ? `${t.done} 個班的數字，` : '' }}{{ t.cast }} 人投票，投票率 {{ percent(t.cast, t.size) }}，有效票 {{ t.valid }}，廢票 {{ t.invalid }}
     </p>
-    <div class="table-wrap">
+    <div v-if="table" class="table-wrap">
       <table class="by-class">
         <thead>
           <tr>
@@ -105,10 +106,11 @@ const won = (i) => props.elected > 0 && (props.e.yesno ? i === 0 : props.elected
   background: var(--brand);
 }
 .turnout {
-  margin: 20px 0 28px;
+  margin: 20px 0 0;
   color: var(--ink-2);
 }
 .table-wrap {
+  margin-top: 28px;
   overflow-x: auto;
 }
 .by-class {

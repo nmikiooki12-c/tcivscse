@@ -19,13 +19,13 @@ const open = ref(false)
 
 <template>
   <article class="cand" :class="{ 'has-no': no }">
-    <p v-if="no" class="no num" :aria-label="elected ? `${no} 號，當選` : `${no} 號`"><span>{{ no }}</span><StampMark v-if="elected" class="no-stamp" /></p>
+    <p v-if="no" class="no num" :aria-label="elected ? `${no} 號，當選` : `${no} 號`">{{ no }}<StampMark v-if="elected" class="no-stamp" /></p>
     <figure v-for="p in people" :key="p.role" class="who">
       <img v-if="p.photo" :src="p.photo" :alt="p.name ? `${p.name}的照片` : ''" class="face" />
       <span v-else class="face face--none">{{ p.name ? p.name.slice(0, 1) : '照片' }}</span>
       <figcaption>
         <span class="role">{{ p.role }}</span>
-        <b class="name">{{ p.name || '還沒填' }}</b>
+        <b class="name" :class="{ 'is-none': !p.name }">{{ p.name || '還沒填' }}</b>
         <span v-if="p.cls" class="cls">{{ className(p.cls) }}</span>
       </figcaption>
     </figure>
@@ -48,19 +48,17 @@ const open = ref(false)
   grid-template-columns: auto repeat(2, minmax(0, 1fr));
 }
 .no {
-  position: relative;
   align-self: start;
-  min-width: 1.05em;
+  min-width: 0.9em;
   font-size: clamp(3.25rem, 7vw, 5rem);
   font-weight: 700;
   line-height: 0.86;
   letter-spacing: -0.04em;
 }
 .no-stamp {
-  position: absolute;
-  left: -0.16em;
-  top: -0.14em;
-  width: 1.1em;
+  display: block;
+  width: 0.9em;
+  margin: 0.3em 0 0 -0.08em;
 }
 .who {
   display: grid;
@@ -95,6 +93,9 @@ figcaption {
   font-weight: 800;
   line-height: 1.3;
   overflow-wrap: anywhere;
+}
+.name.is-none {
+  color: var(--ink-3);
 }
 .plat {
   grid-column: 1 / -1;

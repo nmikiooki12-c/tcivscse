@@ -27,7 +27,7 @@ async function onPick(e) {
   <div class="pick">
     <button type="button" class="pick-face" :aria-label="photo ? '換一張照片' : '選照片'" :disabled="busy" @click="input.click()">
       <img v-if="photo" :src="photo" alt="你選的照片" />
-      <span v-else>3:4</span>
+      <span v-else>照片</span>
     </button>
     <div class="pick-text">
       <button type="button" class="btn btn--ghost btn--sm" :aria-busy="busy" :disabled="busy" @click="input.click()">{{ busy ? '處理中…' : photo ? '換一張' : '選照片' }}</button>

@@ -22,12 +22,14 @@ const status = ref('loading')
 const error = ref('')
 const busy = ref(false)
 const done = ref('')
+const solo = ref(false) // 有人找我，但我要自己選正總幹
 const form = reactive({ name: '', cls: '', photo: '', vice: '', platform: '' })
 
 let run = 0
 async function load(keep = false) {
   const id = ++run
   if (!keep) {
+    solo.value = false
     status.value = 'loading'
     done.value = ''
   }
@@ -172,12 +174,12 @@ function decline(p) {
               </div>
             </li>
           </ul>
-          <p class="muted">想自己選正總幹的話，直接填下面的登記表。</p>
+          <p v-if="!solo" class="invites-solo"><button type="button" class="btn btn--plain btn--sm" @click="solo = true">我要自己選正總幹</button></p>
         </section>
 
         <p v-if="!editable && !pair" class="empty">{{ stage === 'soon' ? `${mdw(e.applyFrom)}開放登記，到時候在這裡填。` : '登記已經截止。' }}</p>
 
-        <div v-if="editable || pair" class="cols" :class="{ 'is-read': !editable }">
+        <div v-if="pair || (editable && (solo || !invites.length))" class="cols" :class="{ 'is-read': !editable }">
           <form v-if="editable" class="glass gcard form" novalidate @submit.prevent="save">
             <h2 class="form-title">你（{{ role === 'vice' ? '副' : '正' }}總幹候選人）</h2>
             <FacePick v-model="form.photo" />
@@ -249,7 +251,7 @@ function decline(p) {
 .invites {
   margin-bottom: 24px;
 }
-.invites .muted {
+.invites-solo {
   margin-top: 14px;
 }
 .cols {

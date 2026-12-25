@@ -83,6 +83,7 @@ const dirty = computed(() => props.d.pairs.length > 0 || props.d.reporters.lengt
           <span class="cls-state">{{ r.report ? STATE[r.report.status] : r.who ? (now >= e.reportFrom && e.listOut ? '還沒回報' : '還沒開始回報') : '還沒指定誰回報' }}</span>
         </div>
         <form v-if="!r.report && !e.resultOut" class="who" @submit.prevent="!whoProblem(r) && assign(r)">
+          <span class="who-label">誰回報</span>
           <input v-model="acct[r.cls]" class="input num" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="班長的學校帳號，例如 u510601" :aria-label="`${className(r.cls)}誰回報`" />
           <button v-if="changed(r)" type="submit" class="btn btn--sm" :disabled="busy || !!whoProblem(r)">存</button>
         </form>
@@ -120,7 +121,7 @@ const dirty = computed(() => props.d.pairs.length > 0 || props.d.reporters.lengt
 
     <section v-if="e.listOut && t.done" class="sum">
       <h4>{{ e.resultOut ? '已公布的結果' : '合計（只算核准的班）' }}</h4>
-      <ResultBoard :e="e" :classes="byClass" :list="d.list" :elected="e.resultOut ? d.result?.elected ?? 0 : 0" />
+      <ResultBoard :e="e" :classes="byClass" :list="d.list" :elected="e.resultOut ? d.result?.elected ?? 0 : 0" :table="false" />
     </section>
 
     <section v-if="!e.resultOut && ready" class="publish">
@@ -174,6 +175,10 @@ h4 {
   align-items: center;
   gap: 10px;
   max-width: 460px;
+}
+.who-label {
+  flex: none;
+  font-weight: 700;
 }
 .nums {
   display: flex;

@@ -79,6 +79,8 @@ const winner = computed(() => {
   const c = r?.elected ? pub.value.list[r.elected - 1] : null
   return c ? `${c.lead.name}、${c.vice.name}當選` : ''
 })
+// 一句話照逗號分成幾段，換行只會換在逗號後面
+const lines = computed(() => (stage.value === 'result' && winner.value ? winner.value : headline(e.value, now.value)).split(/(?<=，)/))
 </script>
 
 <template>
@@ -95,7 +97,7 @@ const winner = computed(() => {
       <div class="top">
         <div class="now">
           <p class="now-what num">{{ title }}</p>
-          <h3 class="now-line num">{{ stage === 'result' && winner ? winner : headline(e, now) }}</h3>
+          <h3 class="now-line num"><span v-for="(s, i) in lines" :key="i">{{ s }}</span></h3>
           <div v-if="act" class="now-act">
             <RouterLink :to="act.to" class="btn">{{ act.text }}</RouterLink>
             <span class="now-note">{{ act.note }}</span>
@@ -175,13 +177,15 @@ const winner = computed(() => {
   font-weight: 500;
 }
 .now-line {
-  max-width: 14em;
   margin: 0;
   font-size: clamp(1.75rem, 4.6vw, 3.25rem);
   font-weight: 800;
   line-height: 1.22;
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+.now-line span {
+  display: inline-block;
 }
 .now-act {
   display: flex;
