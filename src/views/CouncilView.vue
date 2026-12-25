@@ -9,7 +9,8 @@ import { useOfficers, useActivities } from '@/stores/content'
 import { pastTerms, groupPhotos } from '@/constants/officers'
 import { formatDate, schoolYear } from '@/utils/date'
 
-// 只有觸發的時候才下載
+// 切到那一頁、觸發的時候才下載
+const ElectionPanel = defineAsyncComponent(() => import('@/components/election/ElectionPanel.vue'))
 const OfficerMerge = defineAsyncComponent(() => import('@/components/eggs/OfficerMerge.vue'))
 
 const route = useRoute()
@@ -295,10 +296,7 @@ function popOut() {
           <div class="section-head">
             <h2 class="section-title">選舉專區</h2>
           </div>
-          <div class="vote num">
-            <h3 class="vote-title">116級資訊科學會正副總幹選舉</h3>
-            <p class="vote-date">擬定於4/23（五）舉行</p>
-          </div>
+          <ElectionPanel />
         </section>
 
       </Transition>
@@ -470,22 +468,6 @@ function popOut() {
 .sem-year {
   font-weight: 700;
   white-space: nowrap;
-}
-.vote {
-  padding: clamp(40px, 10vw, 96px) 0 clamp(64px, 12vw, 120px);
-  text-align: center;
-}
-.vote-title {
-  font-size: clamp(1.25rem, 6vw, 3rem); /* 手機也剛好一行 */
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-}
-.vote-date {
-  margin-top: 12px;
-  font-size: clamp(1.125rem, 3vw, 1.5rem);
-  font-weight: 500;
-  color: var(--ink-2);
 }
 .making {
   padding: clamp(40px, 10vw, 96px) 0 clamp(64px, 12vw, 120px);

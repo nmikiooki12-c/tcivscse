@@ -27,6 +27,10 @@ const routes = [
     props: true,
     meta: { title: '科學會' }
   },
+  // 選舉（src/election/）：登記參選、班長回報票數；公布的內容在科學會頁的「選舉專區」
+  { path: '/election', redirect: { path: '/council', query: { tab: 'election' } } },
+  { path: '/election/apply', name: 'election-apply', component: () => import('@/views/ElectionApplyView.vue'), meta: { title: '登記參選' } },
+  { path: '/election/report', name: 'election-report', component: () => import('@/views/ElectionReportView.vue'), meta: { title: '回報票數' } },
   { path: '/message', name: 'message', component: () => import('@/views/MessageView.vue'), meta: { title: '想對科學會說的話' } },
   { path: '/sig', name: 'sig', component: () => import('@/views/SigView.vue'), meta: { title: '共學社群' } },
   { path: '/awards', name: 'awards', component: () => import('@/views/AwardsView.vue'), meta: { title: '競賽成績' } },
@@ -91,8 +95,8 @@ router.beforeEach((to, from) => {
 
 router.beforeEach(async (to) => {
   if (!to.meta.minRole) return
-  // 預覽網址 /admin?demo=1：只看得到在線名單的樣子（假資料），正式網站不會放行
-  if (to.query.demo === '1' && canForce()) return
+  // 預覽網址 /admin?demo=1（在線名單）、?demo=election（選舉後台）：只看得到樣子（假資料），正式網站不會放行
+  if (['1', 'election'].includes(to.query.demo) && canForce()) return
   await authReady() // 等 Firebase 確認登入狀態，避免重新整理時被誤擋
   if (!hasRole(to.meta.minRole)) {
     return { name: 'login', query: { next: to.fullPath } }

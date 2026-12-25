@@ -19,6 +19,8 @@ import AdminStudents from '@/components/admin/AdminStudents.vue'
 import AdminSig from '@/components/admin/AdminSig.vue'
 import AdminAwards from '@/components/admin/AdminAwards.vue'
 import AdminFees from '@/components/admin/AdminFees.vue'
+import AdminElection from '@/components/admin/AdminElection.vue'
+import DemoBar from '@/components/election/DemoBar.vue'
 import AdminNotifs from '@/components/admin/AdminNotifs.vue'
 import AdminStats from '@/components/admin/AdminStats.vue'
 import OnlineNow from '@/components/admin/OnlineNow.vue'
@@ -49,6 +51,7 @@ const tabs = computed(() => [
   { key: 'sig', label: '共學社群', component: AdminSig },
   { key: 'awards', label: '競賽成績', component: AdminAwards },
   { key: 'fees', label: '科費收支', component: AdminFees },
+  { key: 'election', label: '選舉', component: AdminElection },
   { key: 'reports', label: '問題回報', component: AdminReports }
   ].filter((t) => (state.perms, canEdit(t.key))),
   ...(isAdmin.value
@@ -91,8 +94,8 @@ provide('notify', (msg) => {
   timer = setTimeout(() => (toast.value = ''), 3200)
 })
 
-// 預覽網址 /admin?demo=1：不能登入，只示範在線名單（假資料）
-const demo = canForce() && route.query.demo === '1' && !state.user
+// 預覽網址 /admin?demo=1（在線名單）、?demo=election（選舉後台）：不能登入，只示範樣子（假資料）
+const demo = canForce() && !state.user && ['1', 'election'].includes(route.query.demo) ? route.query.demo : ''
 
 const roleLabel = computed(() => ({ officer: '科幹', admin: '管理員' })[state.role] ?? '')
 
@@ -105,11 +108,16 @@ const remindBackup = computed(() => isAdmin.value && tab.value?.key !== 'backup'
   <main v-if="demo" class="page">
     <PageHero title="後台" />
     <div class="sheet">
+      <DemoBar v-if="demo === 'election'" />
       <section class="glass gcard admin-body">
-        <div class="gcard-head"><h2 class="gcard-title">數據</h2><span class="gcard-note">預覽用的假名單</span></div>
-        <OnlineNow demo />
+        <div class="gcard-head"><h2 class="gcard-title">{{ demo === '1' ? '數據' : '選舉' }}</h2><span class="gcard-note">預覽用的假資料</span></div>
+        <OnlineNow v-if="demo === '1'" demo />
+        <AdminElection v-else />
       </section>
     </div>
+    <Transition name="toast">
+      <p v-if="toast" class="toast" role="status">{{ toast }}</p>
+    </Transition>
   </main>
   <main v-else class="page">
     <PageHero title="後台">

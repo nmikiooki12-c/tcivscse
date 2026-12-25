@@ -11,7 +11,8 @@ export const PERMS = [
   { key: 'sig', label: '共學社群' },
   { key: 'awards', label: '競賽成績' },
   { key: 'fees', label: '科費收支' },
-  { key: 'reports', label: '問題回報' }
+  { key: 'reports', label: '問題回報' },
+  { key: 'election', label: '選舉' }
 ]
 export const PERM_KEYS = PERMS.map((p) => p.key)
 export const permLabel = (k) => PERMS.find((p) => p.key === k)?.label ?? k
