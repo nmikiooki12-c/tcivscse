@@ -679,7 +679,7 @@ service cloud.firestore {
       allow create: if (isSchool() || (cseOnly() && isStaff() && notBanned()))
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt', 'termsVersion', 'termsAt'])
-        && request.resource.data.termsVersion == '2026-12-23'
+        && request.resource.data.termsVersion == '2026-12-25'
         && request.resource.data.termsAt == request.time
         && request.resource.data.role == 'student'
         && request.resource.data.email == request.auth.token.email
@@ -697,8 +697,8 @@ service cloud.firestore {
               || request.resource.data.lastSeen == request.time)
           // 條款更新後重新同意：版本只能是現在的版本（跟 src/constants/terms.js 一樣），時間是伺服器時間
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['termsVersion', 'termsAt'])
-              || (resource.data.get('termsVersion', '') != '2026-12-23'
-                  && request.resource.data.termsVersion == '2026-12-23' && request.resource.data.termsAt == request.time))
+              || (resource.data.get('termsVersion', '') != '2026-12-25'
+                  && request.resource.data.termsVersion == '2026-12-25' && request.resource.data.termsAt == request.time))
           && validTitle(request.resource.data.displayName)
           && validAvatar(request.resource.data.get('photo', ''))
           // Google 帳號的大頭貼網址（登入時自己記一份，讓管理員在後台看得到大家的頭貼）：只能是 Google 的 https 網址
@@ -730,8 +730,8 @@ service cloud.firestore {
           // perms：細分科幹權限（見上面 can()），只能是後台分頁代碼
           && (!('perms' in request.resource.data)
               || (request.resource.data.perms is list
-                  && request.resource.data.perms.size() <= 10
-                  && request.resource.data.perms.hasOnly(['announcements', 'events', 'activities', 'officers', 'teachers', 'content', 'sig', 'awards', 'fees', 'reports'])))
+                  && request.resource.data.perms.size() <= 11
+                  && request.resource.data.perms.hasOnly(['announcements', 'events', 'activities', 'officers', 'teachers', 'content', 'sig', 'awards', 'fees', 'reports', 'election'])))
           // adminNote：舊版放在這裡的管理員備註，只能拿掉（本人讀得到 users 文件，備註改放 adminNotes/{uid}）
           // 沒動到 adminNote 的修改（例如改身分）照常可以，免得還留著舊備註的人改不了身分
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['adminNote'])
@@ -829,6 +829,343 @@ service cloud.firestore {
         && request.resource.data.score >= resource.data.score
         && resource.data.at + duration.value(10, 's') <= request.time;
       allow delete: if (isSchool() && request.auth.uid == uid) || isAdmin();
+    }
+
+    // ---------- 科學會選舉（2026-12-25，src/election/） ----------
+    // elections/{級}（例如 116）：日期、班級、公布到哪一步。同學的學校帳號（@ 前面那段）就是文件 id，所以一個人只能登記一次。
+    //   pairs/{正的帳號}   登記資料；副總幹候選人要自己登入同意（seats/{副的帳號}）才算一組
+    //   reporters/{帳號}   哪個帳號可以替哪一班回報票數
+    //   reports/{班級代碼} 各班回報的票數；history 留每一次送出的版本，shots 是黑板照片
+    //   list/{號次}、docs/brief、docs/result  公布給大家看的；沒公布之前直接讀資料庫也讀不到
+    //   log                科學會每一步是誰做的，跟那一步同一批寫入，不能改不能刪
+    // 登記參選的人就算是科幹或管理員，這一屆的後台資料也一律看不到、改不了（office）。
+    match /elections/{eid} {
+      function acct() {
+        return request.auth.token.email.lower().split('@')[0];
+      }
+      function base() {
+        return /databases/$(database)/documents/elections/$(eid);
+      }
+      function election() {
+        return get(base()).data;
+      }
+      function candidate() {
+        return exists(/databases/$(database)/documents/elections/$(eid)/pairs/$(acct()))
+          || exists(/databases/$(database)/documents/elections/$(eid)/seats/$(acct()));
+      }
+      function office() {
+        return can('election') && !candidate();
+      }
+      // 這一步有留紀錄：log 那一筆是同一批寫入、自己寫的
+      function logged(d) {
+        let entry = getAfter(/databases/$(database)/documents/elections/$(eid)/log/$(d.log)).data;
+        return entry.at == request.time && entry.by == request.auth.uid;
+      }
+      function classCodes() {
+        return ['C305101', 'C305102', 'C305201', 'C305202', 'C305301', 'C305302'];
+      }
+      function validElection(d) {
+        return d.keys().hasOnly(['applyFrom', 'applyTo', 'listDay', 'voteDay', 'reportFrom', 'reportTo', 'entries', 'classes', 'audience', 'pairs', 'yesno', 'briefOut', 'listOut', 'resultOut', 'by', 'at', 'log'])
+          && d.applyFrom is timestamp && d.applyTo is timestamp && d.applyFrom < d.applyTo
+          && d.listDay is timestamp && d.voteDay is timestamp
+          && d.reportFrom is timestamp && d.reportTo is timestamp && d.applyTo <= d.reportFrom && d.reportFrom < d.reportTo
+          // entries：哪幾個入學年可以參選（帳號 u 後面那一碼，5 = 115 學年度入學）
+          && d.entries is list && d.entries.size() > 0 && d.entries.size() <= 3
+          && d.entries.hasOnly(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'])
+          && d.classes is list && d.classes.size() > 0 && d.classes.size() <= 4 && d.classes.hasOnly(classCodes())
+          && d.audience in ['school', 'public']
+          && d.pairs is int && d.pairs >= 0 && d.pairs <= 8
+          && d.yesno is bool && (!d.yesno || d.pairs == 1)
+          && d.briefOut is bool && d.listOut is bool && d.resultOut is bool
+          && (!d.listOut || d.pairs > 0)
+          && (!d.resultOut || d.listOut)
+          && d.by == request.auth.uid && d.at == request.time
+          && d.log is string && logged(d);
+      }
+      allow get: if true;
+      allow list: if isOfficer();
+      allow create: if eid.matches('^1[0-9]{2}$') && office() && validElection(request.resource.data)
+        && !request.resource.data.briefOut && !request.resource.data.listOut && !request.resource.data.resultOut;
+      allow update: if office() && validElection(request.resource.data)
+        && (request.resource.data.briefOut == resource.data.briefOut || !request.resource.data.briefOut
+            || existsAfter(/databases/$(database)/documents/elections/$(eid)/docs/brief))
+        // 公布候選人：號次排到幾號，那一號的資料就要在
+        && (!request.resource.data.listOut || resource.data.listOut
+            || existsAfter(/databases/$(database)/documents/elections/$(eid)/list/$(string(request.resource.data.pairs))))
+        // 公布結果：要跟這一批剛寫好的結果一起
+        && (!request.resource.data.resultOut || resource.data.resultOut
+            || getAfter(/databases/$(database)/documents/elections/$(eid)/docs/result).data.at == request.time)
+        // 開始回報票數之後，組數和投票方式不能再變，免得票數對錯人
+        && (!(resource.data.listOut && request.time >= resource.data.reportFrom)
+            || (request.resource.data.pairs == resource.data.pairs && request.resource.data.yesno == resource.data.yesno && request.resource.data.listOut))
+        && (!resource.data.resultOut || !request.resource.data.resultOut || request.resource.data.classes == resource.data.classes);
+      allow delete: if false;
+
+      // ----- 登記參選 -----
+      function eligible(who, e) {
+        return who.matches('^u[0-9]10[67][0-9]{2}$') && who[1:2] in e.entries;
+      }
+      function applying(e) {
+        return !e.listOut && request.time >= e.applyFrom && request.time < e.applyTo;
+      }
+      // 科學會請他補件（fix）的，截止後也能改
+      function editable(e) {
+        return !e.listOut && resource.data.status != 'out' && (applying(e) || resource.data.status == 'fix');
+      }
+      function validFace(name, cls, photo) {
+        return name is string && name.size() > 0 && name.size() <= 20
+          && cls in classCodes()
+          && photo is string && photo.size() > 0 && validPhoto(photo) && photo.matches('^data:image/.*');
+      }
+      function noVice(d) {
+        return d.viceOk == false && d.viceName == '' && d.viceCls == '' && d.vicePhoto == '';
+      }
+      function validPair(d) {
+        return d.keys().hasOnly(['name', 'cls', 'photo', 'vice', 'viceOk', 'viceName', 'viceCls', 'vicePhoto', 'platform', 'status', 'note', 'no', 'createdAt', 'updatedAt', 'checkedBy', 'checkedAt', 'log'])
+          && validFace(d.name, d.cls, d.photo)
+          && d.platform is string && d.platform.size() > 0 && d.platform.size() <= 1500
+          && d.updatedAt == request.time;
+      }
+      // 這個人現在（這一批寫完後）不是 lead 的搭檔
+      function released(who, lead) {
+        return who == ''
+          || !existsAfter(/databases/$(database)/documents/elections/$(eid)/seats/$(who))
+          || getAfter(/databases/$(database)/documents/elections/$(eid)/seats/$(who)).data.pair != lead;
+      }
+      match /pairs/{lead} {
+        allow get: if (isSchool() && (acct() == lead || (resource != null && resource.data.vice == acct()))) || office();
+        allow list: if (isSchool() && resource.data.vice == acct()) || office();
+        allow create: if isSchool() && acct() == lead
+          && eligible(lead, election()) && applying(election())
+          && validPair(request.resource.data)
+          && !request.resource.data.keys().hasAny(['checkedBy', 'checkedAt', 'log'])
+          && noVice(request.resource.data)
+          && request.resource.data.vice != lead && eligible(request.resource.data.vice, election())
+          && request.resource.data.status == 'new' && request.resource.data.note == '' && request.resource.data.no == 0
+          && request.resource.data.createdAt == request.time
+          && !existsAfter(/databases/$(database)/documents/elections/$(eid)/seats/$(lead));
+        allow update: if (
+            // 正總幹候選人改自己這份。換搭檔的話，舊搭檔的資料要一起拿掉，新搭檔要重新同意
+            isSchool() && acct() == lead && editable(election())
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'cls', 'photo', 'vice', 'viceOk', 'viceName', 'viceCls', 'vicePhoto', 'platform', 'status', 'updatedAt'])
+            && validPair(request.resource.data)
+            && request.resource.data.status == 'new'
+            && request.resource.data.vice != lead && eligible(request.resource.data.vice, election())
+            && (request.resource.data.vice == resource.data.vice
+                ? !request.resource.data.diff(resource.data).affectedKeys().hasAny(['viceOk', 'viceName', 'viceCls', 'vicePhoto'])
+                : (noVice(request.resource.data) && released(resource.data.vice, lead)))
+          ) || (
+            // 副總幹候選人：同意（填自己的名字、照片），或不參選（把自己從這一組拿掉）
+            isSchool() && resource.data.vice == acct() && editable(election())
+            && eligible(acct(), election())
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vice', 'viceOk', 'viceName', 'viceCls', 'vicePhoto', 'status', 'updatedAt'])
+            && validPair(request.resource.data)
+            && request.resource.data.status == 'new'
+            && ((request.resource.data.vice == acct() && request.resource.data.viceOk == true
+                  && validFace(request.resource.data.viceName, request.resource.data.viceCls, request.resource.data.vicePhoto)
+                  && !existsAfter(/databases/$(database)/documents/elections/$(eid)/pairs/$(acct()))
+                  && getAfter(/databases/$(database)/documents/elections/$(eid)/seats/$(acct())).data.pair == lead)
+                || (request.resource.data.vice == '' && noVice(request.resource.data) && released(acct(), lead)))
+          ) || (
+            // 科學會：審核、請他補件、退掉；公布時記號次。不能改登記的內容
+            office()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'no', 'checkedBy', 'checkedAt', 'log'])
+            && request.resource.data.status in ['new', 'fix', 'ok', 'out']
+            && (request.resource.data.status != 'ok' || resource.data.viceOk == true)
+            && validText(request.resource.data.note, 300)
+            && request.resource.data.no is int && request.resource.data.no >= 0 && request.resource.data.no <= 8
+            && request.resource.data.checkedBy == request.auth.uid && request.resource.data.checkedAt == request.time
+            && request.resource.data.log is string && logged(request.resource.data)
+          );
+        allow delete: if (isSchool() && acct() == lead && applying(election()) && released(resource.data.vice, lead))
+          || (office() && election().resultOut);
+      }
+      match /seats/{who} {
+        allow get: if (isSchool() && acct() == who) || office();
+        allow list: if office();
+        allow create: if isSchool() && acct() == who
+          && request.resource.data.keys().hasOnly(['pair', 'at'])
+          && request.resource.data.at == request.time
+          && getAfter(/databases/$(database)/documents/elections/$(eid)/pairs/$(request.resource.data.pair)).data.vice == who
+          && getAfter(/databases/$(database)/documents/elections/$(eid)/pairs/$(request.resource.data.pair)).data.viceOk == true;
+        // 要跟登記那份一起改（那份的規則會看時間）：不能登記還寫著同意、這裡卻沒有
+        allow delete: if (isSchool() && (acct() == who || acct() == resource.data.pair)
+            && (!existsAfter(/databases/$(database)/documents/elections/$(eid)/pairs/$(resource.data.pair))
+                || getAfter(/databases/$(database)/documents/elections/$(eid)/pairs/$(resource.data.pair)).data.vice != who))
+          || (office() && election().resultOut);
+      }
+
+      // ----- 各班回報票數 -----
+      match /reporters/{who} {
+        allow get: if (isSchool() && acct() == who) || office();
+        allow list: if office();
+        allow create, update: if office()
+          && who.matches('^u[0-9]10[67][0-9]{2}$')
+          && request.resource.data.keys().hasOnly(['cls', 'by', 'at', 'log'])
+          && (request.resource.data.cls == '' || request.resource.data.cls in election().classes)
+          && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+          && request.resource.data.log is string && logged(request.resource.data);
+        allow delete: if office() && election().resultOut;
+      }
+      // 科學會指定的那位、那一班；自己有參選就不能回報
+      function reporterOf(cls) {
+        return isSchool()
+          && exists(/databases/$(database)/documents/elections/$(eid)/reporters/$(acct()))
+          && get(/databases/$(database)/documents/elections/$(eid)/reporters/$(acct())).data.cls == cls
+          && !candidate();
+      }
+      function reporting(e) {
+        return e.listOut && !e.resultOut && request.time >= e.reportFrom && request.time < e.reportTo;
+      }
+      function voteOk(v, i) {
+        return v.size() <= i || (v[i] is int && v[i] >= 0);
+      }
+      function voteAt(v, i) {
+        return v.size() > i ? v[i] : 0;
+      }
+      function voteSum(v) {
+        return voteAt(v, 0) + voteAt(v, 1) + voteAt(v, 2) + voteAt(v, 3) + voteAt(v, 4) + voteAt(v, 5) + voteAt(v, 6) + voteAt(v, 7);
+      }
+      // 各組得票＋廢票一定要等於投票人數，投票人數不能超過全班人數
+      function validCount(d, e) {
+        return d.size is int && d.size > 0 && d.size <= 60
+          && d.cast is int && d.cast >= 0 && d.cast <= d.size
+          && d.invalid is int && d.invalid >= 0
+          && d.votes is list && d.votes.size() == (e.yesno ? 2 : e.pairs)
+          && voteOk(d.votes, 0) && voteOk(d.votes, 1) && voteOk(d.votes, 2) && voteOk(d.votes, 3)
+          && voteOk(d.votes, 4) && voteOk(d.votes, 5) && voteOk(d.votes, 6) && voteOk(d.votes, 7)
+          && voteSum(d.votes) + d.invalid == d.cast
+          && d.shots is int && d.shots >= 1 && d.shots <= 3
+          && validText(d.note, 300)
+          && d.by == request.auth.uid && d.acct == acct() && d.at == request.time
+          && d.ver is int && d.ver >= 1 && d.ver <= 99;
+      }
+      match /reports/{cls} {
+        function sameCount(a, b) {
+          return a.size == b.size && a.cast == b.cast && a.invalid == b.invalid && a.votes == b.votes
+            && a.shots == b.shots && a.note == b.note && a.by == b.by && a.at == b.at && a.ver == b.ver;
+        }
+        function head() {
+          return /databases/$(database)/documents/elections/$(eid)/reports/$(cls);
+        }
+        function nextVer() {
+          return exists(head()) ? get(head()).data.ver + 1 : 1;
+        }
+        function sent(d) {
+          return d.keys().hasOnly(['size', 'cast', 'invalid', 'votes', 'shots', 'note', 'by', 'acct', 'at', 'ver', 'status', 'reply'])
+            && d.status == 'sent' && d.reply == ''
+            && validCount(d, election())
+            && sameCount(getAfter(/databases/$(database)/documents/elections/$(eid)/reports/$(cls)/history/$(string(d.ver))).data, d)
+            && exists(/databases/$(database)/documents/elections/$(eid)/reports/$(cls)/shots/$(string(d.ver) + '-0'));
+        }
+        allow get: if reporterOf(cls) || office();
+        allow list: if office();
+        allow create: if reporterOf(cls) && cls in election().classes && reporting(election())
+          && request.resource.data.ver == 1 && sent(request.resource.data);
+        allow update: if (
+            // 核准前可以更正，每次都是新的版本；被退回的，過了回報時間也能改
+            reporterOf(cls) && resource.data.status in ['sent', 'back'] && !election().resultOut
+            && (reporting(election()) || resource.data.status == 'back')
+            && request.resource.data.ver == resource.data.ver + 1 && sent(request.resource.data)
+          ) || (
+            // 科學會只能核准或退回，不能改數字；核准的要是自己看到的那一版，也不能核准自己回報的
+            office() && !election().resultOut
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'okBy', 'okAt', 'okVer', 'log'])
+            && request.resource.data.status in ['ok', 'back']
+            && validText(request.resource.data.reply, 300)
+            && request.resource.data.okBy == request.auth.uid && request.resource.data.okAt == request.time
+            && request.resource.data.okVer == resource.data.ver
+            && (request.resource.data.status != 'ok' || resource.data.by != request.auth.uid)
+            && request.resource.data.log is string && logged(request.resource.data)
+          );
+        allow delete: if false;
+
+        match /history/{ver} {
+          allow get, list: if reporterOf(cls) || office();
+          allow create: if reporterOf(cls)
+            && request.resource.data.keys().hasOnly(['size', 'cast', 'invalid', 'votes', 'shots', 'note', 'by', 'acct', 'at', 'ver'])
+            && ver == string(request.resource.data.ver)
+            && sameCount(request.resource.data, getAfter(head()).data);
+          allow update, delete: if false;
+        }
+        // 黑板照片：先傳照片、再送數字，所以有數字就一定有照片。{版本}-{第幾張}，那一版送出後就不能換
+        match /shots/{shotId} {
+          allow get, list: if reporterOf(cls) || office();
+          allow create, update: if shotId.matches('^[1-9][0-9]?-[0-2]$')
+            && reporterOf(cls)
+            && (reporting(election()) || (!election().resultOut && exists(head()) && get(head()).data.status == 'back'))
+            && int(shotId.split('-')[0]) == nextVer()
+            && validImageDoc(request.resource.data);
+          allow delete: if office() && election().resultOut;
+        }
+      }
+
+      // ----- 公布給大家看的 -----
+      function canSee(e) {
+        return e.audience == 'public' || isSchool();
+      }
+      function validPerson(p) {
+        return p is map && p.keys().hasOnly(['name', 'cls', 'photo'])
+          && p.name is string && p.name.size() > 0 && p.name.size() <= 20
+          && p.cls in classCodes() && validPhoto(p.photo);
+      }
+      match /list/{no} {
+        allow read: if (election().listOut && canSee(election())) || office();
+        allow create, update: if office()
+          && no.matches('^[1-8]$')
+          && request.resource.data.keys().hasOnly(['no', 'lead', 'vice', 'platform'])
+          && request.resource.data.no == int(no)
+          && validPerson(request.resource.data.lead) && validPerson(request.resource.data.vice)
+          && request.resource.data.platform is string && request.resource.data.platform.size() <= 1500
+          // 開始回報票數後不能再改；選完清資料時只能把照片拿掉
+          && (!(election().listOut && request.time >= election().reportFrom)
+              || (election().resultOut
+                  && request.resource.data.lead == {'name': resource.data.lead.name, 'cls': resource.data.lead.cls, 'photo': ''}
+                  && request.resource.data.vice == {'name': resource.data.vice.name, 'cls': resource.data.vice.cls, 'photo': ''}
+                  && request.resource.data.platform == resource.data.platform));
+        allow delete: if office() && !(election().listOut && request.time >= election().reportFrom);
+      }
+      // 結果裡每一班的數字，一定要跟核准過的回報一模一樣
+      function classOk(d, e, i) {
+        return e.classes.size() <= i || countOk(d.classes[e.classes[i]], get(/databases/$(database)/documents/elections/$(eid)/reports/$(e.classes[i])).data);
+      }
+      function countOk(c, r) {
+        return r.status == 'ok' && c.keys().hasOnly(['size', 'cast', 'invalid', 'votes'])
+          && c.size == r.size && c.cast == r.cast && c.invalid == r.invalid && c.votes == r.votes;
+      }
+      match /docs/{id} {
+        allow get: if (id == 'brief' && election().briefOut)
+          || (id == 'result' && election().resultOut && canSee(election()))
+          || office();
+        allow create, update: if office() && (
+            (id == 'brief'
+              && request.resource.data.keys().hasOnly(['text', 'link', 'by', 'at', 'log'])
+              && validText(request.resource.data.text, 20000)
+              && (request.resource.data.link == '' || (validText(request.resource.data.link, 500) && request.resource.data.link.matches('^https://.+')))
+              && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+              && request.resource.data.log is string && logged(request.resource.data))
+            || (id == 'result'
+              && request.resource.data.keys().hasOnly(['classes', 'elected', 'note', 'by', 'at'])
+              && !election().resultOut
+              && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+              && request.resource.data.elected is int && request.resource.data.elected >= 0 && request.resource.data.elected <= election().pairs
+              && validText(request.resource.data.note, 300)
+              && request.resource.data.classes is map
+              && request.resource.data.classes.keys().hasOnly(election().classes)
+              && request.resource.data.classes.keys().hasAll(election().classes)
+              && classOk(request.resource.data, election(), 0) && classOk(request.resource.data, election(), 1)
+              && classOk(request.resource.data, election(), 2) && classOk(request.resource.data, election(), 3)));
+        allow delete: if false;
+      }
+      match /log/{id} {
+        allow read: if office();
+        allow create: if office()
+          && request.resource.data.keys().hasOnly(['what', 'who', 'by', 'at'])
+          && request.resource.data.what is string && request.resource.data.what.size() > 0 && request.resource.data.what.size() <= 200
+          && request.resource.data.who == request.auth.token.email
+          && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
     }
 
     // ---------- 即時人數（2026-12-19） ----------
