@@ -228,7 +228,7 @@ async function changeRole(user, role) {
   padding: 0 7px;
   border-radius: 999px;
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-ink);
   font-size: 0.75rem;
 }
 </style>

@@ -324,7 +324,7 @@ async function submitPaste() {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-ink);
   font-size: 0.75rem;
   font-weight: 700;
 }

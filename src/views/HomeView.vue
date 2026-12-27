@@ -1488,7 +1488,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   background: var(--brand-soft);
   font-family: var(--font-mono);
   font-size: 0.875em;
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 /* 鍵盤小技巧：只有電腦版有鍵盤才顯示；手機改顯示終端機下面那行 */
 .term-keys {
@@ -2173,7 +2173,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     border-radius: 999px;
     background: var(--clear);
     box-shadow: var(--clear-edge);
-    color: var(--brand);
+    color: var(--brand-ink);
     font-size: 0.8125rem;
     font-weight: 700;
   }
@@ -2412,7 +2412,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     content: none;
   }
   :root:not(.m-app) .wday.is-today .wday-head {
-    color: var(--brand);
+    color: var(--brand-ink);
     font-weight: 700;
   }
   :root:not(.m-app) .wday.is-today .wday-head b {

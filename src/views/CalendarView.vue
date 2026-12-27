@@ -538,7 +538,7 @@ const listGroups = computed(() => {
   color: var(--ink-3);
 }
 .day.is-today .day-num {
-  color: var(--brand);
+  color: var(--brand-ink);
   font-weight: 800;
   background: rgb(var(--brand-rgb) / 0.14);
 }

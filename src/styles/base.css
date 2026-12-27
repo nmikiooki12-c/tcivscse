@@ -233,7 +233,7 @@
    * 層次由深到淺：頁尾（--night）→ 頁面（--bg）→ 區塊（--surface、--surface-2）。 */
   --night: #09090b;
   --brand: #a06bff; /* 調亮一點，紫色的字、線、外框在深底上看得清楚 */
-  --brand-fill: #8c4aff; /* 上面要放白字的紫底（白字 4.6:1；放在 --brand 上只有 3.5） */
+  --brand-fill: #8743ff; /* 上面要放白字的紫底（白字 4.9:1；放在 --brand 上只有 3.5） */
   --brand-ink: #bd9bff;
   --brand-light: #c6a8ff;
   --brand-soft: rgb(160 107 255 / 0.16);
@@ -249,7 +249,7 @@
 
   --ink: #ececee;
   --ink-2: #bcbcc3;
-  --ink-3: #a0a0a9;
+  --ink-3: #a3a3ac;
   --line: rgb(255 255 255 / 0.075);
   --line-strong: rgb(255 255 255 / 0.15);
   --bg: #121214;

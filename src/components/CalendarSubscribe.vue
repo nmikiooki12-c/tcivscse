@@ -123,7 +123,7 @@ async function copy() {
 @media (hover: hover) and (pointer: fine) {
   .sub-btn:hover {
     background: var(--brand-soft);
-    color: var(--brand);
+    color: var(--brand-ink);
   }
 }
 .sub-lead {

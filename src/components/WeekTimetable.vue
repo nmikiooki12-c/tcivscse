@@ -139,7 +139,7 @@ const day = ref(dayList.value.includes(todayDow) ? todayDow : 1)
 .tt-off b {
   display: block;
   margin-bottom: 2px;
-  color: var(--brand);
+  color: var(--brand-ink);
   font-size: 1.0625rem;
 }
 .tt-subject {
