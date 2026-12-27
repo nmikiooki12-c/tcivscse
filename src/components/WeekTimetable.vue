@@ -114,7 +114,7 @@ const day = ref(dayList.value.includes(todayDow) ? todayDow : 1)
   background: transparent;
 }
 .tt-table td.is-off > * {
-  opacity: 0.35;
+  color: var(--ink-3);
   text-decoration: line-through;
   text-decoration-color: var(--ink-3);
 }
@@ -124,8 +124,8 @@ const day = ref(dayList.value.includes(todayDow) ? todayDow : 1)
   margin: 4px auto 0;
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--brand);
-  color: var(--on-brand, #fff);
+  background: var(--brand-fill);
+  color: var(--on-brand);
   font-size: 0.6875rem;
   font-weight: 700;
 }

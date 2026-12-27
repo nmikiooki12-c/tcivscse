@@ -595,7 +595,7 @@ defineProps({
   gap: 3px;
   padding: 4px 5px;
   border-radius: 7px;
-  background: var(--brand);
+  background: var(--brand-fill);
   color: var(--on-brand);
   font-size: 0.625rem;
   font-weight: 700;

@@ -30,8 +30,8 @@ html.xmas:not([data-theme='dark']) {
 :root.xmas.m-app:not([data-theme='dark']) {
   --bg: #edf0ee;
   --surface-2: #f1f4f2;
-  --ink-2: #59635e;
-  --ink-3: #7b8681;
+  --ink-2: #48524d;
+  --ink-3: #5c6762;
   --line: #e8ecea;
   --line-strong: #d8dfdb;
   --tile: #f1f4f2;
@@ -40,6 +40,7 @@ html.xmas:not([data-theme='dark']) {
 html.xmas[data-theme='dark'] {
   --egg-box: url('/images/eggs/box-xmas-dark.webp');
   --brand: #6fb394;
+  --brand-fill: var(--brand);
   --brand-light: #9ccdb5;
   --brand-soft: rgb(111 179 148 / 0.16);
   --brand-rgb: 111 179 148;

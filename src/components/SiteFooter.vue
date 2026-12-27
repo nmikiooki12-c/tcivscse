@@ -182,7 +182,7 @@ const site = [
   font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: rgb(255 255 255 / 0.45);
+  color: rgb(255 255 255 / 0.55);
 }
 .col a {
   color: rgb(255 255 255 / 0.8);
@@ -202,7 +202,7 @@ const site = [
   padding-top: 24px;
   border-top: 1px solid var(--night-line);
   font-size: 0.8125rem;
-  color: rgb(255 255 255 / 0.45);
+  color: rgb(255 255 255 / 0.55);
 }
 .bottom a:hover {
   color: #fff;

@@ -56,6 +56,7 @@ const mainPages = [
 ]
 
 const panel = ref(null)
+let lastFocus = null // 關掉之後焦點回到打開選單的那顆按鈕
 const tab = ref('dept') // 手機版選單的切換：'dept' 資訊科／'about' 關於科網
 const { onPointerDown: dragStart } = useSheetDrag(panel, () => emit('close'))
 // 新手教學：關掉選單、打開教學（src/components/TourGuide.vue 聽這個事件）
@@ -79,12 +80,14 @@ watch(
   async (open) => {
     document.documentElement.classList.toggle('menu-open', open)
     if (open) {
+      lastFocus = document.activeElement
       window.addEventListener('keydown', onKey)
       tab.value = 'dept'
       await nextTick()
       panel.value?.querySelector('a, button')?.focus({ preventScroll: true })
     } else {
       window.removeEventListener('keydown', onKey)
+      lastFocus?.focus?.({ preventScroll: true })
     }
   }
 )

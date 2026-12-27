@@ -542,8 +542,8 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
   padding: 0 16px;
   border: 0;
   border-radius: 18px;
-  background: var(--brand);
-  color: #fff;
+  background: var(--brand-fill);
+  color: var(--on-brand);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 700;

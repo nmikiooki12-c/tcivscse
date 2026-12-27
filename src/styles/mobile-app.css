@@ -17,8 +17,8 @@
   --surface: #ffffff;
   --surface-2: #f3f3f6;
   --ink: #1a1a1f;
-  --ink-2: #5f5d69;
-  --ink-3: #8f8a9c;
+  --ink-2: #4f4d59;
+  --ink-3: #63606f; /* 直接放在淺灰的 --bg 上也有 5:1 */
   --line: #ececf0;
   --line-strong: #dedde4;
   --card-radius: 28px;
@@ -38,8 +38,8 @@ html.m-app.has-install-bar {
   --surface: #1c1b20;
   --surface-2: #25242a;
   --ink: #ededf0;
-  --ink-2: #a3a1ad;
-  --ink-3: #76767e;
+  --ink-2: #bdbbc6;
+  --ink-3: #a09faa;
   --line: rgb(255 255 255 / 0.07);
   --line-strong: rgb(255 255 255 / 0.14);
   --tile: #26262c;

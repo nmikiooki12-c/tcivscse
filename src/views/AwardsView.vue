@@ -443,7 +443,7 @@ const skillCounts = computed(() => {
 .chip-n {
   font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
-  opacity: 0.6;
+  opacity: 0.85;
 }
 .source {
   margin-top: 32px;

@@ -2,6 +2,7 @@ import './utils/slowmo' // 預覽網址的 ?slow=：要在別的東西之前
 import { createApp } from 'vue'
 import { startGlassLens } from '@/utils/glassLens'
 import { startGlassLight } from '@/utils/glassLight'
+import { startFocusTrap } from '@/utils/focusTrap'
 import App from './App.vue'
 import router from './router'
 import motion from './directives/motion'
@@ -32,6 +33,7 @@ router.isReady().then(() => {
   app.mount('#app')
   startGlassLens()
   startGlassLight()
+  startFocusTrap()
   hideSplash()
   crawlI18n(router)
 })

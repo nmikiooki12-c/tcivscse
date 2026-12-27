@@ -124,8 +124,8 @@ watch(
 .upd-tag b {
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--brand);
-  color: #fff;
+  background: var(--brand-fill);
+  color: var(--on-brand);
   font-size: 0.6875rem;
   letter-spacing: 0.04em;
   opacity: 1;
@@ -134,7 +134,7 @@ watch(
   opacity: 1;
 }
 .upd-tag .num {
-  opacity: 0.65;
+  opacity: 0.8;
 }
 .upd-title {
   grid-area: title;

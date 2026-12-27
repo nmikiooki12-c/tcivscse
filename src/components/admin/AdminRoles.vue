@@ -200,8 +200,8 @@ async function changeRole(user, role) {
   transition: background 0.2s, color 0.2s;
 }
 .role-btn[aria-pressed='true'] {
-  background: var(--brand);
-  color: #fff;
+  background: var(--brand-fill);
+  color: var(--on-brand);
   font-weight: 700;
 }
 .staff-title {
