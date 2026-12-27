@@ -233,7 +233,7 @@ const colTip = (c) => ({
   opacity: 1;
 }
 .piece--first {
-  background: var(--brand);
+  background: var(--brand-fill);
 }
 .piece--first .piece-p,
 .piece--top .piece-p {

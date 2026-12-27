@@ -299,6 +299,7 @@ async function run() {
   screen.value?.scrollTo({ top: screen.value.scrollHeight })
 }
 
+let tabbed = '' // 上一次按 Tab 補完的結果
 function onKey(e) {
   if (e.key === 'ArrowUp') {
     e.preventDefault()
@@ -308,16 +309,20 @@ function onKey(e) {
     hIndex = Math.max(-1, hIndex - 1)
     input.value = hIndex >= 0 ? history[hIndex] : ''
   } else if (e.key === 'Tab') {
+    // 有打字才補完；空的、Shift+Tab、補不出新東西時不攔，讓焦點走得出去（不然只用鍵盤的人會卡在這裡）
+    if (e.shiftKey || !input.value.trim() || input.value === tabbed) return
     e.preventDefault()
     const [name, arg] = input.value.split(/\s+/)
     if (arg !== undefined && name === 'cd') {
       const hit = Object.keys(PAGES).filter((p) => p.startsWith(arg))
       if (hit.length === 1) input.value = `cd ${hit[0]}`
+      tabbed = input.value
       return
     }
     const hits = Object.keys(COMMANDS).filter((c) => !COMMANDS[c].hidden && c.startsWith(name))
     if (hits.length === 1) input.value = hits[0] + ' '
     else if (hits.length > 1) print(hits.join('   '), 'dim')
+    tabbed = input.value
   } else if (e.key === 'l' && e.ctrlKey) {
     e.preventDefault()
     lines.value = []
@@ -357,7 +362,7 @@ onMounted(() => {
   <div class="term-wrap">
   <!-- 放大時搬到 body 底下，才不會被外層的動畫（transform）卡住位置 -->
   <Teleport to="body" :disabled="!big">
-  <div class="term" :class="{ 'is-big': big }" @click="field?.focus({ preventScroll: true })">
+  <div class="term" :class="{ 'is-big': big }" :role="big ? 'dialog' : undefined" :aria-modal="big || undefined" :aria-label="big ? '終端機' : undefined" @click="field?.focus({ preventScroll: true })">
     <div class="bar">
       <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="bar-title" aria-hidden="true">guest@tcivs-cse: ~</span>

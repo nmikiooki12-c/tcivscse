@@ -123,7 +123,7 @@ async function copy() {
 @media (hover: hover) and (pointer: fine) {
   .sub-btn:hover {
     background: var(--brand-soft);
-    color: var(--brand);
+    color: var(--brand-ink);
   }
 }
 .sub-lead {
@@ -161,7 +161,7 @@ async function copy() {
   font-weight: 700;
 }
 .sub-steps li:first-child .sub-n {
-  background: var(--brand);
+  background: var(--brand-fill);
   color: var(--on-brand);
 }
 .sub-url {

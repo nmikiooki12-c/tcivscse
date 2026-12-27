@@ -93,6 +93,14 @@ const gifts = ref(previewGame === 'gifts')
 const openGiftsGame = (e) => xmasOn.value && !gifts.value && launch(() => (gifts.value = true), e.detail?.from, 'gift')
 window.addEventListener('gifts-egg', openGiftsGame)
 onBeforeUnmount(() => window.removeEventListener('gifts-egg', openGiftsGame))
+// 只用鍵盤的人：跳過導覽，焦點直接到這一頁的內容
+function skipToMain() {
+  const main = document.querySelector('main')
+  if (!main) return
+  main.tabIndex = -1
+  main.focus()
+  main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true })
+}
 function closeSnake() {
   snake.value = false
   window.__snakeEgg = false
@@ -102,6 +110,7 @@ function closeSnake() {
 <template>
   <BetaGate v-if="gate" :mode="gate" />
   <template v-else>
+  <a href="#main" class="skip-link" @click.prevent="skipToMain">跳到主要內容</a>
   <BetaBar v-if="phase !== 'off'" :admin-preview="phase !== 'during'" />
   <SiteHeader />
   <SideNav />

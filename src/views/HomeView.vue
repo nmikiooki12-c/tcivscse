@@ -1362,8 +1362,11 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 .wday.is-weekend .wday-head b {
   color: var(--ink-3);
 }
+/* 過去的日子：字變灰，不調透明度（淡到看不清楚） */
 .wday.is-past {
-  opacity: 0.45;
+  --ink: var(--ink-3);
+  --ink-2: var(--ink-3);
+  color: var(--ink-3);
 }
 .wday.is-today::before {
   content: '';
@@ -1485,7 +1488,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   background: var(--brand-soft);
   font-family: var(--font-mono);
   font-size: 0.875em;
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 /* 鍵盤小技巧：只有電腦版有鍵盤才顯示；手機改顯示終端機下面那行 */
 .term-keys {
@@ -1841,7 +1844,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   --ink: #ffffff;
   /* 線和灰字跟著底色走，聖誕版才不會混到紫色 */
   --ink-2: color-mix(in srgb, #ffffff 80%, var(--solid-bg));
-  --ink-3: color-mix(in srgb, #ffffff 56%, var(--solid-bg));
+  --ink-3: color-mix(in srgb, #ffffff 66%, var(--solid-bg));
   --line: color-mix(in srgb, #ffffff 13%, var(--solid-bg));
   --line-strong: color-mix(in srgb, #ffffff 20%, var(--solid-bg));
 }
@@ -1954,12 +1957,9 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   font-size: 1.0625rem;
   color: var(--ink);
 }
-.m-app .wday.is-past {
-  opacity: 0.5;
-}
 /* 今天那格用紫色（紫色＝今天），深色留給最上面「現在」那張卡 */
 .m-app .wday.is-today {
-  background: var(--brand);
+  background: var(--brand-fill);
   box-shadow: var(--rim), 0 8px 16px -6px color-mix(in srgb, var(--brand) 65%, transparent);
   opacity: 1;
 }
@@ -2173,7 +2173,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     border-radius: 999px;
     background: var(--clear);
     box-shadow: var(--clear-edge);
-    color: var(--brand);
+    color: var(--brand-ink);
     font-size: 0.8125rem;
     font-weight: 700;
   }
@@ -2396,12 +2396,6 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   :root:not(.m-app) .wday + .wday {
     border-left: 1px solid var(--line);
   }
-  :root:not(.m-app) .wday.is-past {
-    opacity: 1;
-  }
-  :root:not(.m-app) .wday.is-past > * {
-    opacity: 0.5;
-  }
   :root:not(.m-app) .wday-head {
     align-items: center;
     gap: 8px;
@@ -2418,7 +2412,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     content: none;
   }
   :root:not(.m-app) .wday.is-today .wday-head {
-    color: var(--brand);
+    color: var(--brand-ink);
     font-weight: 700;
   }
   :root:not(.m-app) .wday.is-today .wday-head b {
@@ -2427,7 +2421,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     min-width: 34px;
     height: 34px;
     border-radius: 99px;
-    background: var(--brand);
+    background: var(--brand-fill);
     color: var(--on-brand);
     font-size: 1.125rem;
   }

@@ -151,7 +151,7 @@ const fmt = (d) => d.replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1 年 $2 月 $3 日'
 }
 .src-host {
   font-weight: 500;
-  opacity: 0.7;
+  opacity: 0.85;
 }
 .scheme {
   margin: 8px 0 0;

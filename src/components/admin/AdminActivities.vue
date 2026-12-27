@@ -363,7 +363,7 @@ async function remove() {
   left: 6px;
   top: 6px;
   padding: 1px 6px;
-  background: var(--brand);
+  background: var(--brand-fill);
   color: var(--on-brand);
   font-size: 12px;
   font-weight: 700;

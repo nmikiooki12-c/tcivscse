@@ -287,7 +287,7 @@ const remindBackup = computed(() => isAdmin.value && tab.value?.key !== 'backup'
 }
 .nav-item[aria-current='page'] {
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-ink);
 }
 @media (hover: hover) and (pointer: fine) {
   .nav-item:not([aria-current='page']):hover {

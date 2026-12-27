@@ -104,6 +104,7 @@ export const EN = {
   資訊科: 'CSE Dept.',
   帳號和其他頁面: 'Account and other pages',
   關閉選單: 'Close menu',
+  跳到主要內容: 'Skip to main content',
   帳號: 'Account',
   競賽成績: 'Awards',
   '工科賽、技能競賽': 'Competitions and contests',

@@ -536,15 +536,14 @@ const listGroups = computed(() => {
 }
 .day.is-out {
   color: var(--ink-3);
-  opacity: 0.5;
 }
 .day.is-today .day-num {
-  color: var(--brand);
+  color: var(--brand-ink);
   font-weight: 800;
   background: rgb(var(--brand-rgb) / 0.14);
 }
 .day.is-selected .day-num {
-  background: var(--brand);
+  background: var(--brand-fill);
   color: var(--on-brand);
   font-weight: 700;
 }
@@ -784,7 +783,8 @@ const listGroups = computed(() => {
   }
 }
 .wday.is-out .wday-num {
-  opacity: 0.4;
+  font-weight: 500;
+  color: var(--ink-3);
 }
 .wday-num {
   font-size: 0.9375rem;
@@ -797,8 +797,8 @@ const listGroups = computed(() => {
   height: 26px;
   margin: -2px 0 0 -4px;
   border-radius: 50%;
-  background: var(--brand);
-  color: #fff;
+  background: var(--brand-fill);
+  color: var(--on-brand);
   font-size: 0.8125rem;
 }
 .wday-more {

@@ -32,6 +32,8 @@
   --brand-soft: #f3ecff;
   --brand-rgb: 124 58 237; /* 紫色的淡底（rgb(var(--brand-rgb) / 0.07)），聖誕版換成松綠 */
   --on-brand: #ffffff;
+  --brand-fill: var(--brand); /* 紫底上面有白字的地方（主要按鈕、今天、未讀數）用這個：深色模式比 --brand 深一點，白字才夠清楚 */
+  --brand-ink: #6d28d9; /* 放在淡紫底或玻璃上的紫色字 */
   --logo-ink: #000000; /* 上方導覽列的 logo：純黑（深色模式反白） */
 
   /* 終端機：永遠黑底白字 */
@@ -88,8 +90,9 @@
 
   /* 2026-12-17 新版 UI 設計稿的中性色：帶一點點紫的墨色和灰 */
   --ink: #1a1a1f;
-  --ink-2: #55545c;
-  --ink-3: #77757f;
+  /* 灰字：最淡的 --ink-3 疊在淺灰底、透明玻璃上也要有 4.5:1（WCAG 2.1 AA），要改淡之前先算過 */
+  --ink-2: #4b4a52;
+  --ink-3: #676570;
   --line: #ecebf0;
   --line-strong: #dcdbe2;
   --bg: #ffffff;
@@ -229,7 +232,9 @@
   /* 黑底不是純黑：帶一點點冷色的深灰，字也不是純白，看久了眼睛比較舒服。
    * 層次由深到淺：頁尾（--night）→ 頁面（--bg）→ 區塊（--surface、--surface-2）。 */
   --night: #09090b;
-  --brand: #a06bff; /* 調亮一點，深底上看得清楚；白字放在上面仍看得清楚 */
+  --brand: #a06bff; /* 調亮一點，紫色的字、線、外框在深底上看得清楚 */
+  --brand-fill: #8743ff; /* 上面要放白字的紫底（白字 4.9:1；放在 --brand 上只有 3.5） */
+  --brand-ink: #bd9bff;
   --brand-light: #c6a8ff;
   --brand-soft: rgb(160 107 255 / 0.16);
   --logo-ink: #ffffff;
@@ -243,8 +248,8 @@
   --holiday-soft: rgb(235 165 79 / 0.14);
 
   --ink: #ececee;
-  --ink-2: #a7a7ae;
-  --ink-3: #76767e;
+  --ink-2: #bcbcc3;
+  --ink-3: #a3a3ac;
   --line: rgb(255 255 255 / 0.075);
   --line-strong: rgb(255 255 255 / 0.15);
   --bg: #121214;
@@ -359,8 +364,8 @@ button {
 
 /* 選取文字：內容區是紫底白字（「你現在選的」＝紫色），深色區塊反過來變成白底深字 */
 ::selection {
-  background: var(--brand);
-  color: #fff;
+  background: var(--brand-fill);
+  color: var(--on-brand);
   text-shadow: none;
 }
 .dark ::selection,
@@ -370,8 +375,8 @@ button {
 }
 /* 從「分享這段」連結打開時，瀏覽器標起來的那段文字 */
 ::target-text {
-  background: var(--brand);
-  color: #fff;
+  background: var(--brand-fill);
+  color: var(--on-brand);
 }
 
 .num {
@@ -1023,6 +1028,43 @@ a.entry:active {
 }
 .chips::-webkit-scrollbar { display: none; }
 
+/* 輸入框裡的提示字：瀏覽器預設的灰在深色模式太暗 */
+::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+
+/* 只用鍵盤的人：打開網頁按第一下 Tab 才會出現的「跳到主要內容」，不用先走完整排導覽（App.vue） */
+.skip-link {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: 16px;
+  z-index: 130;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: var(--pick);
+  color: var(--pick-ink);
+  box-shadow: var(--pick-edge);
+  font-weight: 700;
+  transform: translateY(calc(-100% - 40px));
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.skip-link:focus {
+  transform: none;
+}
+.skip-link:focus-visible {
+  border-radius: 999px;
+}
+main:focus,
+main:focus-visible {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skip-link {
+    transition: none;
+  }
+}
+
 /* 只給螢幕閱讀器的文字 */
 .sr-only {
   position: absolute;
@@ -1035,7 +1077,7 @@ a.entry:active {
 
 /* 主要按鈕：有顏色的玻璃。--tint 是玻璃的顏色（手機版換成墨色，見 mobile-app.css） */
 .btn {
-  --tint: var(--brand);
+  --tint: var(--brand-fill);
   position: relative;
   isolation: isolate;
   display: inline-flex;
@@ -1562,12 +1604,14 @@ body::after {
   --surface-2: #061206;
   --ink: #39ff6a;
   --ink-2: #27c650;
-  --ink-3: #1a8a39;
+  --ink-3: #22a346;
   --line: #0b2e14;
   --line-strong: #14501f;
   --brand: #39ff6a;
   --brand-light: #8dffab;
   --brand-soft: rgb(57 255 106 / 0.12);
+  --brand-fill: #39ff6a;
+  --brand-ink: #8dffab;
   --on-brand: #020602;
   --logo-ink: #39ff6a;
   --band-bg: #39ff6a;
@@ -2426,6 +2470,9 @@ input.switch:focus-visible {
 :root[data-theme='dark'] .btn--ghost,
 :root[data-theme='dark'] .btn--plain {
   --btn-glow: rgb(255 255 255 / 0.18);
+}
+:root[data-theme='dark'] .btn--ghost {
+  color: var(--brand-ink);
 }
 :root[data-theme='dark'] input.switch:not(:checked) {
   background: rgb(255 255 255 / 0.16);

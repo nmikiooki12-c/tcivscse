@@ -112,8 +112,11 @@ function onGlobalKey(e) {
 }
 onMounted(() => window.addEventListener('keydown', onGlobalKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey))
+let lastFocus = null // 關掉之後焦點回到原本的地方
 watch(searchOpen, (v) => {
+  if (!v) lastFocus?.focus?.({ preventScroll: true })
   if (v) {
+    lastFocus = document.activeElement
     more.value ??= { officers: useOfficers().officers, teachers: useTeachers().teachers, records: useActivities().records }
     q.value = ''
     active.value = 0
@@ -126,7 +129,7 @@ const KIND_ICON = { 頁面: 'grid', 公告: 'megaphone', 行事曆: 'calendar', 
 
 <template>
   <Transition name="sp">
-    <div v-if="searchOpen" class="sp-layer" @click.self="closeSearch()">
+    <div v-if="searchOpen" class="sp-layer" @click.self="closeSearch()" @keydown.esc="closeSearch()">
       <div class="sp" role="dialog" aria-modal="true" aria-label="搜尋">
         <div class="sp-field">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0M20 20l-4-4" /></svg>
@@ -284,8 +287,8 @@ kbd {
   background: rgb(255 255 255 / 0.08);
 }
 .sp-item[aria-selected='true'] .sp-ico {
-  background: var(--brand);
-  color: #fff;
+  background: var(--brand-fill);
+  color: var(--on-brand);
 }
 .sp-ico :deep(.app-icon path) {
   animation: none !important;
@@ -380,7 +383,7 @@ kbd {
   padding: 0 12px;
   border: 0;
   background: none;
-  color: var(--brand);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 1rem;
   font-weight: 700;

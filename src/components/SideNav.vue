@@ -564,8 +564,8 @@ kbd {
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--brand);
-  color: #fff;
+  background: var(--brand-fill);
+  color: var(--on-brand);
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 18px;

@@ -542,7 +542,7 @@ onBeforeUnmount(() => { removeEventListener('scroll', onScroll); cancelAnimation
   padding: 1px 9px;
   border-radius: 999px;
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-ink);
   font-weight: 600;
   font-size: 0.75rem;
 }

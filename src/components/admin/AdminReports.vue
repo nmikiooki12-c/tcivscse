@@ -1,6 +1,6 @@
 <script setup>
 // 後台「問題回報」：/security 最下面「功能回報」送來的（內部測試期間是「回報問題」）。科幹以上看得到、能標成已處理；admin 能刪。
-import { computed, inject, onMounted, reactive, ref } from 'vue'
+import { computed, inject, nextTick, onMounted, reactive, ref } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { REPORT_KINDS, deleteReport, listReports, setReportStatus } from '@/stores/reports'
 import { errorMessage } from '@/stores/admin'
@@ -18,6 +18,16 @@ async function showShots(r) {
   }
 }
 const big = ref('')
+let bigFrom = null
+function openBig(src, e) {
+  bigFrom = e.currentTarget
+  big.value = src
+  nextTick(() => document.querySelector('.big')?.focus())
+}
+function closeBig() {
+  big.value = ''
+  bigFrom?.focus({ preventScroll: true })
+}
 
 const notify = inject('notify')
 const { isAdmin } = useAuth()
@@ -120,7 +130,7 @@ function download() {
             </button>
             <div v-if="shotOpen[r.id]" class="shots">
               <template v-for="sid in r.shots" :key="sid">
-                <button v-if="shotData[`${r.id}/${sid}`]" type="button" class="shot" @click="big = shotData[`${r.id}/${sid}`]">
+                <button v-if="shotData[`${r.id}/${sid}`]" type="button" class="shot" @click="openBig(shotData[`${r.id}/${sid}`], $event)">
                   <img :src="shotData[`${r.id}/${sid}`]" alt="回報的截圖" />
                 </button>
                 <span v-else class="muted">載入中…</span>
@@ -137,7 +147,7 @@ function download() {
       </li>
     </ul>
 
-    <div v-if="big" class="big" role="dialog" aria-label="截圖" @click="big = ''">
+    <div v-if="big" class="big" role="dialog" aria-modal="true" aria-label="截圖" tabindex="-1" @click="closeBig" @keydown.esc="closeBig" @keydown.enter="closeBig">
       <img :src="big" alt="回報的截圖（放大）" />
       <p class="muted">點一下關閉</p>
     </div>
