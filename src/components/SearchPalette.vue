@@ -383,7 +383,7 @@ kbd {
   padding: 0 12px;
   border: 0;
   background: none;
-  color: var(--brand);
+  color: var(--brand-ink);
   font: inherit;
   font-size: 1rem;
   font-weight: 700;
