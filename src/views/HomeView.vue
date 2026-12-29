@@ -2139,16 +2139,21 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   flex-direction: column;
   padding: 20px 20px 12px;
   border-radius: 30px;
-  background: var(--solid-bg);
+  --card: var(--solid-bg);
+  background: var(--card);
   box-shadow: var(--solid-shadow);
   color: #ffffff;
   /* 線和灰字跟著底色走，聖誕版才不會混到紫色 */
   --ink: #ffffff;
-  --ink-2: color-mix(in srgb, #ffffff 80%, var(--solid-bg));
-  --ink-3: color-mix(in srgb, #ffffff 66%, var(--solid-bg));
-  --line: color-mix(in srgb, #ffffff 14%, var(--solid-bg));
+  --ink-2: color-mix(in srgb, #ffffff 80%, var(--card));
+  --ink-3: color-mix(in srgb, #ffffff 66%, var(--card));
+  --line: color-mix(in srgb, #ffffff 14%, var(--card));
   /* 現在：深底上看得清楚的亮紫 */
   --now: color-mix(in srgb, var(--brand) 55%, #ffffff);
+}
+:root[data-theme='dark'] .today {
+  /* 黑底時整張都是紫的太搶眼，收暗一點 */
+  --card: color-mix(in srgb, var(--solid-bg) 58%, var(--surface));
 }
 .today .section-head {
   display: flex;
@@ -2184,7 +2189,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   color: var(--now);
 }
 .bell-big {
-  font-size: clamp(1.625rem, 8.4cqi, 2.375rem);
+  font-size: clamp(1.625rem, 10cqi, 2.75rem);
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -2223,13 +2228,13 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   height: 8px;
   overflow: hidden;
   border-radius: 99px;
-  background: color-mix(in srgb, #ffffff 18%, var(--solid-bg));
+  background: color-mix(in srgb, #ffffff 18%, var(--card));
 }
 .day-track-bar span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: color-mix(in srgb, #ffffff 58%, var(--solid-bg));
+  background: color-mix(in srgb, #ffffff 58%, var(--card));
   transform-origin: left;
   transition: transform 600ms cubic-bezier(0.23, 1, 0.32, 1);
 }
