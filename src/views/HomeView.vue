@@ -243,18 +243,20 @@ const dayTrack = computed(() => {
 
 // 下一個上課日（跳過週末、放假、寒暑假）
 const nextDay = computed(() => nextSchoolDay(events.value, today.value))
-// 「現在」下面：接著三段是什麼、幾點。今天排完就接下一個上課日
+// 「現在」下面：接著三節是什麼、幾點（午餐、午休看節次條就好；老師的空堂不列）。今天排完就接下一個上課日
 const upNext = computed(() => {
   const b = bell.value
   const list = content.value.bell.items.length ? content.value.bell.items : BELL
   const at = b.state === 'slot' ? list.indexOf(b.slot) : ['gap', 'before'].includes(b.state) ? list.indexOf(b.next) : list.length
   // 有自己課表的人寫科目，沒有的寫第幾節
   const row = (s, lesson, day = '') => ({ key: day + s.start, day, name: s.label, subject: lesson?.subject || '', time: `${s.start}–${s.end}` })
-  const rows = list.slice(at + 1).map((s) => row(s, lessonOf(s)))
+  const rows = list.slice(at + 1).filter((s) => periodNo(s) && (!myLessons.value || lessonOf(s))).map((s) => row(s, lessonOf(s)))
   if (rows.length < 3) {
     const n = nextDay.value
     const day = n && (n.away === 1 ? '明天' : n.away < 7 ? `星期${WEEKDAYS[n.date.getDay()]}` : formatDate(n.date))
-    if (n) rows.push(...list.slice(0, 3).map((s) => row(s, lessonsOn(n.date)?.find((l) => l.period === periodNo(s)), day)))
+    const then = n && lessonsOn(n.date)
+    const lessonThen = (s) => then?.find((l) => l.period === periodNo(s))
+    if (n) rows.push(...list.filter((s) => periodNo(s) && (!then || lessonThen(s))).slice(0, 3).map((s) => row(s, lessonThen(s), day)))
   }
   return rows.slice(0, 3)
 })
@@ -478,7 +480,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
           </section>
 
           <!-- 今天 -->
-          <!-- 手機和電腦同一張（2026-12-29）：現在 → 節次條 → 接下來三段 → 今天全部的課（點開） -->
+          <!-- 手機和電腦同一張（2026-12-29）：現在 → 節次條 → 接下來三節 → 今天全部的課（點開） -->
           <section class="today scroll-drift scroll-drift--fast" aria-labelledby="today-title">
             <div class="section-head">
               <h2 id="today-title" class="section-title">今天<span v-if="scheduleOwner" class="today-who">・{{ scheduleOwner }}</span></h2>
@@ -495,7 +497,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 <span class="day-track-no">{{ s.name }}</span>
               </li>
             </ol>
-            <!-- 接下來三段：現在那句已經寫了下一節，這裡從再下一段開始 -->
+            <!-- 接下來三節：現在那句已經寫了下一節，這裡從再下一段開始 -->
             <ul v-if="upNext.length" class="bell-next">
               <li v-for="s in upNext" :key="s.key">
                 <span class="bell-next-name"><span v-if="s.day" class="bell-next-day">{{ s.day }}</span><span>{{ s.name }}</span><b v-if="s.subject">{{ s.subject }}</b></span>
@@ -2254,7 +2256,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
 .day-track .is-thin .day-track-no {
   font-size: 0.6875rem;
 }
-/* 接下來三段：細線分開，一列一件，時間靠右對齊 */
+/* 接下來三節：細線分開，一列一件，時間靠右對齊 */
 .bell-next {
   margin: 0;
   padding: 0;
