@@ -6,6 +6,7 @@
 // 兩顆最大的（排第一位的科幹）合在一起 → 變成林居利（循環影片 public/eggs/lin.mp4），遊戲正式結束，解鎖第 12 個彩蛋 lin。
 // 2026-12-20 調簡單：球小一點（最大顆從寬度約 1/4 縮成約 1/5）、只掉前 4 種、過線 3 秒才結束。
 // 隱藏作弊（不寫在畫面、CHANGELOG）：一局內 2 秒連點右邊「NEXT」那顆 5 下，手上這顆變成最大顆（總幹）；作弊的那局不記最高分。
+// 2026-12-29 後面變簡單（同學留言）：合出第 7 位以後不再掉最小的，場上剩下的最小顆也一起升一級，不會卡在下面沒得合。
 // 2026-12-16 修：堆滿了還能一直玩（球被擠到棋盤外面、一直抖，速度判斷永遠不成立）→ 不看速度，頂端過虛線 1.2 秒就結束，超出棋盤立刻結束。
 import { pushRecord } from '@/stores/scores'
 import GameBoard from './GameBoard.vue'
@@ -56,6 +57,10 @@ const levels = computed(() => {
 })
 const dropLevels = computed(() => Math.min(4, Math.max(1, levels.value.length - 2)))
 
+// 合到這一級以後就不掉最小的（人太少的屆別不用）
+const SMALL_STOP = 6
+const minDrop = computed(() => (levels.value.length > SMALL_STOP + 2 && topReached.value >= SMALL_STOP ? 1 : 0))
+
 const canvas = ref(null)
 const score = ref(0)
 const best = ref(Number(localStorage.getItem(BEST_KEY) || 0))
@@ -102,7 +107,7 @@ watch(levels, () => {
 })
 
 function randomDrop() {
-  return Math.floor(Math.random() * dropLevels.value)
+  return minDrop.value + Math.floor(Math.random() * (dropLevels.value - minDrop.value))
 }
 
 function reset() {
@@ -260,7 +265,23 @@ function merge(a, b) {
   }
   const r = levels.value[lv + 1].r
   balls.push({ id: id++, x, y, vx: (a.vx + b.vx) / 2, vy: Math.min(a.vy, b.vy) * 0.5, level: lv + 1, r, born: performance.now(), scale: 0.6, sq: 0, sv: 0, tilt: 0, tv: (Math.random() - 0.5) * 5 })
+  const min = minDrop.value
   topReached.value = Math.max(topReached.value, lv + 1)
+  if (minDrop.value > min) retireSmallest(now)
+}
+
+// 不再掉最小的那一刻：手上、下一顆、場上剩下的最小顆都升一級
+function retireSmallest(now) {
+  const min = minDrop.value
+  current = Math.max(current, min)
+  nextLevel.value = Math.max(nextLevel.value, min)
+  for (const b of balls) {
+    if (b.dead || b.level >= min) continue
+    b.scale = b.r / levels.value[min].r
+    b.level = min
+    b.r = levels.value[min].r
+    pops.push({ x: b.x, y: b.y, r: b.r, t: now })
+  }
 }
 
 function checkOver(now) {
@@ -713,6 +734,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
           <ul>
             <li>移動瞄準，點一下放開</li>
             <li>兩位一樣的碰在一起，合成下一位</li>
+            <li v-if="levels.length > SMALL_STOP + 2">合出{{ levels[SMALL_STOP].name }}以後，最小的不會再掉</li>
             <li>堆過虛線 3 秒就結束</li>
             <li>每拿 {{ SHAKE_EVERY }} 分可以搖一次容器（S 鍵）</li>
           </ul>
