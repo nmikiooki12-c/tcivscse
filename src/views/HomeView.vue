@@ -32,7 +32,7 @@ import { resolveCountdowns } from '@/utils/countdowns'
 import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent, sigModules } from '@/stores/content'
 import { useAuth } from '@/stores/auth'
 import { OJ_URL } from '@/constants/platforms'
-import { classOfUser } from '@/utils/studentClass'
+import { classOfUser, CLASS_CHOICES } from '@/utils/studentClass'
 import { teacherWeek } from '@/utils/teacherTimetable'
 import { isMobileApp, canForce } from '@/utils/mobileApp'
 import { xmasOn } from '@/constants/xmas'
@@ -171,7 +171,9 @@ const ojUrl = computed(() => safeUrl(SIG_MODULES.value.find((m) => m.id === 'oj'
 // 班級從學校帳號看（src/utils/studentClass.js），課表是部署時從學校課表網站抓的（scripts/fetch-timetable.mjs）
 // 老師帳號（選了是哪位老師）：照這位老師在資訊科班級的課（src/utils/teacherTimetable.js），列上的「誰」換成班級
 const { state: authState, teacherName } = useAuth()
-const myClass = computed(() => (teacherName.value ? null : classOfUser(authState.user?.email, authState.classCode)))
+// 預覽網址和本機加 ?class=C305201 看「登入後」的今天（正式站沒有作用）
+const demoClass = canForce() ? CLASS_CHOICES.find((c) => c.code === new URLSearchParams(location.search).get('class')) : null
+const myClass = computed(() => demoClass || (teacherName.value ? null : classOfUser(authState.user?.email, authState.classCode)))
 const scheduleOwner = computed(() => (teacherName.value ? `${teacherName.value}老師` : myClass.value?.name ?? ''))
 const timetable = shallowRef(null)
 watch(
