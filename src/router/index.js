@@ -36,6 +36,7 @@ const routes = [
   { path: '/security', name: 'security', component: () => import('@/views/SecurityView.vue'), meta: { title: '資安回報' } },
   { path: '/changelog', name: 'changelog', component: () => import('@/views/ChangelogView.vue'), meta: { title: '版本日誌' } },
   { path: '/terms', name: 'terms', component: () => import('@/views/TermsView.vue'), meta: { title: '使用條款' } },
+  { path: '/recap', name: 'recap', component: () => import('@/views/RecapView.vue'), meta: { title: '學期回顧' } },
   { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { title: '登入' } },
   {
     path: '/admin',

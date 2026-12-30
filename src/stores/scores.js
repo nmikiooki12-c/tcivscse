@@ -66,6 +66,16 @@ export async function loadBoard(id) {
   return { rows: top.docs.map(plain), mine: me?.exists() ? plain(me) : null }
 }
 
+/** 我自己放在榜上的分數（換裝置也查得到）；沒放上去是 0。學期回顧用 */
+export async function cloudBest(id) {
+  if (isDemo.value || !canJoin.value) return 0
+  try {
+    return (await getDoc(mineRef(id))).data()?.score ?? 0
+  } catch {
+    return 0
+  }
+}
+
 export async function joinBoard(id, score) {
   if (isDemo.value) return void (demoMine[id] = score)
   const max = BOARDS.find((b) => b.id === id).max

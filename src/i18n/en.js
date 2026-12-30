@@ -23,6 +23,18 @@ const sy = (y) => `${+y + 1911}–${String(+y + 1912).slice(2)}`
 const exam = (n) => n.trim().replace(/^(?:(\d{4}) )?統測$/, (_, y) => (y ? `the ${y} TVE exam` : 'the TVE exam'))
 
 export const EN = {
+  // 學期回顧
+  '學期回顧': 'Semester recap',
+  '開始看': 'Start',
+  '彩蛋全部找到了': 'All eggs found',
+  '看這學期': 'See your semester',
+  '上一頁': 'Previous',
+  '下一頁': 'Next',
+  '換頁': 'Pages',
+  '放上名字和班級': 'Add my name and class',
+  '存一張限動': 'Save it for your story',
+  '圖上不會寫彩蛋和遊戲的名字。': "The picture won't name any eggs or games.",
+  '存不起來，可以先截圖。': "Couldn't save it. Take a screenshot instead.",
   // 元旦版（12/31–1/3）
   新年快樂: 'Happy New Year',
   '離 2027 年還有': '2027 starts in',
@@ -1179,6 +1191,20 @@ export const EN = {
 
 // 有數字的句子
 export const PATTERNS = [
+  // 學期回顧
+  [/^(\d+) 學年度(上|下)學期$/, (_, y, t) => `${+y + 1911}–${(+y + 1912) % 100}, ${t === '上' ? 'fall' : 'spring'} semester`],
+  [/^(\d+) 學年度(上|下)學期，學校上課 (\d+) 天$/, (_, y, t, n) => `${n} school days in the ${t === '上' ? 'fall' : 'spring'} semester`],
+  [/^學校上課 (\d+) 天$/, '$1 school days'],
+  [/^(\d+\/\d+) 開學，(\d+\/\d+) 休業式。一顆珠子就是一天。$/, 'From $1 to $2. Each bead is one day.'],
+  [/^(\d+) 天在考試$/, '$1 exam days'],
+  [/^(\d+) 次段考.*，平均每 (\d+) 天就有 1 天在考試。$/, '$1 term exams. About one exam day in every $2.'],
+  [/^課表上最多的一科，一週 (\d+) 節。亮著的 (\d+) 天都有這一科。$/, 'The subject you have most: $1 periods a week, on the $2 lit days.'],
+  [/^課表上最多節的班，一週 (\d+) 節。亮著的 (\d+) 天都有這班的課。$/, 'The class you teach most: $1 periods a week, on the $2 lit days.'],
+  [/^找到 (\d+) 顆彩蛋$/, '$1 eggs found'],
+  [/^第一顆是 (\d+\/\d+) 找到的，還有 (\d+) 顆沒找到。$/, 'You found the first one on $1. $2 to go.'],
+  [/^第一顆是 (\d+\/\d+) 找到的。$/, 'You found the first one on $1.'],
+  [/^記在這台裝置和排行榜上的最高分。.*$/, 'Your best score on this device and the leaderboards.'],
+  [/^(\d+\/\d+) 中午打開，考完最後一科再來看。$/, 'Opens at noon on $1, after the last exam.'],
   [/^第 (\d+) 顆，(\d+) 月 (\d+) 日找到$/, (_, n, m, d) => `Egg ${n}, found ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${d}`],
   [/^第 (\d+) 顆，還有 (\d+) 顆$/, 'Egg $1, $2 to go'],
   [/^第 (\d+) 顆，蛋盒滿了$/, 'Egg $1, the box is full'],
