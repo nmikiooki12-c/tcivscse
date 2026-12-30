@@ -1287,7 +1287,7 @@ export const PATTERNS = [
   [/^現在第 (\d+) 節$/, 'Now · Period $1'],
   [/^今天 (\d+) 節$/, '$1 periods today'],
   [/^上完 (\d+) 節$/, '$1 done'],
-  [/^合出(.+)以後，最小的不會再掉$/, 'Once you make $1, the smallest stop dropping'],
+  [/^合出(.+)以後，最小的四種不會再掉，合成分數加倍$/, 'Once you make $1, the four smallest stop dropping and merges score double'],
   [new RegExp(`^${PER}・(.+)$`), (_, p, s) => `${per(p)[0].toUpperCase() + per(p).slice(1)} · ${s}`],
   [new RegExp(`^(\\d+) 分鐘後${PER}(?:：(.+?))?(?:（(\\d+:\\d+)）)?$`), (_, n, p, s, t) => `${per(p)[0].toUpperCase() + per(p).slice(1)} in ${n} min${s ? ': ' + s : ''}${t ? ` (${t})` : ''}`],
   [/^(\d+:\d+)–(\d+:\d+)(・.+)?・還有 (\d+) 分鐘(下課|結束)$/, (_, a, b, who, n, k) => `${a}–${b}${who ? who.replace('・', ' · ') : ''} · ${n} min ${k === '下課' ? 'until break' : 'left'}`],
