@@ -3,7 +3,7 @@
 // 整張卡就是一顆按鈕。右邊的珠子跟回顧裡是同一種，出現時飛進來一次就停住，不會一直動。
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { createPainter } from '@/recap/beads'
-import { ring, rnd } from '@/recap/layouts'
+import { rnd, stream } from '@/recap/layouts'
 import { reducedMotion } from '@/utils/motion'
 
 const props = defineProps({ label: { type: String, required: true }, days: { type: Number, required: true } })
@@ -16,15 +16,11 @@ let at = 0
 function draw(k) {
   const w = box.value.clientWidth
   const h = box.value.clientHeight
-  const wide = w > 640
-  const size = wide ? h * 2.3 : w * 1.15
-  const list = ring(props.days, { x: w - size * (wide ? 0.72 : 0.66), y: h * 0.62 - size * 0.42, w: size, h: size })
   painter.draw(
-    list.map((b, i) => {
+    stream(props.days, w, h).map((b, i) => {
       const u = Math.max(0, Math.min(1, k * 1.5 - rnd(i, 6) * 0.5))
-      const e = 1 - (1 - u) ** 4
-      return { ...b, x: b.x + (1 - e) * w * 0.5, r: b.r * (wide ? 1.1 : 1), rgb: [1, 1, 1], a: b.x < w * (wide ? 0.42 : 0.5) && b.y < h * 0.9 ? 0 : 1 }
-    }).filter((b) => b.a),
+      return { ...b, x: b.x + (1 - u) ** 4 * w * 0.5, rgb: [1, 1, 1] }
+    }),
     w,
     h,
     [0.1, 0.06, 0.24, 0.3]

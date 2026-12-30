@@ -22,6 +22,19 @@ export function ring(n, box, t = 0) {
   })
 }
 
+/** 首頁入口的卡片：一條大大小小的珠子流過去，字在左邊。寬的卡片橫著流，手機直著流 */
+export function stream(n, w, h) {
+  const wide = w > 640
+  return Array.from({ length: n }, (_, i) => {
+    const u = i / (n - 1)
+    const j = rnd(i, 1) - 0.5
+    const big = Math.pow(rnd(i, 3), 2.4)
+    return wide
+      ? { x: w * (0.46 + 0.58 * u), y: h * (0.5 + 0.27 * Math.sin(u * TAU * 1.15 + 0.4) + j * 0.3), r: h * (0.022 + 0.095 * big) }
+      : { x: w * (0.82 + 0.12 * Math.sin(u * TAU * 1.05 + 2.4) + j * 0.3), y: h * (1.12 * u - 0.06), r: w * (0.01 + 0.046 * big) }
+  })
+}
+
 /** 把 n 顆珠子平均塞進一個形狀（pts：形狀裡的點）。每一顆一直往自己那一塊的中心靠，最後就會排得很勻 */
 export function pack(pts, n, rounds = 40) {
   // 開頭：每一顆都放在離其他人最遠的地方
