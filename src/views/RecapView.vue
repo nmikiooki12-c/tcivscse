@@ -103,6 +103,7 @@ let last = 0
 let clock = 0
 let intro = calm ? 1 : 0
 let dirty = true
+let seeing = 'cover' // 現在看的那一頁的代號
 const freeze = canForce() && query.has('at') ? Number(query.get('at')) : null
 
 function readInks() {
@@ -135,7 +136,12 @@ function build() {
   })
   labels.value = b.pages.path ? placeLabels(b.labels, scene.layoutOf('path', 0), g.stage, g.wide ? 16 : 13) : []
   eggSpots.value = nest(i.eggs.length, g.stage).map((p, k) => ({ ...p, id: i.eggs[k].id }))
-  if (page.value > b.ids.length - 1) page.value = b.ids.length - 1
+  // 資料慢慢讀到、中間多一頁的時候，停在原本看的那一頁
+  if (freeze != null) page.value = clampPage(Math.round(freeze))
+  else {
+    const to = clampPage(Math.max(0, b.ids.indexOf(seeing)))
+    if (to !== page.value) (pos += to - page.value), (page.value = to)
+  }
   dirty = true
 }
 function show(el, d, slide) {
@@ -181,6 +187,7 @@ function go(p) {
   const to = clampPage(p)
   if (to === page.value) return
   page.value = to
+  seeing = ids.value[to]
   if (calm) for (const el of [canvas.value, sheets.value[to]]) el?.animate({ opacity: [0, 1] }, { duration: 220, easing: 'ease-out' })
 }
 const onUi = (e) => e.target.closest?.('button, a, input, label')
@@ -283,7 +290,7 @@ onMounted(async () => {
   painter = createPainter(canvas.value)
   canvas.value = root.value.querySelector('.beads') // 沒有 WebGL 時畫布會換一張
   build()
-  if (freeze != null) (page.value = clampPage(Math.round(freeze))), (intro = 1)
+  if (freeze != null) intro = 1
   ready.value = true
   repaint()
   raf = requestAnimationFrame(loop)
@@ -346,7 +353,7 @@ const cardBox = computed(() => geo.value && { left: `${geo.value.card.x}px`, top
   >
     <!-- 分享圖的底在珠子下面：最後一頁珠子飛進圖裡，排成上面的數字 -->
     <div v-for="(id, i) in ids" :key="'l' + id" :ref="(el) => (layers[i] = el)" class="layer" :aria-hidden="page !== i">
-      <canvas v-if="id === 'card'" ref="card" class="card" :style="cardBox" role="img" :aria-label="`分享圖：${term.label}，學校上課 ${info.days.length} 天`"></canvas>
+      <canvas v-if="id === 'card'" :ref="(el) => (card = el)" class="card" :style="cardBox" role="img" :aria-label="`分享圖：${term.label}，學校上課 ${info.days.length} 天`"></canvas>
       <template v-else-if="id === 'path'">
         <p v-for="l in labels" :key="l.text" class="stop" :class="l.tone" :style="spot(l)">
           <b>{{ l.text }}</b><span class="num">{{ l.date }}</span>

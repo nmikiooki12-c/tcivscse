@@ -14,6 +14,7 @@ import { useAuth, markTourDone } from '@/stores/auth'
 import { canInstall, installed, promptInstall } from '@/utils/install'
 import { TOUR, TOUR_VERSION } from '@/constants/tour'
 import { isOpen } from '@/constants/beta'
+import { playing } from '@/eggs/stage'
 import { welcomeOpen, tourOpen } from '@/composables/useWelcome'
 import { isMobileApp, canForce } from '@/utils/mobileApp'
 import { reducedMotion } from '@/utils/motion'
@@ -91,12 +92,12 @@ function prev() {
   if (page.value > 0) page.value--
 }
 
-// 第一次：登入好了、沒有在問條款或老師身分，等載入畫面消失再跳
+// 第一次：登入好了、沒有在問條款或老師身分、沒有開著遊戲或學期回顧，等載入畫面消失再跳
 const ready = computed(
-  () => !welcomeOpen.value && state.ready && isSignedIn.value && !state.needsTerms && !state.termsUpdate && !(isStaff.value && !state.teacher)
+  () => !welcomeOpen.value && !playing.value && state.ready && isSignedIn.value && !state.needsTerms && !state.termsUpdate && !(isStaff.value && !state.teacher)
 )
 // 沒登入的人：正式開放後，歡迎畫面按「開始使用」接著跳（可以略過），一樣先選語言和外觀
-const guestReady = computed(() => !welcomeOpen.value && state.ready && !isSignedIn.value && isOpen())
+const guestReady = computed(() => !welcomeOpen.value && !playing.value && state.ready && !isSignedIn.value && isOpen())
 let timer
 watch(
   ready,

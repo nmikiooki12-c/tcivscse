@@ -21,7 +21,7 @@ export function geometry(W, H, top = 0) {
   const wide = W >= 900 && W > H
   const pad = wide ? Math.max(56, (W - 1240) / 2) : 24
   const full = { x: 0, y: 0, w: W, h: H }
-  const under = Math.max(top + 232, Math.min(H * 0.35, top + 290))
+  const under = Math.max(top + 226, Math.min(H * 0.3, top + 264))
   const stage = wide ? { x: W * 0.47, y: 96, w: W - W * 0.47 - pad, h: H - 192 } : { x: pad, y: under, w: W - pad * 2, h: H - under - 72 }
   // 分享圖：手機在上、按鈕在下；電腦在右邊
   const room = wide ? { x: stage.x, y: 64, w: stage.w, h: H - 128 } : { x: pad, y: top + 52, w: W - pad * 2, h: H - top - 52 - 172 }

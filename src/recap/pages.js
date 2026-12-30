@@ -67,7 +67,7 @@ export function placeLabels(labels, beads, box, size = 13) {
     const cx = on.reduce((s, p) => s + p.x, 0) / on.length
     const r = on[0].r
     const y = row.length ? on[0].y + r + 5 : on[0].mid - h * 0.48
-    const edge = row.length ? 0 : r * 3
+    const edge = r * 2.8 // 左右兩邊有彎道，字往裡面放
     const x = Math.max(box.x + w / 2 + edge, Math.min(box.x + box.w - w / 2 - edge, cx))
     const hit = (p) => Math.abs(p.x - x) < (p.w + w) / 2 && Math.abs(p.y - y) < h
     if (!put.some(hit)) put.push({ ...l, x, y, w })

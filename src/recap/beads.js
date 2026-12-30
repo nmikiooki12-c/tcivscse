@@ -1,6 +1,6 @@
 // 畫珠子：一顆珠子就是一張正方形，球的形狀和光都在著色器裡算（不用 three.js，一百顆也很輕，手機順）。
 // 玻璃的樣子跟全站的液態玻璃同一套：中間透、邊緣顏色深、左上和右下各一道亮邊、光在右下聚成一塊亮的顏色。
-// 沒有 WebGL 就用 2D 畫布畫簡單的版本。
+// 沒有 WebGL 就用 2D 畫布，樣子一樣。
 const VERT = `
 attribute vec2 aPos; attribute vec2 aCorner; attribute vec4 aColor; attribute vec2 aOpt;
 uniform vec2 uSize;
@@ -113,26 +113,83 @@ export function glPainter(gl) {
   }
 }
 
-/** 2D 畫布的版本：漸層的球，左上一點反光 */
-export function flatPainter(ctx) {
-  const css = (c, a) => `rgba(${c.map((v) => Math.round(Math.min(1, v) * 255)).join(',')},${a})`
+// ---------- 沒有 WebGL：同一套算法先把每種顏色的珠子算成一張小圖，再一顆一顆貼上去 ----------
+const SPRITE = 72
+const mixN = (a, b, k) => a + (b - a) * k
+const step = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+const unit = (x, y, z) => {
+  const l = Math.hypot(x, y, z)
+  return [x / l, y / l, z / l]
+}
+const L_IN = unit(-0.55, 0.7, 0.35)
+const L_OUT = unit(0.42, -0.6, 0.6)
+const L_WIN = unit(-0.4, 0.55, 0.73)
+/** 跟 FRAG 一樣的算法（改了那邊，這裡也要改）。回傳 [r, g, b, a]，0–1 */
+function shade(x, y, c) {
+  const d = Math.hypot(x, y)
+  const edge = 1 - step(0.95, 1, d)
+  if (edge <= 0) return null
+  const white = step(0.75, 1, Math.min(...c))
+  const z = Math.sqrt(Math.max(0, 1 - d * d))
+  const dot = (l) => Math.max(0, x * l[0] - y * l[1] + z * l[2])
+  const inlet = dot(L_IN) ** 1.6 * 0.8
+  const rim = step(0.7, 1, d) * 0.55 * (1 - white)
+  const glow = dot(L_OUT) ** 4
+  const side = d > 0.001 ? Math.abs((x * 0.6 + y * 0.8) / d) ** 6 : 0
+  const line = side * step(0.8, 0.92, d) * (1 - step(0.95, 1, d)) * 0.7
+  const spec = step(0.962, 0.99, dot(L_WIN)) * 0.92
+  const out = c.map((v, i) => {
+    const deep = mixN(v * v * (0.5 + 0.5 * v), [0.78, 0.69, 1][i], white)
+    const pale = mixN(v, 1, 0.42)
+    let k = mixN(pale, v, step(0, 0.75, d))
+    k = mixN(k, mixN(v, deep, 0.6), inlet)
+    k = mixN(k, deep, rim) + (pale * 0.8 + 0.1) * glow * 0.3
+    return Math.min(1, mixN(mixN(k, 1, line), 1, spec))
+  })
+  let a = mixN(mixN(0.88, 0.6, white), 1, step(0.15, 0.95, d))
+  a = Math.max(a, white * glow * 0.75, spec, line) * edge
+  return [...out, a]
+}
+export function flatPainter(ctx, make = () => document.createElement('canvas')) {
+  const sprites = new Map()
+  const spriteOf = (rgb) => {
+    const q = rgb.map((v) => Math.round(v * 14) / 14)
+    const key = q.join()
+    if (sprites.has(key)) return sprites.get(key)
+    const c = make()
+    c.width = c.height = SPRITE
+    const g = c.getContext('2d')
+    const im = g.createImageData(SPRITE, SPRITE)
+    for (let y = 0; y < SPRITE; y++)
+      for (let x = 0; x < SPRITE; x++) {
+        const v = shade(((x + 0.5) / SPRITE) * 2 - 1, ((y + 0.5) / SPRITE) * 2 - 1, q)
+        if (v) v.forEach((n, i) => (im.data[(y * SPRITE + x) * 4 + i] = Math.round(n * 255)))
+      }
+    g.putImageData(im, 0, 0)
+    sprites.set(key, c)
+    return c
+  }
   return {
-    draw(list, w, h) {
+    draw(list, w, h, shadow) {
       ctx.setTransform(ctx.canvas.width / w, 0, 0, ctx.canvas.height / h, 0, 0)
       ctx.clearRect(0, 0, w, h)
-      for (const b of list) {
-        const g = ctx.createRadialGradient(b.x + b.r * 0.3, b.y + b.r * 0.4, b.r * 0.1, b.x, b.y, b.r)
-        g.addColorStop(0, css(b.rgb.map((v) => v * 0.5 + 0.5), 0.9 * (b.a ?? 1)))
-        g.addColorStop(1, css(b.rgb.map((v) => v * 0.9), b.a ?? 1))
-        ctx.fillStyle = g
+      if (shadow?.[3]) {
+        ctx.fillStyle = `rgba(${shadow.slice(0, 3).map((v) => Math.round(v * 255)).join(',')},${shadow[3] * 0.35})`
         ctx.beginPath()
-        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillStyle = css([1, 1, 1], 0.9 * (b.a ?? 1))
-        ctx.beginPath()
-        ctx.ellipse(b.x - b.r * 0.42, b.y - b.r * 0.5, b.r * 0.2, b.r * 0.13, -0.7, 0, Math.PI * 2)
+        for (const b of list) {
+          ctx.moveTo(b.x + b.r * 1.02, b.y + b.r * 0.24)
+          ctx.arc(b.x + b.r * 0.06, b.y + b.r * 0.24, b.r * 0.96, 0, Math.PI * 2)
+        }
         ctx.fill()
       }
+      for (const b of list) {
+        ctx.globalAlpha = b.a ?? 1
+        ctx.drawImage(spriteOf(b.rgb), b.x - b.r, b.y - b.r, b.r * 2, b.r * 2)
+      }
+      ctx.globalAlpha = 1
     }
   }
 }
