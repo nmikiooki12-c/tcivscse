@@ -6,7 +6,7 @@
 // 兩顆最大的（排第一位的科幹）合在一起 → 變成林居利（循環影片 public/eggs/lin.mp4），遊戲正式結束，解鎖第 12 個彩蛋 lin。
 // 2026-12-20 調簡單：球小一點（最大顆從寬度約 1/4 縮成約 1/5）、只掉前 4 種、過線 3 秒才結束。
 // 隱藏作弊（不寫在畫面、CHANGELOG）：一局內 2 秒連點右邊「NEXT」那顆 5 下，手上這顆變成最大顆（總幹）；作弊的那局不記最高分。
-// 2026-12-29 後面變簡單（同學留言）：合出第 7 位以後不再掉最小的，場上剩下的最小顆也一起升一級，不會卡在下面沒得合。
+// 後面變簡單（同學留言）：合出第 7 位以後不掉最小的，第 9 位以後前四小都不掉，場上剩下的小顆一起升級，不會卡在下面沒得合（規則在 STAGES）。
 // 2026-12-16 修：堆滿了還能一直玩（球被擠到棋盤外面、一直抖，速度判斷永遠不成立）→ 不看速度，頂端過虛線 1.2 秒就結束，超出棋盤立刻結束。
 import { pushRecord } from '@/stores/scores'
 import GameBoard from './GameBoard.vue'
@@ -57,9 +57,13 @@ const levels = computed(() => {
 })
 const dropLevels = computed(() => Math.min(4, Math.max(1, levels.value.length - 2)))
 
-// 合到這一級以後就不掉最小的（人太少的屆別不用）
-const SMALL_STOP = 6
-const minDrop = computed(() => (levels.value.length > SMALL_STOP + 2 && topReached.value >= SMALL_STOP ? 1 : 0))
+// 合得越大，掉下來的球也跟著變大：[合到第幾級, 最小掉哪一級, 最大掉哪一級, 合成分數乘幾倍]（級數從 0 算，人太少的屆別不用）
+// 最後一段不掉前四小的，合成次數變少，分數加倍才跟得上以前的最高分
+const STAGES = [[0, 0, 3, 1], [6, 1, 3, 1], [8, 4, 5, 2]]
+const LAST_STAGE = STAGES[STAGES.length - 1]
+const staged = computed(() => levels.value.length > LAST_STAGE[0] + 1)
+const stage = computed(() => (staged.value ? STAGES.filter((s) => topReached.value >= s[0]).pop() : [0, 0, dropLevels.value - 1, 1]))
+const minDrop = computed(() => stage.value[1])
 
 const canvas = ref(null)
 const score = ref(0)
@@ -107,7 +111,8 @@ watch(levels, () => {
 })
 
 function randomDrop() {
-  return minDrop.value + Math.floor(Math.random() * (dropLevels.value - minDrop.value))
+  const [, min, max] = stage.value
+  return min + Math.floor(Math.random() * (max - min + 1))
 }
 
 function reset() {
@@ -238,14 +243,15 @@ function merge(a, b) {
   const x = (a.x + b.x) / 2
   const y = (a.y + b.y) / 2
   const top = levels.value.length - 1
-  score.value += levels.value[lv].points
+  const points = levels.value[lv].points * stage.value[3]
+  score.value += points
   const now = performance.now()
   pops.push({ x, y, r: levels.value[Math.min(lv + 1, top)].r, t: now })
   if (DEPTH) {
     chain = now - chainAt < 1200 ? chain + 1 : 1
     chainAt = now
     const r0 = levels.value[lv].r
-    floats.push({ x, y: y - r0, t: now, text: `+${levels.value[lv].points}`, chain, big: 13 + Math.min(16, lv * 1.6) })
+    floats.push({ x, y: y - r0, t: now, text: `+${points}`, chain, big: 13 + Math.min(16, lv * 1.6) })
     const n = reduced ? 0 : Math.min(18, 7 + lv)
     for (let i = 0; i < n; i++) {
       const k = (i / n) * Math.PI * 2 + Math.random() * 0.4
@@ -270,7 +276,7 @@ function merge(a, b) {
   if (minDrop.value > min) retireSmallest(now)
 }
 
-// 不再掉最小的那一刻：手上、下一顆、場上剩下的最小顆都升一級
+// 換階段的那一刻：手上、下一顆、場上剩下的小顆都升到現在會掉的最小那級
 function retireSmallest(now) {
   const min = minDrop.value
   current = Math.max(current, min)
@@ -734,7 +740,7 @@ const pad4 = (n) => String(n).padStart(4, '0')
           <ul>
             <li>移動瞄準，點一下放開</li>
             <li>兩位一樣的碰在一起，合成下一位</li>
-            <li v-if="levels.length > SMALL_STOP + 2">合出{{ levels[SMALL_STOP].name }}以後，最小的不會再掉</li>
+            <li v-if="staged">合出{{ levels[LAST_STAGE[0]].name }}以後，最小的四種不會再掉，合成分數加倍</li>
             <li>堆過虛線 3 秒就結束</li>
             <li>每拿 {{ SHAKE_EVERY }} 分可以搖一次容器（S 鍵）</li>
           </ul>
