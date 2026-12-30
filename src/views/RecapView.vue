@@ -420,6 +420,10 @@ const cardBox = computed(() => geo.value && { left: `${geo.value.card.x}px`, top
 :root[data-theme='dark'] .recap {
   --pill: rgb(255 255 255 / 0.14);
 }
+.sheet-in {
+  --on: var(--ink);
+  --on-2: var(--ink-2);
+}
 .recap.on-deep,
 .is-cover,
 .is-subject,
@@ -463,7 +467,7 @@ const cardBox = computed(() => geo.value && { left: `${geo.value.card.x}px`, top
   font-size: 1.0625rem;
   line-height: 1.6;
   color: var(--on-2);
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 /* 封面：字在正中間，珠子繞著它 */
 .is-cover {

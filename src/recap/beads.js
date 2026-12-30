@@ -36,7 +36,9 @@ void main() {
   // 光穿過去，在右下聚成一塊
   float glow = pow(max(dot(n, normalize(vec3(0.42, -0.6, 0.6))), 0.0), 4.0);
   col += (pale * 0.8 + 0.1) * glow * 0.3;
-  float a = mix(mix(0.88, 0.6, white), 1.0, smoothstep(0.15, 0.95, d));
+  // 小顆的白珠子中間實一點，不然看起來像空心的圈
+  float core = mix(0.6, 0.86, smoothstep(0.035, 0.085, vOpt.y));
+  float a = mix(mix(0.88, core, white), 1.0, smoothstep(0.15, 0.95, d));
   a = max(a, white * max(glow * 0.75, 0.0));
   // 亮邊：左上、右下。珠子小的時候細節會糊成一團，收掉一點
   float fine = clamp(0.32 / vOpt.y - 1.0, 0.0, 1.0);
@@ -128,7 +130,7 @@ const L_IN = unit(-0.55, 0.7, 0.35)
 const L_OUT = unit(0.42, -0.6, 0.6)
 const L_WIN = unit(-0.4, 0.55, 0.73)
 /** 跟 FRAG 一樣的算法（改了那邊，這裡也要改）。回傳 [r, g, b, a]，0–1 */
-function shade(x, y, c) {
+function shade(x, y, c, core) {
   const d = Math.hypot(x, y)
   const edge = 1 - step(0.95, 1, d)
   if (edge <= 0) return null
@@ -149,15 +151,15 @@ function shade(x, y, c) {
     k = mixN(k, deep, rim) + (pale * 0.8 + 0.1) * glow * 0.3
     return Math.min(1, mixN(mixN(k, 1, line), 1, spec))
   })
-  let a = mixN(mixN(0.88, 0.6, white), 1, step(0.15, 0.95, d))
+  let a = mixN(mixN(0.88, core, white), 1, step(0.15, 0.95, d))
   a = Math.max(a, white * glow * 0.75, spec, line) * edge
   return [...out, a]
 }
 export function flatPainter(ctx, make = () => document.createElement('canvas')) {
   const sprites = new Map()
-  const spriteOf = (rgb) => {
+  const spriteOf = (rgb, small) => {
     const q = rgb.map((v) => Math.round(v * 14) / 14)
-    const key = q.join()
+    const key = q.join() + small
     if (sprites.has(key)) return sprites.get(key)
     const c = make()
     c.width = c.height = SPRITE
@@ -165,7 +167,7 @@ export function flatPainter(ctx, make = () => document.createElement('canvas')) 
     const im = g.createImageData(SPRITE, SPRITE)
     for (let y = 0; y < SPRITE; y++)
       for (let x = 0; x < SPRITE; x++) {
-        const v = shade(((x + 0.5) / SPRITE) * 2 - 1, ((y + 0.5) / SPRITE) * 2 - 1, q)
+        const v = shade(((x + 0.5) / SPRITE) * 2 - 1, ((y + 0.5) / SPRITE) * 2 - 1, q, small ? 0.84 : 0.6)
         if (v) v.forEach((n, i) => (im.data[(y * SPRITE + x) * 4 + i] = Math.round(n * 255)))
       }
     g.putImageData(im, 0, 0)
@@ -187,7 +189,7 @@ export function flatPainter(ctx, make = () => document.createElement('canvas')) 
       }
       for (const b of list) {
         ctx.globalAlpha = b.a ?? 1
-        ctx.drawImage(spriteOf(b.rgb), b.x - b.r, b.y - b.r, b.r * 2, b.r * 2)
+        ctx.drawImage(spriteOf(b.rgb, b.r < 13), b.x - b.r, b.y - b.r, b.r * 2, b.r * 2)
       }
       ctx.globalAlpha = 1
     }

@@ -58,7 +58,7 @@ export function examsOf(events, days, grade = 0) {
 }
 
 // 會記得的那幾天。有寫年級的只給那個年級看
-const BIG = [/運動會/, /科集會/, /啦啦隊比賽|拔河|創意歌曲/, /校外教學/]
+const BIG = [/運動會/, /科集會/, /科?網.*上線/, /啦啦隊比賽|拔河|創意歌曲/, /校外教學/]
 export function bigDaysOf(events, days, grade = 0) {
   const GRADE = { 一: 1, 二: 2, 三: 3 }
   const out = []
@@ -69,7 +69,7 @@ export function bigDaysOf(events, days, grade = 0) {
       if (g && GRADE[g] !== grade) continue
       const at = days.map((d, i) => (eventCoversDay(e, d) ? i : -1)).filter((i) => i >= 0)
       if (!at.length || out.some((x) => x.first === at[0])) continue
-      out.push({ first: at[0], last: at[at.length - 1], text: e.title.replace(/^高[一二三]/, '').replace(/^班際|^全校/, ''), rank })
+      out.push({ first: at[0], last: at[at.length - 1], text: /上線/.test(e.title) ? '科網上線' : e.title.replace(/^高[一二三]/, '').replace(/^班際|^全校/, ''), rank })
     }
   })
   return out
