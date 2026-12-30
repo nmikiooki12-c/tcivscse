@@ -5,7 +5,7 @@
 //   1/18 高二
 //   08:00-08:50 英語文
 //   1/19 高二 10:10-11:00 電子學
-import { EXAM_PLANS } from '@/constants/examPlans'
+import { EXAM_PLANS } from '../constants/examPlans'
 import { eventCoversDay } from './date'
 
 const EXAM = /評量|學業競試|模擬考/
