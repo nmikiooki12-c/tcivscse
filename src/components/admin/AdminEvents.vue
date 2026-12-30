@@ -232,7 +232,8 @@ async function remove() {
 
       <label class="field">
         <span class="field-label">備註（選填）</span>
-        <input v-model="form.note" class="input" maxlength="500" placeholder="例如：地點、範圍" />
+        <textarea v-model="form.note" class="input" rows="4" maxlength="500" :placeholder="form.type === 'exam' ? '1/18 高二\n08:00-08:50 英語文\n10:20-11:40 數學' : '例如：地點、範圍'"></textarea>
+        <span v-if="form.type === 'exam'" class="field-hint">寫考程的話一行一科：時間＋考科，日期和年級自己一行（1/18 高二）；課輔不上就寫一行「課輔停課」。那天首頁的「今天」會把那幾節換成考科</span>
       </label>
 
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>

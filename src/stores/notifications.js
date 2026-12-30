@@ -10,9 +10,12 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db, isFirebaseReady } from '@/firebase'
 import { useAuth, markNotifRead, markAllNotifRead } from './auth'
 import { useAnnouncements } from './content'
+import { canForce } from '@/utils/mobileApp'
 import { NOTIF_DAYS, NOTIF_FRESH_DAYS } from '@/constants/notifications'
 
 const DAY = 86400000
+// 預覽網址加 ?unread=1：沒登入時把最近 60 天的公告都當成沒看過，看得到小點的樣子
+const FRESH = canForce() && new URLSearchParams(location.search).get('unread') === '1' ? 60 : NOTIF_FRESH_DAYS
 const LOCAL = 'cse-notif-read'
 const scope = effectScope(true)
 const sent = ref([]) // 後台發的通知
@@ -171,11 +174,13 @@ export function useNotifications() {
   })
 
   const readAt = computed(() => {
-    if (!isSignedIn.value) return local.value.at ?? new Date(Date.now() - NOTIF_FRESH_DAYS * DAY)
+    if (!isSignedIn.value) return local.value.at ?? new Date(Date.now() - FRESH * DAY)
     if (state.notifReadAt) return state.notifReadAt
     const base = state.createdAt ?? new Date()
     return new Date(base.getTime() - NOTIF_FRESH_DAYS * DAY)
   })
+  // 已讀紀錄讀到了沒：登入的人要等自己的資料回來，不然會先全部當成沒讀過、寫回去時蓋掉原本的
+  const readReady = computed(() => state.ready && (!state.user || !!state.prefs))
   const readIds = computed(() => new Set(isSignedIn.value ? state.notifRead : local.value.ids))
   const isUnread = (n) => n.at > readAt.value && !readIds.value.has(n.id)
   const unreadCount = computed(() => items.value.filter(isUnread).length)
@@ -190,5 +195,5 @@ export function useNotifications() {
     writeLocal({ at: new Date(), ids: [] })
   }
 
-  return { items, unreadCount, isUnread, markRead, markAll }
+  return { items, unreadCount, isUnread, readReady, markRead, markAll }
 }

@@ -67,6 +67,8 @@
 - **立體遊戲**（2026-12-23）：共用舞台 `src/eggs/three/stage3d.js`，貪吃蛇 `snake3d.js`、404 `bricks3d.js`；打開才下載，沒有 WebGL 就退回平面版。科幹合成的球面光影由 `OfficerMerge.vue` 的 `DEPTH` 開關
 - **課表桌布**：`src/utils/timetableWallpaper.js` 畫圖、`WallpaperSheet.vue` 選顏色，入口在 `/login?tab=timetable`；預覽網址加 `?wall=課表代碼` 不用登入就能看
 - **照片放大轉場**：列表的 `data-morph` 和個人頁的 `data-morph-to` 是同一張照片，換頁時由 `src/router/index.js` 接起來
+- **公告標題放大、小點**（2026-12-30）：`data-morph`／`data-morph-to` 也用在公告標題；還沒看過的小點是 `src/components/NewDot.vue`，已讀和鈴鐺共用
+- **考試日的「今天」**（2026-12-30）：`src/utils/examDay.js`；哪天考試看行事曆；有考的那幾節換成考科，其他照平常的課。考程放 `src/constants/examPlans.js`，科幹也可以在後台「行事曆」按「補充」寫在備註（一行一科，優先用這個）。預覽看 `?now=2027-01-18T10:30&class=C305201`
 - **原始碼**：repo 是公開的，版本日誌和頁尾有「原始碼」連結，網址在 `src/constants/source.js`；版本日誌最上面寫著網站是誰做的
 - **內部測試**（`src/constants/beta.js`，2026-12-14 08:00 到 12-16 16:00）：開始前和結束後一般人只看到「等待中」／「已結束」頁，管理員不受影響（上面一條「管理員模式」）；測試期間一定要登入，最上面一條「目前正在進行內部測試」＋「回報問題」（存在 `reports/{id}`：uid, email, kind（bug/idea/other）, text, page, device, status（open/done）, createdAt, shots（截圖 id 清單，最多 3 張，圖在 `reports/{id}/shots/{shotId}`，只有 data 欄位）；學生只能送、科幹看得到、admin 能刪），後台「問題回報」分頁看。內測結束後改從 `/security` 最下面的「功能回報」（`src/components/FeedbackForm.vue`，頁尾「資安回報」下面有連結）送到同一個 `reports`。本機 `npm run dev` 不受影響，網址加 `?beta=before／during／after` 看效果。內測只開放資訊科（`CSE_ONLY` ＋ `firestore.rules` 的 `cseOnly()`：資訊科甲乙班學生、老師帳號（選「不是老師」的除外）、科幹、管理員；其他人登入後登出、規則也擋）；名單在 `MEMBERS_UNTIL`（2026-12-14 18:40，規則 `betaMembersUntil()`）凍結，之後才第一次登入的學生帳號先不能用（老師帳號不受影響），被擋時顯示 `CONTACT` 聯絡信箱。正式開放時把 `ENABLED`、`CSE_ONLY` 改成 false，`cseOnly()` 改成 `return false;`。測試清單在 `內測/`
 - **後台** `/admin`：只有 officer 以上看得到（路由守衛加上規則雙重保護）

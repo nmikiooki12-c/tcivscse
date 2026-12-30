@@ -12,7 +12,8 @@ const term = m >= 8 ? `${y} 學年度上學期` : m === 1 ? `${y - 1} 學年度�
 
 defineProps({
   title: { type: String, default: '' },
-  eyebrow: { type: String, default: '' }
+  eyebrow: { type: String, default: '' },
+  morph: { type: Boolean, default: false } // 換頁時從列表的標題長過來（src/router/index.js）
 })
 </script>
 
@@ -24,7 +25,7 @@ defineProps({
         <slot name="top"><p v-if="eyebrow" class="hero-eyebrow">{{ eyebrow }}</p></slot>
         <slot name="action" />
       </div>
-      <h1 v-if="title" class="hero-title">{{ title }}</h1>
+      <h1 v-if="title" class="hero-title" :class="{ 'hero-title--fit': morph }" :data-morph-to="morph ? '' : null">{{ title }}</h1>
       <slot />
     </div>
   </header>

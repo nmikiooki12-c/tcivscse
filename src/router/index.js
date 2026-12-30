@@ -118,23 +118,32 @@ if (supportsViewTransition) {
 
 // 照片放大：點科幹的大頭貼進個人頁，那張照片直接長大、移到舞台上；返回時縮回名單裡原本的位置。
 // 名單的照片加 data-morph，個人頁的照片加 data-morph-to；兩邊都在畫面上才做，不然就照平常的圓形擴散。
+// 公告也一樣（2026-12-30）：列表的標題長成內頁的大標題，返回時縮回那一列。
+const MORPH = { officer: ['council', 'home'], 'news-detail': ['news', 'home'] }
 let morph = null // { find: 新頁面裡對應的照片 }
 const inView = (el) => {
   const r = el?.getBoundingClientRect()
   return !!r && r.width > 0 && r.bottom > 0 && r.top < innerHeight
 }
-const setMorph = (el) => el && (el.style.viewTransitionName = 'morph')
+const isText = (el) => !!el && el.tagName !== 'IMG'
+// 文字：滑鼠停在那一列時字是反白的，拍下來會看不見，先換回一般的字色
+const setMorph = (el) => {
+  if (!el) return
+  el.style.viewTransitionName = 'morph'
+  if (isText(el)) Object.assign(el.style, { color: 'var(--ink)', transition: 'none', backgroundSize: '0 0' })
+}
+const clearMorph = (el) => Object.assign(el.style, { viewTransitionName: '', ...(isText(el) && { color: '', transition: '', backgroundSize: '' }) })
 const listPhoto = (path) => [...document.querySelectorAll(`a[href="${path}"] [data-morph]`)].find(inView)
 function prepareMorph(to, from) {
   morph = null
-  if (to.name === 'officer') {
+  if (MORPH[to.name]) {
     const link = lastPointer && Date.now() - lastPointer.t < 1500 ? lastPointer.link : null
     const src = link?.getAttribute('href') === to.path ? link.querySelector('[data-morph]') : null
     if (inView(src)) {
       setMorph(src)
       morph = { src, find: () => document.querySelector('[data-morph-to]') }
     }
-  } else if (from.name === 'officer' && ['council', 'home'].includes(to.name)) {
+  } else if (MORPH[from.name]?.includes(to.name)) {
     const src = document.querySelector('[data-morph-to]')
     if (inView(src)) {
       setMorph(src)
@@ -142,6 +151,7 @@ function prepareMorph(to, from) {
     }
   }
   document.documentElement.classList.toggle('is-morph', !!morph)
+  document.documentElement.classList.toggle('is-morph-text', isText(morph?.src))
 }
 
 router.beforeResolve((to, from) => {
@@ -167,8 +177,8 @@ router.beforeResolve((to, from) => {
     transition.ready.catch(() => {})
     root.classList.add('is-view-transition')
     transition.finished.finally(() => {
-      root.classList.remove('is-view-transition', 'is-morph')
-      document.querySelectorAll('[data-morph], [data-morph-to]').forEach((el) => (el.style.viewTransitionName = ''))
+      root.classList.remove('is-view-transition', 'is-morph', 'is-morph-text')
+      document.querySelectorAll('[data-morph], [data-morph-to]').forEach(clearMorph)
     })
   })
 })
@@ -183,7 +193,7 @@ router.afterEach(async (to) => {
     finishTransition = null
     await nextTick() // 新頁面畫好了
     if (morph) {
-      if (morph.src) morph.src.style.viewTransitionName = ''
+      if (morph.src) clearMorph(morph.src)
       await new Promise((r) => setTimeout(r, 20)) // 等捲動位置回到原本的地方，才找得到那張照片
       const el = morph.find()
       if (el) {

@@ -466,6 +466,10 @@ button {
   letter-spacing: -0.02em;
   overflow: hidden; /* 讓標題從下面「升」上來 */
 }
+/* 照字的長度，不要撐滿整行：公告標題換頁放大時大小才對得準 */
+.hero-title--fit {
+  width: fit-content;
+}
 .hero-title > span {
   display: inline-block;
   animation: title-in var(--dur-3) var(--ease-out) backwards;
@@ -765,6 +769,7 @@ button {
   font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
   font-weight: 700;
   line-height: 1.45;
+  position: relative;
   /* 滑過時底線從左邊長出來 */
   background: linear-gradient(currentColor, currentColor) left 100% / 0 1.5px no-repeat;
   transition: background-size var(--dur-2) var(--ease-out), color var(--dur-1);
@@ -1438,6 +1443,15 @@ body::after {
 }
 .is-morph [data-morph-to] {
   animation: none;
+}
+/* 公告標題：從列表的位置長成大標題，字靠左上對齊才不會左右晃 */
+.is-morph-text::view-transition-old(morph),
+.is-morph-text::view-transition-new(morph) {
+  object-position: 0 0;
+}
+.is-morph-text::view-transition-group(morph) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease-out);
 }
 @keyframes vt-fade-out {
   to {
