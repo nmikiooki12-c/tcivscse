@@ -147,7 +147,7 @@ const COMMANDS = {
       const now = siteNow()
       const off = dayOff(events.value, now)
       const exam = !off && examOn(events.value, now)
-      if (exam) return print(`今天${exam.title}，不照平常的課表`, 'ok')
+      if (exam) print(`今天${exam.title}，沒排考的節次照常上課`, 'dim')
       const b = bellStatus(now, { off: off?.kind, bell: content.value.bell.items })
       const map = {
         weekend: '今天週末，不用上課',
