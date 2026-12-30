@@ -189,7 +189,9 @@ function snake(n, box, t) {
 function tower(n, box, t) {
   const per = box.w > box.h * 1.1 ? 7 : 6
   const layers = Math.floor(n / per)
-  const d = Math.min((box.h * 0.97) / layers, (box.w * 0.7) / per)
+  const rest = n - layers * per
+  const reach = rest ? per / 2 + 1.1 + (rest - 1) * 1.25 + 0.5 : 0
+  const d = Math.min((box.h * 0.97) / layers, (box.w * 0.7) / per, reach ? (box.w * 0.52) / reach : Infinity)
   let shift = 0
   return Array.from({ length: n }, (_, i) => {
     const row = Math.floor(i / per)
