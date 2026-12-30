@@ -8,6 +8,7 @@ import { useEvents, useAnnouncements, useSettings, useOfficers, useSiteContent, 
 import { EVENT_TYPES } from '@/constants/types'
 import { bellStatus } from '@/constants/schedule'
 import { dayOff } from '@/utils/schoolDays'
+import { examOn } from '@/utils/examDay'
 import { siteNow } from '@/utils/siteNow'
 import { daysUntil, eventCountdown, formatDate, formatRange, formatFullDate } from '@/utils/date'
 import { sortAnnouncements } from '@/utils/announcements'
@@ -145,6 +146,8 @@ const COMMANDS = {
     run() {
       const now = siteNow()
       const off = dayOff(events.value, now)
+      const exam = !off && examOn(events.value, now)
+      if (exam) return print(`今天${exam.title}，不照平常的課表`, 'ok')
       const b = bellStatus(now, { off: off?.kind, bell: content.value.bell.items })
       const map = {
         weekend: '今天週末，不用上課',

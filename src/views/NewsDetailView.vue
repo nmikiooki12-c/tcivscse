@@ -7,6 +7,7 @@ import { categoryTone } from '@/constants/types'
 import { formatFullDate } from '@/utils/date'
 import { useAuth } from '@/stores/auth'
 import { useAnnouncement, useAnnouncements } from '@/stores/content'
+import { useNotifications } from '@/stores/notifications'
 import { loadImages } from '@/utils/imageDocs'
 import { usePageTitle } from '@/utils/pageTitle'
 
@@ -14,8 +15,11 @@ const props = defineProps({ id: { type: String, required: true } })
 const router = useRouter()
 const { isSchoolMember } = useAuth()
 
-const { item, status } = useAnnouncement(toRef(props, 'id'), onBeforeUnmount)
-const ready = computed(() => status.value === 'ready' && item.value)
+const { announcements } = useAnnouncements()
+const { item: live, status } = useAnnouncement(toRef(props, 'id'), onBeforeUnmount)
+// 列表已經有這則的內容，先直接顯示，不用等「載入中」；讀到最新的再換上去
+const item = computed(() => live.value ?? (status.value === 'loading' ? announcements.value.find((a) => a.id === props.id) : null) ?? null)
+const ready = computed(() => !!item.value)
 // 訪客讀不到的公告（校內公告，或根本不存在）都會被規則拒絕，兩種情況分不出來
 const locked = computed(() => status.value === 'locked')
 usePageTitle(() => props.id, () => ready.value && item.value.title)
@@ -58,8 +62,15 @@ const blocks = computed(() => {
   return out
 })
 
+// 打開就算看過：列表的小點和鈴鐺一起變已讀
+const { markRead, readReady } = useNotifications()
+watch(
+  () => readReady.value && live.value,
+  (a) => a?.createdAt && Promise.resolve(markRead({ id: `a:${a.id}`, at: a.createdAt })).catch((err) => console.error(err)),
+  { immediate: true }
+)
+
 // 前後一則（照日期，不管置頂）：看完可以直接接著看，不用回列表
-const { announcements } = useAnnouncements()
 const byDate = computed(() => announcements.value.filter((a) => a.createdAt).sort((a, b) => b.createdAt - a.createdAt))
 const at = computed(() => byDate.value.findIndex((a) => a.id === props.id))
 const around = computed(() =>
@@ -102,7 +113,7 @@ function back() {
 
 <template>
   <main class="page">
-    <PageHero :title="ready ? item.title : '公告'">
+    <PageHero :title="ready ? item.title : '公告'" :morph="ready">
       <template #top>
         <button class="hero-btn back" @click="back"><AppIcon name="chevron-left" :size="18" />公告</button>
       </template>
@@ -110,7 +121,7 @@ function back() {
     </PageHero>
 
     <div class="sheet">
-    <p v-if="status === 'loading'" class="empty">載入中…</p>
+    <p v-if="status === 'loading' && !ready" class="empty">載入中…</p>
 
     <article v-else-if="ready" v-reveal class="article">
       <p class="meta">

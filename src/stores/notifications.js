@@ -176,6 +176,8 @@ export function useNotifications() {
     const base = state.createdAt ?? new Date()
     return new Date(base.getTime() - NOTIF_FRESH_DAYS * DAY)
   })
+  // 已讀紀錄讀到了沒：登入的人要等自己的資料回來，不然會先全部當成沒讀過、寫回去時蓋掉原本的
+  const readReady = computed(() => state.ready && (!state.user || !!state.prefs))
   const readIds = computed(() => new Set(isSignedIn.value ? state.notifRead : local.value.ids))
   const isUnread = (n) => n.at > readAt.value && !readIds.value.has(n.id)
   const unreadCount = computed(() => items.value.filter(isUnread).length)
@@ -190,5 +192,5 @@ export function useNotifications() {
     writeLocal({ at: new Date(), ids: [] })
   }
 
-  return { items, unreadCount, isUnread, markRead, markAll }
+  return { items, unreadCount, isUnread, readReady, markRead, markAll }
 }

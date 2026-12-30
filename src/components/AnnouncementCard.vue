@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
+import NewDot from './NewDot.vue'
 import { categoryTone } from '@/constants/types'
 import { formatDate } from '@/utils/date'
 import { excerpt } from '@/utils/announcements'
@@ -21,7 +22,7 @@ const tone = computed(() => categoryTone(props.item.category))
       <span v-if="item.audience === 'school'" class="flag"><AppIcon name="lock" :size="12" />校內</span>
       <span class="entry-date">{{ formatDate(item.createdAt) }}</span>
     </span>
-    <span class="entry-title">{{ item.title }}</span>
+    <span class="entry-title" data-morph><NewDot :item="item" />{{ item.title }}</span>
     <span class="entry-sub">{{ excerpt(item.body, 70) }}</span>
   </RouterLink>
 </template>

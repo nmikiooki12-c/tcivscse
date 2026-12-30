@@ -40,6 +40,8 @@ import XmasCard from '@/components/xmas/XmasCard.vue'
 import { nyOn } from '@/constants/newyear'
 import NewYearCard from '@/components/newyear/NewYearCard.vue'
 import { dayOff, nextSchoolDay, semesterAt } from '@/utils/schoolDays'
+import { examOn } from '@/utils/examDay'
+import NewDot from '@/components/NewDot.vue'
 import { siteNow } from '@/utils/siteNow'
 import { useRouter } from 'vue-router'
 
@@ -152,9 +154,21 @@ const todayEvents = computed(() => events.value.filter((e) => eventCoversDay(e, 
 const FAKE_HOLIDAY = canForce() && new URLSearchParams(location.search).get('holiday') === '1'
 // 今天不用上課的原因（寒暑假、週末、放假），要上課是 null
 const off = computed(() => (FAKE_HOLIDAY ? { kind: 'holiday', title: '' } : dayOff(events.value, now.value)))
-const bell = computed(() => bellStatus(now.value, { off: off.value?.kind, bell: content.value.bell.items }))
+// 考試日（src/utils/examDay.js）：不列平常的課。有考程就照考程走（哪一科、還有幾分鐘），沒有就只說今天考試
+const examDemo = canForce() && new URLSearchParams(location.search).get('exam') // 預覽網址 ?exam=1 看有考程的樣子
+const examFor = (date) => {
+  const e = examOn(events.value, date, myClass.value?.grade)
+  if (!examDemo) return e
+  return { title: '期末評量', day: 1, days: 1, ...e, slots: ['國文', '數學', '電子學'].map((label, i) => ({ label, start: ['08:10', '09:40', '11:10'][i], end: ['09:20', '10:50', '12:00'][i], kind: 'exam' })) }
+}
+const exam = computed(() => (off.value ? null : examFor(now.value)))
+const examName = computed(() => exam.value && `${exam.value.title}${exam.value.days > 1 ? `・第 ${exam.value.day} 天` : ''}`)
+// 今天照哪一份時間走：考試日用考程，平常用作息表
+const slotsToday = computed(() => (exam.value?.slots.length ? exam.value.slots : content.value.bell.items.length ? content.value.bell.items : BELL))
+const bell = computed(() => bellStatus(now.value, { off: off.value?.kind, bell: slotsToday.value }))
 // 「今天」卡最上面一行小字：大字寫科目時，這裡寫第幾節；大字已經是「第 3 節」「下課」就不重複
 const bellKicker = computed(() => {
+  if (exam.value) return examName.value
   const b = bell.value
   if (b.state !== 'slot') return ''
   if (lessonOf(b.slot)) return `現在${b.slot.label}`
@@ -206,7 +220,7 @@ const lessonsOn = (date) => {
   return list.map((l) => ({ ...l, slot: times.get(l.period) || null }))
 }
 const myLessons = computed(() => (off.value ? null : lessonsOn(now.value)))
-const lessonOf = (slot) => myLessons.value?.find((l) => l.period === periodNo(slot)) || null
+const lessonOf = (slot) => (exam.value ? null : myLessons.value)?.find((l) => l.period === periodNo(slot)) || null
 const currentPeriod = computed(() => (bell.value.state === 'slot' ? periodNo(bell.value.slot) : 0))
 const nextPeriod = computed(() => (['gap', 'before'].includes(bell.value.state) ? periodNo(bell.value.next) : 0))
 const lessonTip = (l) => ({
@@ -215,6 +229,7 @@ const lessonTip = (l) => ({
   note: { past: '上完了', now: '現在這節', next: '下一節' }[lessonState(l)] || ''
 })
 const lessonState = (l) => {
+  if (exam.value) return ''
   if (l.period === currentPeriod.value) return 'now'
   if (l.period === nextPeriod.value) return 'next'
   const end = l.slot?.end
@@ -230,14 +245,14 @@ const minutesOf = (t) => {
   return h * 60 + m
 }
 const dayTrack = computed(() => {
-  if (off.value) return null
-  const list = content.value.bell.items.length ? content.value.bell.items : BELL
+  if (off.value || (exam.value && !exam.value.slots.length)) return null
+  const list = slotsToday.value
   const t = now.value.getHours() * 60 + now.value.getMinutes()
   return list.map((s) => {
     const a = minutesOf(s.start)
     const b = minutesOf(s.end)
     const lesson = lessonOf(s)
-    return { key: s.start, thin: !periodNo(s) || (!!myLessons.value && !lesson), name: periodNo(s) || (b - a >= 30 ? s.label : ''), len: b - a, tip: lesson ? lessonTip(lesson) : { title: s.label, rows: [['時間', `${s.start}–${s.end}`], ['長度', `${b - a} 分鐘`]], note: t >= a && t < b ? `還有 ${b - t} 分鐘` : s.note || '' }, done: Math.min(1, Math.max(0, (t - a) / (b - a))), now: t >= a && t < b }
+    return { key: s.start, thin: !exam.value && (!periodNo(s) || (!!myLessons.value && !lesson)), name: periodNo(s) || (b - a >= 30 ? s.label : ''), len: b - a, tip: lesson ? lessonTip(lesson) : { title: s.label, rows: [['時間', `${s.start}–${s.end}`], ['長度', `${b - a} 分鐘`]], note: t >= a && t < b ? `還有 ${b - t} 分鐘` : s.note || '' }, done: Math.min(1, Math.max(0, (t - a) / (b - a))), now: t >= a && t < b }
   })
 })
 
@@ -246,17 +261,23 @@ const nextDay = computed(() => nextSchoolDay(events.value, today.value))
 // 「現在」下面：接著三節是什麼、幾點（午餐、午休看節次條就好；老師的空堂不列）。今天排完就接下一個上課日
 const upNext = computed(() => {
   const b = bell.value
-  const list = content.value.bell.items.length ? content.value.bell.items : BELL
+  const list = slotsToday.value
+  const usual = content.value.bell.items.length ? content.value.bell.items : BELL
   const at = b.state === 'slot' ? list.indexOf(b.slot) : ['gap', 'before'].includes(b.state) ? list.indexOf(b.next) : list.length
   // 有自己課表的人寫科目，沒有的寫第幾節
   const row = (s, lesson, day = '') => ({ key: day + s.start, day, name: s.label, subject: lesson?.subject || '', time: `${s.start}–${s.end}` })
-  const rows = list.slice(at + 1).filter((s) => periodNo(s) && (!myLessons.value || lessonOf(s))).map((s) => row(s, lessonOf(s)))
+  const rows = exam.value
+    ? (exam.value.slots.length ? list.slice(at + 1) : []).map((s) => row(s))
+    : list.slice(at + 1).filter((s) => periodNo(s) && (!myLessons.value || lessonOf(s))).map((s) => row(s, lessonOf(s)))
   if (rows.length < 3) {
     const n = nextDay.value
     const day = n && (n.away === 1 ? '明天' : n.away < 7 ? `星期${WEEKDAYS[n.date.getDay()]}` : formatDate(n.date))
     const then = n && lessonsOn(n.date)
     const lessonThen = (s) => then?.find((l) => l.period === periodNo(s))
-    if (n) rows.push(...list.filter((s) => periodNo(s) && (!then || lessonThen(s))).slice(0, 3).map((s) => row(s, lessonThen(s), day)))
+    const test = n && examFor(n.date)
+    // 下一個上課日是考試：有考程列考科，沒有就一列寫考什麼試
+    if (test) rows.push(...(test.slots.length ? test.slots.map((s) => row(s, null, day)) : [{ key: `${day}exam`, day, name: test.title, subject: '', time: '考試' }]))
+    else if (n) rows.push(...usual.filter((s) => periodNo(s) && (!then || lessonThen(s))).slice(0, 3).map((s) => row(s, lessonThen(s), day)))
   }
   return rows.slice(0, 3)
 })
@@ -269,6 +290,13 @@ const backText = computed(() => {
 })
 const bellText = computed(() => {
   const b = bell.value
+  if (exam.value) {
+    if (!exam.value.slots.length) return { big: '今天考試', small: '不照平常的課表，考科和時間看學校的考程' }
+    if (b.state === 'slot') return { big: b.slot.label, small: `${b.slot.start}–${b.slot.end}・還有 ${b.left} 分鐘` }
+    if (b.state === 'gap') return { big: '休息', small: `${b.left} 分鐘後考${b.next.label}（${b.next.start}）` }
+    if (b.state === 'before') return { big: '今天考試', small: `${b.next.start} 考${b.next.label}${b.left <= 60 ? `・還有 ${b.left} 分鐘` : ''}` }
+    return { big: '今天考完了', small: nextDay.value?.away === 1 ? '明天見' : backText.value }
+  }
   const here = b.state === 'slot' ? lessonOf(b.slot) : null
   const next = ['gap', 'before'].includes(b.state) ? lessonOf(b.next) : null
   if (here) {
@@ -508,7 +536,8 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
             <div v-if="myLessons" class="today-foot">
               <details class="lessons">
                 <summary class="lessons-head num">
-                  <span>今天 {{ myLessons.length }} 節</span><span class="lessons-done">上完 {{ myLessons.filter((l) => lessonState(l) === 'past').length }} 節</span>
+                  <template v-if="exam"><span>平常的課 {{ myLessons.length }} 節</span></template>
+                  <template v-else><span>今天 {{ myLessons.length }} 節</span><span class="lessons-done">上完 {{ myLessons.filter((l) => lessonState(l) === 'past').length }} 節</span></template>
                 </summary>
                 <ol class="lesson-list">
                   <li v-for="l in myLessons" :key="l.period" :class="lessonState(l) && `is-${lessonState(l)}`">
@@ -684,7 +713,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
                 <span class="tag" :class="categoryTone(a.category) && `tag--${categoryTone(a.category)}`">{{ a.category }}</span>
                 <span>{{ formatDate(a.createdAt) }}</span>
               </span>
-              <span class="entry-title">{{ a.title }}</span>
+              <span class="entry-title" data-morph><NewDot :item="a" />{{ a.title }}</span>
             </RouterLink>
           </li>
         </ul>

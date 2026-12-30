@@ -111,6 +111,7 @@ function makeFirst() {
 }
 .pin-note {
   margin: 10px 0 0;
+  white-space: pre-line; /* 考程一行一科 */
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
