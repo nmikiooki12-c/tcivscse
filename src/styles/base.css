@@ -74,6 +74,21 @@
   --ny-gold: #ffc56b;
   --ny-lilac: #b48cff;
   --ny-coral: #ff8f6b;
+  /* 學期回顧（src/recap/，RecapView.vue）：每一頁的底色和珠子。都寫成 #rrggbb，畫珠子的程式要讀 */
+  --rc-violet: #7a33f0;
+  --rc-mist: #e9e0ff;
+  --rc-paper: #f6f4fa;
+  --rc-night: #1c1338;
+  --rc-white: #ffffff;
+  --rc-bead: #8b3dff;
+  --rc-pale: #bfaaf5;
+  --rc-red: #e5404a;
+  --rc-green: #12a37a;
+  --rc-dusk: #5a469f;
+  --rc-glow: #b48cff;
+  --rc-gold: #eeb02f;
+  --rc-sun: #ffc56b;
+  --rc-shade: #1a0f3c;
   /* GIFTS.EXE 的六種禮物：盒子／緞帶 */
   --gift-1: #1e4d3a;
   --gift-1-r: #c8a15a;
@@ -282,6 +297,11 @@
   --bead-held-edge: inset 2px 2px 1.5px -0.75px rgb(255 255 255 / 0.75), inset -2px -2px 1.5px -0.75px rgb(255 255 255 / 0.5),
     0 12px 26px -4px rgb(0 0 0 / 0.6);
   --scrim: rgb(0 0 0 / 0.4);
+  --rc-mist: #1e1733;
+  --rc-paper: #141318;
+  --rc-bead: #9a5bff;
+  --rc-pale: #7663b8;
+  --rc-shade: #000000;
   --xmas-frost: rgb(111 179 148 / 0.14);
   --xmas-snow: #eef2f0;
   --xmas-snow-edge: rgb(255 255 255 / 0.22);

@@ -1,7 +1,7 @@
 <script setup>
 // 首頁：像布告欄。最上面是報頭（日期）→ 左邊統測倒數、右邊「今天」（現在第幾節、今天的事）
 // → 這週七天 → 近期事項 → 公告 → 科學會 → 常用連結（最後接 App.vue 裡的頁尾）
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { safeUrl } from '@/utils/safeUrl'
 import { EVENT_TYPES, categoryTone } from '@/constants/types'
@@ -39,6 +39,7 @@ import { xmasOn } from '@/constants/xmas'
 import XmasCard from '@/components/xmas/XmasCard.vue'
 import { nyOn } from '@/constants/newyear'
 import NewYearCard from '@/components/newyear/NewYearCard.vue'
+import { recapOpen, recapTerm, schoolDaysOf } from '@/recap/data'
 import { dayOff, nextSchoolDay, semesterAt } from '@/utils/schoolDays'
 import { bellWithExam, examOn, periodNo } from '@/utils/examDay'
 import NewDot from '@/components/NewDot.vue'
@@ -146,6 +147,14 @@ const greeting = computed(() => {
   const word = hr < 5 ? '晚安' : hr < 11 ? '早安' : hr < 18 ? '午安' : '晚安'
   const name = authState.user?.displayName
   return name ? `${word}，${name}` : `${word}，歡迎來到科網`
+})
+
+// ---------- 學期回顧（休業式中午到下學期開學前；預覽網址加 ?recap=1 隨時看） ----------
+const RecapCard = defineAsyncComponent(() => import('@/components/RecapCard.vue'))
+const SHOW_RECAP = canForce() && new URLSearchParams(location.search).get('recap') === '1'
+const recap = computed(() => {
+  const t = recapTerm(events.value, now.value)
+  return SHOW_RECAP || recapOpen(t, now.value) ? { label: t.label, days: schoolDaysOf(events.value, t).length } : null
 })
 
 // ---------- 今天 ----------
@@ -436,6 +445,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
         <XmasCard v-if="xmasOn" />
         <!-- 元旦版（12/31–1/3）：年份和煙火 -->
         <NewYearCard v-if="nyOn" />
+        <RecapCard v-if="recap" v-bind="recap" />
 
         <div class="top-grid">
           <!-- 倒數：每個人自己選（預設統測），第一個大字 -->

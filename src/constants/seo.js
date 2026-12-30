@@ -25,6 +25,7 @@ export const PAGES = [
   { path: '/security', title: '資安回報', index: true, desc: '向台中高工資訊科科網回報資安問題或功能建議。' },
   { path: '/fees', index: false },
   { path: '/message', index: false },
+  { path: '/recap', index: false }, // 只在寒暑假開放
   { path: '/login', index: false },
   { path: '/admin', index: false }
 ]
