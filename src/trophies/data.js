@@ -47,7 +47,7 @@ export function plinthText(t) {
 }
 
 // ---------- 圖的鏡頭 ----------
-// public/images/awards/trophy-*.webp 是整個鏡頭畫面（480 × 620）裡的 CROP 這一塊；3D 用同一個鏡頭，圖才接得上
+// 獎座在整個鏡頭畫面（480 × 620）裡佔 CROP 這一塊；3D 用同一個鏡頭，圖才接得上
 export const VIEW = { w: 480, h: 620 }
 export const CROP = { x: 92, y: 62, w: 296, h: 470 }
 /** 圖裡獎座轉了多少（弧度） */
@@ -83,8 +83,8 @@ export function stageLayout(w, h, name, edge = 0) {
     names.slice(0, 2).forEach((s, i) => words.push({ text: s, x: i ? w - edge - size * [...s].length : edge, y: h * 0.03 + size * (i * 1.06 + base), size }))
     mid = w / 2
   } else if (wide) {
-    const size = Math.min(room / Math.max(n, 3), h * 0.7)
-    words.push({ text: name, x: edge, y: h * 0.02 + size * base, size })
+    const size = Math.min((room * 1.02) / Math.max(n, 3), h * 0.7)
+    words.push({ text: name, x: edge - size * 0.045, y: h * 0.02 + size * base, size }) // 筆畫的左邊跟標題對齊
     mid = edge + size * Math.max(2, n - 1)
   } else {
     const size = Math.min(room * 0.48, (h * 0.96) / n)

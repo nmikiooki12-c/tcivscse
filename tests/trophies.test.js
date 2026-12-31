@@ -50,7 +50,7 @@ describe('名字和獎座的位置', () => {
         expect(box.x + box.w).toBeLessThanOrEqual(w + 1)
         expect(box.y).toBeGreaterThanOrEqual(0)
         for (const l of words) {
-          expect(l.x).toBeGreaterThanOrEqual(edge - 1)
+          expect(l.x).toBeGreaterThanOrEqual(edge - l.size * 0.05)
           expect(l.x + l.size * [...l.text].length).toBeLessThanOrEqual(w - edge + 1)
           expect(l.y).toBeLessThanOrEqual(h)
         }

@@ -242,7 +242,7 @@ const skillCounts = computed(() => {
 <template>
   <main class="page">
     <PageHero title="競賽成績">
-      <p class="hero-lead">資訊科在全國賽拿過 {{ trophies.length }} 座前三名，點下面的獎座看是誰。再往下是工科技藝競賽、全國技能競賽和臺灣國際科展的歷年成績。</p>
+      <p class="hero-lead">資訊科在全國賽拿過 {{ trophies.length }} 座前三名，點下面的獎座看是誰。</p>
     </PageHero>
 
     <div class="sheet">

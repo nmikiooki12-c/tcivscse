@@ -1314,7 +1314,7 @@ export const PATTERNS = [
   [/^(\d+) 學年度(上|下)學期$/, (_, y, h) => `${h === '上' ? 'Fall' : 'Spring'} semester ${sy(y)}`],
   [/^全國技能競賽第 (\d+) 屆$/, 'National Skills Competition, edition $1'],
   [/^第 (\d+) 名$/, '#$1'],
-  [/^資訊科在全國賽拿過 (\d+) 座前三名，點下面的獎座看是誰。再往下是工科技藝競賽、全國技能競賽和臺灣國際科展的歷年成績。$/, 'The department has $1 national top-three trophies. Tap one below to see who won it. Further down are all results from the Industrial Skills Competition, the National Skills Competition and the Taiwan International Science Fair.'],
+  [/^資訊科在全國賽拿過 (\d+) 座前三名，點下面的獎座看是誰。$/, 'The department has $1 national top-three trophies. Pick one below to see who won it.'],
   [/^(.+)的獎座$/, "$1's trophy"],
   [/^(\d+) 學年度工科技藝競賽$/, (_, y) => `${sy(y)} Skills Competition`],
   [/^(\d+) 學年度$/, (_, y) => `School year ${sy(y)}`],
