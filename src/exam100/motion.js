@@ -54,8 +54,8 @@ const [l0, r0] = box(ZERO)
 const c1 = -l1
 const c2 = c1 + r1 + GAP - l0
 const c3 = c2 + r0 + GAP - l0
-/** 整個數字有多寬、多高（珠子半徑的幾倍） */
-export const WIDE = c3 + r0
+/** 整個數字有多寬、多高（珠子半徑的幾倍）；101 的底座比 100 寬一點，留給它，才不會碰到旁邊的「天」 */
+export const WIDE = c3 + Math.max(r0, r1)
 export const HIGH = HALF * 2 + 2
 
 /** 「1」剩下的 33 顆各自走到「0」的哪裡：兩兩交換到總路程最短，才不會交叉亂飛 */

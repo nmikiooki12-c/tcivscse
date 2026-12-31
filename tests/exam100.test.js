@@ -18,7 +18,8 @@ describe('100 顆珠子', () => {
         list.slice(i + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(1.3))
       })
     }
-    expect(Math.max(...TO.map((p) => p.x)) + 1).toBeCloseTo(WIDE)
+    expect(Math.max(...FROM.map((p) => p.x)) + 1).toBeCloseTo(WIDE)
+    expect(Math.max(...TO.map((p) => p.x)) + 1).toBeLessThan(WIDE)
   })
   it('一開始是空的，中間停在 101，最後剩 100 顆而且站好', () => {
     expect(frame(0, at).length).toBe(0)
