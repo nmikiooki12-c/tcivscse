@@ -129,6 +129,7 @@ export function createFlatStage(canvas, { fov = 30 } = {}) {
   function paintMap(f) {
     const { map, grid, n } = f
     const s = map.width / n
+    const t = map.height / n // 貼圖不一定是正方形（獎座底座的字）
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
         const [a, b, c, d] = [grid[j][i], grid[j][i + 1], grid[j + 1][i], grid[j + 1][i + 1]]
@@ -140,8 +141,8 @@ export function createFlatStage(canvas, { fov = 30 } = {}) {
         ctx.lineTo(d[0], d[1])
         ctx.lineTo(c[0], c[1])
         ctx.clip()
-        ctx.transform((b[0] - a[0]) / s, (b[1] - a[1]) / s, (c[0] - a[0]) / s, (c[1] - a[1]) / s, a[0], a[1])
-        ctx.drawImage(map, i * s, j * s, s, s, -0.5, -0.5, s * 1.06 + 1, s * 1.06 + 1)
+        ctx.transform((b[0] - a[0]) / s, (b[1] - a[1]) / s, (c[0] - a[0]) / t, (c[1] - a[1]) / t, a[0], a[1])
+        ctx.drawImage(map, i * s, j * t, s, t, -0.5, -0.5, s * 1.06 + 1, t * 1.06 + 1)
         ctx.restore()
       }
   }

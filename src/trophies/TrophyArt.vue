@@ -9,7 +9,7 @@ const lines = computed(() => plinthText(props.item))
 
 <template>
   <span class="trophy-art" aria-hidden="true">
-    <img v-for="m in ['light', 'dark']" :key="m" :class="m" :src="`/images/awards/trophy-${m}.webp`" :width="CROP.w" :height="CROP.h" :loading="eager ? 'eager' : 'lazy'" alt="" draggable="false" />
+    <img v-for="m in ['light', 'dark']" :key="m" :class="`on-${m}`" :src="`/images/awards/trophy-${m}.webp`" :width="CROP.w" :height="CROP.h" :loading="eager ? 'eager' : 'lazy'" alt="" draggable="false" />
     <svg :viewBox="`0 0 ${CROP.w} ${CROP.h}`" data-no-i18n>
       <g :transform="`matrix(${FACE})`">
         <text v-for="l in lines" :key="l.y" :x="l.x" :y="l.y" :font-size="l.size" :class="{ bold: l.bold }">{{ l.text }}</text>
@@ -32,11 +32,11 @@ svg {
   width: 100%;
   height: 100%;
 }
-.dark,
-:root[data-theme='dark'] .light {
+.on-dark,
+:root[data-theme='dark'] .on-light {
   display: none;
 }
-:root[data-theme='dark'] .dark {
+:root[data-theme='dark'] .on-dark {
   display: block;
 }
 text {
