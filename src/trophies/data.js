@@ -83,7 +83,7 @@ export function stageLayout(w, h, name, edge = 0) {
     names.slice(0, 2).forEach((s, i) => words.push({ text: s, x: i ? w - edge - size * [...s].length : edge, y: h * 0.03 + size * (i * 1.06 + base), size }))
     mid = w / 2
   } else if (wide) {
-    const size = Math.min((room * 1.02) / Math.max(n, 3), h * 0.7)
+    const size = Math.min((room * 1.012) / Math.max(n, 3), h * 0.7)
     words.push({ text: name, x: edge - size * 0.045, y: h * 0.02 + size * base, size }) // 筆畫的左邊跟標題對齊
     mid = edge + size * Math.max(2, n - 1)
   } else {
