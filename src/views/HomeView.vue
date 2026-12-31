@@ -44,6 +44,7 @@ import { dayOff, nextSchoolDay, semesterAt } from '@/utils/schoolDays'
 import { bellWithExam, examOn, periodNo } from '@/utils/examDay'
 import NewDot from '@/components/NewDot.vue'
 import { siteNow } from '@/utils/siteNow'
+import { reducedMotion } from '@/utils/motion'
 import { useRouter } from 'vue-router'
 
 const { settings, status: settingsStatus } = useSettings()
@@ -121,6 +122,13 @@ const heroWord = computed(() => {
   if (h.state === 'unknown') return h.kind === 'exam' ? '統測日期尚未設定' : '行事曆上找不到了'
   return ''
 })
+// 統測剩 100 天那天：大數字換成 100 顆珠子，第一次看到會放一次動畫（只給第一個倒數是統測的人）。
+// 檔案那天才下載；下載不到就用平常的數字
+const Exam100 = defineAsyncComponent(() => import('@/components/Exam100.vue').catch(() => RollingNumber))
+const beadsFailed = ref(false)
+const beadsDone = ref(false)
+const hundred = computed(() => hero.value.kind === 'exam' && hero.value.days === 100 && !beadsFailed.value)
+const calmMotion = reducedMotion()
 const heroWeeks = computed(() => (hero.value.days >= 14 ? Math.floor(hero.value.days / 7) : 0))
 
 // 手機版（App 風格）：倒數下面一條細進度條＝這學期（或寒暑假）走了多少。
@@ -451,7 +459,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
           <!-- 倒數：每個人自己選（預設統測），第一個大字 -->
           <section
             class="countdown lg scroll-drift"
-            :class="{ 'is-link': hero.date }"
+            :class="{ 'is-link': hero.date, 'is-100': hundred }"
             aria-labelledby="exam-label"
             @click="onHeroClick"
           >
@@ -467,12 +475,13 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
               class="exam-count num"
               :aria-label="heroLoading ? '載入中' : `${hero.days} 天`"
             >
-              <span class="exam-num"><span v-if="heroLoading" aria-hidden="true">—</span><RollingNumber v-else :value="hero.days" /></span><span class="exam-unit">天</span>
+              <span class="exam-num"><span v-if="heroLoading" aria-hidden="true">—</span><Exam100 v-else-if="hundred" :value="hero.days" :date="hero.date" @done="beadsDone = true" @fail="beadsFailed = true" /><RollingNumber v-else :value="hero.days" /></span><span class="exam-unit">天</span>
             </p>
             <p v-else class="exam-word" :class="{ 'exam-word--muted': hero.state === 'unknown' || hero.state === 'past' }">{{ heroWord }}</p>
             <p v-if="hero.date" class="exam-date num">
               <span class="exam-y">{{ new Date(hero.date).getFullYear() }} 年 </span>{{ formatFullDate(hero.date).replace(/^\d+ 年 /, '') }}<template v-if="hero.state === 'ongoing' && hero.end">・到 {{ formatDate(hero.end) }}</template><span v-if="heroWeeks" class="exam-weeks">・大約還有 {{ heroWeeks }} 週</span>
             </p>
+            <p v-if="hundred" class="exam-beads" :class="{ 'is-on': beadsDone }">{{ calmMotion ? '一顆珠子是一天' : '一顆珠子是一天，點數字再看一次' }}</p>
             <div v-if="heroProgress != null" v-tip="progressTip" class="m-progress">
               <span class="m-progress-text"><span>{{ semester.label }}</span><b class="num">{{ Math.round(heroProgress * 100) }}%</b></span>
               <span class="m-progress-bar" aria-hidden="true"><span :style="{ width: `${heroProgress * 100}%` }"></span></span>
@@ -910,6 +919,33 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
     padding: 0;
     border-left: 0;
   }
+}
+/* 統測剩 100 天那天（Exam100.vue）：珠子的畫布鋪滿整張卡片，所以卡片要 relative */
+.countdown.is-100 {
+  position: relative;
+}
+.is-100 .exam-count {
+  align-items: flex-end;
+  gap: 10px;
+  margin: 12px 0 0;
+}
+.is-100 .exam-num {
+  flex: 0 1 470px;
+  min-width: 0;
+  line-height: 0;
+}
+.is-100 .exam-unit {
+  line-height: 1;
+}
+.exam-beads {
+  margin-top: 4px;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+  opacity: 0;
+  transition: opacity 400ms var(--ease-out);
+}
+.exam-beads.is-on {
+  opacity: 1;
 }
 /* 倒數標題列：右邊一個小小的「調整」 */
 .cd-head {
@@ -1540,6 +1576,25 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   line-height: 1.5;
   font-size: 0.8125rem;
   color: var(--ink-2);
+}
+/* 100 天那天數字比較寬，日期移到下面一行 */
+.m-app .countdown.is-100 .exam-count {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+}
+.m-app .is-100 .exam-num {
+  flex-basis: 280px;
+}
+.m-app .countdown.is-100 .exam-count + .exam-date {
+  grid-column: 1 / -1;
+  margin: 14px 0 0;
+  text-align: left;
+}
+.m-app .is-100 .exam-y {
+  display: inline;
+}
+.m-app .exam-beads {
+  font-size: 0.8125rem;
 }
 .m-app .exam-word {
   font-size: 2rem;
