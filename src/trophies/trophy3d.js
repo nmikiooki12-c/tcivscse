@@ -130,7 +130,7 @@ export async function createTrophy3D(canvas, { item, reduced = false }) {
   const award = new Group()
   scene.add(award)
   const glass = boltGlass()
-  glass.userData.flat = 0.3
+  glass.userData.flat = 1 // 平面版沒有折射，半透明會看到一片一片的三角形，改成實心的霧玻璃
   const bolt = new Mesh(boltGeometry(buf), glass)
   bolt.userData.layer = 4
   bolt.renderOrder = 4
@@ -144,7 +144,7 @@ export async function createTrophy3D(canvas, { item, reduced = false }) {
   stone.userData.layer = 2
   ball.castShadow = stone.receiveShadow = true
   const label = new Mesh(new PlaneGeometry(W, H), new MeshBasicMaterial({ map: face, transparent: true, depthWrite: false }))
-  label.material.userData.cells = 6
+  Object.assign(label.material.userData, { cells: 1, bleed: 0 }) // 平面版：整塊貼，字才不會被切開
   label.position.set(0, H / 2, D / 2 + 0.002)
   label.renderOrder = 3
   label.userData.layer = 2.5
@@ -174,7 +174,7 @@ export async function createTrophy3D(canvas, { item, reduced = false }) {
     ballMat.emissiveIntensity = d ? 0.25 : 0.12
     stoneMat.color.set(d ? '#3b3944' : '#1b1a1f')
     // 白底：玻璃帶一點灰才看得出一塊；黑底：反過來，玻璃自己帶一點光
-    glass.color.set('#ffffff')
+    glass.color.set(!lite ? '#ffffff' : d ? '#6b667f' : '#dfe1e7')
     glass.attenuationColor.set(d ? '#b9b4d0' : '#c3c6cc')
     glass.emissive.set(d ? '#6d6885' : '#000000')
     glass.emissiveIntensity = d ? 0.3 : 0

@@ -124,10 +124,10 @@ export function createFlatStage(canvas, { fov = 30 } = {}) {
     }
     const grid = Array.from({ length: n + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i) => at(i, j)))
     faces[used] ??= { p: new Float32Array(6) }
-    Object.assign(faces[used++], { k: (o.userData.layer ?? 5) * 1e5, a: m.opacity, map: m.map.image, grid, n })
+    Object.assign(faces[used++], { k: (o.userData.layer ?? 5) * 1e5, a: m.opacity, map: m.map.image, grid, n, bleed: m.userData.bleed ?? 0.06 })
   }
   function paintMap(f) {
-    const { map, grid, n } = f
+    const { map, grid, n, bleed } = f
     const s = map.width / n
     const t = map.height / n // 貼圖不一定是正方形（獎座底座的字）
     for (let j = 0; j < n; j++)
@@ -142,7 +142,7 @@ export function createFlatStage(canvas, { fov = 30 } = {}) {
         ctx.lineTo(c[0], c[1])
         ctx.clip()
         ctx.transform((b[0] - a[0]) / s, (b[1] - a[1]) / s, (c[0] - a[0]) / t, (c[1] - a[1]) / t, a[0], a[1])
-        ctx.drawImage(map, i * s, j * t, s, t, -0.5, -0.5, s * 1.06 + 1, t * 1.06 + 1)
+        ctx.drawImage(map, i * s, j * t, s, t, -0.5, -0.5, s * (1 + bleed) + 1, t * (1 + bleed) + 1)
         ctx.restore()
       }
   }
