@@ -32,6 +32,17 @@ export function boltGeometry(buf) {
   return g
 }
 
+/** 邊緣糊掉的方塊。iPhone 的 Safari 不支援 ctx.filter，所以畫在畫布外面，只留影子 */
+function softBox(x, left, top, w, h, color, blur) {
+  x.save()
+  x.shadowColor = color
+  x.shadowBlur = blur * 2
+  x.shadowOffsetX = 4096
+  x.fillStyle = '#000'
+  x.fillRect(left - 4096, top, w, h)
+  x.restore()
+}
+
 /** 玻璃照到的攝影棚：左右各一條燈和一塊黑，玻璃的邊才會有亮有暗 */
 function studio(dark) {
   const c = document.createElement('canvas')
@@ -44,10 +55,7 @@ function studio(dark) {
   x.fillStyle = bg
   x.fillRect(0, 0, 1024, 512)
   const box = (at, w, top, h, color, blur) => {
-    x.filter = `blur(${blur}px)`
-    x.fillStyle = color
-    for (const o of [-1024, 0, 1024]) x.fillRect(at - w / 2 + o, top, w, h)
-    x.filter = 'none'
+    for (const o of [-1024, 0, 1024]) softBox(x, at - w / 2 + o, top, w, h, color, blur)
   }
   for (const at of [140, 372, 652, 884]) {
     if (dark) box(at, 62, 90, 260, '#ffffff', 9)
@@ -152,9 +160,7 @@ export async function createTrophy3D(canvas, { item, reduced = false }) {
 
   // 底座踩著的影子
   const soft = drawTexture(256, (c, s) => {
-    c.filter = 'blur(16px)'
-    c.fillStyle = '#000'
-    c.fillRect(s * 0.2, s * 0.27, s * 0.6, s * 0.46)
+    softBox(c, s * 0.2, s * 0.27, s * 0.6, s * 0.46, '#000', 16)
   })
   const footMat = seeThrough(new MeshBasicMaterial({ map: soft, opacity: 0.4 }))
   const foot = new Mesh(new PlaneGeometry((W / 0.6) * 1.04, (D / 0.46) * 1.12), footMat)
