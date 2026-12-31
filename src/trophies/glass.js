@@ -110,7 +110,6 @@ export function tracedGlass(buf, at, { box, ball }) {
       uWords: { value: null },
       uBack: { value: new Vector4() }, // 名字那面牆：寬、中心高度、多後面、高
       uBackX: { value: 0 },
-      uFade: { value: 1 },
       uLift: { value: new Color(0, 0, 0) }, // 黑底：玻璃自己帶一點光
       uHops: { value: 6 },
       uFine: { value: 1 }
@@ -132,7 +131,7 @@ export function tracedGlass(buf, at, { box, ball }) {
       uniform vec3 uLift, uMean, uTint, uBox, uBallColor, uBoxColor;
       uniform vec4 uBall, uBack;
       uniform sampler2D uWords;
-      uniform float uBackX, uFade;
+      uniform float uBackX;
       uniform int uLit, uHops, uFine;
       uniform vec3 uAt[4], uFace[4], uAcross[4], uAlong[4], uGlow[4];
       const float ROUND = 0.05;
@@ -175,12 +174,12 @@ export function tracedGlass(buf, at, { box, ball }) {
           c += uGlow[i] * (1.0 - smoothstep(0.9 - wide * 0.8, 1.05 + wide * 1.5, max(q.x, q.y))) / (1.0 + wide * 30.0);
         }
         // 後面那面大字：折過去看到的筆畫是歪的
-        if (uFade > 0.0 && d.z < -0.01) {
+        if (d.z < -0.01) {
           vec2 q = (p + d * ((uBack.z - p.z) / d.z)).xy;
           q = (q - vec2(uBackX, uBack.y)) / vec2(uBack.x, uBack.w) + 0.5;
           if (all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(1.0)))) {
             vec4 t = textureLod(uWords, q, wide * 3.0);
-            c = mix(c, t.rgb, t.a * uFade);
+            c = mix(c, t.rgb, t.a);
           }
         }
         return c;

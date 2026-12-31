@@ -1,15 +1,19 @@
 <script setup>
 // 競賽成績的緊湊列表：一列一筆（前欄｜名字＋指導老師｜比賽學校或賽別｜名次）。
-// rows：[{ key, lead, name, teacher, place, rank, top, near, year, work }]
+// rows：[{ key, lead, name, teacher, place, rank, top, near, year, work, trophy }]
+// trophy：全國賽前三名的那幾列點得進去，看玻璃獎座（emit trophy：哪一座、那一列）
 // top：前三名（全國性的比賽）用紫色；near：分區賽前三名用黑色（比一般的灰色明顯，但跟紫色分得開）（work：作品題目，科展用，寫在名字上面）
 // foldBefore：年份（民國）比它早的收進「更早的 N 筆」，點開才顯示。
 import { computed, ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 
 const props = defineProps({
   rows: { type: Array, required: true },
   foldBefore: { type: Number, default: 0 },
   big: { type: Boolean, default: false }
 })
+
+defineEmits(['trophy'])
 
 const open = ref(false)
 const recent = computed(() => props.rows.filter((r) => !props.foldBefore || !(r.year < props.foldBefore)))
@@ -20,11 +24,12 @@ const shown = computed(() => (open.value ? props.rows : recent.value))
 <template>
   <div class="award-list" :class="{ 'is-big': big }">
     <ul class="ar-rows">
-      <li v-for="r in shown" :key="r.key" class="ar" :class="{ 'is-top': r.top, 'is-near': r.near, 'has-work': r.work }">
+      <li v-for="r in shown" :key="r.key" class="ar" :class="{ 'is-top': r.top, 'is-near': r.near, 'has-work': r.work, 'is-link': r.trophy }">
         <span class="ar-lead num">{{ r.lead }}</span>
         <span class="ar-main">
           <span v-if="r.work" class="ar-work">{{ r.work }}</span>
-          <span class="ar-name">{{ r.name }}</span>
+          <button v-if="r.trophy" type="button" class="ar-name" aria-haspopup="dialog" @click="$emit('trophy', r.trophy, $event.currentTarget.closest('.ar'))">{{ r.name }}<AppIcon name="chevron-right" :size="14" /></button>
+          <span v-else class="ar-name">{{ r.name }}</span>
           <span v-if="r.teacher" class="ar-teacher">指導 {{ r.teacher }}</span>
         </span>
         <span v-if="r.place" class="ar-place">{{ r.place }}</span>
@@ -160,6 +165,52 @@ const shown = computed(() => (open.value ? props.rows : recent.value))
   font-weight: 700;
   font-size: 0.875rem;
   color: var(--ink-2);
+}
+/* 點得進去的那幾列：整列都是按鈕，名字後面一個小箭頭 */
+.is-link {
+  position: relative;
+}
+button.ar-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button.ar-name svg {
+  color: var(--ink-3);
+  transition: transform 160ms var(--ease-out);
+}
+button.ar-name::after {
+  position: absolute;
+  inset: 0 -10px;
+  border-radius: 14px;
+  content: '';
+  transition: background var(--dur-1);
+}
+button.ar-name:active::after {
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+}
+button.ar-name:focus-visible {
+  outline: none;
+}
+button.ar-name:focus-visible::after {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.ar-name:hover::after {
+    background: color-mix(in srgb, var(--brand) 7%, transparent);
+  }
+  button.ar-name:hover svg {
+    transform: translateX(3px);
+  }
 }
 .ar-more {
   display: inline-flex;

@@ -3,14 +3,14 @@
 import { computed } from 'vue'
 import { CROP, FACE, plinthText } from './data'
 
-const props = defineProps({ item: { type: Object, required: true }, small: Boolean })
-const lines = computed(() => plinthText(props.item).slice(0, props.small ? 1 : 3)) // 小的只寫名次
-const src = (m) => `/images/awards/${props.item.rank === 1 ? 'champion' : 'clear'}-${m}${props.small ? '-s' : ''}.webp`
+const props = defineProps({ item: { type: Object, required: true } })
+const lines = computed(() => plinthText(props.item))
+const src = (m) => `/images/awards/${props.item.rank === 1 ? 'champion' : 'clear'}-${m}.webp`
 </script>
 
 <template>
   <span class="trophy-art" aria-hidden="true">
-    <img v-for="m in ['light', 'dark']" :key="m" :class="`on-${m}`" :src="src(m)" width="839" height="972" loading="lazy" alt="" draggable="false" />
+    <img v-for="m in ['light', 'dark']" :key="m" :class="`on-${m}`" :src="src(m)" width="839" height="972" alt="" draggable="false" />
     <svg :viewBox="`0 0 ${CROP.w} ${CROP.h}`" data-no-i18n>
       <g :transform="`matrix(${FACE})`">
         <text v-for="l in lines" :key="l.y" :x="l.x" :y="l.y" :font-size="l.size" :class="{ bold: l.bold }">{{ l.text }}</text>

@@ -1,4 +1,4 @@
-// 競賽成績最上面的玻璃獎座：哪些成績有一座、底座上寫什麼。純函式，測試在 tests/trophies.test.js。
+// 競賽成績裡全國賽前三名的玻璃獎座：哪些成績有一座、底座上寫什麼。純函式，測試在 tests/trophies.test.js。
 // 只有全國性比賽的前三名有：工科技藝競賽，和全國技能競賽的全國賽。兩人一組的職類，同一屆同一個名次算一座。
 import { SKILL_CATEGORIES, TEAM_CATEGORIES } from '../constants/competitions.js'
 
@@ -26,7 +26,7 @@ export function trophiesOf({ craftResults = [], skillResults = [] } = {}) {
     out.push(...mine)
   }
   return out
-    .map(({ key, ...t }) => ({ ...t, id: `${t.year}-${t.event}-${t.cat}-${t.rank}-${t.names[0]}`, name: t.names.join('、') }))
+    .map(({ key, ...t }) => ({ ...t, id: `${t.year}-${t.cat}-${t.names[0]}`, name: t.names.join('、') }))
     .sort((a, b) => b.year - a.year || a.rank - b.rank)
 }
 

@@ -6,7 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import AwardList from '@/components/AwardList.vue'
 import AwardStats from '@/components/AwardStats.vue'
-import TrophyStage from '@/trophies/TrophyStage.vue'
+import TrophyView from '@/trophies/TrophyView.vue'
 import { trophiesOf } from '@/trophies/data'
 import { useAwards } from '@/stores/content'
 import { launch } from '@/eggs/portal'
@@ -32,8 +32,31 @@ async function setTab(key) {
   rally()
 }
 
-// 全國賽前三名：最上面那排可以拿起來轉的玻璃獎座
+// 全國賽前三名的那幾列點進去是玻璃獎座（?trophy=）：從那一列展開，上一頁或關閉就縮回去
 const trophies = computed(() => trophiesOf({ craftResults: craftResults.value, skillResults: skillResults.value }))
+const trophyId = (year, cat, name) => trophies.value.find((t) => t.year === year && t.cat === cat && t.name === name)?.id
+const trophy = computed(() => trophies.value.find((t) => t.id === route.query.trophy))
+let row = null
+let pushed = false
+function openTrophy(id, el) {
+  row = el
+  pushed = true
+  router.push({ query: { ...route.query, trophy: id } })
+}
+function closeTrophy() {
+  if (pushed) return router.back()
+  router.replace({ query: { ...route.query, trophy: undefined } })
+}
+function fromRow(el) {
+  const r = row?.isConnected && row.getBoundingClientRect()
+  const seen = r && r.width && r.bottom > 0 && r.top < innerHeight
+  el.style.setProperty('--from', seen ? [r.top, innerWidth - r.right - 10, innerHeight - r.bottom, r.left - 10].map((v) => `${Math.max(0, v)}px`).join(' ') : '0 0 0 0')
+}
+function backToRow(el) {
+  fromRow(el)
+  pushed = false
+  row?.querySelector('button')?.focus({ preventScroll: true })
+}
 
 const isTop = (r) => typeof r === 'number' && r <= 3
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
@@ -53,7 +76,8 @@ const latestRows = computed(() =>
     name: e.name,
     teacher: e.teacher,
     rank: e.rank,
-    top: isTop(e.rank)
+    top: isTop(e.rank),
+    trophy: trophyId(latest.value.year, e.category, e.name)
   }))
 )
 // 十年以前的成績收起來，點「更早的 N 筆」才展開
@@ -76,7 +100,8 @@ const craftByCat = computed(() =>
       teacher: r.teacher,
       place: r.venue,
       rank: r.rank,
-      top: isTop(r.rank)
+      top: isTop(r.rank),
+      trophy: trophyId(r.year, cat, r.name)
     }))
     return { cat, rows, list, firsts, top3 }
   })
@@ -226,7 +251,8 @@ const skillByCat = computed(() =>
         rank: r.rank,
         // 前三名：全國賽紫色、分區賽黑色
         top: isTop(r.rank) && r.stage === 'national',
-        near: isTop(r.rank) && r.stage !== 'national'
+        near: isTop(r.rank) && r.stage !== 'national',
+        trophy: r.stage === 'national' ? trophyId(r.year, c.name, r.names.join('、')) : undefined
       }))
       return { ...c, rows, list, national }
     })
@@ -242,18 +268,17 @@ const skillCounts = computed(() => {
 <template>
   <main class="page">
     <PageHero title="競賽成績">
-      <p class="hero-lead">資訊科在全國賽拿過 {{ trophies.length }} 座前三名，點下面的獎座看是誰。</p>
+      <p class="hero-lead">資訊科選手在全國工科技藝競賽、全國技能競賽和臺灣國際科展的成績。</p>
     </PageHero>
 
     <div class="sheet">
-    <TrophyStage v-if="trophies.length" :items="trophies" />
     <!-- 最新 -->
     <section v-reveal class="section latest">
       <div class="section-head">
         <h2 class="section-title">{{ latest.year }} 學年度工科技藝競賽</h2>
         <span class="head-note">最新</span>
       </div>
-      <AwardList :rows="latestRows" big />
+      <AwardList :rows="latestRows" big @trophy="openTrophy" />
     </section>
 
     <div class="segmented awards-tabs" role="tablist" aria-label="競賽">
@@ -281,7 +306,7 @@ const skillCounts = computed(() => {
               <h2 class="section-title">{{ c.cat }}</h2>
               <span class="head-note num">冠軍 {{ c.firsts }} 次・前三名 {{ c.top3 }} 次</span>
             </div>
-            <AwardList :rows="c.list" :fold-before="FOLD_BEFORE" />
+            <AwardList :rows="c.list" :fold-before="FOLD_BEFORE" @trophy="openTrophy" />
           </section>
         </div>
         <p class="source">
@@ -341,7 +366,7 @@ const skillCounts = computed(() => {
             <h2 class="section-title">{{ c.name }}<span v-if="c.aka" class="aka">舊稱{{ c.aka }}</span></h2>
             <span class="head-note num">{{ stage === 'regional' ? `分區賽得獎 ${c.rows.length} 人次` : `全國賽得獎 ${c.national} 人次` }}</span>
           </div>
-          <AwardList :rows="c.list" :fold-before="FOLD_BEFORE" />
+          <AwardList :rows="c.list" :fold-before="FOLD_BEFORE" @trophy="openTrophy" />
         </section>
         <p class="source">
           資料整理自
@@ -351,6 +376,11 @@ const skillCounts = computed(() => {
       </div>
     </Transition>
     </div>
+    <Teleport to="body">
+      <Transition name="trophy" @before-enter="fromRow" @before-leave="backToRow">
+        <TrophyView v-if="trophy" :key="trophy.id" :item="trophy" @close="closeTrophy" />
+      </Transition>
+    </Teleport>
   </main>
 </template>
 

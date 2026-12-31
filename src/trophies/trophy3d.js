@@ -1,4 +1,4 @@
-// 競賽成績最上面那一座玻璃獎座（TrophyStage.vue）：標誌的閃電是玻璃，標誌下面那一點是紫色的球，站在黑色底座上，得獎人的名字在後面。
+// 競賽成績點進去的那一座玻璃獎座（TrophyView.vue）：標誌的閃電是玻璃，標誌下面那一點是紫色的球，站在黑色底座上，得獎人的名字在後面。
 // 鏡頭跟算好的圖同一個（data.js 的 VIEW、CROP），圖換成 3D 的時候位置不會跳。畫布是透明的，後面就是網頁。
 // 閃電的形狀在 bolt.bin（從 src/constants/logo.js 的標誌做的立體模型：頂點、法線、三角形、外框的距離圖）。玻璃在 glass.js。
 import { BufferAttribute, BufferGeometry, CanvasTexture, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PlaneGeometry, PMREMGenerator, SphereGeometry, SRGBColorSpace, Vector3 } from 'three'
@@ -133,13 +133,11 @@ export async function createTrophy3D(canvas, { item, layout, reduced = false }) 
   floor.add(foot)
   scene.add(floor, pool)
 
-  let now = item
   let place = layout
-  const at = { ...layout.box } // 換人時獎座滑過去，不是跳過去
   let env = null
   function tint() {
     const d = isDark()
-    const first = now.rank === 1
+    const first = item.rank === 1
     look.uTint.value = first ? PURPLE[d ? 'dark' : 'light'] : (d ? STUDIO.dark : STUDIO.light).tint
     look.uLift.value.set(d ? (first ? '#4b2f8a' : '#25222f') : '#000000')
     pool.visible = first
@@ -169,7 +167,8 @@ export async function createTrophy3D(canvas, { item, layout, reduced = false }) 
     paintWall()
   }
 
-  function lens(b = at) {
+  function lens() {
+    const b = place.box
     stage.resize()
     const { w, h } = stage.size()
     const k = b.w / CROP.w // 圖上的一格是畫面上幾 px
@@ -183,7 +182,7 @@ export async function createTrophy3D(canvas, { item, layout, reduced = false }) 
     return p.multiplyScalar((WALL - camera.position.z) / p.z).add(camera.position)
   }
   function paintWall() {
-    lens(place.box)
+    lens()
     const { w, h } = stage.size()
     const k = Math.min(2, 2048 / w, devicePixelRatio || 1)
     const c = document.createElement('canvas')
@@ -220,21 +219,9 @@ export async function createTrophy3D(canvas, { item, layout, reduced = false }) 
   let vl = 0
   let held = false
   let goal = null // 自己轉到這個角度停下來
-  let next = null // 轉到背面時要換成的那一座
-  let fade = 1
   let last = 0
-  let lean = 0 // 頁面捲動時跟著轉一點
   const front = () => Math.round((yaw - TILT) / TURN) * TURN + TILT
 
-  function change() {
-    label.material.map.dispose()
-    label.material.map = next.face
-    now = next.item
-    place = next.layout
-    next = null
-    tint()
-    paintWall()
-  }
   function step(h) {
     if (held) {
       const k = Math.exp(-14 * h) // 手停著不動，放手才不會自己飛出去
@@ -254,19 +241,13 @@ export async function createTrophy3D(canvas, { item, layout, reduced = false }) 
     }
     vl += (((held ? 0.1 : 0) - lift) * 190 - vl * 15) * h
     lift += vl * h
-    if (next && Math.cos(yaw) < -0.2) change()
-    const slide = 1 - Math.exp(-9 * h)
-    for (const k in at) at[k] += (place.box[k] - at[k]) * slide
-    fade = clamp(fade + (next ? -6 : 4) * h, 0, 1)
   }
   function pose() {
     award.position.y = Math.max(0, lift) + Math.abs(Math.sin(pitch)) * (D / 2)
-    award.rotation.set(pitch, yaw + lean, 0)
-    floor.rotation.y = yaw + lean
+    award.rotation.set(pitch, yaw, 0)
+    floor.rotation.y = yaw
     foot.scale.setScalar(1 + award.position.y * 0.5)
     foot.material.opacity = (isDark() ? 0.6 : 0.34) * clamp(1 - award.position.y * 2.4, 0.25, 1)
-    wallMat.opacity = fade
-    look.uFade.value = fade
   }
 
   // 太慢就先不做細修，再少走幾次反射，最後才降解析度（stage.pace）
@@ -289,22 +270,7 @@ export async function createTrophy3D(canvas, { item, layout, reduced = false }) 
     /** 畫面大小變了 */
     setLayout(l) {
       place = l
-      if (next) next.layout = l
-      Object.assign(at, l.box)
       paintWall()
-    },
-    /** 換一座：轉一圈，轉到背面的時候換 */
-    async show(it, l) {
-      const tex = await faceTexture(it)
-      await loadFonts([[`700 200px ${FONT}`, it.name]])
-      if (next) next.face.dispose()
-      next = { item: it, layout: l, face: tex }
-      if (reduced) {
-        change()
-        return void Object.assign(at, l.box)
-      }
-      held = false
-      goal = front() + TURN
     },
     grab() {
       held = true
@@ -313,7 +279,7 @@ export async function createTrophy3D(canvas, { item, layout, reduced = false }) 
       last = performance.now()
     },
     drag(dx, dy) {
-      const k = 3.6 / at.w
+      const k = 3.6 / place.box.w
       const t = performance.now()
       const dt = clamp((t - last) / 1000, 0.004, 0.05)
       last = t
@@ -327,13 +293,12 @@ export async function createTrophy3D(canvas, { item, layout, reduced = false }) 
       held = false
       if (reduced) vy = 0
     },
-    lean: (v) => (lean = reduced ? 0 : v),
     /** 轉一圈停在正面，看得出來可以轉 */
     spin() {
       if (!reduced) goal = front() + TURN
     },
     /** 還在動：要繼續畫 */
-    moving: () => held || !!next || fade < 1 || Math.abs(at.x - place.box.x) > 0.2 || goal == null || yaw !== goal || Math.abs(pitch) > 0.001 || Math.abs(vp) > 0.01 || Math.abs(lift) > 0.0005 || Math.abs(vl) > 0.005,
+    moving: () => held || goal == null || yaw !== goal || Math.abs(pitch) > 0.001 || Math.abs(vp) > 0.01 || Math.abs(lift) > 0.0005 || Math.abs(vl) > 0.005,
     /** 離線畫圖用：直接擺到這個角度 */
     look: (y, p = 0) => {
       yaw = goal = y
@@ -350,7 +315,6 @@ export async function createTrophy3D(canvas, { item, layout, reduced = false }) 
     dispose() {
       env?.dispose()
       wallMat.map?.dispose()
-      next?.face.dispose()
       glass.userData.drop()
       stage.dispose()
     }
