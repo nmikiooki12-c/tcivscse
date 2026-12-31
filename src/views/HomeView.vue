@@ -930,7 +930,7 @@ const latestNews = computed(() => sortAnnouncements(announcements.value).slice(0
   margin: 12px 0 0;
 }
 .is-100 .exam-num {
-  flex: 0 1 470px;
+  flex: 0 1 410px;
   min-width: 0;
   line-height: 0;
 }

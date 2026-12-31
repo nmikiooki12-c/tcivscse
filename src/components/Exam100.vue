@@ -67,12 +67,21 @@ function finish() {
   draw()
   emit('done')
 }
+// 有東西蓋著倒數：歡迎畫面、教學、面板，或剛好找到彩蛋（半夜打開會遇到）
+const covered = () => welcomeOpen.value || tourOpen.value || !!document.querySelector('[aria-modal="true"], .egg-sky')
 function play() {
   cancelAnimationFrame(raf)
+  clearTimeout(wait)
   let t0 = 0
   const tick = (now) => {
     t0 ||= now
     t = (now - t0) / 1000
+    // 還沒掉那顆之前就被蓋住：收起來，等看得到再從頭放
+    if (t < 2 && covered()) {
+      t = -1
+      draw()
+      return playWhenClear()
+    }
     if (t < LENGTH) {
       draw()
       raf = requestAnimationFrame(tick)
@@ -87,10 +96,10 @@ function play() {
   }
   raf = requestAnimationFrame(tick)
 }
-// 數字真的看得到才放：捲到畫面裡、沒有歡迎畫面、教學或面板蓋著
+// 數字真的看得到才放
 function playWhenClear() {
   if (gone) return
-  if (welcomeOpen.value || tourOpen.value || document.querySelector('[aria-modal="true"]')) wait = setTimeout(playWhenClear, 500)
+  if (covered()) wait = setTimeout(playWhenClear, 500)
   else play()
 }
 
