@@ -124,12 +124,11 @@ export function createFlatStage(canvas, { fov = 30 } = {}) {
     }
     const grid = Array.from({ length: n + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i) => at(i, j)))
     faces[used] ??= { p: new Float32Array(6) }
-    Object.assign(faces[used++], { k: (o.userData.layer ?? 5) * 1e5, a: m.opacity, map: m.map.image, grid, n, bleed: m.userData.bleed ?? 0.06 })
+    Object.assign(faces[used++], { k: (o.userData.layer ?? 5) * 1e5, a: m.opacity, map: m.map.image, grid, n })
   }
   function paintMap(f) {
-    const { map, grid, n, bleed } = f
+    const { map, grid, n } = f
     const s = map.width / n
-    const t = map.height / n // 貼圖不一定是正方形（獎座底座的字）
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
         const [a, b, c, d] = [grid[j][i], grid[j][i + 1], grid[j + 1][i], grid[j + 1][i + 1]]
@@ -141,8 +140,8 @@ export function createFlatStage(canvas, { fov = 30 } = {}) {
         ctx.lineTo(d[0], d[1])
         ctx.lineTo(c[0], c[1])
         ctx.clip()
-        ctx.transform((b[0] - a[0]) / s, (b[1] - a[1]) / s, (c[0] - a[0]) / t, (c[1] - a[1]) / t, a[0], a[1])
-        ctx.drawImage(map, i * s, j * t, s, t, -0.5, -0.5, s * (1 + bleed) + 1, t * (1 + bleed) + 1)
+        ctx.transform((b[0] - a[0]) / s, (b[1] - a[1]) / s, (c[0] - a[0]) / s, (c[1] - a[1]) / s, a[0], a[1])
+        ctx.drawImage(map, i * s, j * s, s, s, -0.5, -0.5, s * 1.06 + 1, s * 1.06 + 1)
         ctx.restore()
       }
   }

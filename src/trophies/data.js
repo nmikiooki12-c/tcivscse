@@ -59,3 +59,39 @@ const BL = [107.71, 489.46]
 export const FACE = [(TR[0] - TL[0]) / PLINTH.w, (TR[1] - TL[1]) / PLINTH.w, (BL[0] - TL[0]) / PLINTH.h, (BL[1] - TL[1]) / PLINTH.h, TL[0] - CROP.x, TL[1] - CROP.y]
   .map((v) => +v.toFixed(5))
   .join(' ')
+
+// ---------- 舞台：名字和獎座放哪裡（px） ----------
+export const WIDE = 700
+const cut = (name) => name.split('、')
+/**
+ * 獎座站在名字旁邊，只壓到一點筆畫，名字還是讀得出來：
+ * 電腦的名字橫著撐滿，獎座站在最後兩個字中間；手機的名字直排在左邊，獎座在右邊。
+ * 兩人一組：兩行錯開，獎座站在中間。
+ */
+export function stageLayout(w, h, name, edge = 0) {
+  const names = cut(name)
+  const n = Math.max(...names.map((s) => [...s].length))
+  const wide = w >= WIDE
+  const tall = wide ? h * 0.9 : Math.min(h * 0.86, (w - edge) * 1.16)
+  const box = { w: (tall * CROP.w) / CROP.h, h: tall }
+  const room = w - edge * 2
+  const words = []
+  const base = 0.88 // 字的基線在格子的這個高度
+  let mid
+  if (names.length > 1) {
+    const size = wide ? Math.min(h * 0.36, room / (n + 1.6)) : Math.min(h * 0.24, room / (n + 0.3))
+    names.slice(0, 2).forEach((s, i) => words.push({ text: s, x: i ? w - edge - size * [...s].length : edge, y: h * 0.03 + size * (i * 1.06 + base), size }))
+    mid = w / 2
+  } else if (wide) {
+    const size = Math.min(room / Math.max(n, 3), h * 0.7)
+    words.push({ text: name, x: edge, y: h * 0.02 + size * base, size })
+    mid = edge + size * Math.max(2, n - 1)
+  } else {
+    const size = Math.min(room * 0.48, (h * 0.96) / n)
+    ;[...name].forEach((s, i) => words.push({ text: s, x: edge, y: h * 0.02 + size * (i + base), size }))
+    mid = w - edge - box.w / 2 + 6
+  }
+  box.x = mid - box.w / 2
+  box.y = h - box.h - (wide ? 0 : h * 0.02)
+  return { box, words }
+}

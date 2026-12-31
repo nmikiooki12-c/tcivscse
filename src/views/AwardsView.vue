@@ -6,7 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import AwardList from '@/components/AwardList.vue'
 import AwardStats from '@/components/AwardStats.vue'
-import TrophyShelf from '@/trophies/TrophyShelf.vue'
+import TrophyStage from '@/trophies/TrophyStage.vue'
 import { trophiesOf } from '@/trophies/data'
 import { useAwards } from '@/stores/content'
 import { launch } from '@/eggs/portal'
@@ -242,11 +242,11 @@ const skillCounts = computed(() => {
 <template>
   <main class="page">
     <PageHero title="競賽成績">
-      <p class="hero-lead">資訊科選手在全國工科技藝競賽、全國技能競賽和臺灣國際科展的成績。</p>
+      <p class="hero-lead">資訊科在全國賽拿過 {{ trophies.length }} 座前三名，點下面的獎座看是誰。再往下是工科技藝競賽、全國技能競賽和臺灣國際科展的歷年成績。</p>
     </PageHero>
 
     <div class="sheet">
-    <TrophyShelf v-if="trophies.length" :items="trophies" />
+    <TrophyStage v-if="trophies.length" :items="trophies" />
     <!-- 最新 -->
     <section v-reveal class="section latest">
       <div class="section-head">

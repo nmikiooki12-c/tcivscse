@@ -1,7 +1,7 @@
 // 玻璃獎座（src/trophies/data.js）：哪些成績有一座、底座上的字放不放得下
 import { describe, expect, it } from 'vitest'
 import { craftResults, skillResults } from '../src/constants/competitions.js'
-import { PLINTH, plinthText, trophiesOf } from '../src/trophies/data.js'
+import { PLINTH, plinthText, stageLayout, trophiesOf } from '../src/trophies/data.js'
 
 const all = trophiesOf({ craftResults, skillResults })
 
@@ -37,5 +37,27 @@ describe('底座的字', () => {
   it('都放得下', () => {
     for (const t of [...all, { rank: 3, name: '王小明、陳大華、林美美、張三', year: 120, cat: '一個名字非常非常長的職類' }])
       for (const l of plinthText(t).slice(1)) expect(l.x + wide(l.text) * l.size).toBeLessThanOrEqual(PLINTH.w)
+  })
+})
+
+describe('名字和獎座的位置', () => {
+  const sizes = [[320, 480, 16], [390, 560, 16], [700, 420, 24], [1240, 560, 40], [1500, 560, 40]]
+  it('每個人的名字和獎座都在畫面裡', () => {
+    for (const [w, h, edge] of sizes)
+      for (const t of all) {
+        const { box, words } = stageLayout(w, h, t.name, edge)
+        expect(box.x).toBeGreaterThanOrEqual(-1)
+        expect(box.x + box.w).toBeLessThanOrEqual(w + 1)
+        expect(box.y).toBeGreaterThanOrEqual(0)
+        for (const l of words) {
+          expect(l.x).toBeGreaterThanOrEqual(edge - 1)
+          expect(l.x + l.size * [...l.text].length).toBeLessThanOrEqual(w - edge + 1)
+          expect(l.y).toBeLessThanOrEqual(h)
+        }
+      }
+  })
+  it('兩人一組分兩行，手機的單人名字直排', () => {
+    expect(stageLayout(1240, 560, '甲乙丙、丁戊己', 40).words.map((l) => l.text)).toEqual(['甲乙丙', '丁戊己'])
+    expect(stageLayout(390, 560, '甲乙丙', 16).words.map((l) => l.text)).toEqual(['甲', '乙', '丙'])
   })
 })
