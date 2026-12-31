@@ -44,7 +44,7 @@ export default defineConfig({
         // Google Fonts 存到手機裡，離線打開也是同樣的字
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => /^\/assets\/(three|OrbitControls|\w+3d-).*\.js$/.test(url.pathname),
+            urlPattern: ({ url }) => /^\/assets\/((three|OrbitControls|\w+3d-).*\.js|bolt-.*\.bin)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'site-3d', expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 60 } }
           },

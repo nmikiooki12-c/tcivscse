@@ -6,6 +6,8 @@ import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/PageHero.vue'
 import AwardList from '@/components/AwardList.vue'
 import AwardStats from '@/components/AwardStats.vue'
+import TrophyShelf from '@/trophies/TrophyShelf.vue'
+import { trophiesOf } from '@/trophies/data'
 import { useAwards } from '@/stores/content'
 import { launch } from '@/eggs/portal'
 import { combo } from '@/eggs/combo'
@@ -29,6 +31,9 @@ async function setTab(key) {
   await nextTick() // 等選到的那格換好，彩蛋才是從它跳出來
   rally()
 }
+
+// 全國賽前三名：最上面那排可以拿起來轉的玻璃獎座
+const trophies = computed(() => trophiesOf({ craftResults: craftResults.value, skillResults: skillResults.value }))
 
 const isTop = (r) => typeof r === 'number' && r <= 3
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
@@ -241,6 +246,7 @@ const skillCounts = computed(() => {
     </PageHero>
 
     <div class="sheet">
+    <TrophyShelf v-if="trophies.length" :items="trophies" />
     <!-- 最新 -->
     <section v-reveal class="section latest">
       <div class="section-head">
