@@ -215,8 +215,8 @@ onBeforeUnmount(() => {
 }
 .stage {
   position: relative;
-  height: min(150vw, 560px);
-  margin-bottom: 88px;
+  height: min(124vw, 540px); /* 手機第一個畫面就看得到下面那一排 */
+  margin-bottom: 72px;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -242,6 +242,7 @@ canvas {
   opacity: 1;
 }
 .still {
+  overflow: hidden; /* 圖比獎座大一圈，不要讓整頁可以左右捲 */
   transition: opacity 240ms var(--ease-out);
 }
 .live .still {
